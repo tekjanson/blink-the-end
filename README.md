@@ -10,6 +10,8 @@ A 2D action roguelite + wetware deck duel set across a quiet, overgrown autumn B
 
 **[Play in your browser → swiftirons.com/blink-the-end](https://swiftirons.com/blink-the-end/)**
 
+**[Read the story → Waymark Blog post](https://swiftirons.com/waymark/public/10E2JZM0eBqKatngdUz8bPd0Tq586752ekesMk4bU0mg/post/1hgAmKIKZaYGSyPtcG9A6yGJoHSTE90Q__mEXFp1XhAE)**
+
 - **100% static & zero-tracking:** No accounts, no servers collecting data, no backend access.
 - **Saves stay on your device:** Progression, decks, lore unlocks, and high scores live in browser `localStorage`.
 - **Works anywhere:** Desktop keyboard, mobile touch joystick + buttons, or Bluetooth gamepad.
