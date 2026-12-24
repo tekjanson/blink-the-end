@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="theme-color" content="#080c16" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d97706'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='900' fill='%23080c16'%3EBE%3C/text%3E%3C/svg%3E" />
+  <title>Blink the End — A Companion to The End of Us</title>
+  <link rel="stylesheet" href="./shared-ui/tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bb-body">
+  <main class="bb-stage" aria-label="Blink the End — Boston, Massachusetts">
+    <canvas id="gameCanvas" class="bb-canvas" aria-label="Blink the End Game Canvas"></canvas>
+
+    <!-- Pure Mobile Touch Quick-Bar (Top Edge, Touch/Phone Active Only) -->
+    <nav id="mobileTopBar" class="bb-mobile-topbar hidden" aria-label="Quick Mobile Actions">
+      <button id="btnMobPause" type="button" class="bb-mob-pill" aria-label="Pause Game">&#9208;</button>
+      <button id="btnMobTech" type="button" class="bb-mob-pill" aria-label="Open Skills">&#10022;<span id="mobTechBadge" class="bb-mob-badge hidden">+1</span></button>
+      <button id="btnMobInv" type="button" class="bb-mob-pill" aria-label="Open Gear and Stats">&#128737;</button>
+      <button id="btnMobDeck" type="button" class="bb-mob-pill" aria-label="Open Deck">&#127183;</button>
+      <button id="btnMobGuide" type="button" class="bb-mob-pill" aria-label="How to Play">?</button>
+    </nav>
+
+    <!-- Contextual Self-Serve Coach Pill (First Run Hints, Auto-Vanishes) -->
+    <div id="coachBanner" class="bb-coach-pill hidden" aria-live="polite"></div>
+
+    <!-- Pure Mobile Right-Thumb Action Pad (Hidden on Retroid/Gamepad) -->
+    <div id="mobileTouchPad" class="bb-touch-pad hidden" aria-label="Touch Action Buttons">
+      <button id="btnTouchJump" type="button" class="bb-tbtn bb-tbtn-jump" aria-label="Jump or Hold to Glide">
+        <span id="touchJumpIcon" class="bb-tbtn-ico">&#8679;</span>
+        <span id="touchJumpLabel" class="bb-tbtn-lbl">JUMP</span>
+      </button>
+      <button id="btnTouchHit" type="button" class="bb-tbtn bb-tbtn-hit" aria-label="Slash or Interact">
+        <span id="touchHitIcon" class="bb-tbtn-ico">&#9876;</span>
+        <span id="touchHitLabel" class="bb-tbtn-lbl">HIT</span>
+      </button>
+      <button id="btnTouchBlink" type="button" class="bb-tbtn bb-tbtn-blink" aria-label="Hold to Aim Blink Dash, Release to Execute">
+        <span id="touchBlinkIcon" class="bb-tbtn-ico">&#9889;</span>
+        <span id="touchBlinkLabel" class="bb-tbtn-lbl">BLINK</span>
+        <span id="touchBlinkPips" class="bb-tbtn-pips" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <!-- Title Screen (Exact Match to Pi v8) -->
+    <section id="titleOverlay" class="bb-screen bb-title-screen" aria-label="Title Screen">
+      <div class="bb-title-bg" aria-hidden="true"></div>
+      <div class="bb-title-grid">
+        <div class="bb-panel bb-title-left">
+          <div class="bb-title-head">
+            <h1 class="bb-title-h1">BLINK THE END</h1>
+            <p class="bb-title-sub">A COMPANION TO THE END OF US &mdash; BOSTON, MASSACHUSETTS</p>
+          </div>
+          <div class="bb-hero-showcase">
+            <div id="titleHeroGlow" class="bb-hero-glow bb-hero-glow-0" aria-hidden="true"></div>
+            <img id="titleHeroImg" class="bb-hero-img" src="./assets/hero-glass-phantom.png" alt="Selected Wetware Rig" />
+          </div>
+          <div class="bb-hero-meta">
+            <p id="titleHeroName" class="bb-hero-name">Drift Runner (Marcy)</p>
+            <p id="titleHeroStats" class="bb-hero-stats">HP 95  |  SPD 342  |  ARMOR 0</p>
+            <p id="titleHeroTrait" class="bb-hero-trait">Backstab Flow: +15% Execute dmg from behind &amp; starts with FLOW x1</p>
+            <p id="titleSeasonBadge" class="bb-season-badge">SEASON 2026-W52  |  STAGE 0  |  0/9 CARDS</p>
+          </div>
+        </div>
+        <div class="bb-panel bb-title-right">
+          <button id="btnStartRun" type="button" class="bb-menu-btn bb-sel" aria-label="Start 10-Floor Ascent">PLAY ASCENT</button>
+          <button id="btnCycleMode" type="button" class="bb-menu-btn bb-menu-season" aria-label="Switch Season or Eternal Mode">&lt; Mode: WEEKLY SEASON &gt;</button>
+          <button id="btnCycleHero" type="button" class="bb-menu-btn" aria-label="Cycle Wetware Rig">&lt; Rig: Drift Runner (Marcy) &gt;</button>
+          <button id="btnCycleDanger" type="button" class="bb-menu-btn" aria-label="Cycle Danger Level">&lt; Danger D0 (HP 100%) &gt;</button>
+          <button id="btnTitleDeck" type="button" class="bb-menu-btn" aria-label="Open Deck Builder and Presets">DECKS &amp; SEASONS [D]</button>
+          <div class="bb-title-subgrid">
+            <button id="btnTitleLore" type="button" class="bb-menu-btn bb-menu-lore bb-menu-lore-featured bb-menu-compact" aria-label="Open Complete Game Lore and Story Cutscenes">LORE &amp; STORY [L]</button>
+            <button id="btnStartBoss" type="button" class="bb-menu-btn bb-menu-boss bb-menu-compact" aria-label="Challenge The Steward AI">BOSS DUEL</button>
+            <button id="btnStartDemo" type="button" class="bb-menu-btn bb-menu-demo bb-menu-compact" aria-label="Watch Live Demo">DEMO [V]</button>
+            <button id="btnTitleGraph" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Game Loop Knowledge Graph">GRAPH [G]</button>
+            <a id="btnGameStudio" class="bb-menu-btn bb-menu-link bb-menu-lore bb-menu-compact" href="https://github.com/tekjanson/blink-the-end" target="_blank" rel="noopener noreferrer" aria-label="View Source on GitHub">GITHUB REPO</a>
+            <a id="btnExitPortal" class="bb-menu-btn bb-menu-link bb-menu-compact" href="https://swiftirons.com/" aria-label="Back to Swift Irons">SWIFT IRONS</a>
+          </div>
+        </div>
+      </div>
+      <p id="titleHint" class="bb-title-hint">Auto-Demo in 8s  |  [V] Demo  |  [L] Lore  |  [D] Deck  |  [G] Graph</p>
+    </section>
+
+    <!-- Inventory & Live Paperdoll Preview Modal (Y / I) -->
+    <section id="inventoryOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Inventory and Stats">
+      <div class="bb-inv-header">
+        <span id="invTitle">INVENTORY &amp; STATS  |  20 GOLD  |  Drift Runner (Marcy)</span>
+      </div>
+      <div id="invMobileTabs" class="bb-mobile-tabs" role="tablist" aria-label="Inventory Sections">
+        <button id="btnInvTabHero" type="button" class="bb-mtab bb-mtab-active" role="tab" aria-selected="true">HERO &amp; GEAR</button>
+        <button id="btnInvTabBag" type="button" class="bb-mtab" role="tab" aria-selected="false">BACKPACK (0/8)</button>
+      </div>
+      <div class="bb-inv-grid bb-inv-tab-hero">
+        <div class="bb-panel bb-inv-left">
+          <div class="bb-inv-top">
+            <canvas id="invPreviewCanvas" class="bb-preview-canvas" width="220" height="170" aria-label="Live Hero Equipment Preview"></canvas>
+            <div id="invStatsGrid" class="bb-stats-grid bb-pillars-grid"></div>
+          </div>
+          <div id="invTraitBar" class="bb-trait-bar"></div>
+          <div id="invGlossaryBar" class="bb-glossary-bar"></div>
+          <div id="invExplainer" class="bb-explainer-line">Tap any keyword above for a plain-English explainer.</div>
+          <div id="invEquippedList" class="bb-equipped-list"></div>
+        </div>
+        <div class="bb-panel bb-inv-right">
+          <p id="invBagHeader" class="bb-bag-header">BACKPACK (1/8)</p>
+          <div id="invBagList" class="bb-bag-list"></div>
+        </div>
+      </div>
+      <div class="bb-inv-footer">
+        <span>D-Pad / Arrows: Select  |  A / Click: Equip / Swap  |  X: Salvage for Gold  |  B / Y: Close</span>
+        <div class="bb-inv-actions">
+          <button id="btnInvEquip" type="button" class="bb-mini-btn" aria-label="Equip Selected Item">EQUIP [A]</button>
+          <button id="btnInvSalvage" type="button" class="bb-mini-btn bb-mini-warn" aria-label="Salvage Selected Item">SALVAGE [X]</button>
+          <button id="btnInvClose" type="button" class="bb-mini-btn" aria-label="Close Inventory">CLOSE [B]</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Forge Anvil Upgrade Modal (F Room) -->
+    <section id="forgeOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Forge Anvil">
+      <div class="bb-inv-header bb-forge-title">
+        <span id="forgeHeader">FORGE ANVIL  |  20 GOLD  |  UPGRADE GEAR (+1..+5)</span>
+      </div>
+      <div id="forgeCards" class="bb-shop-grid"></div>
+      <button id="btnForgeClose" type="button" class="bb-shop-close bb-forge-close" aria-label="Close Forge Anvil">CLOSE FORGE [B]</button>
+    </section>
+
+    <!-- Animated Self-Serve How to Play Guide (Select / H / Tab / ?) -->
+    <section id="controlsOverlay" class="bb-screen bb-modal-screen hidden" aria-label="How to Play Guide">
+      <h2 class="bb-ctrl-title">HOW TO PLAY</h2>
+      <div id="howToPlayCards" class="bb-htp-cards"></div>
+      <div id="guideInputTabs" class="bb-guide-tabs" role="tablist" aria-label="Input Device Guide">
+        <button id="btnGuideTabTouch" type="button" class="bb-preset-tab" role="tab" aria-selected="false">TOUCH</button>
+        <button id="btnGuideTabPad" type="button" class="bb-preset-tab" role="tab" aria-selected="false">CONTROLLER</button>
+        <button id="btnGuideTabKb" type="button" class="bb-preset-tab" role="tab" aria-selected="false">KEYBOARD</button>
+      </div>
+      <div id="controlsList" class="bb-ctrl-list"></div>
+      <button id="btnControlsClose" type="button" class="bb-ctrl-close" aria-label="Close How to Play Guide">GOT IT! PLAY [A / B / TAP]</button>
+    </section>
+
+    <!-- Persistent Floor Merchant Modal -->
+    <section id="shopOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Merchant Shop">
+      <div class="bb-inv-header">
+        <span id="shopHeader">MERCHANT  |  FLOOR 1 STOCK  |  20 GOLD</span>
+      </div>
+      <div id="shopCards" class="bb-shop-grid"></div>
+      <button id="btnShopClose" type="button" class="bb-shop-close" aria-label="Close Shop">CLOSE SHOP [B]</button>
+    </section>
+
+    <!-- 3-Branch Reviewable Tech Tree (T / Relic / Boss) -->
+    <section id="upgradeOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Tech Tree">
+      <div class="bb-inv-header">
+        <span id="techHeader">TECH TREE  |  0 SKILL POINTS</span>
+      </div>
+      <div id="techHybridBar" class="bb-hybrid-bar" aria-label="Hybrid Branch Combos"></div>
+      <div id="techMobileTabs" class="bb-mobile-tabs" role="tablist" aria-label="Tech Tree Branches">
+        <button id="btnTechTab0" type="button" class="bb-mtab bb-mtab-active" role="tab" aria-selected="true">PHANTOM</button>
+        <button id="btnTechTab1" type="button" class="bb-mtab" role="tab" aria-selected="false">SKY-STRIKER</button>
+        <button id="btnTechTab2" type="button" class="bb-mtab" role="tab" aria-selected="false">TACTICIAN</button>
+      </div>
+      <div id="techGrid" class="bb-tech-grid bb-tech-branch-0"></div>
+      <div id="techMetrics" class="bb-tech-metrics"></div>
+      <div class="bb-tech-footer">
+        <button id="btnTechRespec" type="button" class="bb-shop-close bb-respec-btn" aria-label="Reset All Skills">RESET SKILLS (FREE)</button>
+        <button id="btnTechClose" type="button" class="bb-shop-close" aria-label="Close Tech Tree">CLOSE [T / B]</button>
+      </div>
+    </section>
+
+    <!-- Deck Builder & Saveable Presets Modal (D) -->
+    <section id="deckOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Deck Builder and Presets">
+      <div class="bb-deck-topbar">
+        <span id="deckHeader" class="bb-inv-header bb-deck-title">SEASON DECK  |  0/9 CARDS</span>
+        <div class="bb-deck-mode-tabs">
+          <button id="btnDeckModeSeason" type="button" class="bb-preset-tab bb-preset-active" aria-label="Switch to Weekly Season Deck">WEEKLY SEASON</button>
+          <button id="btnDeckModeEternal" type="button" class="bb-preset-tab" aria-label="Switch to Eternal Vault Decks">ETERNAL VAULT</button>
+        </div>
+        <div id="deckPresetTabs" class="bb-preset-tabs"></div>
+        <div class="bb-deck-actions">
+          <button id="btnDeckPromote" type="button" class="bb-mini-btn bb-mini-season" aria-label="Promote Season Deck to Eternal Vault">PROMOTE ETERNAL</button>
+          <button id="btnDeckSave" type="button" class="bb-mini-btn bb-mini-gold" aria-label="Save Deck to Custom Preset">SAVE</button>
+        </div>
+      </div>
+      <div id="deckMobileTabs" class="bb-mobile-tabs" role="tablist" aria-label="Deck Builder Sections">
+        <button id="btnDeckTabSlots" type="button" class="bb-mtab bb-mtab-active" role="tab" aria-selected="true">MY DECK (0/9)</button>
+        <button id="btnDeckTabPool" type="button" class="bb-mtab" role="tab" aria-selected="false">CARD POOL (0/18)</button>
+      </div>
+      <div class="bb-deck-grid bb-mtab-slots">
+        <div class="bb-panel bb-deck-left">
+          <div id="deckSynergyBar" class="bb-deck-synergy">SEASON DECK: 0/9  |  PLAY ROUNDS TO DRAFT CARDS</div>
+          <div id="deckSlots" class="bb-deck-slots"></div>
+        </div>
+        <div class="bb-panel bb-deck-right">
+          <p id="deckCollectionHeader" class="bb-bag-header">CARD POOL (0/18) — DRAFT CARDS BY PLAYING ROUNDS</p>
+          <div id="deckCollection" class="bb-deck-collection"></div>
+        </div>
+      </div>
+      <button id="btnDeckClose" type="button" class="bb-shop-close" aria-label="Close Deck Builder">CLOSE DECK [D / B]</button>
+    </section>
+
+    <!-- Interactive Game Loop Knowledge Graph Inspector (G) -->
+    <section id="graphOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Game Loop Knowledge Graph">
+      <div class="bb-graph-topbar">
+        <span class="bb-inv-header bb-graph-title">GAME LOOP KNOWLEDGE GRAPH</span>
+        <span id="graphFunBadge" class="bb-fun-badge">FUN SCORE: -- / 100</span>
+      </div>
+      <div id="graphMobileTabs" class="bb-mobile-tabs" role="tablist" aria-label="Loop Graph Sections">
+        <button id="btnGraphTabCanvas" type="button" class="bb-mtab bb-mtab-active" role="tab" aria-selected="true">LOOP GRAPH</button>
+        <button id="btnGraphTabScores" type="button" class="bb-mtab" role="tab" aria-selected="false">SCORES &amp; HINTS</button>
+      </div>
+      <div class="bb-graph-grid bb-graph-tab-canvas">
+        <div class="bb-panel bb-graph-canvas-wrap">
+          <canvas id="graphCanvas" class="bb-graph-canvas" width="1180" height="760" aria-label="Weighted Game Loop Graph"></canvas>
+          <div class="bb-graph-legend">
+            <span class="bb-c-green">HEALTHY</span>
+            <span class="bb-txt-rar-3">UNDERUSED</span>
+            <span class="bb-c-red">DEAD</span>
+            <span class="bb-c-cyan">MICRO -&gt; ROOM -&gt; RUN -&gt; META</span>
+          </div>
+        </div>
+        <div class="bb-panel bb-graph-side">
+          <p class="bb-bag-header">7 FUN-PREDICTION SUB-SCORES</p>
+          <div id="graphSubScores" class="bb-graph-subscores"></div>
+          <p class="bb-bag-header">TOP BOTTLENECKS &amp; TUNING HINTS</p>
+          <div id="graphBottlenecks" class="bb-graph-bottlenecks"></div>
+          <div class="bb-graph-actions">
+            <button id="btnGraphRefresh" type="button" class="bb-mini-btn" aria-label="Refresh Loop Graph">REFRESH</button>
+            <button id="btnGraphClose" type="button" class="bb-mini-btn bb-mini-gold" aria-label="Close Loop Graph">CLOSE [G / B]</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Illustrated & Veo-Rendered Cutscene Player -->
+    <section id="cutsceneOverlay" class="bb-screen bb-cutscene-screen hidden" aria-label="Story Cutscene">
+      <div class="bb-cs-stage">
+        <img id="cutsceneImg" class="bb-cs-img" src="./assets/cutscene-intro.jpg" alt="Story Cutscene Illustration" />
+        <video id="cutsceneVideo" class="bb-cs-video hidden" playsinline preload="auto"></video>
+        <div class="bb-cs-vignette" aria-hidden="true"></div>
+      </div>
+      <div class="bb-cs-topbar">
+        <span id="cutsceneTitle" class="bb-cs-title">EPISODE I: INITIAL ASCENT</span>
+        <span id="cutsceneSub" class="bb-cs-sub">THE END OF US &mdash; BOSTON, MASSACHUSETTS</span>
+      </div>
+      <div class="bb-cs-dialogue">
+        <div class="bb-cs-speaker-row">
+          <span id="cutsceneSpeaker" class="bb-cs-speaker">LEXI</span>
+          <span id="cutsceneDots" class="bb-cs-dots">1 / 3</span>
+        </div>
+        <p id="cutsceneText" class="bb-cs-text"></p>
+        <div class="bb-cs-actions">
+          <button id="btnCsNext" type="button" class="bb-mini-btn bb-mini-gold" aria-label="Next Dialogue Beat">NEXT [A / ENTER]</button>
+          <button id="btnCsMute" type="button" class="bb-mini-btn bb-cs-mute" aria-label="Toggle Cutscene Voice and Music Audio">SOUND ON</button>
+          <button id="btnCsSkip" type="button" class="bb-mini-btn" aria-label="Skip Cutscene">SKIP [B / ESC]</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Complete Lore Archive: All 24 Lore Relics & 11 Veo Cutscenes (L) -->
+    <section id="loreOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Complete Game Lore and Story Cutscenes">
+      <div class="bb-lore-topbar">
+        <span id="loreHeader" class="bb-inv-header bb-lore-title">COMPLETE LORE ARCHIVE  |  24 RELICS  |  11 VEO EPISODES</span>
+        <div class="bb-lore-topbar-actions">
+          <button id="btnLorePlayAll" type="button" class="bb-mini-btn bb-mini-gold bb-lore-playall" aria-label="Watch All 11 Story and Lore Cutscenes">PLAY FULL STORY (11)</button>
+          <div id="loreDiffTabs" class="bb-preset-tabs"></div>
+        </div>
+      </div>
+      <div id="loreMobileTabs" class="bb-mobile-tabs" role="tablist" aria-label="Lore Archive Sections">
+        <button id="btnLoreTabRelics" type="button" class="bb-mtab bb-mtab-active" role="tab" aria-selected="true">ALL LORE (24)</button>
+        <button id="btnLoreTabDetails" type="button" class="bb-mtab" role="tab" aria-selected="false">STORY &amp; VIDEOS (11)</button>
+      </div>
+      <div class="bb-lore-grid bb-lore-tab-relics">
+        <div class="bb-panel bb-lore-left">
+          <p id="loreListHeader" class="bb-bag-header">COMPLETE LORE ARCHIVE (24 ENTRIES)</p>
+          <div id="loreRelicList" class="bb-lore-list"></div>
+        </div>
+        <div class="bb-panel bb-lore-right">
+          <p id="loreDetailMeta" class="bb-lore-meta">D0 CHRONICLE</p>
+          <h2 id="loreDetailTitle" class="bb-lore-detail-title">Lore Archive</h2>
+          <p id="loreDetailStory" class="bb-lore-story">Select any entry to inspect its full chronicle or press PLAY FULL STORY to watch all 11 Veo-rendered cutscenes back-to-back.</p>
+          <p id="loreDetailBonus" class="bb-lore-bonus"></p>
+          <button id="btnLoreWatchCs" type="button" class="bb-mini-btn bb-mini-gold" aria-label="Watch Veo Lore Chronicle">WATCH VEO CHRONICLE</button>
+          <div class="bb-lore-cs-section">
+            <p class="bb-bag-header">STORY &amp; LORE CHRONICLES (11 VEO EPISODES)</p>
+            <div id="loreCutsceneBar" class="bb-lore-cs-bar"></div>
+          </div>
+        </div>
+      </div>
+      <button id="btnLoreClose" type="button" class="bb-shop-close bb-lore-close" aria-label="Close Lore Archive">CLOSE LORE [L / B]</button>
+    </section>
+
+    <!-- Pause Menu -->
+    <section id="pauseOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Pause Menu">
+      <div class="bb-panel bb-center-panel">
+        <h2 class="bb-ctrl-title">PAUSED</h2>
+        <div class="bb-vertical-btns">
+          <button id="btnPauseResume" type="button" class="bb-menu-btn bb-sel" aria-label="Resume Game">RESUME</button>
+          <button id="btnPauseDeck" type="button" class="bb-menu-btn" aria-label="Open Deck Builder">DECK &amp; PRESETS [D]</button>
+          <button id="btnPauseLore" type="button" class="bb-menu-btn bb-menu-lore" aria-label="Open Complete Game Lore and Story Cutscenes">LORE &amp; STORY [L]</button>
+          <button id="btnPauseGraph" type="button" class="bb-menu-btn" aria-label="Open Loop Graph">LOOP GRAPH [G]</button>
+          <button id="btnPauseTech" type="button" class="bb-menu-btn" aria-label="Open Tech Tree">TECH TREE [T]</button>
+          <button id="btnPauseInv" type="button" class="bb-menu-btn" aria-label="Open Inventory">INVENTORY &amp; ARMOR [Y]</button>
+          <button id="btnPauseCtrl" type="button" class="bb-menu-btn" aria-label="Open How to Play Guide">HOW TO PLAY [?]</button>
+          <button id="btnPauseMusic" type="button" class="bb-menu-btn" aria-label="Cycle In-Game Music Volume">MUSIC: ON</button>
+          <button id="btnPauseTouch" type="button" class="bb-menu-btn" aria-label="Cycle Touch Controls Mode">TOUCH CONTROLS: AUTO</button>
+          <button id="btnPauseRestart" type="button" class="bb-menu-btn" aria-label="Restart Run">RESTART RUN</button>
+          <button id="btnPauseTitle" type="button" class="bb-menu-btn" aria-label="Return to Title">TITLE SCREEN</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Victory / Game Over Screen -->
+    <section id="endOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Run Complete">
+      <div class="bb-panel bb-center-panel bb-end-panel">
+        <h2 id="endTitle" class="bb-ctrl-title bb-gold-text">THE STEWARD AI SILENCED!</h2>
+        <p id="endStats" class="bb-end-stats">Floor 1  |  Score 0  |  Backstabs 0</p>
+        <div id="endDraftWrap" class="bb-draft-wrap hidden">
+          <p id="endDraftHeader" class="bb-draft-header">DRAFT 1 CARD FOR YOUR WEEKLY SEASON DECK</p>
+          <div id="endDraftCards" class="bb-draft-cards"></div>
+        </div>
+        <div class="bb-vertical-btns">
+          <button id="btnEndRestart" type="button" class="bb-menu-btn bb-sel" aria-label="Start Next Ascent">PLAY NEXT ROUND</button>
+          <button id="btnEndBoss" type="button" class="bb-menu-btn bb-menu-boss" aria-label="Challenge The Steward AI">VS THE STEWARD AI</button>
+          <button id="btnEndTitle" type="button" class="bb-menu-btn" aria-label="Return to Title">TITLE SCREEN</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="srBanner" class="bb-sr-only" aria-live="polite"></div>
+  </main>
+
+  <script src="./static-boot.js"></script>
+  <script src="./shared-ui/dom.js"></script>
+  <script src="./game-content.js"></script>
+  <script src="./audio-engine.js"></script>
+  <script src="./sprite-atlas.js"></script>
+  <script src="./game-engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

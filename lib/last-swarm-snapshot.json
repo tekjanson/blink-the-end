@@ -1,0 +1,243 @@
+{
+  "ok": true,
+  "wallTimeSec": 24.59,
+  "totalRuns": 240,
+  "victories": 127,
+  "softlocks": 0,
+  "timeouts": 105,
+  "room1EscapeRatePct": 100,
+  "simulatedGameHours": 27.9,
+  "avgFloorReached": 4.83,
+  "avgGoldEarned": 735.95,
+  "avgDurationSec": 418.43,
+  "shopPersistentFailures": 0,
+  "totals": {
+    "floorsDescended": 918,
+    "doorsTraversed": 17242,
+    "roomsCleared": 4522,
+    "blinkKills": 17521,
+    "blinkChainKills": 12436,
+    "exposedExecutes": 10561,
+    "techUnlocks": 2798,
+    "cardsDrawn": 16953,
+    "fusionsTriggered": 5651,
+    "trapsSprung": 2150,
+    "summonHits": 15882,
+    "enemyCardsFaced": 9512,
+    "kothClears": 1055,
+    "beaconClears": 1045,
+    "vipClears": 1081,
+    "surviveClears": 1071,
+    "freeQteBlinks": 1605,
+    "maxBlinkLvl": 5,
+    "qteCounters": 1770,
+    "jumps": 10276,
+    "shockwavesJumped": 2010,
+    "backstabs": 12961,
+    "plungeCrits": 9904,
+    "forgeUpgrades": 1341,
+    "shrinesCleared": 270,
+    "cratesSmashed": 3587,
+    "tntDetonations": 1571,
+    "treasuresClaimed": 1026,
+    "shopBuys": 1464,
+    "gearDropped": 4445,
+    "gearEquipped": 2558,
+    "gearSalvaged": 4442,
+    "strategistDefeats": 127
+  },
+  "gates": {
+    "zeroSoftlocks": true,
+    "room1Escape100Pct": true,
+    "blinkKillsTested": true,
+    "chainKillsTested": true,
+    "exposedExecutesTested": true,
+    "techTreeTested": true,
+    "cardsDrawnTested": true,
+    "fusionsTested": true,
+    "trapsSprungTested": true,
+    "summonsTested": true,
+    "enemyCardsTested": true,
+    "kothTested": true,
+    "beaconsTested": true,
+    "vipTested": true,
+    "surviveTested": true,
+    "freeQteBlinksTested": true,
+    "blinkLevelUpTested": true,
+    "qteCountersTested": true,
+    "jumpsTested": true,
+    "shockwavesJumpedTested": true,
+    "backstabsTested": true,
+    "plungeCritsTested": true,
+    "forgeUpgradesTested": true,
+    "treasuresTested": true,
+    "shopPersistentOk": true,
+    "shopsTested": true,
+    "gearDroppedTested": true,
+    "gearEquippedTested": true,
+    "gearSalvagedTested": true,
+    "tightEconomyOk": true,
+    "floorsDescendedTested": true,
+    "strategistBeaten": true,
+    "dangerCurveValid": true
+  },
+  "sampleSoftlocks": [],
+  "nodes": [
+    {
+      "nodeId": "local-dev",
+      "ok": true,
+      "workers": 8,
+      "runs": 120,
+      "wallSec": 0.81
+    },
+    {
+      "nodeId": "gameStation",
+      "ok": true,
+      "workers": 4,
+      "runs": 45,
+      "wallSec": 4.66
+    },
+    {
+      "nodeId": "pi3bMediaBox",
+      "ok": true,
+      "workers": 3,
+      "runs": 30,
+      "wallSec": 21.59
+    },
+    {
+      "nodeId": "android-jellystar",
+      "ok": true,
+      "workers": 4,
+      "runs": 45,
+      "wallSec": 7.59
+    }
+  ],
+  "byDanger": {
+    "D0": {
+      "runs": 40,
+      "wins": 34,
+      "winRatePct": 85,
+      "avgFloor": 5
+    },
+    "D1": {
+      "runs": 40,
+      "wins": 24,
+      "winRatePct": 60,
+      "avgFloor": 4.97
+    },
+    "D2": {
+      "runs": 40,
+      "wins": 23,
+      "winRatePct": 57.5,
+      "avgFloor": 4.9
+    },
+    "D3": {
+      "runs": 40,
+      "wins": 17,
+      "winRatePct": 42.5,
+      "avgFloor": 4.75
+    },
+    "D4": {
+      "runs": 40,
+      "wins": 16,
+      "winRatePct": 40,
+      "avgFloor": 4.8
+    },
+    "D5": {
+      "runs": 40,
+      "wins": 13,
+      "winRatePct": 32.5,
+      "avgFloor": 4.53
+    }
+  },
+  "byHero": {
+    "bonk-knight": {
+      "runs": 59,
+      "wins": 21,
+      "winRatePct": 35.6,
+      "avgFloor": 4.8,
+      "avgBlinkKills": 64.3,
+      "avgQte": 8.4
+    },
+    "auto-striker": {
+      "runs": 61,
+      "wins": 34,
+      "winRatePct": 55.7,
+      "avgFloor": 4.84,
+      "avgBlinkKills": 67.7,
+      "avgQte": 8.2
+    },
+    "data-breaker": {
+      "runs": 61,
+      "wins": 33,
+      "winRatePct": 54.1,
+      "avgFloor": 4.7,
+      "avgBlinkKills": 74.2,
+      "avgQte": 6.3
+    },
+    "rift-assassin": {
+      "runs": 59,
+      "wins": 39,
+      "winRatePct": 66.1,
+      "avgFloor": 4.97,
+      "avgBlinkKills": 86,
+      "avgQte": 6.6
+    }
+  },
+  "byPersona": {
+    "parkour": {
+      "runs": 61,
+      "wins": 33,
+      "winRatePct": 54.1,
+      "avgGold": 720.9
+    },
+    "blink-chain": {
+      "runs": 60,
+      "wins": 36,
+      "winRatePct": 60,
+      "avgGold": 743.5
+    },
+    "strategist": {
+      "runs": 59,
+      "wins": 21,
+      "winRatePct": 35.6,
+      "avgGold": 682.4
+    },
+    "duelist": {
+      "runs": 60,
+      "wins": 37,
+      "winRatePct": 61.7,
+      "avgGold": 796.4
+    }
+  },
+  "byPreset": {
+    "shadow-duelist": {
+      "runs": 80,
+      "wins": 29,
+      "winRatePct": 36.3,
+      "avgFusions": 21.5,
+      "avgTraps": 7
+    },
+    "sky-bombardier": {
+      "runs": 40,
+      "wins": 19,
+      "winRatePct": 47.5,
+      "avgFusions": 23.3,
+      "avgTraps": 16.5
+    },
+    "arc-summoner": {
+      "runs": 80,
+      "wins": 51,
+      "winRatePct": 63.7,
+      "avgFusions": 24.8,
+      "avgTraps": 9.6
+    },
+    "iron-citadel": {
+      "runs": 40,
+      "wins": 28,
+      "winRatePct": 70,
+      "avgFusions": 25.5,
+      "avgTraps": 4
+    }
+  }
+}

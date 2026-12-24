@@ -1,0 +1,19 @@
+{
+  "name": "blink-the-end",
+  "version": "3.0.1",
+  "description": "Blink the End — A Companion to The End of Us (Boston, MA 2D Action Roguelite, Wetware Deck Duel & 11 Audited AI Cutscenes)",
+  "license": "MIT",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/verify.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tekjanson/blink-the-end.git"
+  },
+  "homepage": "https://swiftirons.com/blink-the-end/"
+}
