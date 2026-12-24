@@ -16,6 +16,12 @@ A 2D action roguelite + wetware deck duel set across a quiet, overgrown autumn B
 - **Saves stay on your device:** Progression, decks, lore unlocks, and high scores live in browser `localStorage`.
 - **Works anywhere:** Desktop keyboard, mobile touch joystick + buttons, or Bluetooth gamepad.
 
+## Read the Full Novel
+
+**[Read *The End of Us* on GitHub → THE-END-OF-US.md](./THE-END-OF-US.md)** *(Boston / New England Polished Edition v5.1 — 38 sections, ~46,500 words)*
+
+You can also read it right inside the game via **READ NOVEL `[N]`** on the title screen or inside **Lore & Story**, with saved bookmarks, part filters, and adjustable text size.
+
 ## What's Inside
 
 - **10-Floor Procedural 3D-Layered Dungeons:** Unique jump puzzles, sky-blinks, flying dive-bombers, and staircase rooms every run.

@@ -82,6 +82,7 @@
   const btnStartDemo = document.getElementById("btnStartDemo");
   const btnTitleDeck = document.getElementById("btnTitleDeck");
   const btnTitleLore = document.getElementById("btnTitleLore");
+  const btnTitleBook = document.getElementById("btnTitleBook");
   const btnTitleGraph = document.getElementById("btnTitleGraph");
   const btnCycleHero = document.getElementById("btnCycleHero");
   const btnCycleDanger = document.getElementById("btnCycleDanger");
@@ -179,8 +180,31 @@
   const btnLoreWatchCs = document.getElementById("btnLoreWatchCs");
   const loreCutsceneBar = document.getElementById("loreCutsceneBar");
   const btnLoreClose = document.getElementById("btnLoreClose");
+  const btnLoreReadBook = document.getElementById("btnLoreReadBook");
   const btnLoreTabRelics = document.getElementById("btnLoreTabRelics");
   const btnLoreTabDetails = document.getElementById("btnLoreTabDetails");
+
+  const bookOverlay = document.getElementById("bookOverlay");
+  const bookHeader = document.getElementById("bookHeader");
+  const bookPartTabs = document.getElementById("bookPartTabs");
+  const btnBookFontDown = document.getElementById("btnBookFontDown");
+  const btnBookFontUp = document.getElementById("btnBookFontUp");
+  const btnBookClose = document.getElementById("btnBookClose");
+  const btnBookTabChapters = document.getElementById("btnBookTabChapters");
+  const btnBookTabRead = document.getElementById("btnBookTabRead");
+  const bookGrid = document.getElementById("bookGrid");
+  const bookListHeader = document.getElementById("bookListHeader");
+  const bookChapterList = document.getElementById("bookChapterList");
+  const btnBookPrev = document.getElementById("btnBookPrev");
+  const btnBookNext = document.getElementById("btnBookNext");
+  const btnBookPrevBottom = document.getElementById("btnBookPrevBottom");
+  const btnBookNextBottom = document.getElementById("btnBookNextBottom");
+  const bookChapterMeta = document.getElementById("bookChapterMeta");
+  const bookReaderScroll = document.getElementById("bookReaderScroll");
+  const bookChapterKicker = document.getElementById("bookChapterKicker");
+  const bookChapterTitle = document.getElementById("bookChapterTitle");
+  const bookChapterByline = document.getElementById("bookChapterByline");
+  const bookChapterBody = document.getElementById("bookChapterBody");
 
   const endTitle = document.getElementById("endTitle");
   const endStats = document.getElementById("endStats");
@@ -370,11 +394,229 @@
     if (isStandaloneApp) {
       if (btnGameStudio) btnGameStudio.classList.add("hidden");
       if (btnExitPortal) btnExitPortal.classList.add("hidden");
-      return [btnStartRun, btnCycleMode, btnCycleHero, btnCycleDanger, btnTitleDeck, btnTitleLore, btnStartBoss, btnStartDemo, btnTitleGraph].filter(Boolean);
+      return [btnStartRun, btnCycleMode, btnCycleHero, btnCycleDanger, btnTitleDeck, btnTitleLore, btnTitleBook, btnStartBoss, btnStartDemo, btnTitleGraph].filter(Boolean);
     }
     if (btnGameStudio) btnGameStudio.classList.remove("hidden");
     if (btnExitPortal) btnExitPortal.classList.remove("hidden");
-    return [btnStartRun, btnCycleMode, btnCycleHero, btnCycleDanger, btnTitleDeck, btnTitleLore, btnStartBoss, btnStartDemo, btnTitleGraph, btnGameStudio, btnExitPortal].filter(Boolean);
+    return [btnStartRun, btnCycleMode, btnCycleHero, btnCycleDanger, btnTitleDeck, btnTitleLore, btnTitleBook, btnStartBoss, btnStartDemo, btnTitleGraph, btnGameStudio, btnExitPortal].filter(Boolean);
+  }
+
+  // ── The End of Us — Lazy-Loaded Full Novel Reader ──────────────────
+  const BOOK_STORAGE_KEY = "bb.book.bookmark.v1";
+  const BOOK_FONT_SIZES = ["sm", "md", "lg"];
+  const bookState = {
+    open: false,
+    loaded: false,
+    loading: false,
+    error: "",
+    data: null,
+    partFilter: 0,
+    chapterIdx: 0,
+    listSel: 0,
+    fontIdx: 1,
+    mobileTab: "chapters",
+    zone: "chapters",
+    pendingScrollTop: null,
+  };
+  let bookScrollSaveTimer = null;
+
+  function loadBookBookmark() {
+    try {
+      const raw = window.localStorage.getItem(BOOK_STORAGE_KEY);
+      if (!raw) return;
+      const bm = JSON.parse(raw);
+      if (bm && Number.isFinite(Number(bm.chapterIdx))) bookState.chapterIdx = Math.max(0, Number(bm.chapterIdx));
+      if (bm && Number.isFinite(Number(bm.fontIdx))) bookState.fontIdx = Math.max(0, Math.min(2, Number(bm.fontIdx)));
+      if (bm && Number.isFinite(Number(bm.scrollTop))) bookState.pendingScrollTop = Math.max(0, Number(bm.scrollTop));
+    } catch (e) {}
+  }
+  loadBookBookmark();
+
+  function saveBookBookmark() {
+    try {
+      window.localStorage.setItem(BOOK_STORAGE_KEY, JSON.stringify({
+        chapterIdx: bookState.chapterIdx,
+        fontIdx: bookState.fontIdx,
+        scrollTop: bookReaderScroll ? Math.round(bookReaderScroll.scrollTop) : 0,
+      }));
+    } catch (e) {}
+  }
+
+  function getFilteredBookChapters() {
+    if (!bookState.data || !Array.isArray(bookState.data.chapters)) return [];
+    if (bookState.partFilter === 0) return bookState.data.chapters;
+    return bookState.data.chapters.filter((ch) => ch.part === bookState.partFilter);
+  }
+
+  function applyBookFontSize() {
+    if (!bookReaderScroll) return;
+    BOOK_FONT_SIZES.forEach((sz, idx) => {
+      bookReaderScroll.classList.toggle(`bb-book-fs-${sz}`, idx === bookState.fontIdx);
+    });
+  }
+
+  function renderBookDom() {
+    if (!bookOverlay) return;
+    applyBookFontSize();
+    if (bookGrid) {
+      bookGrid.classList.toggle("bb-book-tab-chapters", bookState.mobileTab !== "read");
+      bookGrid.classList.toggle("bb-book-tab-read", bookState.mobileTab === "read");
+    }
+    setMobileTab(bookState.mobileTab === "read" ? btnBookTabRead : btnBookTabChapters, [btnBookTabChapters, btnBookTabRead]);
+
+    if (bookPartTabs) {
+      clearEl(bookPartTabs);
+      const defs = [
+        { val: 0, label: "ALL" },
+        { val: 1, label: "I" },
+        { val: 2, label: "II" },
+        { val: 3, label: "III" },
+        { val: 4, label: "IV" },
+      ];
+      defs.forEach((d) => {
+        const b = el("button", {
+          type: "button",
+          className: `bb-preset-tab${bookState.partFilter === d.val ? " bb-sel" : ""}`,
+          textContent: d.label,
+          ariaLabel: d.val === 0 ? "Show all novel parts" : `Filter Part ${d.label}`,
+        });
+        b.addEventListener("click", () => {
+          bookState.partFilter = d.val;
+          const list = getFilteredBookChapters();
+          const foundIdx = list.findIndex((c) => c.index === bookState.chapterIdx);
+          bookState.listSel = foundIdx >= 0 ? foundIdx : 0;
+          renderBookDom();
+        });
+        bookPartTabs.appendChild(b);
+      });
+    }
+
+    if (!bookState.loaded) {
+      if (bookChapterMeta) bookChapterMeta.textContent = bookState.error ? bookState.error : "Loading The End of Us…";
+      if (bookChapterList) {
+        clearEl(bookChapterList);
+        bookChapterList.appendChild(el("p", { className: "bb-book-meta", textContent: bookState.error || "Loading 38 chapters…" }));
+      }
+      return;
+    }
+
+    const total = bookState.data.chapters.length;
+    if (bookHeader) {
+      bookHeader.textContent = `THE END OF US  |  ${total} SECTIONS  |  ${bookState.data.totalWords.toLocaleString()} WORDS`;
+    }
+    if (btnBookTabChapters) {
+      btnBookTabChapters.textContent = `CHAPTERS (${total})`;
+    }
+    const filtered = getFilteredBookChapters();
+    if (bookListHeader) {
+      bookListHeader.textContent = bookState.partFilter === 0 ? `ALL CHAPTERS (${filtered.length})` : `PART ${["", "I", "II", "III", "IV"][bookState.partFilter]} (${filtered.length})`;
+    }
+    if (bookState.chapterIdx < 0 || bookState.chapterIdx >= total) bookState.chapterIdx = 0;
+    if (bookState.listSel < 0 || bookState.listSel >= filtered.length) {
+      const fIdx = filtered.findIndex((c) => c.index === bookState.chapterIdx);
+      bookState.listSel = fIdx >= 0 ? fIdx : 0;
+    }
+
+    if (bookChapterList) {
+      clearEl(bookChapterList);
+      filtered.forEach((ch, idx) => {
+        const isActive = ch.index === bookState.chapterIdx;
+        const isSel = bookState.zone === "chapters" && idx === bookState.listSel;
+        const btn = el("button", {
+          type: "button",
+          className: `bb-book-ch-btn${isActive ? " bb-book-active" : ""}${isSel ? " bb-sel" : ""}`,
+        }, [
+          el("span", { className: "bb-book-ch-title", textContent: ch.title }),
+          el("span", { className: "bb-book-ch-meta", textContent: `Part ${ch.partRoman} · ${ch.words.toLocaleString()}w · ~${ch.readMin} min${isActive ? " · BOOKMARK" : ""}` }),
+        ]);
+        btn.addEventListener("click", () => {
+          bookState.chapterIdx = ch.index;
+          bookState.listSel = idx;
+          bookState.zone = "reader";
+          bookState.mobileTab = "read";
+          bookState.pendingScrollTop = 0;
+          saveBookBookmark();
+          renderBookDom();
+        });
+        bookChapterList.appendChild(btn);
+        if (isSel) ensureVisible(btn);
+      });
+    }
+
+    const ch = bookState.data.chapters[bookState.chapterIdx];
+    if (ch) {
+      if (bookChapterKicker) bookChapterKicker.textContent = `${ch.partTitle.toUpperCase()}  ·  SECTION ${ch.index + 1} OF ${total}`;
+      if (bookChapterTitle) bookChapterTitle.textContent = ch.title;
+      if (bookChapterByline) bookChapterByline.textContent = ch.byline || "";
+      if (bookChapterMeta) bookChapterMeta.textContent = `${ch.index + 1}/${total}  ·  ${ch.words.toLocaleString()} words  ·  ~${ch.readMin} min read`;
+      if (bookChapterBody) {
+        clearEl(bookChapterBody);
+        for (let i = 0; i < ch.paragraphs.length; i += 1) {
+          bookChapterBody.appendChild(el("p", { textContent: ch.paragraphs[i] }));
+        }
+      }
+      if (bookReaderScroll && bookState.pendingScrollTop !== null) {
+        bookReaderScroll.scrollTop = bookState.pendingScrollTop;
+        bookState.pendingScrollTop = null;
+      }
+    }
+    const atStart = bookState.chapterIdx <= 0;
+    const atEnd = bookState.chapterIdx >= total - 1;
+    if (btnBookPrev) btnBookPrev.disabled = atStart;
+    if (btnBookPrevBottom) btnBookPrevBottom.disabled = atStart;
+    if (btnBookNext) btnBookNext.disabled = atEnd;
+    if (btnBookNextBottom) btnBookNextBottom.disabled = atEnd;
+  }
+
+  function stepBookChapter(delta) {
+    if (!bookState.loaded || !bookState.data) return;
+    const next = Math.max(0, Math.min(bookState.data.chapters.length - 1, bookState.chapterIdx + delta));
+    if (next === bookState.chapterIdx) return;
+    bookState.chapterIdx = next;
+    bookState.pendingScrollTop = 0;
+    const filtered = getFilteredBookChapters();
+    const fIdx = filtered.findIndex((c) => c.index === next);
+    if (fIdx >= 0) bookState.listSel = fIdx;
+    else { bookState.partFilter = 0; bookState.listSel = next; }
+    saveBookBookmark();
+    renderBookDom();
+  }
+
+  function openBookOverlay() {
+    if (!bookOverlay) return;
+    audio.unlock();
+    bookState.open = true;
+    engine.state.titleIdleT = 0;
+    bookOverlay.classList.remove("hidden");
+    renderBookDom();
+    if (!bookState.loaded && !bookState.loading) {
+      bookState.loading = true;
+      bookState.error = "";
+      fetch("./assets/book/the-end-of-us.json")
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json();
+        })
+        .then((data) => {
+          bookState.data = data;
+          bookState.loaded = true;
+          bookState.loading = false;
+          renderBookDom();
+        })
+        .catch((err) => {
+          bookState.loading = false;
+          bookState.error = `Could not load novel: ${err && err.message ? err.message : err}`;
+          renderBookDom();
+        });
+    }
+  }
+
+  function closeBookOverlay() {
+    if (!bookOverlay || !bookState.open) return;
+    saveBookBookmark();
+    bookState.open = false;
+    bookOverlay.classList.add("hidden");
+    engine.state.titleIdleT = 0;
   }
 
   function getDeckActions() {
@@ -3439,6 +3681,44 @@
 
   function handleNav(navDir, lrDir, acceptEdge, backEdge, invEdge, ctrlEdge, xEdge, pauseEdge, blinkPress, blinkRelease, techEdge = false, deckEdge = false, graphEdge = false, demoEdge = false, loreEdge = false, lbEdge = false, rbEdge = false) {
     const g = engine.state;
+    if (bookState.open) {
+      if (backEdge || pauseEdge) { closeBookOverlay(); return; }
+      if (lbEdge) { stepBookChapter(-1); return; }
+      if (rbEdge) { stepBookChapter(1); return; }
+      if (lrDir !== 0) {
+        if (bookState.zone === "chapters" && lrDir > 0) { bookState.zone = "reader"; bookState.mobileTab = "read"; renderBookDom(); return; }
+        if (bookState.zone === "reader" && lrDir < 0) { bookState.zone = "chapters"; bookState.mobileTab = "chapters"; renderBookDom(); return; }
+        stepBookChapter(lrDir);
+        return;
+      }
+      if (navDir !== 0) {
+        if (bookState.zone === "reader" && bookReaderScroll) {
+          bookReaderScroll.scrollTop += navDir * 140;
+          saveBookBookmark();
+          return;
+        }
+        const filtered = getFilteredBookChapters();
+        if (filtered.length > 0) {
+          bookState.listSel = Math.max(0, Math.min(filtered.length - 1, bookState.listSel + navDir));
+          renderBookDom();
+        }
+        return;
+      }
+      if (acceptEdge) {
+        const filtered = getFilteredBookChapters();
+        if (bookState.zone === "chapters" && filtered[bookState.listSel]) {
+          bookState.chapterIdx = filtered[bookState.listSel].index;
+          bookState.pendingScrollTop = 0;
+          bookState.zone = "reader";
+          bookState.mobileTab = "read";
+          saveBookBookmark();
+          renderBookDom();
+        } else if (bookState.zone === "reader") {
+          stepBookChapter(1);
+        }
+      }
+      return;
+    }
     if (g.phaseLockMs > 0) return;
     if (g.demoMode) {
       if (navDir || lrDir || acceptEdge || backEdge || invEdge || ctrlEdge || xEdge || pauseEdge || lbEdge || rbEdge || techEdge || deckEdge || graphEdge || demoEdge || loreEdge) {
@@ -4015,6 +4295,10 @@
     syncGameMusic();
     const k = e.key.toLowerCase();
     const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+    if (k === "n" && !e.repeat && tag !== "input" && tag !== "textarea" && (engine.state.phase === "title" || engine.state.phase === "lore" || bookState.open)) {
+      if (bookState.open) closeBookOverlay(); else openBookOverlay();
+      return;
+    }
     if (k === "m" && !e.repeat && tag !== "input" && tag !== "textarea") {
       if (audio.cycleMusicLevel) audio.cycleMusicLevel();
       syncPauseMusicLabel();
@@ -4202,6 +4486,21 @@
   btnStartDemo.addEventListener("click", () => { audio.unlock(); engine.startDemo(engine.state.demoRunIdx); syncPhaseOverlays(); });
   btnTitleDeck.addEventListener("click", () => { audio.unlock(); engine.setPhase("deck"); syncPhaseOverlays(); });
   btnTitleLore.addEventListener("click", () => { audio.unlock(); engine.setPhase("lore"); syncPhaseOverlays(); });
+  if (btnTitleBook) btnTitleBook.addEventListener("click", () => openBookOverlay());
+  if (btnLoreReadBook) btnLoreReadBook.addEventListener("click", () => openBookOverlay());
+  if (btnBookClose) btnBookClose.addEventListener("click", () => closeBookOverlay());
+  if (btnBookFontDown) btnBookFontDown.addEventListener("click", () => { bookState.fontIdx = Math.max(0, bookState.fontIdx - 1); saveBookBookmark(); applyBookFontSize(); });
+  if (btnBookFontUp) btnBookFontUp.addEventListener("click", () => { bookState.fontIdx = Math.min(2, bookState.fontIdx + 1); saveBookBookmark(); applyBookFontSize(); });
+  if (btnBookTabChapters) btnBookTabChapters.addEventListener("click", () => { bookState.mobileTab = "chapters"; bookState.zone = "chapters"; renderBookDom(); });
+  if (btnBookTabRead) btnBookTabRead.addEventListener("click", () => { bookState.mobileTab = "read"; bookState.zone = "reader"; renderBookDom(); });
+  if (btnBookPrev) btnBookPrev.addEventListener("click", () => stepBookChapter(-1));
+  if (btnBookNext) btnBookNext.addEventListener("click", () => stepBookChapter(1));
+  if (btnBookPrevBottom) btnBookPrevBottom.addEventListener("click", () => stepBookChapter(-1));
+  if (btnBookNextBottom) btnBookNextBottom.addEventListener("click", () => stepBookChapter(1));
+  if (bookReaderScroll) bookReaderScroll.addEventListener("scroll", () => {
+    if (bookScrollSaveTimer) clearTimeout(bookScrollSaveTimer);
+    bookScrollSaveTimer = setTimeout(saveBookBookmark, 250);
+  }, { passive: true });
   btnTitleGraph.addEventListener("click", () => { audio.unlock(); engine.setPhase("graph"); syncPhaseOverlays(); });
   btnCycleHero.addEventListener("click", () => { audio.unlock(); engine.state.heroIdx = (engine.state.heroIdx + 1) % 4; syncTitleDom(); });
   btnCycleDanger.addEventListener("click", () => { audio.unlock(); engine.state.danger = (engine.state.danger + 1) % 6; syncTitleDom(); });
@@ -4418,7 +4717,7 @@
       syncGameMusic();
       handleNav(gp.navDir, gp.lrDir, gp.acceptEdge, gp.backEdge, gp.invEdge, gp.ctrlEdge, gp.xEdge, gp.pauseEdge, blinkHeldNow && !prevBlink, !blinkHeldNow && prevBlink, false, false, false, false, false, gp.lbEdge, gp.rbEdge);
     }
-    if (engine.state.phase === "title") {
+    if (engine.state.phase === "title" && !bookState.open) {
       if (gp.anyStickActive || gp.navDir || gp.lrDir || gp.acceptEdge || gp.backEdge || gp.xEdge || gp.invEdge || gp.lbEdge || gp.rbEdge || gp.pauseEdge || gp.ctrlEdge) {
         engine.state.titleIdleT = 0;
       }
@@ -4461,6 +4760,8 @@
     openTech: () => { engine.setPhase("upgrade"); syncPhaseOverlays(); },
     openDeck: () => { engine.setPhase("deck"); syncPhaseOverlays(); },
     openLore: () => { engine.setPhase("lore"); syncPhaseOverlays(); },
+    openBook: () => { openBookOverlay(); },
+    closeBook: () => { closeBookOverlay(); },
     startLoreReel: () => { engine.startCutsceneReel(0, true); syncPhaseOverlays(); },
     openCutscene: (id = 0) => { engine.startCutscene(id, "title", false); syncPhaseOverlays(); },
     openGraph: () => { engine.setPhase("graph"); syncPhaseOverlays(); },

@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d97706'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='900' fill='%23080c16'%3EBE%3C/text%3E%3C/svg%3E" />
   <title>Blink the End — A Companion to The End of Us</title>
   <link rel="stylesheet" href="./shared-ui/tokens.css" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=3.0.2" />
 </head>
 <body class="bb-body">
   <main class="bb-stage" aria-label="Blink the End — Boston, Massachusetts">
@@ -70,6 +70,7 @@
           <button id="btnTitleDeck" type="button" class="bb-menu-btn" aria-label="Open Deck Builder and Presets">DECKS &amp; SEASONS [D]</button>
           <div class="bb-title-subgrid">
             <button id="btnTitleLore" type="button" class="bb-menu-btn bb-menu-lore bb-menu-lore-featured bb-menu-compact" aria-label="Open Complete Game Lore and Story Cutscenes">LORE &amp; STORY [L]</button>
+            <button id="btnTitleBook" type="button" class="bb-menu-btn bb-menu-lore bb-menu-compact" aria-label="Read The End of Us Novel">READ NOVEL [N]</button>
             <button id="btnStartBoss" type="button" class="bb-menu-btn bb-menu-boss bb-menu-compact" aria-label="Challenge The Steward AI">BOSS DUEL</button>
             <button id="btnStartDemo" type="button" class="bb-menu-btn bb-menu-demo bb-menu-compact" aria-label="Watch Live Demo">DEMO [V]</button>
             <button id="btnTitleGraph" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Game Loop Knowledge Graph">GRAPH [G]</button>
@@ -261,6 +262,7 @@
         <span id="loreHeader" class="bb-inv-header bb-lore-title">COMPLETE LORE ARCHIVE  |  24 RELICS  |  11 VEO EPISODES</span>
         <div class="bb-lore-topbar-actions">
           <button id="btnLorePlayAll" type="button" class="bb-mini-btn bb-mini-gold bb-lore-playall" aria-label="Watch All 11 Story and Lore Cutscenes">PLAY FULL STORY (11)</button>
+          <button id="btnLoreReadBook" type="button" class="bb-mini-btn bb-lore-book-btn" aria-label="Read The End of Us Novel">READ NOVEL</button>
           <div id="loreDiffTabs" class="bb-preset-tabs"></div>
         </div>
       </div>
@@ -286,6 +288,48 @@
         </div>
       </div>
       <button id="btnLoreClose" type="button" class="bb-shop-close bb-lore-close" aria-label="Close Lore Archive">CLOSE LORE [L / B]</button>
+    </section>
+
+    <!-- The End of Us — Full Companion Novel Reader (N) -->
+    <section id="bookOverlay" class="bb-screen bb-modal-screen hidden" aria-label="The End of Us Novel Reader">
+      <div class="bb-book-topbar">
+        <span id="bookHeader" class="bb-inv-header bb-book-title">THE END OF US  |  COMPLETE NOVEL</span>
+        <div class="bb-book-topbar-actions">
+          <div id="bookPartTabs" class="bb-preset-tabs" role="tablist" aria-label="Filter by Novel Part"></div>
+          <div class="bb-book-font-controls">
+            <button id="btnBookFontDown" type="button" class="bb-mini-btn" aria-label="Decrease Reading Text Size">A-</button>
+            <button id="btnBookFontUp" type="button" class="bb-mini-btn" aria-label="Increase Reading Text Size">A+</button>
+            <button id="btnBookClose" type="button" class="bb-mini-btn bb-mini-gold" aria-label="Close Novel Reader">CLOSE [B]</button>
+          </div>
+        </div>
+      </div>
+      <div id="bookMobileTabs" class="bb-mobile-tabs" role="tablist" aria-label="Novel Reader Sections">
+        <button id="btnBookTabChapters" type="button" class="bb-mtab bb-mtab-active" role="tab" aria-selected="true">CHAPTERS (38)</button>
+        <button id="btnBookTabRead" type="button" class="bb-mtab" role="tab" aria-selected="false">READ</button>
+      </div>
+      <div id="bookGrid" class="bb-book-grid bb-book-tab-chapters">
+        <div class="bb-panel bb-book-left">
+          <p id="bookListHeader" class="bb-bag-header">CHAPTERS</p>
+          <div id="bookChapterList" class="bb-book-list"></div>
+        </div>
+        <div class="bb-panel bb-book-right">
+          <div class="bb-book-nav-row">
+            <button id="btnBookPrev" type="button" class="bb-mini-btn" aria-label="Previous Chapter">&larr; PREV</button>
+            <span id="bookChapterMeta" class="bb-book-meta">Loading novel&hellip;</span>
+            <button id="btnBookNext" type="button" class="bb-mini-btn" aria-label="Next Chapter">NEXT &rarr;</button>
+          </div>
+          <div id="bookReaderScroll" class="bb-book-scroll bb-book-fs-md" tabindex="0">
+            <p id="bookChapterKicker" class="bb-book-kicker">BOSTON / NEW ENGLAND EDITION (v5.1)</p>
+            <h2 id="bookChapterTitle" class="bb-book-chapter-title">The End of Us</h2>
+            <p id="bookChapterByline" class="bb-book-byline"></p>
+            <div id="bookChapterBody" class="bb-book-body"></div>
+            <div class="bb-book-nav-row bb-book-nav-bottom">
+              <button id="btnBookPrevBottom" type="button" class="bb-mini-btn" aria-label="Previous Chapter Bottom">&larr; PREVIOUS CHAPTER</button>
+              <button id="btnBookNextBottom" type="button" class="bb-mini-btn bb-mini-gold" aria-label="Next Chapter Bottom">NEXT CHAPTER &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Pause Menu -->
@@ -328,12 +372,12 @@
     <div id="srBanner" class="bb-sr-only" aria-live="polite"></div>
   </main>
 
-  <script src="./static-boot.js"></script>
+  <script src="./static-boot.js?v=3.0.2"></script>
   <script src="./shared-ui/dom.js"></script>
   <script src="./game-content.js"></script>
   <script src="./audio-engine.js"></script>
   <script src="./sprite-atlas.js"></script>
   <script src="./game-engine.js"></script>
-  <script src="./app.js"></script>
+  <script src="./app.js?v=3.0.2"></script>
 </body>
 </html>

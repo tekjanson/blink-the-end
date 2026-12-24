@@ -20,7 +20,7 @@ test("standalone server serves index, health, shared-ui, and HTTP 206 MP4 cutsce
     const health = await (await fetch(`${base}/api/health`)).json();
     assert.equal(health.ok, true);
     assert.equal(health.title, "Blink the End");
-    assert.equal(health.version, "3.0.1");
+    assert.equal(health.version, "3.0.2");
 
     const html = await (await fetch(`${base}/`)).text();
     assert.ok(html.includes("BLINK THE END"));
@@ -67,4 +67,14 @@ test("balance model and loop graph pass all deterministic checks", () => {
   assert.equal(bal.checks.filter((c) => !c.ok).length, 0);
   const graph = loopGraphMod.analyzeLoopGraph(null);
   assert.ok(graph.funScore >= 80, `unexpected funScore: ${graph.funScore}`);
+});
+
+test("ships the complete The End of Us novel (38 sections) in Markdown and JSON", () => {
+  const mdPath = path.join(__dirname, "..", "THE-END-OF-US.md");
+  const jsonPath = path.join(__dirname, "..", "public", "assets", "book", "the-end-of-us.json");
+  assert.ok(fs.existsSync(mdPath));
+  assert.ok(fs.existsSync(jsonPath));
+  const book = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
+  assert.equal(book.chapters.length, 38);
+  assert.ok(book.totalWords >= 45000);
 });

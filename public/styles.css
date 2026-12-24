@@ -2714,3 +2714,191 @@ html, body {
     font-size: 0.70rem;
   }
 }
+
+/* ── The End of Us — Complete In-Game Novel Reader ────────────────── */
+.bb-book-topbar {
+  width: min(1240px, 96vw);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.bb-book-title {
+  margin: 0;
+  white-space: nowrap;
+}
+.bb-book-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bb-book-font-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bb-book-grid {
+  width: min(1240px, 96vw);
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(250px, 310px) 1fr;
+  gap: 12px;
+}
+.bb-book-left {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px;
+  overflow: hidden;
+}
+.bb-book-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+.bb-book-ch-btn {
+  width: 100%;
+  text-align: left;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 8px;
+  color: #e2e8f0;
+  padding: 8px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bb-book-ch-btn:hover {
+  border-color: rgba(245, 158, 11, 0.7);
+}
+.bb-book-ch-btn.bb-book-active {
+  background: rgba(120, 53, 15, 0.35);
+  border-color: #f59e0b;
+}
+.bb-book-ch-btn.bb-sel {
+  background: #d97706;
+  border-color: #fde68a;
+  color: #0b0f19;
+}
+.bb-book-ch-btn.bb-sel .bb-book-ch-meta {
+  color: #1e293b;
+}
+.bb-book-ch-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.bb-book-ch-meta {
+  font-size: 0.68rem;
+  color: #94a3b8;
+}
+.bb-book-right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 16px;
+  background: linear-gradient(180deg, rgba(16, 20, 30, 0.96) 0%, rgba(11, 14, 22, 0.98) 100%);
+  border-color: rgba(217, 119, 6, 0.35);
+  overflow: hidden;
+}
+.bb-book-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+.bb-book-nav-bottom {
+  margin-top: 28px;
+  padding-top: 16px;
+  padding-bottom: 8px;
+  border-bottom: 0;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+.bb-book-meta {
+  font-size: 0.76rem;
+  color: #cbd5e1;
+  text-align: center;
+}
+.bb-book-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px clamp(12px, 3vw, 40px) 28px;
+  outline: none;
+}
+.bb-book-kicker {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f59e0b;
+  max-width: 68ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+.bb-book-chapter-title {
+  margin: 0 auto 6px;
+  max-width: 68ch;
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  font-size: clamp(1.25rem, 2.5vw, 1.85rem);
+  line-height: 1.2;
+  color: #fef3c7;
+}
+.bb-book-byline {
+  margin: 0 auto 20px;
+  max-width: 68ch;
+  font-size: 0.86rem;
+  font-style: italic;
+  color: #94a3b8;
+}
+.bb-book-body {
+  max-width: 68ch;
+  margin: 0 auto;
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  color: #ede9de;
+  line-height: 1.74;
+}
+.bb-book-body p {
+  margin: 0 0 1.05em;
+}
+.bb-book-fs-sm .bb-book-body { font-size: 0.90rem; }
+.bb-book-fs-md .bb-book-body { font-size: 1.04rem; }
+.bb-book-fs-lg .bb-book-body { font-size: 1.20rem; }
+
+@media (max-width: 860px), (max-height: 540px) {
+  .bb-book-grid {
+    grid-template-columns: 1fr;
+  }
+  .bb-book-grid.bb-book-tab-chapters .bb-book-right {
+    display: none;
+  }
+  .bb-book-grid.bb-book-tab-read .bb-book-left {
+    display: none;
+  }
+  .bb-book-right {
+    padding: 8px 10px;
+  }
+  .bb-book-scroll {
+    padding: 12px 6px 20px;
+  }
+  .bb-book-topbar {
+    margin-bottom: 4px;
+  }
+  .bb-book-title {
+    font-size: 0.78rem;
+  }
+}

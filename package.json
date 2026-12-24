@@ -1,6 +1,6 @@
 {
   "name": "blink-the-end",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Blink the End — A Companion to The End of Us (Boston, MA 2D Action Roguelite, Wetware Deck Duel & 11 Audited AI Cutscenes)",
   "license": "MIT",
   "main": "server.js",
