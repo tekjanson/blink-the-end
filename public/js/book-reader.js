@@ -79,7 +79,7 @@
           type: "button",
           className: `bb-preset-tab${A.bookState.partFilter === d.val ? " bb-sel" : ""}`,
           textContent: d.label,
-          ariaLabel: d.val === 0 ? "Show all novel parts" : `Filter Part ${d.label}`,
+          "aria-label": d.val === 0 ? "Show all novel parts" : `Filter Part ${d.label}`,
         });
         b.addEventListener("click", () => {
           A.bookState.partFilter = d.val;

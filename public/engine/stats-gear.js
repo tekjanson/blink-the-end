@@ -160,11 +160,11 @@
       addDiff("REACH", it.slashReachBonus, cur.slashReachBonus, "px");
       addDiff("HP", it.hpBonus, cur.hpBonus, "");
       addDiff("ARM", it.armorBonus, cur.armorBonus, "");
-      addDiff("CRIT%", it.critPct, cur.critPct, "%");
-      addDiff("SPD%", it.spdPct, cur.spdPct, "%");
+      addDiff("CRIT", it.critPct, cur.critPct, "%");
+      addDiff("SPD", it.spdPct, cur.spdPct, "%");
       addDiff("BLK RNG", it.blinkRange, cur.blinkRange, "px");
       addDiff("BLK CD-", it.blinkCdPct, cur.blinkCdPct, "%");
-      addDiff("LEECH%", it.lifesteal, cur.lifesteal, "%");
+      addDiff("LEECH", it.lifesteal, cur.lifesteal, "%");
       return parts;
     }
 
@@ -375,9 +375,14 @@
     }
 
     function equipBagItemByUid(uid) {
-      if (!uid || !g.bag) return false;
-      const idx = g.bag.findIndex((x) => x && x.uid === uid);
-      if (idx < 0) return false;
+      if (!uid) return false;
+      const idx = g.bag ? g.bag.findIndex((x) => x && x.uid === uid) : -1;
+      if (idx < 0) {
+        if (g.rewardToasts) {
+          g.rewardToasts = g.rewardToasts.filter((t) => t.bagItemUid !== uid);
+        }
+        return false;
+      }
       const ok = equipBagItem(idx);
       if (ok && g.rewardToasts) {
         g.rewardToasts = g.rewardToasts.filter((t) => t.bagItemUid !== uid);

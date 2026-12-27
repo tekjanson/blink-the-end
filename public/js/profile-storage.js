@@ -203,7 +203,7 @@
   A.lastExpandedMapRect = { x: 0, y: 0, w: 0, h: 0 };
   A.lastTouchBlinkPipsKey = "";
   A.selectedGlossaryKey = "BLEED";
-  A.activeGuideTab = (A.touchSeen && !A.isStandaloneApp) ? "touch" : (A.isStandaloneApp ? "pad" : "kb");
+  A.activeGuideTab = (A.touchSeen) ? "touch" : (A.isStandaloneApp ? "pad" : "kb");
   A.coachState = { moved: false, sawBleed: false, execKill: false, stumbled: false, spentSkill: false };
   try {
     const cr = window.localStorage.getItem("bb.coach.v1");
@@ -260,7 +260,7 @@
     }
   }
   function syncPausePaperRimLabel() {
-    if (A.btnPausePaperRim) A.btnPausePaperRim.textContent = "PAPER RIM: " + (A.paperRimEnabled ? "ON" : "OFF");
+    if (A.btnPausePaperRim) A.btnPausePaperRim.textContent = "RIM: " + (A.paperRimEnabled ? "ON" : "OFF");
   }
   function syncPauseAdsLabel() {
     if (A.btnPauseAds) A.btnPauseAds.textContent = A.adManager.getStatusLabel();
@@ -275,7 +275,7 @@
       ? g.rewardToasts.slice(0, 2)
       : [];
     const key = list.map((t) => String(t.id) + ":" + (t.bagItemUid || 0)).join("|");
-    if (key === A.lastRewardToastKey) return;
+    if (key === A.lastRewardToastKey && (list.length > 0 || A.rewardToastStack.childElementCount === 0)) return;
     A.lastRewardToastKey = key;
     A.clearEl(A.rewardToastStack);
     for (let i = 0; i < list.length; i += 1) {
@@ -284,20 +284,21 @@
       const statChips = (t.stats || []).map((st) => A.el("span", { className: "bb-toast-stat", textContent: st }));
       const actionChildren = [];
       if (hasBagEquip) {
-        const eqBtn = A.el("button", { type: "button", className: "bb-toast-btn", textContent: "EQUIP" });
+        const eqBtn = A.el("button", { type: "button", className: "bb-toast-btn", textContent: "EQUIP", "aria-label": "Equip " + t.title });
         eqBtn.addEventListener("click", () => {
           A.audio.unlock();
           A.engine.equipBagItemByUid(t.bagItemUid);
-          A.lastRewardToastKey = "";
+          A.engine.dismissRewardToast(t.id);
+          A.lastRewardToastKey = "__FORCE__";
           syncRewardToastsDom();
           if (A.engine.state.phase === "inventory") A.syncInventoryDom();
         });
         actionChildren.push(eqBtn);
       }
-      const dismissBtn = A.el("button", { type: "button", className: "bb-toast-btn bb-toast-btn-dim", textContent: "OK" });
+      const dismissBtn = A.el("button", { type: "button", className: "bb-toast-btn bb-toast-btn-dim", textContent: "OK", "aria-label": "Dismiss " + t.title });
       dismissBtn.addEventListener("click", () => {
         A.engine.dismissRewardToast(t.id);
-        A.lastRewardToastKey = "";
+        A.lastRewardToastKey = "__FORCE__";
         syncRewardToastsDom();
       });
       actionChildren.push(dismissBtn);
@@ -312,11 +313,13 @@
         const badgeTxt = t.powerDelta > 0 ? ("▲ +" + t.powerDelta + " PWR") : "▲ UPGRADE";
         headChildren.push(A.el("span", { className: "bb-toast-badge", textContent: badgeTxt }));
       }
-      A.rewardToastStack.appendChild(A.el("div", { className: "bb-toast bb-toast-rar-" + String(t.rarity || 0) }, [
+      const card = A.el("div", { className: "bb-toast bb-toast-rar-" + String(t.rarity || 0) }, [
         A.el("div", { className: "bb-toast-head" }, headChildren),
         A.el("div", { className: "bb-toast-stats" }, statChips),
         A.el("div", { className: "bb-toast-actions" }, actionChildren),
-      ]));
+      ]);
+      card.addEventListener("touchstart", (ev) => { ev.stopPropagation(); }, { passive: true });
+      A.rewardToastStack.appendChild(card);
     }
   }
   A.lastMusicRoomKey = "";

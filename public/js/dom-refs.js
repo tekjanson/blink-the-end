@@ -81,7 +81,7 @@
     const savedRim = window.localStorage.getItem("bb.paperRim.v1");
     if (savedRim === "0") A.paperRimEnabled = false;
   } catch (e) {}
-  A.lastRewardToastKey = "";
+  A.lastRewardToastKey = "__INIT__";
   A.lastTouchHitPipsKey = "";
   A.btnTouchJump = document.getElementById("btnTouchJump");
   A.touchJumpIcon = document.getElementById("touchJumpIcon");

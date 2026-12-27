@@ -20,8 +20,6 @@
       A.btnPauseTech.textContent = tkL ? "TECH [F5 BOSS]" : "TECH [T]";
       A.btnPauseTech.classList.toggle("bb-menu-locked", tkL);
     }
-    A.syncPauseMusicLabel();
-    A.syncPauseTouchLabel();
     A.syncPausePaperRimLabel();
     A.syncPauseAdsLabel();
     const btns = getPauseButtons();
@@ -217,6 +215,9 @@
     else if (ph === "journalNote") A.syncJournalNoteDom();
     else if (ph === "bossDraft") syncBossDraftDom();
     else if (ph === "controls") {
+      if (enteredNewPhase && A.isTouchUiActive() && A.activeGuideTab === "pad" && !A.padInputSeen) {
+        A.activeGuideTab = "touch";
+      }
       A.rebindState = { active: false, mode: null, action: null };
       A.uiFocus.ctrlSel = 0;
       A.renderControlsList();

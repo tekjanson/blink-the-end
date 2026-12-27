@@ -1,5 +1,16 @@
 /* Blink the End — A Companion to The End of Us (Boston, Massachusetts) */
 
+:root {
+  --bb-sat: 0px;
+  --bb-sat: env(safe-area-inset-top, 0px);
+  --bb-sar: 0px;
+  --bb-sar: env(safe-area-inset-right, 0px);
+  --bb-sab: 0px;
+  --bb-sab: env(safe-area-inset-bottom, 0px);
+  --bb-sal: 0px;
+  --bb-sal: env(safe-area-inset-left, 0px);
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }

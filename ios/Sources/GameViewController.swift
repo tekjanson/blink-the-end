@@ -1,7 +1,7 @@
 import UIKit
 import WebKit
 
-final class GameViewController: UIViewController, WKNavigationDelegate {
+final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     private let bgColor = UIColor(red: 0.031, green: 0.047, blue: 0.086, alpha: 1.0)
     private let schemeHandler = OfflineSchemeHandler()
     private let bridges = NativeBridges()
@@ -34,6 +34,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
         let wv = WKWebView(frame: .zero, configuration: config)
         wv.translatesAutoresizingMaskIntoConstraints = false
         wv.navigationDelegate = self
+        wv.uiDelegate = self
         wv.backgroundColor = bgColor
         wv.isOpaque = false
         wv.scrollView.backgroundColor = bgColor
@@ -100,6 +101,48 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
             return
         }
         decisionHandler(.cancel)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptAlertPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping () -> Void
+    ) {
+        let alert = UIAlertController(title: "Blink the End", message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
+        present(alert, animated: true, completion: nil)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptConfirmPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        let alert = UIAlertController(title: "Blink the End", message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(false) })
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
+        present(alert, animated: true, completion: nil)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptTextInputPanelWithPrompt prompt: String,
+        defaultText: String?,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (String?) -> Void
+    ) {
+        let alert = UIAlertController(title: "Player Profile", message: prompt, preferredStyle: .alert)
+        alert.addTextField { tf in
+            tf.text = defaultText
+            tf.autocorrectionType = .no
+        }
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(nil) })
+        alert.addAction(UIAlertAction(title: "Save", style: .default) { _ in
+            completionHandler(alert.textFields?.first?.text)
+        })
+        present(alert, animated: true, completion: nil)
     }
 
     private func dispatchResize() {
