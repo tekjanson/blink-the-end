@@ -85,7 +85,8 @@
           </div>
         </div>
       </div>
-      <p id="titleHint" class="bb-title-hint">Auto-Demo in 8s  |  [V] Demo  |  [L] Lore  |  [D] Deck  |  [G] Graph</p>
+      <div id="adBannerSlot" class="bb-ad-banner hidden" aria-label="Advertisement"></div>
+      <p id="titleHint" class="bb-title-hint">Auto-Demo in 60s  |  [V] Demo  |  [L] Lore  |  [D] Deck  |  [G] Graph</p>
     </section>
 
     <!-- Inventory & Live Paperdoll Preview Modal (Y / I) -->
@@ -243,7 +244,7 @@
     <section id="cutsceneOverlay" class="bb-screen bb-cutscene-screen hidden" aria-label="Story Cutscene">
       <div class="bb-cs-stage">
         <img id="cutsceneImg" class="bb-cs-img" src="./assets/cutscene-intro.jpg" alt="Story Cutscene Illustration" />
-        <video id="cutsceneVideo" class="bb-cs-video hidden" playsinline preload="auto"></video>
+        <video id="cutsceneVideo" class="bb-cs-video hidden" playsinline webkit-playsinline preload="auto"></video>
         <div class="bb-cs-vignette" aria-hidden="true"></div>
       </div>
       <div class="bb-cs-topbar">
@@ -367,6 +368,7 @@
           <button id="btnPauseMusic" type="button" class="bb-menu-btn" aria-label="Cycle In-Game Music Volume">MUSIC: ON</button>
           <button id="btnPauseTouch" type="button" class="bb-menu-btn" aria-label="Cycle Touch Controls Mode">TOUCH CONTROLS: AUTO</button>
           <button id="btnPausePaperRim" type="button" class="bb-menu-btn" aria-label="Toggle Paper-Cut Rim Outlines">PAPER RIM: ON</button>
+          <button id="btnPauseAds" type="button" class="bb-menu-btn" aria-label="Toggle Ads On or Off">ADS: OFF (DEV)</button>
           <button id="btnPauseRestart" type="button" class="bb-menu-btn" aria-label="Restart Run">RESTART RUN</button>
           <button id="btnPauseTitle" type="button" class="bb-menu-btn" aria-label="Return to Title">TITLE SCREEN</button>
         </div>
@@ -394,6 +396,7 @@
         </div>
         <div class="bb-vertical-btns">
           <button id="btnEndRestart" type="button" class="bb-menu-btn bb-sel" aria-label="Start Next Ascent">PLAY NEXT ROUND</button>
+          <button id="btnEndRewardAd" type="button" class="bb-menu-btn bb-menu-demo hidden" aria-label="Watch optional ad for +60 starting Gold">WATCH AD &rarr; +60G NEXT RUN</button>
           <button id="btnEndBoss" type="button" class="bb-menu-btn bb-menu-boss" aria-label="Challenge The Steward AI">VS THE STEWARD AI</button>
           <button id="btnEndTitle" type="button" class="bb-menu-btn" aria-label="Return to Title">TITLE SCREEN</button>
         </div>
@@ -405,10 +408,11 @@
   </main>
 
   <script src="./shared-ui/dom.js"></script>
+  <script src="./ad-manager.js"></script>
   <script src="./paper-motion/motion-math.js"></script>
   <script src="./paper-motion/paper-sprite.js"></script>
   <script src="./paper-motion/director.js"></script>
-  <script src="./static-boot.js?v=3.0.12"></script>
+  <script src="./static-boot.js?v=3.0.13"></script>
   <script src="./game-content.js"></script>
   <script src="./audio-engine.js"></script>
   <script src="./sprite-atlas.js"></script>

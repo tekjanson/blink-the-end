@@ -19,9 +19,21 @@
   } = content;
 
   const canvas = document.getElementById("gameCanvas");
+  const isAppleWebKit = /iPad|iPhone|iPod/.test(navigator.userAgent || "") ||
+    (/Safari/.test(navigator.userAgent || "") && !/Chrome|Chromium|Android/.test(navigator.userAgent || "")) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   let ctx = null;
-  try { ctx = canvas.getContext("2d", { alpha: false, desynchronized: true }); } catch (e) {}
-  if (!ctx) ctx = canvas.getContext("2d");
+  if (isAppleWebKit) {
+    ctx = canvas.getContext("2d");
+  } else {
+    try { ctx = canvas.getContext("2d", { alpha: false, desynchronized: true }); } catch (e) {}
+    if (!ctx) ctx = canvas.getContext("2d");
+  }
+  const AUTO_DEMO_IDLE_SEC = 60;
+  const adManager = (window.BlinkAdManager && typeof window.BlinkAdManager.createAdManager === "function")
+    ? window.BlinkAdManager.createAdManager({ enabled: false, mode: "test" })
+    : { isEnabled: () => false, setEnabled: () => false, setDevDisable: () => false, getStatusLabel: () => "ADS: OFF (DEV)", syncBanner: () => false, showRewardedAd: () => false, maybeShowInterstitial: () => false };
+  let pendingAdGoldBonus = 0;
   const previewCanvas = document.getElementById("invPreviewCanvas");
   const pCtx = previewCanvas ? previewCanvas.getContext("2d") : null;
 
@@ -102,6 +114,9 @@
   const btnPauseMusic = document.getElementById("btnPauseMusic");
   const btnPauseTouch = document.getElementById("btnPauseTouch");
   const btnPausePaperRim = document.getElementById("btnPausePaperRim");
+  const btnPauseAds = document.getElementById("btnPauseAds");
+  const adBannerSlot = document.getElementById("adBannerSlot");
+  const btnEndRewardAd = document.getElementById("btnEndRewardAd");
   const btnStartRun = document.getElementById("btnStartRun");
   const btnCycleMode = document.getElementById("btnCycleMode");
   const btnToggleWeeklyReset = document.getElementById("btnToggleWeeklyReset");
@@ -456,6 +471,12 @@
   }
   function syncPausePaperRimLabel() {
     if (btnPausePaperRim) btnPausePaperRim.textContent = "PAPER RIM: " + (paperRimEnabled ? "ON" : "OFF");
+  }
+  function syncPauseAdsLabel() {
+    if (btnPauseAds) btnPauseAds.textContent = adManager.getStatusLabel();
+  }
+  function resetTitleIdle() {
+    if (engine && engine.state) engine.state.titleIdleT = 0;
   }
   function syncRewardToastsDom() {
     if (!rewardToastStack) return;
@@ -856,15 +877,18 @@
   let tintsWarmed = false;
 
   function resize() {
-    viewW = Math.max(320, Math.floor(window.innerWidth || document.documentElement.clientWidth || 640));
-    viewH = Math.max(240, Math.floor(window.innerHeight || document.documentElement.clientHeight || 480));
+    const vv = window.visualViewport;
+    const rawW = (vv && vv.width) ? vv.width : (window.innerWidth || document.documentElement.clientWidth || 640);
+    const rawH = (vv && vv.height) ? vv.height : (window.innerHeight || document.documentElement.clientHeight || 480);
+    viewW = Math.max(320, Math.floor(rawW));
+    viewH = Math.max(240, Math.floor(rawH));
     // Smart DPR cap: 1x on Retroid handheld, <=1.5x on mobile, <=2x on desktop
     dpr = isStandaloneApp ? 1 : (viewW <= 860 ? Math.min(1.5, window.devicePixelRatio || 1) : Math.min(2, window.devicePixelRatio || 1));
     canvas.width = Math.round(viewW * dpr);
     canvas.height = Math.round(viewH * dpr);
     canvas.style.width = `${viewW}px`;
     canvas.style.height = `${viewH}px`;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cachedLayout = null;
     cachedSkyGrad = null;
     cachedSkyKey = "";
@@ -1682,7 +1706,7 @@
     titleButtons.forEach((b, i) => b.classList.toggle("bb-sel", i === g.menuSel));
     ensureVisible(titleButtons[g.menuSel]);
     if (titleHint) {
-      const rem = Math.max(0, Math.ceil(15 - (g.titleIdleT || 0)));
+      const rem = Math.max(0, Math.ceil(AUTO_DEMO_IDLE_SEC - (g.titleIdleT || 0)));
       const padTag = padDirectConnected ? "PAD OK" : "PAD";
       titleHint.textContent = `${padTag} | D-Pad/Stick: Move | A: Select | L/R: Cycle | Demo ${rem}s`;
     }
@@ -2655,7 +2679,8 @@
     syncPauseMusicLabel();
     syncPauseTouchLabel();
     syncPausePaperRimLabel();
-    const btns = [btnPauseResume, btnPauseDeck, btnPauseLore, btnPauseGraph, btnPauseTech, btnPauseInv, btnPauseCtrl, btnPauseMusic, btnPauseTouch, btnPausePaperRim, btnPauseRestart, btnPauseTitle].filter(Boolean);
+    syncPauseAdsLabel();
+    const btns = [btnPauseResume, btnPauseDeck, btnPauseLore, btnPauseGraph, btnPauseTech, btnPauseInv, btnPauseCtrl, btnPauseMusic, btnPauseTouch, btnPausePaperRim, btnPauseAds, btnPauseRestart, btnPauseTitle].filter(Boolean);
     btns.forEach((b, i) => b.classList.toggle("bb-sel", i === engine.state.menuSel));
     ensureVisible(btns[engine.state.menuSel]);
   }
@@ -2764,7 +2789,12 @@
         uiFocus.endZone = "buttons";
       }
     }
-    const endBtns = [btnEndRestart, btnEndBoss, btnEndTitle];
+    const endBtns = [btnEndRestart, btnEndRewardAd, btnEndBoss, btnEndTitle].filter(Boolean);
+    if (btnEndRewardAd) {
+      btnEndRewardAd.classList.toggle("hidden", !adManager.isEnabled());
+      btnEndRewardAd.textContent = pendingAdGoldBonus > 0 ? "BONUS READY (+60G)!" : "WATCH AD -> +60G NEXT RUN";
+      btnEndRewardAd.disabled = pendingAdGoldBonus > 0;
+    }
     endBtns.forEach((b, i) => {
       const active = uiFocus.endZone === "buttons" && i === g.menuSel;
       b.classList.toggle("bb-sel", active);
@@ -2845,6 +2875,9 @@
     }
     else if (ph === "pause") syncPauseDom();
     else if (ph === "victory" || ph === "gameover") syncEndDom();
+    if (adManager) {
+      adManager.syncBanner(adBannerSlot, ph === "title" || ph === "gameover" || ph === "victory");
+    }
     if (ph !== "playing") {
       mapExpanded = false;
       touchHitHeld = false;
@@ -2906,6 +2939,8 @@
   }
 
   function renderCanvas() {
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = engine.state;
     const L = computeLayout(viewW, viewH);
     const dirSnap = (engine.director && typeof engine.director.getSnapshot === "function") ? engine.director.getSnapshot() : { active: false, zoom: 1, letterbox: 0, camX: g.px, camY: g.py, titleCard: null };
@@ -2926,8 +2961,8 @@
 
     const rm = engine.curRoom(), biome = BIOMES[g.floorNum - 1];
     const wy0 = py + L.hudH + Math.max(2, Math.round(4 * hudSc)), vh = Math.max(120, H - wy0);
-    // Uniform 1:1 world scale — zero stretching & zero right-edge clipping on 4:3 Retroid (582x436) or 16:9 desktop!
-    const worldScale = Math.max(W / ROOM_W, Math.min(W / VIEW_W, vh / VIEW_H)) * CAM_ZOOM;
+    // Uniform 1:1 world scale — fills portrait iPhone, 4:3 Retroid, and 16:9 desktop with zero empty slab
+    const worldScale = Math.max(W / ROOM_W, vh / ROOM_H, Math.min(W / VIEW_W, vh / VIEW_H)) * CAM_ZOOM;
     const sxScale = worldScale, syScale = worldScale;
     const effViewW = W / worldScale, effViewH = vh / worldScale;
     const focusX = (dirSnap && dirSnap.active && typeof dirSnap.camX === "number") ? dirSnap.camX : g.px;
@@ -5399,11 +5434,22 @@
   }
 
   window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", () => { setTimeout(resize, 120); });
+  window.addEventListener("pageshow", () => { resize(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) resize(); });
+  if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+    window.visualViewport.addEventListener("resize", resize);
+  }
   window.addEventListener("pointerdown", () => {
+    resetTitleIdle();
     audio.unlock();
     syncGameMusic();
   }, { passive: true });
+  window.addEventListener("touchstart", resetTitleIdle, { passive: true });
+  window.addEventListener("click", resetTitleIdle, { passive: true });
+  window.addEventListener("wheel", resetTitleIdle, { passive: true });
   window.addEventListener("keydown", (e) => {
+    resetTitleIdle();
     audio.unlock();
     syncGameMusic();
     const k = e.key.toLowerCase();
@@ -5673,6 +5719,28 @@
     try { window.localStorage.setItem("bb.paperRim.v1", paperRimEnabled ? "1" : "0"); } catch (e) {}
     syncPausePaperRimLabel();
   });
+  if (btnPauseAds) btnPauseAds.addEventListener("click", () => {
+    audio.unlock();
+    adManager.setEnabled(!adManager.isEnabled());
+    syncPauseAdsLabel();
+    const ph = engine.state.phase;
+    adManager.syncBanner(adBannerSlot, ph === "title" || ph === "gameover" || ph === "victory");
+  });
+  if (btnEndRewardAd) btnEndRewardAd.addEventListener("click", () => {
+    audio.unlock();
+    if (pendingAdGoldBonus > 0 || !adManager.isEnabled()) return;
+    btnEndRewardAd.disabled = true;
+    btnEndRewardAd.textContent = "LOADING AD...";
+    adManager.showRewardedAd((res) => {
+      if (res && res.ok) {
+        pendingAdGoldBonus = res.bonusGold || 60;
+        btnEndRewardAd.textContent = "BONUS READY (+" + pendingAdGoldBonus + "G)!";
+      } else {
+        btnEndRewardAd.disabled = false;
+        btnEndRewardAd.textContent = "WATCH AD -> +60G NEXT RUN";
+      }
+    });
+  });
 
   btnStartRun.addEventListener("click", () => { audio.unlock(); engine.startRun({ instantBoss: false }); syncPhaseOverlays(); });
   if (btnCycleMode) btnCycleMode.addEventListener("click", () => { audio.unlock(); engine.setDeckMode(engine.state.deckMode === "season" ? "eternal" : "season"); syncTitleDom(); });
@@ -5816,7 +5884,13 @@
   btnPauseCtrl.addEventListener("click", () => { engine.setPhase("controls"); syncPhaseOverlays(); });
   btnPauseRestart.addEventListener("click", () => { engine.startRun({ instantBoss: false }); syncPhaseOverlays(); });
   btnPauseTitle.addEventListener("click", () => { engine.setPhase("title"); syncPhaseOverlays(); });
-  btnEndRestart.addEventListener("click", () => { engine.startRun({ instantBoss: false }); syncPhaseOverlays(); });
+  btnEndRestart.addEventListener("click", () => {
+    const bonus = pendingAdGoldBonus;
+    pendingAdGoldBonus = 0;
+    engine.startRun({ instantBoss: false });
+    if (bonus > 0) { engine.state.gold += bonus; engine.state.totalGoldEarned += bonus; engine.setBanner("AD BONUS: +" + bonus + "G!", 2.2); }
+    syncPhaseOverlays();
+  });
   btnEndBoss.addEventListener("click", () => { engine.startRun({ instantBoss: true }); syncPhaseOverlays(); });
   btnEndTitle.addEventListener("click", () => { engine.setPhase("title"); syncPhaseOverlays(); });
 
@@ -5989,17 +6063,17 @@
       handleNav(gp.navDir, gp.lrDir, gp.acceptEdge, gp.backEdge, gp.invEdge, gp.ctrlEdge, gp.xEdge, gp.pauseEdge, blinkHeldNow && !prevBlink, !blinkHeldNow && prevBlink, false, false, false, false, false, gp.lbEdge, gp.rbEdge);
     }
     if (engine.state.phase === "title" && !bookState.open) {
-      if (gp.anyStickActive || gp.navDir || gp.lrDir || gp.acceptEdge || gp.backEdge || gp.xEdge || gp.invEdge || gp.lbEdge || gp.rbEdge || gp.pauseEdge || gp.ctrlEdge) {
-        engine.state.titleIdleT = 0;
+      if (gp.anyStickActive || gp.navDir || gp.lrDir || gp.acceptEdge || gp.backEdge || gp.xEdge || gp.invEdge || gp.lbEdge || gp.rbEdge || gp.pauseEdge || gp.ctrlEdge || keys.size > 0) {
+        resetTitleIdle();
       }
-      const prevRem = Math.ceil(15 - (engine.state.titleIdleT || 0));
+      const prevRem = Math.ceil(AUTO_DEMO_IDLE_SEC - (engine.state.titleIdleT || 0));
       engine.state.titleIdleT = (engine.state.titleIdleT || 0) + dt;
-      const nextRem = Math.max(0, Math.ceil(15 - engine.state.titleIdleT));
+      const nextRem = Math.max(0, Math.ceil(AUTO_DEMO_IDLE_SEC - engine.state.titleIdleT));
       if (titleHint && nextRem !== prevRem) {
         const padTag = padDirectConnected ? "PAD OK" : "PAD";
         titleHint.textContent = `${padTag} | D-Pad/Stick: Move | A: Select | L/R: Cycle | Demo ${nextRem}s`;
       }
-      if (engine.state.titleIdleT >= 15.0) { engine.startDemo(engine.state.demoRunIdx); syncPhaseOverlays(); }
+      if (engine.state.titleIdleT >= AUTO_DEMO_IDLE_SEC) { engine.startDemo(engine.state.demoRunIdx); syncPhaseOverlays(); }
     }
     accum += dt; let steps = 0;
     while (accum >= FIXED_DT && steps < 2) { engine.step(FIXED_DT); accum -= FIXED_DT; steps += 1; }
@@ -6013,7 +6087,7 @@
     if (engine.state.phase === "inventory") renderInvPreview();
     syncRewardToastsDom();
     syncTouchHudAndCoach();
-    renderCanvas();
+    try { renderCanvas(); } catch (e) {}
     window.requestAnimationFrame(tick);
   }
 
