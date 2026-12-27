@@ -101,7 +101,7 @@ jobs:
     name: Upload iOS to TestFlight (Optional)
     needs: [test]
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
-    runs-on: macos-26
+    runs-on: macos-15-intel
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
