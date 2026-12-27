@@ -1,4 +1,4 @@
-name: CI, Android Build & GitHub Pages
+name: CI, Android & iOS Builds & GitHub Pages
 
 on:
   push:
@@ -67,6 +67,78 @@ jobs:
           name: blink-the-end-android-debug-apk
           path: dist/BlinkTheEnd-*-debug.apk
           retention-days: 14
+
+  ios-build:
+    name: Build iOS Unsigned IPA
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build iOS unsigned IPA
+        run: ./scripts/build-ios.sh --unsigned
+
+      - name: Upload iOS Unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: blink-the-end-ios-unsigned-ipa
+          path: dist/BlinkTheEnd-*-unsigned.ipa
+          retention-days: 30
+
+  ios-testflight:
+    name: Upload iOS to TestFlight (Optional)
+    needs: [test, ios-build]
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+    steps:
+      - name: Check App Store Connect API secrets
+        id: check
+        run: |
+          if [ -n "$APPLE_TEAM_ID" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8_BASE64" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping TestFlight upload — add APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, and ASC_KEY_P8_BASE64 secrets to enable automated TestFlight uploads."
+          fi
+
+      - name: Checkout
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install XcodeGen
+        if: steps.check.outputs.configured == 'true'
+        run: brew install xcodegen
+
+      - name: Decode ASC API key and upload to TestFlight
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+          ASC_KEY_PATH="$KEY_PATH" ./scripts/build-ios.sh --testflight
+
+      - name: Clean up temporary API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
 
   deploy-pages:
     name: Deploy GitHub Pages

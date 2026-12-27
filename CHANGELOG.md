@@ -2,6 +2,21 @@
 
 All notable **Build-in-Public** releases for *Blink the End*.
 
+## v3.0.21 — Native iOS App, PWA Support & Automated TestFlight Pipeline (2026-12-27)
+- **Native Swift iOS App (`ios/`):** Universal iPhone/iPad `WKWebView` wrapper (`com.swiftirons.blinktheend`, iOS 16+) with XcodeGen `project.yml`, custom `OfflineSchemeHandler` (`blinktheend://`) with full HTTP `206` byte-range streaming for offline MP4/MP3 cutscenes, native `GCController` gamepad bridge (inverted Y-axis normalized to engine coordinates), UIKit haptics, default-OFF ad hook, `AVAudioSession` playback, opaque 1024×1024 AppIcon, and `PrivacyInfo.xcprivacy`.
+- **Zero-Mac CI Builds & TestFlight Ready:** Added `ios-build` (`macos-latest`) producing verified `BlinkTheEnd-v*-unsigned.ipa` artifacts on every push, plus opt-in `ios-testflight` automated App Store Connect API (`.p8`) upload job.
+- **iOS PWA Support:** Added `manifest.webmanifest`, `180×180` `apple-touch-icon.png`, `512×512` `icon-512.png`, and Apple full-screen web-app meta tags.
+
+## v3.0.20 — Soft-Lock Fix, Dedicated Activate Bind, Hero Parity & Mobile Menus (2026-12-27)
+- Fixed Burn DoT lethal tick room soft-lock and added anti-soft-lock enemy sweeps.
+- Added dedicated non-movement `Activate` bind (`BLINK ON A` preset) with dynamic world/HUD prompts.
+- Equalized base DPS across all 4 heroes and tuned challenge curve.
+- Rebuilt Title, Pause, and Controls menus for portrait mobile clarity.
+
+## v3.0.19 — Per-Run Season Unlocks, Title Controls & Touch Pad Defaults (2026-12-27)
+- Every Season run starts fresh at pure Blade & Footwork (only Eternal Vault keeps all moves unlocked).
+- Added Title `CONTROLS [H]`, 1-tap `RESET WEEK`, and `ON-SCREEN PAD` (`Auto` / `Always On` / `Off`) with touch buttons UP by default.
+
 ## v3.0.18 — Balance Rework, Multi-Button Controls & Modular Hygiene Refactor (2026-12-27)
 - **Complete Public Release:** Added clean Android Gradle project (`android/`), standalone builder (`scripts/build-android.sh`), GitHub Actions CI + debug APK artifacts, GitHub Pages deployment, and public GitHub Release APK publishing.
 - **Modular Zero-Build Refactor:** Split `styles.css`, `game-engine.js`, and `app.js` into 48 focused modules (every file `<= 613` lines) with permanent rule #16 (`code-hygiene-modular-files`, max `650` lines/file) in `lib/style-audit.js` (`16/16 = 100/100`).

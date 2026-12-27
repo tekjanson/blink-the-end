@@ -157,6 +157,7 @@
 
   // Multi-touch Floating Virtual Joystick on Left 60% + Smart Forgiving Right-Side Fallback
   function triggerTouchBlinkStart() {
+    if (window.PocketHaptics && typeof window.PocketHaptics.impact === "function") window.PocketHaptics.impact("light");
     A.touchBlinkHeld = true;
     if (A.btnTouchBlink) A.btnTouchBlink.classList.add("bb-tbtn-active");
     if (A.engine.state.phase === "playing" && A.engine.state.qte.active && A.engine.state.qte.btn === 2) {
@@ -172,6 +173,7 @@
     }
   }
   function triggerTouchHitStart() {
+    if (window.PocketHaptics && typeof window.PocketHaptics.impact === "function") window.PocketHaptics.impact("light");
     A.touchHitHeld = true;
     if (A.btnTouchHit) A.btnTouchHit.classList.add("bb-tbtn-active");
     if (A.engine.state.phase === "playing") {
@@ -184,6 +186,7 @@
     if (A.btnTouchHit) A.btnTouchHit.classList.remove("bb-tbtn-active");
   }
   function triggerTouchJumpStart() {
+    if (window.PocketHaptics && typeof window.PocketHaptics.impact === "function") window.PocketHaptics.impact("light");
     A.touchJumpHeld = true;
     if (A.btnTouchJump) A.btnTouchJump.classList.add("bb-tbtn-active");
     if (A.engine.state.phase === "playing") {

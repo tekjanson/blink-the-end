@@ -11,4 +11,11 @@ android/build/
 android/app/build/
 android/local.properties
 android/app/src/main/assets/www/
+ios/build/
+ios/www/
+ios/*.xcodeproj/
+*.ipa
+*.p8
+*.p12
+*.mobileprovision
 dist/
