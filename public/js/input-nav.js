@@ -399,6 +399,8 @@
         const target = items[A.uiFocus.ctrlSel];
         if (target === A.btnControlsClose) {
           A.engine.setPhase(g.roomCount > 0 ? "playing" : "title");
+        } else if (target === A.btnControlsBlinkBriefing) {
+          target.click();
         } else {
           const subBtns = target.querySelectorAll("button.bb-ctrl-bind-btn, button.bb-ctrl-add-btn, button.bb-ctrl-del-btn");
           const b = subBtns[A.uiFocus.ctrlChipSel || 0] || target.querySelector("button.bb-ctrl-opt-btn.bb-ctrl-opt-active") || target.querySelector("button");

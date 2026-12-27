@@ -9,7 +9,8 @@
   "use strict";
   return function attach_vfxInteract(ctx) {
     const { g, content, opts, director, paperMathMod, paperDirMod, PI, clamp, makeRng, compactInPlace, onSfx, onLoreUnlock, onCutsceneSeen, onProgressionChange } = ctx;
-    const { ROOM_W, ROOM_H, LAYER_NAMES, MAX_FLOORS, MAX_BG_MOTES, MAX_GHOSTS, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_HEAL, FLOOR_STORY_CUTSCENES, STORY_CUTSCENE_ORDER, RAR_COMMON, RAR_RARE, RAR_EPIC, HEROES, SIDEARMS, TECHS, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS } = content;
+    const { ROOM_W, ROOM_H, LAYER_NAMES, MAX_FLOORS, MAX_BG_MOTES, MAX_GHOSTS, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_HEAL, FLOOR_STORY_CUTSCENES, STORY_CUTSCENE_ORDER, BLINK_TUTORIAL_CUTSCENE_ID, RAR_COMMON, RAR_RARE, RAR_EPIC, HEROES, SIDEARMS, TECHS, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS } = content;
+    const BLINK_TUT_ID = typeof BLINK_TUTORIAL_CUTSCENE_ID === "number" ? BLINK_TUTORIAL_CUTSCENE_ID : 11;
     const { randf } = ctx;
     function initBgMotes() {
       g.motes = [];
@@ -263,6 +264,10 @@
           onSfx("levelUp");
           return true;
         }
+        if (g.floorNum === 1 && !g.demoMode && !opts.skipCutscenes && !g.cutscenesSeen.includes(BLINK_TUT_ID)) {
+          startCutscene(BLINK_TUT_ID, "playing", false);
+          return true;
+        }
         ctx.setBanner(`CLAIMED ${pw ? pw.name.toUpperCase() : "RELIC"}!${ctx.hasMechanic("techForge") ? " +1 TECH PT [T]" : ""}`, 3.0);
         onSfx("levelUp");
         return true;
@@ -282,7 +287,9 @@
         ctx.generateFloor(nf, (g.runSeed + nf * 101) >>> 0);
         onSfx("shrine");
         const floorCs = FLOOR_STORY_CUTSCENES ? FLOOR_STORY_CUTSCENES[nf] : undefined;
-        if (!g.demoMode && !opts.skipCutscenes && typeof floorCs === "number" && !g.cutscenesSeen.includes(floorCs)) {
+        if (nf === 2 && !g.demoMode && !opts.skipCutscenes && !g.cutscenesSeen.includes(BLINK_TUT_ID)) {
+          startCutscene(BLINK_TUT_ID, "playing", false);
+        } else if (!g.demoMode && !opts.skipCutscenes && typeof floorCs === "number" && !g.cutscenesSeen.includes(floorCs)) {
           startCutscene(floorCs, "playing", false);
         } else {
           ctx.setBanner(BIOMES[nf - 1].fullName, 2.5);

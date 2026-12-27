@@ -161,6 +161,10 @@
     <section id="controlsOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Controls and How to Play Guide">
       <h2 class="bb-ctrl-title">CONTROLS &amp; HOW TO PLAY</h2>
       <div id="howToPlayCards" class="bb-htp-cards"></div>
+      <div class="bb-htp-briefing-row">
+        <span class="bb-htp-briefing-note">Floor 1 = Blade only &rarr; Beat Boss 1 to unlock the Blink Drive.</span>
+        <button id="btnControlsBlinkBriefing" type="button" class="bb-mini-btn bb-mini-gold bb-htp-briefing-btn" aria-label="Watch Blink Drive Tech Briefing Video">&#9654; WATCH BLINK BRIEFING</button>
+      </div>
       <div id="guideInputTabs" class="bb-guide-tabs" role="tablist" aria-label="Input Device Guide">
         <button id="btnGuideTabTouch" type="button" class="bb-preset-tab" role="tab" aria-selected="false">TOUCH</button>
         <button id="btnGuideTabPad" type="button" class="bb-preset-tab" role="tab" aria-selected="false">CONTROLLER</button>
@@ -332,6 +336,7 @@
         <span id="loreHeader" class="bb-inv-header bb-lore-title">FIELD JOURNAL  |  24 NOTES  |  11 STORY CHAPTERS</span>
         <div class="bb-lore-topbar-actions">
           <button id="btnLorePlayAll" type="button" class="bb-mini-btn bb-mini-gold bb-lore-playall" aria-label="Watch All 11 Story Chapters">PLAY FULL STORY (11)</button>
+          <button id="btnLoreBlinkBriefing" type="button" class="bb-mini-btn bb-lore-briefing-btn" aria-label="Watch Blink Drive Tech Briefing Video">&#9889; BLINK TECH</button>
           <button id="btnLoreReadBook" type="button" class="bb-mini-btn bb-lore-book-btn" aria-label="Read The End of Us Novel">READ NOVEL</button>
           <div id="loreDiffTabs" class="bb-preset-tabs"></div>
         </div>
@@ -467,7 +472,7 @@
   <script src="./paper-motion/motion-math.js"></script>
   <script src="./paper-motion/paper-sprite.js"></script>
   <script src="./paper-motion/director.js"></script>
-  <script src="./static-boot.js?v=3.0.22"></script>
+  <script src="./static-boot.js?v=3.0.23"></script>
   <script src="./game-content.js"></script>
   <script src="./audio-engine.js"></script>
   <script src="./sprite-atlas.js"></script>

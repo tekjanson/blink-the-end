@@ -305,6 +305,7 @@
 
     A.getControlsFocusItems = function getControlsFocusItems() {
       const items = [];
+      if (A.btnControlsBlinkBriefing) items.push(A.btnControlsBlinkBriefing);
       if (A.controlsList) {
         const rows = A.controlsList.querySelectorAll(".bb-ctrl-row-cfg, .bb-ctrl-row-touch");
         for (let i = 0; i < rows.length; i += 1) items.push(rows[i]);
@@ -394,7 +395,8 @@
     }
 
     A.renderControlsList = function renderControlsList() {
-      const { el, clearEl, HOW_TO_PLAY_STEPS } = A;
+      const { el, clearEl } = A;
+      const HOW_TO_PLAY_STEPS = (A.content && A.content.HOW_TO_PLAY_STEPS) || [];
       if (A.howToPlayCards && HOW_TO_PLAY_STEPS) {
         clearEl(A.howToPlayCards);
         HOW_TO_PLAY_STEPS.forEach((st) => {

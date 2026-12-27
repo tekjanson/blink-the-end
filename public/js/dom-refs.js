@@ -93,6 +93,8 @@
   A.techHybridBar = document.getElementById("techHybridBar");
   A.btnTechRespec = document.getElementById("btnTechRespec");
   A.howToPlayCards = document.getElementById("howToPlayCards");
+  A.btnControlsBlinkBriefing = document.getElementById("btnControlsBlinkBriefing");
+  A.btnLoreBlinkBriefing = document.getElementById("btnLoreBlinkBriefing");
   A.btnGuideTabTouch = document.getElementById("btnGuideTabTouch");
   A.btnGuideTabPad = document.getElementById("btnGuideTabPad");
   A.btnGuideTabKb = document.getElementById("btnGuideTabKb");

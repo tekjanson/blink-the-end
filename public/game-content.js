@@ -248,9 +248,9 @@
 
   // 3 Animated Self-Serve Visual Guide Steps
   const HOW_TO_PLAY_STEPS = [
-    { step: 1, icon: "slash", title: "CHIP & AVOID",       desc: "Hijacked war machines stay live — chip them down or slip past!" },
-    { step: 2, icon: "blood", title: "SPOT THE RED LEAK",  desc: "Flashing RED + dripping leak = guaranteed Execute!" },
-    { step: 3, icon: "blink", title: "BLINK & RELAY JUMP", desc: "Hold BLINK to Execute, chain Capacitor Relays, or clear hacker puzzles!" },
+    { step: 1, icon: "slash", title: "SLASH & CRACK ARMOR", desc: "Slash bots & clear ♦ Seal Rooms. Beat Floor 1's Boss to unlock the Blink Drive." },
+    { step: 2, icon: "blood", title: "SPOT THE RED LEAK",   desc: "Intact metal causes a Stumble. Slash until bots flash RED & leak oil—psy-lines exposed!" },
+    { step: 3, icon: "blink", title: "LIGHTNING-ROD BLINK", desc: "Hold BLINK + Aim → Release! Metal psy-lines pull your wormhole in for an INSTANT KILL + refill." },
   ];
 
   const DANGER_HP = [1.00, 1.22, 1.48, 1.78, 2.14, 2.58];
@@ -547,7 +547,25 @@
         { speaker: "MARCY", text: "One last climb, Moth. Stay with me—let's open the roof and let the daylight back in." },
       ],
     },
+    {
+      id: 11,
+      imageKey: "tutorial-blink",
+      videoSrc: "./assets/cutscenes/tutorial-blink.mp4",
+      posterSrc: "./assets/cutscenes/tutorial-blink.jpg",
+      durationSec: 46.64,
+      beatTimes: [0, 15.52, 30.84],
+      category: "tutorial",
+      relicIds: [],
+      title: "TECH BRIEFING: THE BLINK DRIVE",
+      subtitle: "SUBSPACE FOLDING & LIGHTNING-ROD EXECUTE",
+      beats: [
+        { speaker: "DR. MILLER", text: "Right before the Pause shut the world down, our Boston lab cracked humanity's most advanced technology: localized subspace folding. One pulse of a Blink Drive pinches two points in space together into a pocket micro-wormhole." },
+        { speaker: "DR. MILLER", text: "Here is why you get pulled straight into the robots. A micro-wormhole snaps toward the strongest conductive anchor. The Steward's metal frames and live psy-lines act like a lightning rod, bending the wormhole exit straight into their chassis." },
+        { speaker: "MARCY", text: "Intact armor bounces that snap-in and makes you stumble. So slash a machine until its hull cracks red and leaks oil, then hold Blink, aim, and release. The wormhole lightning-rods you straight through its core for an instant Execute, and refills your charge." },
+      ],
+    },
   ];
+  const BLINK_TUTORIAL_CUTSCENE_ID = 11;
 
   // 24 Individual Field Journal Notes (4 per Danger Tier D0..D5 — stand alone as clear, human entries)
   const LORE_RELICS = [
@@ -1027,6 +1045,7 @@
     ROOM_EMPTY, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL,
     FLOOR_STORY_CUTSCENES,
     STORY_CUTSCENE_ORDER,
+    BLINK_TUTORIAL_CUTSCENE_ID,
     OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, OBJ_NAMES,
     CARD_MONSTER, CARD_SPELL, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS,
     TAG_SHADOW, TAG_FROST, TAG_VOLT, TAG_SKY, TAG_IRON, TAG_SOLAR, TAG_NAMES, TAG_COLORS,

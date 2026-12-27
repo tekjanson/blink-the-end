@@ -20,7 +20,7 @@ test("standalone server serves index, health, shared-ui, and HTTP 206 MP4 cutsce
     const health = await (await fetch(`${base}/api/health`)).json();
     assert.equal(health.ok, true);
     assert.equal(health.title, "Blink the End");
-    assert.equal(health.version, "3.0.22");
+    assert.equal(health.version, "3.0.23");
 
     const html = await (await fetch(`${base}/`)).text();
     assert.ok(html.includes("BLINK THE END"));
@@ -52,9 +52,9 @@ test("standalone server serves index, health, shared-ui, and HTTP 206 MP4 cutsce
   }
 });
 
-test("ships all 11 audited cutscenes, 11 posters, and 4 BGM tracks", () => {
+test("ships all 12 audited cutscenes, 12 posters, and 4 BGM tracks", () => {
   const pub = path.join(__dirname, "..", "public");
-  assert.equal(content.CUTSCENES.length, 11);
+  assert.equal(content.CUTSCENES.length, 12);
   for (const cs of content.CUTSCENES) {
     const mp4 = path.join(pub, cs.videoSrc.replace(/^\.\//, ""));
     const poster = path.join(pub, (cs.posterSrc || `./assets/${cs.imageKey}.jpg`).replace(/^\.\//, ""));
@@ -85,7 +85,7 @@ test("ships the complete The End of Us novel (38 sections) in Markdown and JSON"
   assert.ok(book.totalWords >= 45000);
 });
 
-test("v3.0.22 features: ROOM_HEAL, 4 unique hero kits, and Floors 1-10 story map", () => {
+test("v3.0.23 features: ROOM_HEAL, 4 unique hero kits, and Floors 1-10 story map", () => {
   assert.equal(content.ROOM_HEAL, 8);
   const atkStyles = new Set(content.HEROES.map((h) => h.attackKit && h.attackKit.style));
   assert.equal(atkStyles.size, 4);

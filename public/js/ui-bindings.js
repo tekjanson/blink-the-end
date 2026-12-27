@@ -157,6 +157,17 @@
   if (A.btnInvTabBag) A.btnInvTabBag.addEventListener("click", () => { A.uiFocus.invMobileTab = "bag"; A.syncInventoryDom(); });
   A.btnForgeClose.addEventListener("click", () => { A.engine.setPhase("playing"); A.syncPhaseOverlays(); });
   A.btnControlsClose.addEventListener("click", () => { A.rebindState = { active: false, mode: null, action: null }; A.engine.setPhase(A.engine.state.roomCount > 0 ? "playing" : "title"); A.syncPhaseOverlays(); });
+  if (A.btnControlsBlinkBriefing) A.btnControlsBlinkBriefing.addEventListener("click", () => {
+    A.audio.unlock();
+    A.rebindState = { active: false, mode: null, action: null };
+    A.engine.startCutscene(typeof A.content.BLINK_TUTORIAL_CUTSCENE_ID === "number" ? A.content.BLINK_TUTORIAL_CUTSCENE_ID : 11, "controls", false);
+    A.syncPhaseOverlays();
+  });
+  if (A.btnLoreBlinkBriefing) A.btnLoreBlinkBriefing.addEventListener("click", () => {
+    A.audio.unlock();
+    A.engine.startCutscene(typeof A.content.BLINK_TUTORIAL_CUTSCENE_ID === "number" ? A.content.BLINK_TUTORIAL_CUTSCENE_ID : 11, "lore", true);
+    A.syncPhaseOverlays();
+  });
   A.btnShopClose.addEventListener("click", () => { A.engine.setPhase("playing"); A.syncPhaseOverlays(); });
   A.btnTechClose.addEventListener("click", () => { A.closeTechTree(); });
   [A.btnTechTab0, A.btnTechTab1, A.btnTechTab2].forEach((tabBtn, br) => {
@@ -373,17 +384,19 @@
       const ul = A.engine.getEffectiveUnlockLevel();
       const anyFlyer = g.enemies.some((e) => e && e.hp > 0 && e.spawnT <= 0 && e.dashOnly);
       if (g.execStumbleT > 0) {
-        msg = "TIP: Wait for RED + BLOOD before Blinking!";
+        msg = "BOUNCED OFF ARMOR! Slash until RED + OIL LEAK before Blinking!";
         isBlood = true;
+      } else if (ul === 0 && (g.roomsCleared || 0) === 0 && g.enemies.length === 0) {
+        msg = "GOAL: Explore rooms → Clear ♦ Seal Rooms → Beat Boss 1 to unlock BLINK! (? Guide)";
       } else if (ul === 0 && (g.floorSealsRequired || 0) > 0 && (g.floorSealsBroken || 0) < g.floorSealsRequired && g.enemies.length === 0) {
         msg = `Clear ${g.floorSealsRequired - g.floorSealsBroken} ♦ Seal Room(s) to unseal Boss 1 → Unlock BLINK!`;
       } else if (ul === 0 && g.enemies.length > 0) {
         msg = "SLASH enemies [F / A / CLICK] & jump shockwaves — Beat Boss 1 to unlock BLINK!";
       } else if (anyBleed && !A.coachState.execKill) {
-        msg = "BLEEDING = INSTANT KILL! Hold BLINK + Aim → Release!";
+        msg = "RED LEAK! Hold BLINK + Aim → Release to lightning-rod EXECUTE + refill!";
         isBlood = true;
       } else if (ul === 1 && g.enemies.length > 0 && !A.coachState.execKill) {
-        msg = "BLINK UNLOCKED! Hit foes until RED + BLOOD, then Hold & Release BLINK!";
+        msg = "BLINK DRIVE READY! Slash bot to RED LEAK, then Hold & Release BLINK!";
       } else if (ul === 2 && !g.gliding && g.floorNum === 3 && g.roomsCleared < 2) {
         msg = "GLIDE UNLOCKED! Hold JUMP mid-air to cross gaps & Plunge Crit!";
       } else if (anyFlyer && !(g.aerialClashes > 0) && !A.coachState.execKill) {
