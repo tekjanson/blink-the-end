@@ -133,17 +133,19 @@
       <button id="btnForgeClose" type="button" class="bb-shop-close bb-forge-close" aria-label="Close Forge Anvil">CLOSE FORGE [B]</button>
     </section>
 
-    <!-- Animated Self-Serve How to Play Guide (Select / H / Tab / ?) -->
-    <section id="controlsOverlay" class="bb-screen bb-modal-screen hidden" aria-label="How to Play Guide">
-      <h2 class="bb-ctrl-title">HOW TO PLAY</h2>
+    <!-- Animated Self-Serve Controls & How to Play Guide (Select / H / Tab / ?) -->
+    <section id="controlsOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Controls and How to Play Guide">
+      <h2 class="bb-ctrl-title">CONTROLS &amp; HOW TO PLAY</h2>
       <div id="howToPlayCards" class="bb-htp-cards"></div>
       <div id="guideInputTabs" class="bb-guide-tabs" role="tablist" aria-label="Input Device Guide">
         <button id="btnGuideTabTouch" type="button" class="bb-preset-tab" role="tab" aria-selected="false">TOUCH</button>
         <button id="btnGuideTabPad" type="button" class="bb-preset-tab" role="tab" aria-selected="false">CONTROLLER</button>
         <button id="btnGuideTabKb" type="button" class="bb-preset-tab" role="tab" aria-selected="false">KEYBOARD</button>
       </div>
+      <div id="ctrlPresetBar" class="bb-ctrl-preset-bar" aria-label="Control Presets"></div>
+      <p id="ctrlListenHint" class="bb-ctrl-hint hidden" aria-live="polite"></p>
       <div id="controlsList" class="bb-ctrl-list"></div>
-      <button id="btnControlsClose" type="button" class="bb-ctrl-close" aria-label="Close How to Play Guide">GOT IT! PLAY [A / B / TAP]</button>
+      <button id="btnControlsClose" type="button" class="bb-ctrl-close" aria-label="Close Controls and How to Play Guide">GOT IT! PLAY [A / B / TAP]</button>
     </section>
 
     <!-- Persistent Floor Merchant Modal -->
@@ -210,21 +212,48 @@
     <!-- Interactive Game Loop Knowledge Graph Inspector (G) -->
     <section id="graphOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Game Loop Knowledge Graph">
       <div class="bb-graph-topbar">
-        <span class="bb-inv-header bb-graph-title">GAME LOOP KNOWLEDGE GRAPH</span>
-        <span id="graphFunBadge" class="bb-fun-badge">FUN SCORE: -- / 100</span>
+        <span class="bb-inv-header bb-graph-title">GAME LOOP GRAPH</span>
+        <div class="bb-graph-topbar-actions">
+          <span id="graphFunBadge" class="bb-fun-badge">FUN SCORE: -- / 100</span>
+          <button id="btnGraphRefresh" type="button" class="bb-mini-btn bb-graph-top-btn" aria-label="Refresh Loop Graph">REFRESH</button>
+          <button id="btnGraphClose" type="button" class="bb-mini-btn bb-mini-gold bb-graph-top-btn" aria-label="Close Loop Graph">CLOSE [G / B]</button>
+        </div>
       </div>
       <div id="graphMobileTabs" class="bb-mobile-tabs" role="tablist" aria-label="Loop Graph Sections">
-        <button id="btnGraphTabCanvas" type="button" class="bb-mtab bb-mtab-active" role="tab" aria-selected="true">LOOP GRAPH</button>
-        <button id="btnGraphTabScores" type="button" class="bb-mtab" role="tab" aria-selected="false">SCORES &amp; HINTS</button>
+        <button id="btnGraphTabLoops" type="button" class="bb-mtab bb-mtab-active" role="tab" aria-selected="true">LOOPS</button>
+        <button id="btnGraphTabCanvas" type="button" class="bb-mtab" role="tab" aria-selected="false">DIAGRAM</button>
+        <button id="btnGraphTabScores" type="button" class="bb-mtab" role="tab" aria-selected="false">SCORES</button>
       </div>
-      <div class="bb-graph-grid bb-graph-tab-canvas">
+      <div class="bb-graph-grid bb-graph-tab-loops">
+        <div class="bb-panel bb-graph-loops-panel">
+          <p class="bb-bag-header">TAP ANY NODE TO EXPLORE HOW THE LOOP CONNECTS</p>
+          <div id="graphNodeList" class="bb-graph-node-list" aria-label="Loop Nodes by Tier"></div>
+        </div>
         <div class="bb-panel bb-graph-canvas-wrap">
           <canvas id="graphCanvas" class="bb-graph-canvas" width="1180" height="760" aria-label="Weighted Game Loop Graph"></canvas>
           <div class="bb-graph-legend">
             <span class="bb-c-green">HEALTHY</span>
             <span class="bb-txt-rar-3">UNDERUSED</span>
             <span class="bb-c-red">DEAD</span>
-            <span class="bb-c-cyan">MICRO -&gt; ROOM -&gt; RUN -&gt; META</span>
+            <span class="bb-c-cyan">TAP NODE TO INSPECT</span>
+          </div>
+        </div>
+        <div id="graphNodeDetail" class="bb-panel bb-graph-detail-card" aria-live="polite">
+          <div class="bb-graph-detail-hdr">
+            <span id="graphDetailTier" class="bb-graph-tier-pill">MICRO</span>
+            <h2 id="graphDetailTitle" class="bb-graph-detail-title">Blink EXECUTE</h2>
+            <span id="graphDetailStatus" class="bb-graph-status-pill">HEALTHY</span>
+          </div>
+          <p id="graphDetailDesc" class="bb-graph-detail-desc">Select a node to see what it does and how it links into the next loop.</p>
+          <div class="bb-graph-links-row">
+            <div class="bb-graph-links-col">
+              <span class="bb-graph-links-lbl">&larr; FED BY</span>
+              <div id="graphDetailIn" class="bb-graph-edge-chips"></div>
+            </div>
+            <div class="bb-graph-links-col">
+              <span class="bb-graph-links-lbl">FEEDS INTO &rarr;</span>
+              <div id="graphDetailOut" class="bb-graph-edge-chips"></div>
+            </div>
           </div>
         </div>
         <div class="bb-panel bb-graph-side">
@@ -232,10 +261,6 @@
           <div id="graphSubScores" class="bb-graph-subscores"></div>
           <p class="bb-bag-header">TOP BOTTLENECKS &amp; TUNING HINTS</p>
           <div id="graphBottlenecks" class="bb-graph-bottlenecks"></div>
-          <div class="bb-graph-actions">
-            <button id="btnGraphRefresh" type="button" class="bb-mini-btn" aria-label="Refresh Loop Graph">REFRESH</button>
-            <button id="btnGraphClose" type="button" class="bb-mini-btn bb-mini-gold" aria-label="Close Loop Graph">CLOSE [G / B]</button>
-          </div>
         </div>
       </div>
     </section>
@@ -364,7 +389,7 @@
           <button id="btnPauseGraph" type="button" class="bb-menu-btn" aria-label="Open Loop Graph">LOOP GRAPH [G]</button>
           <button id="btnPauseTech" type="button" class="bb-menu-btn" aria-label="Open Tech Tree">TECH TREE [T]</button>
           <button id="btnPauseInv" type="button" class="bb-menu-btn" aria-label="Open Inventory">INVENTORY &amp; ARMOR [Y]</button>
-          <button id="btnPauseCtrl" type="button" class="bb-menu-btn" aria-label="Open How to Play Guide">HOW TO PLAY [?]</button>
+          <button id="btnPauseCtrl" type="button" class="bb-menu-btn" aria-label="Open Controls and How to Play Guide">CONTROLS &amp; GUIDE [?]</button>
           <button id="btnPauseMusic" type="button" class="bb-menu-btn" aria-label="Cycle In-Game Music Volume">MUSIC: ON</button>
           <button id="btnPauseTouch" type="button" class="bb-menu-btn" aria-label="Cycle Touch Controls Mode">TOUCH CONTROLS: AUTO</button>
           <button id="btnPausePaperRim" type="button" class="bb-menu-btn" aria-label="Toggle Paper-Cut Rim Outlines">PAPER RIM: ON</button>
@@ -412,7 +437,7 @@
   <script src="./paper-motion/motion-math.js"></script>
   <script src="./paper-motion/paper-sprite.js"></script>
   <script src="./paper-motion/director.js"></script>
-  <script src="./static-boot.js?v=3.0.16"></script>
+  <script src="./static-boot.js?v=3.0.17"></script>
   <script src="./game-content.js"></script>
   <script src="./audio-engine.js"></script>
   <script src="./sprite-atlas.js"></script>

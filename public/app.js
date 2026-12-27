@@ -156,6 +156,8 @@
   const btnForgeClose = document.getElementById("btnForgeClose");
 
   const controlsList = document.getElementById("controlsList");
+  const ctrlPresetBar = document.getElementById("ctrlPresetBar");
+  const ctrlListenHint = document.getElementById("ctrlListenHint");
   const btnControlsClose = document.getElementById("btnControlsClose");
 
   const shopHeader = document.getElementById("shopHeader");
@@ -192,8 +194,17 @@
   const graphBottlenecks = document.getElementById("graphBottlenecks");
   const btnGraphRefresh = document.getElementById("btnGraphRefresh");
   const btnGraphClose = document.getElementById("btnGraphClose");
+  const btnGraphTabLoops = document.getElementById("btnGraphTabLoops");
   const btnGraphTabCanvas = document.getElementById("btnGraphTabCanvas");
   const btnGraphTabScores = document.getElementById("btnGraphTabScores");
+  const graphNodeList = document.getElementById("graphNodeList");
+  const graphNodeDetail = document.getElementById("graphNodeDetail");
+  const graphDetailTier = document.getElementById("graphDetailTier");
+  const graphDetailTitle = document.getElementById("graphDetailTitle");
+  const graphDetailStatus = document.getElementById("graphDetailStatus");
+  const graphDetailDesc = document.getElementById("graphDetailDesc");
+  const graphDetailIn = document.getElementById("graphDetailIn");
+  const graphDetailOut = document.getElementById("graphDetailOut");
 
   const btnPauseResume = document.getElementById("btnPauseResume");
   const btnPauseDeck = document.getElementById("btnPauseDeck");
@@ -593,14 +604,14 @@
     audio.setMusicTrack(track);
     audio.setMusicDuck(ph !== "playing");
   }
-  const gpState = { prevA: false, prevB: false, prevX: false, prevY: false, prevLb: false, prevRb: false, prevStart: false, prevSelect: false, navY: 0, navX: 0, nextY: 0, nextX: 0, repY: 0, repX: 0 };
+  const gpState = { prevA: false, prevB: false, prevX: false, prevY: false, prevLb: false, prevRb: false, prevStart: false, prevSelect: false, prevRaw: new Array(12).fill(false), navY: 0, navX: 0, nextY: 0, nextX: 0, repY: 0, repX: 0 };
   const uiFocus = {
     deckZone: "slots",
     deckActionSel: 0,
     deckMobileTab: "slots",
     invMobileTab: "hero",
     loreMobileTab: "relics",
-    graphMobileTab: "canvas",
+    graphMobileTab: "loops",
     endZone: "buttons",
     draftSel: 0,
     loreZone: "relics",
@@ -610,6 +621,7 @@
     techLastNode: 0,
     graphSel: 1,
     csSel: 0,
+    ctrlSel: 0,
   };
 
   function isCompactViewport() {
@@ -886,12 +898,15 @@
   function syncGraphFocus() {
     if (btnGraphRefresh) btnGraphRefresh.classList.toggle("bb-sel", uiFocus.graphSel === 0);
     if (btnGraphClose) btnGraphClose.classList.toggle("bb-sel", uiFocus.graphSel === 1);
+    const tab = uiFocus.graphMobileTab === "canvas" || uiFocus.graphMobileTab === "scores" ? uiFocus.graphMobileTab : "loops";
     const graphGridEl = graphOverlay ? graphOverlay.querySelector(".bb-graph-grid") : null;
     if (graphGridEl) {
-      graphGridEl.classList.toggle("bb-graph-tab-canvas", uiFocus.graphMobileTab !== "scores");
-      graphGridEl.classList.toggle("bb-graph-tab-scores", uiFocus.graphMobileTab === "scores");
+      graphGridEl.classList.toggle("bb-graph-tab-loops", tab === "loops");
+      graphGridEl.classList.toggle("bb-graph-tab-canvas", tab === "canvas");
+      graphGridEl.classList.toggle("bb-graph-tab-scores", tab === "scores");
     }
-    setMobileTab(uiFocus.graphMobileTab === "scores" ? btnGraphTabScores : btnGraphTabCanvas, [btnGraphTabCanvas, btnGraphTabScores]);
+    const activeTabBtn = tab === "scores" ? btnGraphTabScores : (tab === "canvas" ? btnGraphTabCanvas : btnGraphTabLoops);
+    setMobileTab(activeTabBtn, [btnGraphTabLoops, btnGraphTabCanvas, btnGraphTabScores]);
   }
 
   let cachedLayout = null;
@@ -1038,29 +1053,194 @@
     turret: { glyph: "◎", cls: "bb-skill-ico bb-skill-ico-zap" },
     heart:  { glyph: "❤", cls: "bb-skill-ico bb-skill-ico-pulse" },
   };
-  const GUIDE_ROWS = {
-    touch: [
-      { key: "DRAG LEFT HALF", desc: "Floating Thumbstick: Move & Aim Blink Dash" },
-      { key: "HOLD BLINK", desc: "Aim with left thumb, release on RED foes to Kill!" },
-      { key: "TAP HIT", desc: "Slash foes, or auto-turns into LOOT / ENTER / PARRY!" },
-      { key: "HOLD JUMP", desc: "Tap to jump, hold in mid-air to spread Glide wings" },
-      { key: "TOP ICONS", desc: "Tap ⏸ Pause, ✦ Skills, 🛡 Gear, 🃏 Deck, ? Guide" },
-    ],
-    pad: [
-      { key: "L-STICK / D-PAD", desc: "Move Hero, Aim Blink Dash & Navigate All Menus" },
-      { key: "HOLD LB / RB / X", desc: "Aim Blink Dash — Release on RED bleeding foes to Kill!" },
-      { key: "A", desc: "Slash / Loot / Portal / Parry / Confirm Menu" },
-      { key: "B", desc: "Jump (Hold to Glide) / Back Out of Menus" },
-      { key: "Y / START / SEL", desc: "Y: Gear & Stats  |  START: Pause  |  SEL: Guide" },
-    ],
-    kb: [
-      { key: "WASD / ARROWS", desc: "Move Hero & Aim Blink Dash" },
-      { key: "HOLD SHIFT / E / X", desc: "Aim Blink Dash — Release on RED bleeding foes to Kill!" },
-      { key: "F / L-CLICK", desc: "Slash / Loot / Portal / Parry" },
-      { key: "SPACE", desc: "Jump (Hold mid-air to Glide)" },
-      { key: "T / Y / D / ESC", desc: "T: Skills  |  Y: Gear  |  D: Deck  |  ESC: Pause" },
-    ],
+  const CONTROL_CONFIG_STORAGE_KEY = "bb.controls.v1";
+  const DEFAULT_CONTROL_CONFIG = {
+    pad: { attack: 0, jump: 1, blink: 4, blinkAlt: 2, inventory: 3, pause: 9, guide: 8 },
+    kb: { up: "w", down: "s", left: "a", right: "d", attack: "f", jump: " ", blink: "shift", inventory: "y", tech: "t", deck: "d", lore: "l", graph: "g" },
+    touch: { layout: "arc", size: "md", gap: "normal", opacity: "normal" },
   };
+  const PAD_BUTTON_NAMES = ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "SELECT", "START", "L3", "R3"];
+  const PAD_PRESETS = [
+    { id: "default", label: "DEFAULT", pad: { attack: 0, jump: 1, blink: 4, blinkAlt: 2, inventory: 3, pause: 9, guide: 8 } },
+    { id: "platformer", label: "PLATFORMER", pad: { attack: 2, jump: 0, blink: 5, blinkAlt: 4, inventory: 3, pause: 9, guide: 8 } },
+    { id: "shoulder", label: "SHOULDER", pad: { attack: 5, jump: 0, blink: 4, blinkAlt: 6, inventory: 2, pause: 9, guide: 8 } },
+  ];
+  const KB_PRESETS = [
+    { id: "wasd", label: "WASD", kb: { up: "w", down: "s", left: "a", right: "d", attack: "f", jump: " ", blink: "shift", inventory: "y", tech: "t", deck: "d", lore: "l", graph: "g" } },
+    { id: "arrows", label: "ARROWS + ZXC", kb: { up: "arrowup", down: "arrowdown", left: "arrowleft", right: "arrowright", attack: "z", jump: "x", blink: "c", inventory: "i", tech: "t", deck: "d", lore: "l", graph: "g" } },
+  ];
+  const PAD_REBIND_ROWS = [
+    ["attack", "Attack / Interact"],
+    ["jump", "Jump / Hold to Glide"],
+    ["blink", "Blink Dash (Hold)"],
+    ["inventory", "Gear & Inventory"],
+    ["pause", "Pause Menu"],
+    ["guide", "Controls & Guide"],
+  ];
+  const KB_REBIND_ROWS = [
+    ["up", "Move Up"],
+    ["down", "Move Down"],
+    ["left", "Move Left"],
+    ["right", "Move Right"],
+    ["attack", "Attack / Interact"],
+    ["jump", "Jump / Glide"],
+    ["blink", "Blink Dash"],
+    ["inventory", "Gear & Inventory"],
+    ["tech", "Tech Tree"],
+    ["deck", "Deck Builder"],
+  ];
+  const TOUCH_OPTION_ROWS = [
+    ["layout", "LAYOUT", [["arc", "Classic Arc"], ["swap", "Swap Hit/Jump"], ["blinkLow", "Blink Low"], ["lefty", "Left-Handed"]]],
+    ["size", "BUTTON SIZE", [["sm", "Compact"], ["md", "Normal"], ["lg", "Large"]]],
+    ["gap", "SPACING", [["tight", "Compact"], ["normal", "Normal"], ["wide", "Wide"]]],
+    ["opacity", "OPACITY", [["subtle", "Light"], ["normal", "Normal"], ["solid", "Solid"]]],
+  ];
+
+  let rebindState = { active: false, mode: null, action: null };
+
+  function cloneControlConfig(src) {
+    return {
+      pad: Object.assign({}, DEFAULT_CONTROL_CONFIG.pad, (src && src.pad) || {}),
+      kb: Object.assign({}, DEFAULT_CONTROL_CONFIG.kb, (src && src.kb) || {}),
+      touch: Object.assign({}, DEFAULT_CONTROL_CONFIG.touch, (src && src.touch) || {}),
+    };
+  }
+
+  let controlConfig = cloneControlConfig(DEFAULT_CONTROL_CONFIG);
+
+  function loadControlConfig() {
+    try {
+      const raw = window.localStorage.getItem(CONTROL_CONFIG_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          controlConfig = cloneControlConfig(parsed);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function saveControlConfig() {
+    try {
+      window.localStorage.setItem(CONTROL_CONFIG_STORAGE_KEY, JSON.stringify(controlConfig));
+    } catch (e) {}
+  }
+
+  function applyTouchControlConfig() {
+    if (!mobileTouchPad) return;
+    const t = controlConfig.touch || DEFAULT_CONTROL_CONFIG.touch;
+    const layouts = ["arc", "swap", "blinkLow", "lefty"];
+    const sizes = ["sm", "md", "lg"];
+    const gaps = ["tight", "normal", "wide"];
+    const ops = ["subtle", "normal", "solid"];
+    layouts.forEach((v) => mobileTouchPad.classList.toggle(`bb-tpad-layout-${v}`, t.layout === v));
+    sizes.forEach((v) => mobileTouchPad.classList.toggle(`bb-tpad-size-${v}`, t.size === v));
+    gaps.forEach((v) => mobileTouchPad.classList.toggle(`bb-tpad-gap-${v}`, t.gap === v));
+    ops.forEach((v) => mobileTouchPad.classList.toggle(`bb-tpad-op-${v}`, t.opacity === v));
+  }
+
+  function resetControlConfig(tabOnly) {
+    if (tabOnly === "pad") controlConfig.pad = Object.assign({}, DEFAULT_CONTROL_CONFIG.pad);
+    else if (tabOnly === "kb") controlConfig.kb = Object.assign({}, DEFAULT_CONTROL_CONFIG.kb);
+    else if (tabOnly === "touch") controlConfig.touch = Object.assign({}, DEFAULT_CONTROL_CONFIG.touch);
+    else controlConfig = cloneControlConfig(DEFAULT_CONTROL_CONFIG);
+    rebindState = { active: false, mode: null, action: null };
+    saveControlConfig();
+    applyTouchControlConfig();
+    renderControlsList();
+  }
+
+  function formatKeyName(k) {
+    if (k === " ") return "SPACE";
+    if (!k) return "---";
+    const map = {
+      arrowup: "UP",
+      arrowdown: "DOWN",
+      arrowleft: "LEFT",
+      arrowright: "RIGHT",
+      shift: "SHIFT",
+      control: "CTRL",
+      alt: "ALT",
+      escape: "ESC",
+      enter: "ENTER",
+      tab: "TAB",
+    };
+    return map[k] || String(k).toUpperCase();
+  }
+
+  function formatPadBtn(idx) {
+    return (idx >= 0 && idx < PAD_BUTTON_NAMES.length) ? PAD_BUTTON_NAMES[idx] : `BTN ${idx}`;
+  }
+
+  function kbBoundToAction(key) {
+    const kb = controlConfig.kb;
+    return kb.attack === key || kb.jump === key || kb.blink === key || kb.inventory === key || kb.tech === key || kb.deck === key || kb.lore === key || kb.graph === key;
+  }
+
+  function matchesPadPreset(preset) {
+    const p = controlConfig.pad;
+    return Object.keys(preset.pad).every((k) => p[k] === preset.pad[k]);
+  }
+
+  function matchesKbPreset(preset) {
+    const kb = controlConfig.kb;
+    return Object.keys(preset.kb).every((k) => kb[k] === preset.kb[k]);
+  }
+
+  function bindPadButton(action, idx) {
+    if (!action || idx < 0 || idx >= PAD_BUTTON_NAMES.length) return;
+    const oldIdx = controlConfig.pad[action];
+    const swapKeys = ["attack", "jump", "blink", "inventory", "pause", "guide"];
+    for (let i = 0; i < swapKeys.length; i += 1) {
+      const k = swapKeys[i];
+      if (k !== action && controlConfig.pad[k] === idx) {
+        controlConfig.pad[k] = oldIdx;
+      }
+    }
+    controlConfig.pad[action] = idx;
+    if (action === "blink") controlConfig.pad.blinkAlt = -1;
+    else if (controlConfig.pad.blinkAlt === idx) controlConfig.pad.blinkAlt = -1;
+    rebindState = { active: false, mode: null, action: null };
+    saveControlConfig();
+    renderControlsList();
+  }
+
+  function bindKbKey(action, key) {
+    if (!action || !key) return;
+    const oldKey = controlConfig.kb[action];
+    const keysList = ["up", "down", "left", "right", "attack", "jump", "blink", "inventory", "tech", "deck", "lore", "graph"];
+    for (let i = 0; i < keysList.length; i += 1) {
+      const k = keysList[i];
+      if (k !== action && controlConfig.kb[k] === key) {
+        controlConfig.kb[k] = oldKey;
+      }
+    }
+    controlConfig.kb[action] = key;
+    rebindState = { active: false, mode: null, action: null };
+    saveControlConfig();
+    renderControlsList();
+  }
+
+  function getControlsFocusItems() {
+    const items = [];
+    if (controlsList) {
+      const rows = controlsList.querySelectorAll(".bb-ctrl-row-cfg, .bb-ctrl-row-touch");
+      for (let i = 0; i < rows.length; i += 1) items.push(rows[i]);
+    }
+    if (btnControlsClose) items.push(btnControlsClose);
+    return items;
+  }
+
+  function syncControlsFocus() {
+    const items = getControlsFocusItems();
+    if (items.length === 0) return;
+    uiFocus.ctrlSel = Math.max(0, Math.min(items.length - 1, uiFocus.ctrlSel || 0));
+    for (let i = 0; i < items.length; i += 1) {
+      const act = i === uiFocus.ctrlSel;
+      items[i].classList.toggle("bb-sel", act);
+      if (act) ensureVisible(items[i]);
+    }
+  }
 
   function renderControlsList() {
     if (howToPlayCards && HOW_TO_PLAY_STEPS) {
@@ -1088,20 +1268,139 @@
       b.classList.toggle("bb-preset-active", act);
       b.setAttribute("aria-selected", act ? "true" : "false");
     }
-    clearEl(controlsList);
-    const rows = GUIDE_ROWS[activeGuideTab] || CONTROLS_GUIDE;
-    const ul = engine.getEffectiveUnlockLevel();
-    for (const row of rows) {
-      let descTxt = row.desc;
-      if (row.mechanicId && row.mechanicId !== "core" && MECHANIC_MILESTONES) {
-        const ms = MECHANIC_MILESTONES.find((m) => m.id === row.mechanicId);
-        if (ms && ul < ms.level) descTxt = "[BEAT F" + String(ms.bossFloor) + " BOSS] " + descTxt;
+    if (ctrlPresetBar) {
+      clearEl(ctrlPresetBar);
+      if (activeGuideTab === "pad") {
+        PAD_PRESETS.forEach((preset) => {
+          const btn = el("button", {
+            type: "button",
+            className: `bb-ctrl-preset-btn${matchesPadPreset(preset) ? " bb-ctrl-preset-active" : ""}`,
+            "data-preset-id": preset.id,
+            textContent: preset.label,
+          });
+          btn.addEventListener("click", () => {
+            controlConfig.pad = Object.assign({}, preset.pad);
+            rebindState = { active: false, mode: null, action: null };
+            saveControlConfig();
+            renderControlsList();
+          });
+          ctrlPresetBar.appendChild(btn);
+        });
+      } else if (activeGuideTab === "kb") {
+        KB_PRESETS.forEach((preset) => {
+          const btn = el("button", {
+            type: "button",
+            className: `bb-ctrl-preset-btn${matchesKbPreset(preset) ? " bb-ctrl-preset-active" : ""}`,
+            "data-preset-id": preset.id,
+            textContent: preset.label,
+          });
+          btn.addEventListener("click", () => {
+            controlConfig.kb = Object.assign({}, preset.kb);
+            rebindState = { active: false, mode: null, action: null };
+            saveControlConfig();
+            renderControlsList();
+          });
+          ctrlPresetBar.appendChild(btn);
+        });
       }
-      controlsList.appendChild(el("div", { className: "bb-ctrl-row" }, [
-        el("span", { className: "bb-ctrl-key", textContent: row.key }),
-        el("span", { className: "bb-ctrl-desc", textContent: descTxt }),
-      ]));
+      const resetBtn = el("button", {
+        type: "button",
+        className: "bb-ctrl-preset-btn bb-ctrl-reset-btn",
+        id: "btnCtrlReset",
+        textContent: "RESET DEFAULTS",
+      });
+      resetBtn.addEventListener("click", () => {
+        resetControlConfig(activeGuideTab);
+      });
+      ctrlPresetBar.appendChild(resetBtn);
     }
+    if (ctrlListenHint) {
+      if (rebindState.active) {
+        const list = rebindState.mode === "pad" ? PAD_REBIND_ROWS : KB_REBIND_ROWS;
+        const found = list.find((r) => r[0] === rebindState.action);
+        const label = found ? found[1].toUpperCase() : String(rebindState.action || "").toUpperCase();
+        ctrlListenHint.textContent = rebindState.mode === "pad"
+          ? `PRESS ANY GAMEPAD BUTTON FOR "${label}"... (ESC TO CANCEL)`
+          : `PRESS ANY KEY FOR "${label}"... (ESC TO CANCEL)`;
+        ctrlListenHint.classList.remove("hidden");
+      } else {
+        ctrlListenHint.classList.add("hidden");
+      }
+    }
+    clearEl(controlsList);
+    if (activeGuideTab === "pad") {
+      PAD_REBIND_ROWS.forEach(([action, label], idx) => {
+        const isListening = rebindState.active && rebindState.mode === "pad" && rebindState.action === action;
+        const btnVal = controlConfig.pad[action];
+        const blinkExtra = action === "blink" && controlConfig.pad.blinkAlt >= 0 ? ` / ${formatPadBtn(controlConfig.pad.blinkAlt)}` : "";
+        const bindBtn = el("button", {
+          type: "button",
+          className: `bb-ctrl-bind-btn${isListening ? " bb-ctrl-listening" : ""}`,
+          "data-action": action,
+          textContent: isListening ? "PRESS BUTTON..." : `${formatPadBtn(btnVal)}${blinkExtra}`,
+        });
+        bindBtn.addEventListener("click", () => {
+          uiFocus.ctrlSel = idx;
+          if (isListening) rebindState = { active: false, mode: null, action: null };
+          else rebindState = { active: true, mode: "pad", action };
+          renderControlsList();
+        });
+        controlsList.appendChild(el("div", { className: "bb-ctrl-row bb-ctrl-row-cfg", "data-action": action }, [
+          el("span", { className: "bb-ctrl-desc", textContent: label }),
+          bindBtn,
+        ]));
+      });
+      controlsList.appendChild(el("p", { className: "bb-ctrl-note", textContent: "Menus always keep D-Pad/Stick + A Confirm + B Back so navigation stays safe." }));
+    } else if (activeGuideTab === "kb") {
+      KB_REBIND_ROWS.forEach(([action, label], idx) => {
+        const isListening = rebindState.active && rebindState.mode === "kb" && rebindState.action === action;
+        const bindBtn = el("button", {
+          type: "button",
+          className: `bb-ctrl-bind-btn${isListening ? " bb-ctrl-listening" : ""}`,
+          "data-action": action,
+          textContent: isListening ? "PRESS KEY..." : formatKeyName(controlConfig.kb[action]),
+        });
+        bindBtn.addEventListener("click", () => {
+          uiFocus.ctrlSel = idx;
+          if (isListening) rebindState = { active: false, mode: null, action: null };
+          else rebindState = { active: true, mode: "kb", action };
+          renderControlsList();
+        });
+        controlsList.appendChild(el("div", { className: "bb-ctrl-row bb-ctrl-row-cfg", "data-action": action }, [
+          el("span", { className: "bb-ctrl-desc", textContent: label }),
+          bindBtn,
+        ]));
+      });
+      controlsList.appendChild(el("p", { className: "bb-ctrl-note", textContent: "Menus always keep Arrows + Enter + Space + Esc. Saved per browser automatically." }));
+    } else {
+      TOUCH_OPTION_ROWS.forEach(([field, label, options], idx) => {
+        const group = el("div", { className: "bb-ctrl-opt-group" });
+        options.forEach(([val, optLbl]) => {
+          const active = controlConfig.touch[field] === val;
+          const btn = el("button", {
+            type: "button",
+            className: `bb-ctrl-opt-btn${active ? " bb-ctrl-opt-active" : ""}`,
+            "data-touch-field": field,
+            "data-touch-val": val,
+            textContent: optLbl,
+          });
+          btn.addEventListener("click", () => {
+            uiFocus.ctrlSel = idx;
+            controlConfig.touch[field] = val;
+            saveControlConfig();
+            applyTouchControlConfig();
+            renderControlsList();
+          });
+          group.appendChild(btn);
+        });
+        controlsList.appendChild(el("div", { className: "bb-ctrl-row bb-ctrl-row-touch", "data-touch-field": field }, [
+          el("span", { className: "bb-ctrl-key", textContent: label }),
+          group,
+        ]));
+      });
+      controlsList.appendChild(el("p", { className: "bb-ctrl-note", textContent: "Left-Handed moves the action pad to the left and the floating joystick to the right." }));
+    }
+    syncControlsFocus();
   }
 
   function renderProgStrip(container, unlockLevel) {
@@ -1234,6 +1533,7 @@
   }
 
   function drawRoundedRectPath(c, x, y, w, h, r) {
+    c.beginPath();
     const rad = Math.max(0, Math.min(r, w * 0.5, h * 0.5));
     c.moveTo(x + rad, y);
     c.lineTo(x + w - rad, y);
@@ -2712,6 +3012,164 @@
     if (focusTargetEl) ensureVisible(focusTargetEl);
   }
 
+  const GRAPH_NODE_DOCS = {
+    "move-jump": "Move, jump, and stay airborne. Air attacks and dodging enemy shockwaves both feed your combat loop.",
+    "slash-gun": "Your 3-tier charged slash and auto-emitter soften targets and mark enemies EXPOSED.",
+    "summon": "Drafted summon cards fight alongside you and apply EXPOSED marks automatically.",
+    "expose": "Weakened enemies glow EXPOSED — follow up with Blink for a massive 2.6x execute burst.",
+    "blink-exec": "Blink strikes through EXPOSED foes for 2.6x damage, resets cooldown on kills, and sparks FLOW.",
+    "flow": "Chaining Blink kills builds FLOW momentum, boosting move speed, attack speed, crit, and objective speed.",
+    "qte-parry": "Jump or counter enemy telegraph attacks to earn a free QTE Blink and shatter armor.",
+    "trap-auto": "Auto-trap cards drop ambush hazards during combat that stun and EXPOSED-mark enemies.",
+    "backstab": "Blinking behind shielded enemies breaks their guard and triggers bonus FLOW momentum.",
+    "plunge": "Attacking while falling slams the arena floor, exposing nearby foes for an instant Blink.",
+    "room-enter": "Each chamber starts combat, deals 3 cards from your deck, and draws the enemy's counter-card.",
+    "deck-draw": "At room start, 3 cards draw automatically to activate weapons, summons, traps, and buffs.",
+    "fusion": "Matching card tags or trinities fuse into stronger synergies that supercharge Blink executes.",
+    "enemy-card": "Enemies play their own duel card each room, adding hazards or twists to the objective.",
+    "objective": "Clear the room goal — survive, eliminate, or hold ground — faster when FLOW is active.",
+    "room-clear": "Clearing a room awards gold, skill points, loot drops, and unlocks the chamber exits.",
+    "door-exit": "Pick a chamber door after clearing to route toward shrines, shops, forges, or the boss portal.",
+    "tech-tree": "Spend skill points across 3 branches (12 upgrades) to reshape Blink and combat power.",
+    "shop-forge": "Spend gold to buy gear upgrades, auto-equip better slots, or forge items from +1 to +5.",
+    "gear-inv": "Equip weapons, cores, and charms to scale HP, damage, speed, and visible hero gear growth.",
+    "boss-portal": "Descend floors F1–F5 to face the Boss and unlock new progression tiers and deck presets.",
+    "deck-presets": "Save custom Season and Eternal decks between runs to shape your next climb from Room 1.",
+  };
+  const GRAPH_TIER_META = [
+    ["micro", "MICRO LOOP — Seconds"],
+    ["room", "ROOM DUEL LOOP — 30–60s"],
+    ["run", "RUN LOOP — 10–15 min"],
+    ["meta", "META LOOP — Between Runs"],
+  ];
+  let selectedGraphNodeId = "blink-exec";
+
+  function getNodeWorstStatus(nodeId, edges) {
+    let status = "healthy";
+    for (let i = 0; i < (edges || []).length; i += 1) {
+      const e = edges[i];
+      if (e.from !== nodeId && e.to !== nodeId) continue;
+      if (e.status === "dead") return "dead";
+      if (e.status === "underused") status = "underused";
+    }
+    return status;
+  }
+
+  function getOrderedGraphNodes(data) {
+    const nodes = (data && data.nodes) || [];
+    const out = [];
+    for (let t = 0; t < GRAPH_TIER_META.length; t += 1) {
+      const tier = GRAPH_TIER_META[t][0];
+      for (let i = 0; i < nodes.length; i += 1) {
+        if (nodes[i].tier === tier) out.push(nodes[i]);
+      }
+    }
+    return out;
+  }
+
+  function renderGraphNodeList(data) {
+    if (!graphNodeList || !data) return;
+    clearEl(graphNodeList);
+    const nodes = data.nodes || [];
+    const edges = data.edges || [];
+    for (let t = 0; t < GRAPH_TIER_META.length; t += 1) {
+      const [tier, title] = GRAPH_TIER_META[t];
+      const tierNodes = nodes.filter((n) => n.tier === tier);
+      if (tierNodes.length === 0) continue;
+      const chipWrap = el("div", { className: "bb-graph-node-chips" });
+      for (let i = 0; i < tierNodes.length; i += 1) {
+        const n = tierNodes[i];
+        const st = getNodeWorstStatus(n.id, edges);
+        const chip = el("button", {
+          type: "button",
+          className: `bb-graph-node-chip bb-tier-${tier}${n.id === selectedGraphNodeId ? " bb-graph-node-active" : ""}`,
+          "data-node-id": n.id,
+        }, [
+          el("span", { className: `bb-graph-dot bb-dot-${st}` }),
+          el("span", { textContent: n.label }),
+        ]);
+        chip.addEventListener("click", () => {
+          selectGraphNode(n.id);
+        });
+        chipWrap.appendChild(chip);
+      }
+      graphNodeList.appendChild(el("div", { className: "bb-graph-tier-group" }, [
+        el("div", { className: `bb-graph-tier-hdr bb-tier-${tier}`, textContent: title }),
+        chipWrap,
+      ]));
+    }
+  }
+
+  function renderGraphNodeDetail(data) {
+    if (!graphNodeDetail || !data) return;
+    const nodes = data.nodes || [];
+    const edges = data.edges || [];
+    const byId = new Map();
+    for (let i = 0; i < nodes.length; i += 1) byId.set(nodes[i].id, nodes[i]);
+    const node = byId.get(selectedGraphNodeId) || nodes[0];
+    if (!node) return;
+    selectedGraphNodeId = node.id;
+    const st = getNodeWorstStatus(node.id, edges);
+    if (graphDetailTier) {
+      graphDetailTier.textContent = node.tier.toUpperCase();
+      graphDetailTier.className = `bb-graph-tier-pill bb-tier-${node.tier}`;
+    }
+    if (graphDetailTitle) graphDetailTitle.textContent = node.label;
+    if (graphDetailStatus) {
+      graphDetailStatus.textContent = st.toUpperCase();
+      graphDetailStatus.className = `bb-graph-status-pill bb-status-${st}`;
+    }
+    if (graphDetailDesc) {
+      graphDetailDesc.textContent = GRAPH_NODE_DOCS[node.id] || "Part of the interlocking Blink the End gameplay loop.";
+    }
+    const buildEdgeChips = (container, list, isIncoming) => {
+      if (!container) return;
+      clearEl(container);
+      if (list.length === 0) {
+        container.appendChild(el("span", { className: "bb-graph-links-lbl", textContent: "NONE" }));
+        return;
+      }
+      for (let i = 0; i < list.length; i += 1) {
+        const edge = list[i];
+        const targetId = isIncoming ? edge.from : edge.to;
+        const targetNode = byId.get(targetId);
+        const label = `${isIncoming ? "\u2190 " : ""}${targetNode ? targetNode.label : targetId}${edge.label ? ` (${edge.label})` : ""}${isIncoming ? "" : " \u2192"}`;
+        const btn = el("button", {
+          type: "button",
+          className: `bb-graph-edge-chip bb-edge-${edge.status || "healthy"}`,
+          "data-node-id": targetId,
+          textContent: label,
+        });
+        btn.addEventListener("click", () => {
+          selectGraphNode(targetId);
+        });
+        container.appendChild(btn);
+      }
+    };
+    buildEdgeChips(graphDetailIn, edges.filter((e) => e.to === node.id), true);
+    buildEdgeChips(graphDetailOut, edges.filter((e) => e.from === node.id), false);
+  }
+
+  function selectGraphNode(nodeId) {
+    if (!lastGraphData) {
+      selectedGraphNodeId = nodeId;
+      return;
+    }
+    const found = (lastGraphData.nodes || []).some((n) => n.id === nodeId);
+    if (!found) return;
+    selectedGraphNodeId = nodeId;
+    if (graphNodeList) {
+      const chips = graphNodeList.querySelectorAll(".bb-graph-node-chip");
+      for (let i = 0; i < chips.length; i += 1) {
+        const isAct = chips[i].getAttribute("data-node-id") === nodeId;
+        chips[i].classList.toggle("bb-graph-node-active", isAct);
+        if (isAct) ensureVisible(chips[i]);
+      }
+    }
+    renderGraphNodeDetail(lastGraphData);
+    drawLoopGraphCanvas(lastGraphData);
+  }
+
   function drawLoopGraphCanvas(data) {
     if (!graphCanvas || !data) return;
     const gc = graphCanvas.getContext("2d");
@@ -2726,60 +3184,98 @@
       ["RUN LOOP (10-15m)", 0.67, 0.17, "rgba(52,211,153,0.06)"],
       ["META LOOP (Deck Presets)", 0.85, 0.13, "rgba(250,204,21,0.06)"],
     ];
-    gc.font = "700 13px ui-sans-serif, system-ui, sans-serif";
+    gc.font = "800 14px ui-sans-serif, system-ui, sans-serif";
     gc.textAlign = "left";
+    gc.textBaseline = "top";
     for (const [lbl, fy, fh, bg] of bands) {
       gc.fillStyle = bg;
       gc.fillRect(14, fy * gh, gw - 28, fh * gh);
-      gc.fillStyle = "rgba(148,163,184,0.65)";
-      gc.fillText(lbl, 24, fy * gh + 18);
+      gc.fillStyle = "rgba(148,163,184,0.75)";
+      gc.fillText(lbl, 24, fy * gh + 8);
     }
 
     const byId = new Map();
     for (const n of data.nodes || []) byId.set(n.id, n);
+    const activeId = selectedGraphNodeId;
+    const connected = new Set();
+    if (activeId) connected.add(activeId);
+    for (const e of data.edges || []) {
+      if (e.from === activeId || e.to === activeId) {
+        connected.add(e.from);
+        connected.add(e.to);
+      }
+    }
 
-    // Directed weighted edges
+    // Directed weighted edges (dim unrelated edges so the focused loop pops clearly)
+    const activeEdgeLabels = [];
     for (const e of data.edges || []) {
       const a = byId.get(e.from), b = byId.get(e.to);
       if (!a || !b) continue;
+      const isRel = !activeId || e.from === activeId || e.to === activeId;
       const x1 = a.x * gw, y1 = a.y * gh, x2 = b.x * gw, y2 = b.y * gh;
       const col = e.status === "dead" ? "#ef4444" : (e.status === "underused" ? "#facc15" : "#34d399");
       gc.strokeStyle = col;
-      gc.globalAlpha = e.status === "healthy" ? 0.58 : 0.88;
-      gc.lineWidth = e.status === "healthy" ? Math.max(1.5, Math.min(4, e.ratio * 2.4)) : 2.5;
+      gc.globalAlpha = isRel ? 0.96 : 0.16;
+      gc.lineWidth = isRel ? 3.5 : Math.max(1.2, Math.min(2.6, (e.ratio || 0.75) * 1.8));
       gc.beginPath();
-      const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5 + (y1 === y2 ? -18 : 0);
+      const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5 + (y1 === y2 ? -24 : 0);
       gc.moveTo(x1, y1);
       gc.quadraticCurveTo(mx, my, x2, y2);
       gc.stroke();
       // Arrowhead near target
       const ang = Math.atan2(y2 - my, x2 - mx);
-      const ax = x2 - Math.cos(ang) * 28, ay = y2 - Math.sin(ang) * 18;
+      const ax = x2 - Math.cos(ang) * 32, ay = y2 - Math.sin(ang) * 22;
       gc.fillStyle = col;
       gc.beginPath();
       gc.moveTo(ax, ay);
-      gc.lineTo(ax - Math.cos(ang - 0.5) * 9, ay - Math.sin(ang - 0.5) * 9);
-      gc.lineTo(ax - Math.cos(ang + 0.5) * 9, ay - Math.sin(ang + 0.5) * 9);
+      gc.lineTo(ax - Math.cos(ang - 0.5) * 11, ay - Math.sin(ang - 0.5) * 11);
+      gc.lineTo(ax - Math.cos(ang + 0.5) * 11, ay - Math.sin(ang + 0.5) * 11);
       gc.closePath();
       gc.fill();
+      if (isRel && activeId && e.label) {
+        const lx = 0.25 * x1 + 0.5 * mx + 0.25 * x2;
+        const ly = 0.25 * y1 + 0.5 * my + 0.25 * y2;
+        activeEdgeLabels.push({ x: lx, y: ly, label: e.label, col });
+      }
     }
     gc.globalAlpha = 1;
 
-    // Nodes
+    // Nodes (rounded rectangles via drawRoundedRectPath — WebView 74 safe!)
     gc.textAlign = "center";
     gc.textBaseline = "middle";
     for (const n of data.nodes || []) {
       const nx = n.x * gw, ny = n.y * gh;
-      const bw = 122, bh = 36;
+      const isSel = n.id === activeId;
+      const isConn = !activeId || connected.has(n.id);
+      const bw = isSel ? 150 : 138;
+      const bh = isSel ? 46 : 40;
       const bc = n.tier === "micro" ? "#38bdf8" : (n.tier === "room" ? "#f97316" : (n.tier === "run" ? "#34d399" : "#facc15"));
-      gc.fillStyle = "#0f172a";
-      gc.fillRect(nx - bw * 0.5, ny - bh * 0.5, bw, bh);
-      gc.strokeStyle = bc;
-      gc.lineWidth = 2;
-      gc.strokeRect(nx - bw * 0.5, ny - bh * 0.5, bw, bh);
-      gc.fillStyle = "#f8fafc";
-      gc.font = "700 12px ui-sans-serif, system-ui, sans-serif";
+      gc.globalAlpha = isConn ? 1 : 0.62;
+      gc.fillStyle = isSel ? "#2c220a" : "#0f172a";
+      drawRoundedRectPath(gc, nx - bw * 0.5, ny - bh * 0.5, bw, bh, 8);
+      gc.fill();
+      gc.strokeStyle = isSel ? "#facc15" : bc;
+      gc.lineWidth = isSel ? 4 : 2;
+      gc.stroke();
+      gc.fillStyle = isSel ? "#fef08a" : "#f8fafc";
+      gc.font = isSel ? "900 14px ui-sans-serif, system-ui, sans-serif" : "700 14px ui-sans-serif, system-ui, sans-serif";
       gc.fillText(n.label, nx, ny);
+    }
+    gc.globalAlpha = 1;
+
+    // Edge pill labels for the active selected node
+    gc.font = "800 12px ui-sans-serif, system-ui, sans-serif";
+    for (let i = 0; i < activeEdgeLabels.length; i += 1) {
+      const elbl = activeEdgeLabels[i];
+      const tw = gc.measureText(elbl.label).width + 12;
+      gc.fillStyle = "rgba(6, 10, 22, 0.92)";
+      drawRoundedRectPath(gc, elbl.x - tw * 0.5, elbl.y - 10, tw, 20, 5);
+      gc.fill();
+      gc.strokeStyle = elbl.col;
+      gc.lineWidth = 1.5;
+      gc.stroke();
+      gc.fillStyle = "#f8fafc";
+      gc.fillText(elbl.label, elbl.x, elbl.y);
     }
   }
 
@@ -2787,6 +3283,8 @@
   function syncGraphDom() {
     syncGraphFocus();
     if (lastGraphData) {
+      renderGraphNodeList(lastGraphData);
+      renderGraphNodeDetail(lastGraphData);
       drawLoopGraphCanvas(lastGraphData);
     }
     apiFetch("./api/loop-graph").then((r) => (r.ok ? r.json() : null)).then((data) => {
@@ -2794,6 +3292,8 @@
       lastGraphData = data;
       graphFunBadge.textContent = `FUN SCORE: ${data.funScore} / 100  (${data.verdict})`;
       graphFunBadge.classList.toggle("bb-fun-warn", data.funScore < 85 || data.deadEdgeCount > 0);
+      renderGraphNodeList(data);
+      renderGraphNodeDetail(data);
       drawLoopGraphCanvas(data);
 
       clearEl(graphSubScores);
@@ -3299,12 +3799,13 @@
         uiFocus.endZone = "buttons";
       }
     }
-    const endBtns = [btnEndRestart, btnEndRewardAd, btnEndBoss, btnEndTitle].filter(Boolean);
     if (btnEndRewardAd) {
       btnEndRewardAd.classList.toggle("hidden", !adManager.isEnabled());
       btnEndRewardAd.textContent = pendingAdGoldBonus > 0 ? "BONUS READY (+60G)!" : "WATCH AD -> +60G NEXT RUN";
       btnEndRewardAd.disabled = pendingAdGoldBonus > 0;
     }
+    const endBtns = [btnEndRestart, btnEndRewardAd, btnEndBoss, btnEndTitle].filter((b) => b && !b.classList.contains("hidden"));
+    if (endBtns.length > 0 && g.menuSel >= endBtns.length) g.menuSel = 0;
     endBtns.forEach((b, i) => {
       const active = uiFocus.endZone === "buttons" && i === g.menuSel;
       b.classList.toggle("bb-sel", active);
@@ -3343,6 +3844,7 @@
         }
       } else if (ph === "graph") {
         uiFocus.graphSel = 1;
+        uiFocus.graphMobileTab = isCompactViewport() ? "loops" : "canvas";
       } else if (ph === "cutscene") {
         uiFocus.csSel = 0;
       } else if (ph === "shop") {
@@ -3380,8 +3882,9 @@
     else if (ph === "journalNote") syncJournalNoteDom();
     else if (ph === "bossDraft") syncBossDraftDom();
     else if (ph === "controls") {
+      rebindState = { active: false, mode: null, action: null };
+      uiFocus.ctrlSel = 0;
       renderControlsList();
-      if (btnControlsClose) { btnControlsClose.classList.add("bb-sel"); ensureVisible(btnControlsClose); }
     }
     else if (ph === "pause") syncPauseDom();
     else if (ph === "victory" || ph === "gameover") syncEndDom();
@@ -5377,7 +5880,8 @@
       return;
     }
     if (g.phase === "cutscene") {
-      if (lrDir) { uiFocus.csSel = (uiFocus.csSel + lrDir + 3) % 3; syncCutsceneDom(); }
+      const csDir = lrDir || navDir;
+      if (csDir) { uiFocus.csSel = (uiFocus.csSel + csDir + 3) % 3; syncCutsceneDom(); }
       else if (acceptEdge) {
         if (uiFocus.csSel === 2) { engine.skipCutscene(); syncPhaseOverlays(); }
         else if (uiFocus.csSel === 1) {
@@ -5643,22 +6147,85 @@
       if (deckEdge || backEdge || pauseEdge) engine.setPhase(g.roomCount > 0 ? "playing" : "title");
     } else if (g.phase === "graph") {
       if (lbEdge || rbEdge) {
-        uiFocus.graphMobileTab = uiFocus.graphMobileTab === "scores" ? "canvas" : "scores";
+        const order = ["loops", "canvas", "scores"];
+        const cur = order.indexOf(uiFocus.graphMobileTab);
+        const next = ((cur < 0 ? 0 : cur) + (rbEdge ? 1 : -1) + order.length) % order.length;
+        uiFocus.graphMobileTab = order[next];
         syncGraphFocus();
-      } else if (lrDir) { uiFocus.graphSel = (uiFocus.graphSel + lrDir + 2) % 2; syncGraphFocus(); }
-      else if (navDir) {
-        const bn = document.querySelector(".bb-graph-bottlenecks");
-        if (bn) bn.scrollTop += navDir * 48;
+        if (uiFocus.graphMobileTab === "canvas" && lastGraphData) drawLoopGraphCanvas(lastGraphData);
+      } else if (lrDir || navDir) {
+        const ordered = getOrderedGraphNodes(lastGraphData);
+        if (ordered.length > 0) {
+          const step = lrDir || navDir;
+          const curIdx = ordered.findIndex((n) => n.id === selectedGraphNodeId);
+          const nextIdx = ((curIdx < 0 ? 0 : curIdx) + step + ordered.length) % ordered.length;
+          selectGraphNode(ordered[nextIdx].id);
+        }
       } else if (xEdge) {
         syncGraphDom();
       } else if (acceptEdge) {
-        if (uiFocus.graphSel === 0) syncGraphDom();
-        else engine.setPhase(g.roomCount > 0 ? "playing" : "title");
+        const outs = ((lastGraphData && lastGraphData.edges) || []).filter((e) => e.from === selectedGraphNodeId);
+        if (outs.length > 0) selectGraphNode(outs[0].to);
       }
       if (graphEdge || backEdge || pauseEdge) engine.setPhase(g.roomCount > 0 ? "playing" : "title");
     } else if (g.phase === "controls") {
-      if (navDir && controlsList) controlsList.scrollTop += navDir * 52;
-      if (ctrlEdge || backEdge || acceptEdge || pauseEdge) engine.setPhase(g.roomCount > 0 ? "playing" : "title");
+      if (rebindState.active) {
+        if (backEdge || ctrlEdge || pauseEdge) {
+          rebindState = { active: false, mode: null, action: null };
+          renderControlsList();
+        }
+        return;
+      }
+      if (lbEdge || rbEdge) {
+        const tabs = ["touch", "pad", "kb"];
+        const cur = tabs.indexOf(activeGuideTab);
+        activeGuideTab = tabs[((cur < 0 ? 0 : cur) + (rbEdge ? 1 : -1) + tabs.length) % tabs.length];
+        uiFocus.ctrlSel = 0;
+        renderControlsList();
+        return;
+      }
+      const items = getControlsFocusItems();
+      if (navDir && items.length > 0) {
+        uiFocus.ctrlSel = (uiFocus.ctrlSel + navDir + items.length) % items.length;
+        syncControlsFocus();
+        return;
+      }
+      if (lrDir && items[uiFocus.ctrlSel]) {
+        const row = items[uiFocus.ctrlSel];
+        if (activeGuideTab === "touch") {
+          const field = row.getAttribute("data-touch-field");
+          const spec = TOUCH_OPTION_ROWS.find((r) => r[0] === field);
+          if (spec) {
+            const opts = spec[2];
+            const ci = opts.findIndex((o) => o[0] === controlConfig.touch[field]);
+            controlConfig.touch[field] = opts[((ci < 0 ? 0 : ci) + lrDir + opts.length) % opts.length][0];
+            saveControlConfig();
+            applyTouchControlConfig();
+            renderControlsList();
+            return;
+          }
+        } else if (uiFocus.ctrlSel === 0) {
+          const list = activeGuideTab === "pad" ? PAD_PRESETS : KB_PRESETS;
+          const ci = list.findIndex((pr) => (activeGuideTab === "pad" ? matchesPadPreset(pr) : matchesKbPreset(pr)));
+          const next = list[((ci < 0 ? 0 : ci) + lrDir + list.length) % list.length];
+          if (activeGuideTab === "pad") controlConfig.pad = Object.assign({}, next.pad);
+          else controlConfig.kb = Object.assign({}, next.kb);
+          saveControlConfig();
+          renderControlsList();
+          return;
+        }
+      }
+      if (acceptEdge && items[uiFocus.ctrlSel]) {
+        const target = items[uiFocus.ctrlSel];
+        if (target === btnControlsClose) {
+          engine.setPhase(g.roomCount > 0 ? "playing" : "title");
+        } else {
+          const b = target.querySelector("button.bb-ctrl-bind-btn") || target.querySelector("button.bb-ctrl-opt-btn.bb-ctrl-opt-active") || target.querySelector("button");
+          if (b) b.click();
+        }
+        return;
+      }
+      if (ctrlEdge || backEdge || pauseEdge) engine.setPhase(g.roomCount > 0 ? "playing" : "title");
     } else if (g.phase === "inventory") {
       if (lrDir || lbEdge || rbEdge) {
         uiFocus.invMobileTab = uiFocus.invMobileTab === "bag" ? "hero" : "bag";
@@ -5812,17 +6379,16 @@
           engine.setPhase("title");
         }
       } else {
+        const endBtns = [btnEndRestart, btnEndRewardAd, btnEndBoss, btnEndTitle].filter((b) => b && !b.classList.contains("hidden"));
         if (navDir < 0 && g.menuSel === 0 && hasDraft) {
           uiFocus.endZone = "draft";
           syncEndDom();
-        } else if (navDir) {
-          g.menuSel = (g.menuSel + navDir + 3) % 3;
+        } else if (navDir && endBtns.length > 0) {
+          g.menuSel = (g.menuSel + navDir + endBtns.length) % endBtns.length;
           syncEndDom();
         }
-        if (acceptEdge) {
-          if (g.menuSel === 0) engine.startRun({ instantBoss: false });
-          else if (g.menuSel === 1) engine.startRun({ instantBoss: true });
-          else engine.setPhase("title");
+        if (acceptEdge && endBtns[g.menuSel]) {
+          endBtns[g.menuSel].click();
         }
         if (backEdge) engine.setPhase("title");
       }
@@ -5879,6 +6445,8 @@
       allPads.push(gp);
     }
     padDirectConnected = Boolean(cachedDirectPad.connected) || anyWebPadConnected;
+    const rawButtons = new Array(12).fill(false);
+    const rawEdges = new Array(12).fill(false);
     for (let pi = 0; pi < allPads.length; pi += 1) {
       const gp = allPads[pi];
       const lx = gp.axes[0] || 0, ly = gp.axes[1] || 0, rx = gp.axes[2] || 0, ry = gp.axes[3] || 0;
@@ -5899,11 +6467,18 @@
       }
       if (Math.abs(lx) > 0.45 && lrDir === 0) lrDir = lx > 0 ? 1 : -1;
       if (Math.abs(ly) > 0.45 && navDir === 0) navDir = ly > 0 ? 1 : -1;
+      for (let bi = 0; bi < 12; bi += 1) {
+        if (b[bi] && b[bi].pressed) rawButtons[bi] = true;
+      }
       if (b[0] && b[0].pressed) anyA = true; if (b[1] && b[1].pressed) anyB = true;
       if (b[2] && b[2].pressed) anyX = true; if (b[3] && b[3].pressed) anyY = true;
       if (b[4] && b[4].pressed) anyLbBtn = true; if (b[5] && b[5].pressed) anyRbBtn = true;
       if (b[6] && b[6].pressed) anyLtBtn = true; if (b[7] && b[7].pressed) anyRtBtn = true;
       if (b[8] && b[8].pressed) anySelect = true; if (b[9] && b[9].pressed) anyStart = true;
+    }
+    for (let bi = 0; bi < 12; bi += 1) {
+      rawEdges[bi] = rawButtons[bi] && !gpState.prevRaw[bi];
+      gpState.prevRaw[bi] = rawButtons[bi];
     }
     const rny = navDir, rnx = lrDir; navDir = 0; lrDir = 0;
     if (rny !== 0) {
@@ -5919,6 +6494,7 @@
     return {
       mx, my, ax, ay, aimActive, anyStickActive,
       anyB, anyLb, anyX,
+      rawButtons, rawEdges,
       acceptEdge: edge(anyA, "prevA"),
       backEdge: edge(anyB, "prevB"),
       xEdge: edge(anyX, "prevX"),
@@ -5980,6 +6556,17 @@
     syncGameMusic();
     const k = e.key.toLowerCase();
     const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+    if (rebindState.active && rebindState.mode === "kb" && engine.state.phase === "controls") {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (k === "escape") {
+        rebindState = { active: false, mode: null, action: null };
+        renderControlsList();
+        return;
+      }
+      bindKbKey(rebindState.action, k);
+      return;
+    }
     if (k === "n" && !e.repeat && tag !== "input" && tag !== "textarea" && (engine.state.phase === "title" || engine.state.phase === "lore" || bookState.open)) {
       if (bookState.open) closeBookOverlay(); else openBookOverlay();
       return;
@@ -5997,17 +6584,39 @@
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "tab"].includes(k)) e.preventDefault();
     if (e.repeat) return;
     keys.add(k);
-    if (engine.state.phase === "playing" && (k === "w" || k === "a" || k === "s" || k === "d" || k === "arrowup" || k === "arrowdown" || k === "arrowleft" || k === "arrowright")) {
-      mouse.active = false;
+    const kb = controlConfig.kb;
+    if (engine.state.phase === "playing") {
+      if (k === kb.up || k === kb.down || k === kb.left || k === kb.right || k === "arrowup" || k === "arrowdown" || k === "arrowleft" || k === "arrowright") {
+        mouse.active = false;
+      }
+      handleNav(
+        0,
+        0,
+        k === kb.attack || k === "enter",
+        k === kb.jump,
+        k === kb.inventory || k === "i",
+        k === "h" || k === "tab",
+        false,
+        k === "escape" || k === "p",
+        k === kb.blink,
+        false,
+        k === kb.tech,
+        k === kb.deck,
+        k === kb.graph,
+        k === "v",
+        k === kb.lore,
+        k === "[",
+        k === "]"
+      );
+      return;
     }
-    const notPlaying = engine.state.phase !== "playing";
-    const lbKey = k === "[" || (notPlaying && k === "q");
-    const rbKey = k === "]" || (notPlaying && k === "e");
+    const lbKey = k === "[" || k === "q";
+    const rbKey = k === "]" || k === "e";
     handleNav(k === "arrowup" ? -1 : (k === "arrowdown" ? 1 : 0), k === "arrowleft" ? -1 : (k === "arrowright" ? 1 : 0), k === "enter" || k === "f", k === " ", k === "y" || k === "i", k === "h" || k === "tab", k === "x", k === "escape" || k === "p", k === "shift" || k === "e" || k === "x", false, k === "t", k === "d", k === "g", k === "v", k === "l", lbKey, rbKey);
   });
   window.addEventListener("keyup", (e) => {
     const k = e.key.toLowerCase(); keys.delete(k);
-    if ((k === "shift" || k === "e" || k === "x") && engine.state.phase === "playing") handleNav(0, 0, false, false, false, false, false, false, false, true);
+    if (k === controlConfig.kb.blink && engine.state.phase === "playing") handleNav(0, 0, false, false, false, false, false, false, false, true);
   });
   canvas.addEventListener("mousemove", (e) => {
     if (Date.now() - lastTouchAt < 500) return;
@@ -6139,7 +6748,9 @@
         mapExpanded = false;
         return;
       }
-      if (touchStick.id === null && lx <= rect.width * 0.60) {
+      const isLefty = controlConfig.touch.layout === "lefty";
+      const inStickZone = isLefty ? lx >= rect.width * 0.40 : lx <= rect.width * 0.60;
+      if (touchStick.id === null && inStickZone) {
         touchStick.id = t.identifier;
         touchStick.ox = t.clientX;
         touchStick.oy = t.clientY;
@@ -6148,7 +6759,7 @@
         touchStick.mx = 0;
         touchStick.my = 0;
         touchStick.active = true;
-      } else if (isTouchUiActive() && lx > rect.width * 0.60) {
+      } else if (isTouchUiActive() && !inStickZone) {
         const kind = findNearestTouchAction(t.clientX, t.clientY, ly / Math.max(1, rect.height));
         if (kind) {
           rightTouchMap[t.identifier] = kind;
@@ -6223,9 +6834,9 @@
   if (btnMobGuide) btnMobGuide.addEventListener("click", () => { audio.unlock(); activeGuideTab = isTouchUiActive() ? "touch" : activeGuideTab; engine.setPhase("controls"); syncPhaseOverlays(); });
 
   // Guide Input Tabs & Tech Respec & Pause Touch Toggle
-  if (btnGuideTabTouch) btnGuideTabTouch.addEventListener("click", () => { activeGuideTab = "touch"; renderControlsList(); });
-  if (btnGuideTabPad) btnGuideTabPad.addEventListener("click", () => { activeGuideTab = "pad"; renderControlsList(); });
-  if (btnGuideTabKb) btnGuideTabKb.addEventListener("click", () => { activeGuideTab = "kb"; renderControlsList(); });
+  if (btnGuideTabTouch) btnGuideTabTouch.addEventListener("click", () => { rebindState = { active: false, mode: null, action: null }; uiFocus.ctrlSel = 0; activeGuideTab = "touch"; renderControlsList(); });
+  if (btnGuideTabPad) btnGuideTabPad.addEventListener("click", () => { rebindState = { active: false, mode: null, action: null }; uiFocus.ctrlSel = 0; activeGuideTab = "pad"; renderControlsList(); });
+  if (btnGuideTabKb) btnGuideTabKb.addEventListener("click", () => { rebindState = { active: false, mode: null, action: null }; uiFocus.ctrlSel = 0; activeGuideTab = "kb"; renderControlsList(); });
   if (btnTechRespec) btnTechRespec.addEventListener("click", () => { audio.unlock(); engine.respecTechs(); syncTechDom(); });
   if (btnPauseMusic) btnPauseMusic.addEventListener("click", () => {
     audio.unlock();
@@ -6329,7 +6940,7 @@
   if (btnInvTabHero) btnInvTabHero.addEventListener("click", () => { uiFocus.invMobileTab = "hero"; syncInventoryDom(); });
   if (btnInvTabBag) btnInvTabBag.addEventListener("click", () => { uiFocus.invMobileTab = "bag"; syncInventoryDom(); });
   btnForgeClose.addEventListener("click", () => { engine.setPhase("playing"); syncPhaseOverlays(); });
-  btnControlsClose.addEventListener("click", () => { engine.setPhase(engine.state.roomCount > 0 ? "playing" : "title"); syncPhaseOverlays(); });
+  btnControlsClose.addEventListener("click", () => { rebindState = { active: false, mode: null, action: null }; engine.setPhase(engine.state.roomCount > 0 ? "playing" : "title"); syncPhaseOverlays(); });
   btnShopClose.addEventListener("click", () => { engine.setPhase("playing"); syncPhaseOverlays(); });
   btnTechClose.addEventListener("click", () => { closeTechTree(); });
   [btnTechTab0, btnTechTab1, btnTechTab2].forEach((tabBtn, br) => {
@@ -6377,8 +6988,34 @@
   btnDeckClose.addEventListener("click", () => { engine.setPhase(engine.state.roomCount > 0 ? "playing" : "title"); syncPhaseOverlays(); });
   btnGraphRefresh.addEventListener("click", () => { syncGraphDom(); });
   btnGraphClose.addEventListener("click", () => { engine.setPhase(engine.state.roomCount > 0 ? "playing" : "title"); syncPhaseOverlays(); });
+  if (btnGraphTabLoops) btnGraphTabLoops.addEventListener("click", () => { uiFocus.graphMobileTab = "loops"; syncGraphFocus(); });
   if (btnGraphTabCanvas) btnGraphTabCanvas.addEventListener("click", () => { uiFocus.graphMobileTab = "canvas"; syncGraphFocus(); if (lastGraphData) drawLoopGraphCanvas(lastGraphData); });
   if (btnGraphTabScores) btnGraphTabScores.addEventListener("click", () => { uiFocus.graphMobileTab = "scores"; syncGraphFocus(); });
+  if (graphCanvas) {
+    graphCanvas.addEventListener("pointerdown", (ev) => {
+      if (!lastGraphData || !lastGraphData.nodes) return;
+      const rect = graphCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const px = ev.clientX - rect.left;
+      const py = ev.clientY - rect.top;
+      let bestId = null;
+      let bestDist = Infinity;
+      const hitRadiusCss = 44;
+      for (let i = 0; i < lastGraphData.nodes.length; i += 1) {
+        const n = lastGraphData.nodes[i];
+        const nx = n.x * rect.width;
+        const ny = n.y * rect.height;
+        const d = Math.hypot(px - nx, py - ny);
+        if (d < bestDist) {
+          bestDist = d;
+          bestId = n.id;
+        }
+      }
+      if (bestId && bestDist <= hitRadiusCss) {
+        selectGraphNode(bestId);
+      }
+    });
+  }
   btnPauseResume.addEventListener("click", () => { engine.setPhase("playing"); syncPhaseOverlays(); });
   btnPauseDeck.addEventListener("click", () => { tryOpenDeck(); });
   btnPauseLore.addEventListener("click", () => { engine.setPhase("lore"); syncPhaseOverlays(); });
@@ -6563,33 +7200,59 @@
       sprites.queueTintWarmup(keysToWarm, "#ef4444");
     }
     sprites.pumpTintWarmup();
+    // Always tick down phaseLockMs even when engine.step() is skipped in menus/cutscenes
+    if (engine.state.phaseLockMs > 0) {
+      engine.state.phaseLockMs = Math.max(0, engine.state.phaseLockMs - dt * 1000);
+    }
     const gp = pollGamepad(now);
+    if (rebindState.active && rebindState.mode === "pad" && engine.state.phase === "controls") {
+      for (let bi = 0; bi < 12; bi += 1) {
+        if (gp.rawEdges[bi]) {
+          bindPadButton(rebindState.action, bi);
+          window.requestAnimationFrame(tick);
+          return;
+        }
+      }
+    }
     if (Math.hypot(gp.mx, gp.my) > 0.18 || gp.anyStickActive || gp.navDir || gp.lrDir) {
       mouse.active = false;
     }
-    let mx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
-    let my = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
+    const kb = controlConfig.kb;
+    const isPlayingNow = engine.state.phase === "playing";
+    let mx = (keys.has(kb.right) || (!kbBoundToAction("arrowright") && keys.has("arrowright")) ? 1 : 0) - (keys.has(kb.left) || (!kbBoundToAction("arrowleft") && keys.has("arrowleft")) ? 1 : 0);
+    let my = (keys.has(kb.down) || (!kbBoundToAction("arrowdown") && keys.has("arrowdown")) ? 1 : 0) - (keys.has(kb.up) || (!kbBoundToAction("arrowup") && keys.has("arrowup")) ? 1 : 0);
     if (Math.abs(gp.mx) > Math.abs(mx)) mx = gp.mx;
     if (Math.abs(gp.my) > Math.abs(my)) my = gp.my;
     if (touchStick.active && Math.hypot(touchStick.mx, touchStick.my) > Math.hypot(mx, my)) {
       mx = touchStick.mx;
       my = touchStick.my;
     }
-    const blinkHeldNow = keys.has("shift") || keys.has("e") || keys.has("x") || keys.has("mouse-blink") || touchBlinkHeld || gp.anyLb || gp.anyX;
+    const padCfg = controlConfig.pad;
+    const padAttackEdge = isPlayingNow ? Boolean(gp.rawEdges[padCfg.attack]) : gp.acceptEdge;
+    const padJumpEdge = isPlayingNow ? Boolean(gp.rawEdges[padCfg.jump]) : gp.backEdge;
+    const padJumpHeld = isPlayingNow ? Boolean(gp.rawButtons[padCfg.jump]) : gp.anyB;
+    const padBlinkHeld = isPlayingNow
+      ? (Boolean(gp.rawButtons[padCfg.blink]) || (padCfg.blinkAlt >= 0 && Boolean(gp.rawButtons[padCfg.blinkAlt])))
+      : (gp.anyLb || gp.anyX);
+    const padInvEdge = isPlayingNow ? Boolean(gp.rawEdges[padCfg.inventory]) : gp.invEdge;
+    const padPauseEdge = isPlayingNow ? Boolean(gp.rawEdges[padCfg.pause]) : gp.pauseEdge;
+    const padGuideEdge = isPlayingNow ? Boolean(gp.rawEdges[padCfg.guide]) : gp.ctrlEdge;
+    const blinkHeldNow = keys.has(kb.blink) || keys.has("mouse-blink") || touchBlinkHeld || padBlinkHeld;
     const prevBlink = engine.state.blinkHeld;
     if (engine.state.demoMode && engine.state.phaseLockMs <= 0 && (Math.hypot(mx, my) > 0.72 || gp.navDir || gp.lrDir)) {
       engine.stopDemo();
       syncPhaseOverlays();
     }
-    const inputPatch = { moveX: mx, moveY: my, aimX: gp.aimActive ? gp.ax : mouse.x, aimY: gp.aimActive ? gp.ay : mouse.y, aimActive: gp.aimActive || (mouse.active && engine.state.phase === "playing"), jumpHeld: keys.has(" ") || touchJumpHeld || gp.anyB, blinkHeld: blinkHeldNow };
-    if (touchHitHeld && engine.state.phase === "playing" && engine.state.slashCd <= 0 && !engine.interactPrompt()) {
+    const inputPatch = { moveX: mx, moveY: my, aimX: gp.aimActive ? gp.ax : mouse.x, aimY: gp.aimActive ? gp.ay : mouse.y, aimActive: gp.aimActive || (mouse.active && isPlayingNow), jumpHeld: keys.has(kb.jump) || touchJumpHeld || padJumpHeld, blinkHeld: blinkHeldNow };
+    if (touchHitHeld && isPlayingNow && engine.state.slashCd <= 0 && !engine.interactPrompt()) {
       inputPatch.slashReq = true;
     }
     engine.setInput(inputPatch);
-    if (gp.navDir || gp.lrDir || gp.acceptEdge || gp.backEdge || gp.invEdge || gp.ctrlEdge || gp.xEdge || gp.pauseEdge || gp.lbEdge || gp.rbEdge || (blinkHeldNow && !prevBlink) || (!blinkHeldNow && prevBlink)) {
+    const anyPadNav = gp.navDir || gp.lrDir || padAttackEdge || padJumpEdge || padInvEdge || padGuideEdge || gp.xEdge || padPauseEdge || gp.lbEdge || gp.rbEdge || (blinkHeldNow && !prevBlink) || (!blinkHeldNow && prevBlink);
+    if (anyPadNav) {
       audio.unlock();
       syncGameMusic();
-      handleNav(gp.navDir, gp.lrDir, gp.acceptEdge, gp.backEdge, gp.invEdge, gp.ctrlEdge, gp.xEdge, gp.pauseEdge, blinkHeldNow && !prevBlink, !blinkHeldNow && prevBlink, false, false, false, false, false, gp.lbEdge, gp.rbEdge);
+      handleNav(gp.navDir, gp.lrDir, padAttackEdge, padJumpEdge, padInvEdge, padGuideEdge, gp.xEdge, padPauseEdge, blinkHeldNow && !prevBlink, !blinkHeldNow && prevBlink, false, false, false, false, false, gp.lbEdge, gp.rbEdge);
     }
     if (engine.state.phase === "title" && !bookState.open) {
       if (gp.anyStickActive || gp.navDir || gp.lrDir || gp.acceptEdge || gp.backEdge || gp.xEdge || gp.invEdge || gp.lbEdge || gp.rbEdge || gp.pauseEdge || gp.ctrlEdge || keys.size > 0) {
@@ -6655,7 +7318,19 @@
   }
 
   function bindMenuHoverSync() {
-    const isMouseEv = (e) => !e.pointerType || e.pointerType === "mouse";
+    let lastMouseMoveAt = 0;
+    let lastMouseX = -1;
+    let lastMouseY = -1;
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      if (e.clientX !== lastMouseX || e.clientY !== lastMouseY) {
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        lastMouseMoveAt = Date.now();
+      }
+    }, { passive: true });
+    // Ignore synthetic pointerover fired when a modal spawns beneath a stationary cursor
+    const isMouseEv = (e) => (!e.pointerType || e.pointerType === "mouse") && (Date.now() - lastMouseMoveAt < 250);
     const toggleActive = (list, activeIdx, cls = "bb-sel") => {
       for (let i = 0; i < list.length; i += 1) {
         if (list[i]) list[i].classList.toggle(cls, i === activeIdx);
@@ -6810,6 +7485,8 @@
   window.__BB_RENDER_COUNT__ = 0;
   resize();
   bindMenuHoverSync();
+  loadControlConfig();
+  applyTouchControlConfig();
   renderControlsList();
   loadProgression();
   loadSavedDecks();
@@ -6835,6 +7512,7 @@
     startRun: (opts) => { engine.startRun(opts || {}); syncPhaseOverlays(); },
     startDemo: (idx) => { engine.startDemo(idx || 0); syncPhaseOverlays(); },
     stopDemo: () => { engine.stopDemo(); syncPhaseOverlays(); },
+    getControlConfig: () => JSON.parse(JSON.stringify(controlConfig)),
   };
   window.__BLINK_APP__ = window.__AF_DEBUG__;
   if (new URLSearchParams(window.location.search).get("demo") === "1") {
