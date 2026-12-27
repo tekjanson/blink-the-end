@@ -97,3 +97,26 @@ test("v3.0.18 features: ROOM_HEAL, 4 unique hero kits, and Floors 1-10 story map
     assert.ok(r.author && r.location && r.dateTag);
   }
 });
+
+test("build-in-public Android project, builder script & docs are present and secret-free", () => {
+  const root = path.join(__dirname, "..");
+  const required = [
+    "android/app/build.gradle.kts",
+    "android/app/src/main/java/tekjanson/blink_the_end/MainActivity.java",
+    "scripts/build-android.sh",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    ".github/workflows/ci-and-pages.yml",
+  ];
+  for (const rel of required) {
+    assert.ok(fs.existsSync(path.join(root, rel)), `missing build-in-public file: ${rel}`);
+  }
+  const gradleTxt = fs.readFileSync(path.join(root, "android/app/build.gradle.kts"), "utf8");
+  assert.ok(!gradleTxt.includes("/home/"), "build.gradle.kts must not hardcode local /home/ paths");
+  const javaTxt = fs.readFileSync(path.join(root, "android/app/src/main/java/tekjanson/blink_the_end/MainActivity.java"), "utf8");
+  assert.ok(!javaTxt.includes("/home/"), "MainActivity.java must not hardcode local /home/ paths");
+  assert.ok(!fs.existsSync(path.join(root, ".cluster")), "standalone repo must never contain .cluster/");
+  for (const fn of fs.readdirSync(path.join(root, "android"))) {
+    assert.ok(!/\.(jks|keystore|pass)$/.test(fn), `secret file must not exist in android/: ${fn}`);
+  }
+});
