@@ -80,8 +80,12 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install XcodeGen (prebuilt)
+        run: |
+          curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/xcodegen.zip
+          unzip -qo /tmp/xcodegen.zip -d /tmp/xcodegen-pkg
+          (cd /tmp/xcodegen-pkg/xcodegen && sudo ./install.sh)
+          xcodegen --version
 
       - name: Build iOS unsigned IPA
         run: ./scripts/build-ios.sh --unsigned
@@ -103,15 +107,18 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      APPLE_DIST_CERT_P12_BASE64: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
+      APPLE_DIST_CERT_PASSWORD: ${{ secrets.APPLE_DIST_CERT_PASSWORD }}
+      APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
     steps:
-      - name: Check App Store Connect API secrets
+      - name: Check App Store Connect signing secrets
         id: check
         run: |
-          if [ -n "$APPLE_TEAM_ID" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8_BASE64" ]; then
+          if [ -n "$APPLE_TEAM_ID" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8_BASE64" ] && [ -n "$APPLE_DIST_CERT_P12_BASE64" ] && [ -n "$APPLE_DIST_CERT_PASSWORD" ] && [ -n "$APPLE_PROVISIONING_PROFILE_BASE64" ]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "Skipping TestFlight upload — add APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, and ASC_KEY_P8_BASE64 secrets to enable automated TestFlight uploads."
+            echo "Skipping TestFlight upload — configure all 7 Apple/ASC secrets to enable automated TestFlight uploads."
           fi
 
       - name: Checkout
@@ -124,21 +131,32 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install XcodeGen
+      - name: Install XcodeGen (prebuilt)
         if: steps.check.outputs.configured == 'true'
-        run: brew install xcodegen
+        run: |
+          curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/xcodegen.zip
+          unzip -qo /tmp/xcodegen.zip -d /tmp/xcodegen-pkg
+          (cd /tmp/xcodegen-pkg/xcodegen && sudo ./install.sh)
+          xcodegen --version
 
-      - name: Decode ASC API key and upload to TestFlight
+      - name: Decode signing material and upload to TestFlight
         if: steps.check.outputs.configured == 'true'
         run: |
           KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          P12_PATH="$RUNNER_TEMP/distribution.p12"
+          PROF_PATH="$RUNNER_TEMP/BlinkTheEnd_AppStore.mobileprovision"
           printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY_PATH"
-          chmod 600 "$KEY_PATH"
-          ASC_KEY_PATH="$KEY_PATH" ./scripts/build-ios.sh --testflight
+          printf '%s' "$APPLE_DIST_CERT_P12_BASE64" | base64 --decode > "$P12_PATH"
+          printf '%s' "$APPLE_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROF_PATH"
+          chmod 600 "$KEY_PATH" "$P12_PATH" "$PROF_PATH"
+          ASC_KEY_PATH="$KEY_PATH" \
+          APPLE_DIST_CERT_P12_PATH="$P12_PATH" \
+          APPLE_PROVISIONING_PROFILE_PATH="$PROF_PATH" \
+            ./scripts/build-ios.sh --testflight
 
-      - name: Clean up temporary API key
+      - name: Clean up temporary signing files
         if: always()
-        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP"/distribution.p12 "$RUNNER_TEMP"/BlinkTheEnd_AppStore.mobileprovision
 
   deploy-pages:
     name: Deploy GitHub Pages

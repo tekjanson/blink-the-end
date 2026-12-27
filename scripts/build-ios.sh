@@ -164,14 +164,57 @@ if [ "$MODE" = "unsigned" ]; then
   exit 0
 fi
 
-# TestFlight signed archive + upload via App Store Connect API (.p8)
-for var in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH; do
+# TestFlight signed archive + export + upload via deterministic .p12 keychain + ASC API (.p8)
+for var in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH APPLE_DIST_CERT_P12_PATH APPLE_DIST_CERT_PASSWORD APPLE_PROVISIONING_PROFILE_PATH; do
   if [ -z "${!var:-}" ]; then
     echo "ERROR: Missing required env var $var for --testflight" >&2
     exit 1
   fi
 done
 test -f "$ASC_KEY_PATH" || { echo "ERROR: ASC_KEY_PATH does not exist: $ASC_KEY_PATH" >&2; exit 1; }
+test -f "$APPLE_DIST_CERT_P12_PATH" || { echo "ERROR: APPLE_DIST_CERT_P12_PATH does not exist" >&2; exit 1; }
+test -f "$APPLE_PROVISIONING_PROFILE_PATH" || { echo "ERROR: APPLE_PROVISIONING_PROFILE_PATH does not exist" >&2; exit 1; }
+
+KC_PATH="$BUILD_DIR/signing.keychain-db"
+KC_PASS="$(openssl rand -hex 24)"
+ORIG_KEYCHAINS="$(security list-keychains -d user | tr -d '"' | tr '\n' ' ')"
+ASC_PRIVATE_DIR="$HOME/.appstoreconnect/private_keys"
+ASC_INSTALLED_KEY="$ASC_PRIVATE_DIR/AuthKey_${ASC_KEY_ID}.p8"
+PROFILE_DST=""
+
+cleanup_signing() {
+  rm -f "$ASC_INSTALLED_KEY"
+  [ -n "$PROFILE_DST" ] && rm -f "$PROFILE_DST"
+  if [ -f "$KC_PATH" ]; then
+    security delete-keychain "$KC_PATH" >/dev/null 2>&1 || true
+  fi
+  if [ -n "${ORIG_KEYCHAINS:-}" ]; then
+    # shellcheck disable=SC2086
+    security list-keychains -d user -s $ORIG_KEYCHAINS >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup_signing EXIT
+
+echo "[signing] Creating temporary keychain & importing Apple Distribution certificate..."
+security create-keychain -p "$KC_PASS" "$KC_PATH"
+security set-keychain-settings -lut 21600 "$KC_PATH"
+security unlock-keychain -p "$KC_PASS" "$KC_PATH"
+security import "$APPLE_DIST_CERT_P12_PATH" -k "$KC_PATH" -P "$APPLE_DIST_CERT_PASSWORD" -f pkcs12 -T /usr/bin/codesign -T /usr/bin/security -A
+security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PASS" "$KC_PATH" >/dev/null
+# shellcheck disable=SC2086
+security list-keychains -d user -s "$KC_PATH" $ORIG_KEYCHAINS
+security default-keychain -s "$KC_PATH"
+security find-identity -v -p codesigning "$KC_PATH"
+
+echo "[signing] Installing App Store provisioning profile..."
+PROFILE_PLIST="$BUILD_DIR/profile.plist"
+security cms -D -i "$APPLE_PROVISIONING_PROFILE_PATH" > "$PROFILE_PLIST"
+PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$PROFILE_PLIST")"
+PROFILE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$PROFILE_PLIST")"
+mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+PROFILE_DST="$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+cp "$APPLE_PROVISIONING_PROFILE_PATH" "$PROFILE_DST"
+echo "[signing] Installed profile: $PROFILE_NAME ($PROFILE_UUID)"
 
 ARCHIVE_PATH="$BUILD_DIR/BlinkTheEnd.xcarchive"
 EXPORT_DIR="$BUILD_DIR/export"
@@ -186,11 +229,18 @@ cat > "$EXPORT_PLIST" <<PLIST
   <key>method</key>
   <string>app-store-connect</string>
   <key>destination</key>
-  <string>upload</string>
+  <string>export</string>
   <key>signingStyle</key>
-  <string>automatic</string>
+  <string>manual</string>
   <key>teamID</key>
   <string>${APPLE_TEAM_ID}</string>
+  <key>signingCertificate</key>
+  <string>Apple Distribution</string>
+  <key>provisioningProfiles</key>
+  <dict>
+    <key>com.swiftirons.blinktheend</key>
+    <string>${PROFILE_NAME}</string>
+  </dict>
   <key>stripSwiftSymbols</key>
   <true/>
   <key>uploadSymbols</key>
@@ -207,22 +257,27 @@ xcodebuild \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE_PATH" \
   DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-  CODE_SIGN_STYLE=Automatic \
-  -allowProvisioningUpdates \
-  -authenticationKeyPath "$ASC_KEY_PATH" \
-  -authenticationKeyID "$ASC_KEY_ID" \
-  -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+  CODE_SIGN_STYLE=Manual \
+  CODE_SIGN_IDENTITY="Apple Distribution" \
+  PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+  OTHER_CODE_SIGN_FLAGS="--keychain $KC_PATH" \
   archive
 
-echo "[xcodebuild] Exporting & uploading to TestFlight..."
+echo "[xcodebuild] Exporting signed App Store IPA..."
 xcodebuild \
   -exportArchive \
   -archivePath "$ARCHIVE_PATH" \
   -exportPath "$EXPORT_DIR" \
-  -exportOptionsPlist "$EXPORT_PLIST" \
-  -allowProvisioningUpdates \
-  -authenticationKeyPath "$ASC_KEY_PATH" \
-  -authenticationKeyID "$ASC_KEY_ID" \
-  -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+  -exportOptionsPlist "$EXPORT_PLIST"
+
+IPA_SIGNED="$EXPORT_DIR/BlinkTheEnd.ipa"
+test -f "$IPA_SIGNED"
+ls -lh "$IPA_SIGNED"
+
+echo "[altool] Uploading signed IPA to TestFlight..."
+mkdir -p "$ASC_PRIVATE_DIR"
+cp "$ASC_KEY_PATH" "$ASC_INSTALLED_KEY"
+chmod 600 "$ASC_INSTALLED_KEY"
+xcrun altool --upload-app --type ios -f "$IPA_SIGNED" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
 
 echo "=== TestFlight upload complete for v${VER} (build ${VER_CODE}) ==="
