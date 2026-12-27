@@ -431,8 +431,9 @@
     if (tp === "on" || tp === "off" || tp === "auto") touchModePref = tp;
   } catch (e) {}
   let touchSeen = false;
+  let keyboardSeen = false;
   try {
-    touchSeen = Boolean((window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || (navigator.maxTouchPoints > 0 && !isStandaloneApp));
+    touchSeen = Boolean((window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || navigator.maxTouchPoints > 0);
   } catch (e) {}
   const touchStick = { id: null, ox: 0, oy: 0, cx: 0, cy: 0, mx: 0, my: 0, active: false };
   let touchBlinkHeld = false;
@@ -456,10 +457,34 @@
   function saveCoach() {
     try { window.localStorage.setItem("bb.coach.v1", JSON.stringify(coachState)); } catch (e) {}
   }
+  function hasExternalControls() {
+    return Boolean(padDirectConnected || keyboardSeen || (!touchSeen && !window.PocketPad));
+  }
   function isTouchUiActive() {
     if (touchModePref === "on") return true;
-    if (touchModePref === "off") return false;
+    if (touchModePref === "off") {
+      // Anti-strand guard: never leave a touch-only player with zero controls when no controller/keyboard is available
+      if (!hasExternalControls()) return true;
+      return false;
+    }
     return touchSeen && !padDirectConnected;
+  }
+  function cycleTouchModePref() {
+    if (touchModePref === "auto") {
+      touchModePref = "on";
+    } else if (touchModePref === "on") {
+      if (hasExternalControls()) {
+        touchModePref = "off";
+      } else {
+        touchModePref = "auto";
+        if (engine && engine.setBanner) engine.setBanner("CONNECT CONTROLLER TO TURN TOUCH OFF", 2.4);
+      }
+    } else {
+      touchModePref = "auto";
+    }
+    try { window.localStorage.setItem("bb.touchPref.v1", touchModePref); } catch (e) {}
+    syncPauseTouchLabel();
+    syncTouchHudAndCoach();
   }
   function syncPauseMusicLabel() {
     if (!btnPauseMusic || !audio.getMusicLevel) return;
@@ -467,7 +492,12 @@
     btnPauseMusic.textContent = lv === "soft" ? "MUSIC: SOFT" : (lv === "off" ? "MUSIC: OFF" : "MUSIC: ON");
   }
   function syncPauseTouchLabel() {
-    if (btnPauseTouch) btnPauseTouch.textContent = "TOUCH CONTROLS: " + touchModePref.toUpperCase();
+    if (!btnPauseTouch) return;
+    if (touchModePref === "off" && !hasExternalControls()) {
+      btnPauseTouch.textContent = "TOUCH CONTROLS: ON (NO CONTROLLER)";
+    } else {
+      btnPauseTouch.textContent = "TOUCH CONTROLS: " + touchModePref.toUpperCase();
+    }
   }
   function syncPausePaperRimLabel() {
     if (btnPausePaperRim) btnPausePaperRim.textContent = "PAPER RIM: " + (paperRimEnabled ? "ON" : "OFF");
@@ -1161,6 +1191,208 @@
     c.restore();
   }
 
+  /* Visible Artistic Equipment & "Boundary of Growth" Visual Progression Helpers */
+  function getHeroVisualGrowth(g) {
+    const hero = HEROES[g.heroIdx] || HEROES[0];
+    const heroColor = hero.color || "#38bdf8";
+    const sidearm = g.equipped[SLOT_SIDEARM];
+    const armor = g.equipped[SLOT_ARMOR];
+    const boots = g.equipped[SLOT_BOOTS];
+    const charm = g.equipped[SLOT_CHARM];
+    const sidearmRar = (sidearm && sidearm.rarity) || 0;
+    const sidearmUpg = (sidearm && sidearm.upgradeLvl) || 0;
+    const armorRar = (armor && armor.rarity) || 0;
+    const armorUpg = (armor && armor.upgradeLvl) || 0;
+    const bootsRar = (boots && boots.rarity) || 0;
+    const bootsUpg = (boots && boots.upgradeLvl) || 0;
+    const charmRar = (charm && charm.rarity) || 0;
+    const charmUpg = (charm && charm.upgradeLvl) || 0;
+    const gunId = engine.currentGunId();
+    const edgeColor = (SIDEARMS[gunId] && SIDEARMS[gunId].color) || heroColor;
+    const baseRange = (hero.attackKit && hero.attackKit.range) || 118;
+    const reachScale = Math.max(0.98, Math.min(1.55, engine.getSlashReach() / Math.max(1, baseRange)));
+    const baseCd = (hero.attackKit && hero.attackKit.cd) || 0.26;
+    const speedScale = Math.max(1.0, Math.min(1.65, baseCd / Math.max(0.11, engine.getSlashCooldown())));
+    const weaponTier = Math.min(3, sidearmRar + (sidearmUpg >= 3 ? 1 : 0));
+    const hasGlide = engine.hasMechanic("glide");
+    const hasBlink = engine.hasMechanic("blink");
+    const techCount = Array.isArray(g.techs) ? g.techs.filter(Boolean).length : 0;
+    const growthScore = sidearmRar + sidearmUpg + armorRar + armorUpg + bootsRar + bootsUpg + charmRar + charmUpg +
+      Math.floor(techCount / 2) + ((g.bonusSlashReach || 0) > 0 ? 1 : 0) + ((g.bonusSwingSpdPct || 0) > 0 ? 1 : 0);
+    return {
+      heroColor, sidearmRar, sidearmUpg, armorRar, armorUpg, bootsRar, bootsUpg, charmRar, charmUpg,
+      gunId, edgeColor, reachScale, speedScale, weaponTier, hasGlide, hasBlink, techCount, growthScore,
+    };
+  }
+
+  function drawHeroHeldWeapon(c, g, vg, hero, sc, slashing, aimingBlink, t) {
+    const style = (hero.attackKit && hero.attackKit.style) || "twin-crescent";
+    const lenScale = 1 + Math.max(0, vg.reachScale - 1) * 0.72 + Math.min(0.24, vg.sidearmUpg * 0.045);
+    const tier = vg.weaponTier;
+    const edgeCol = vg.edgeColor;
+    const rarCol = RARITY_COLORS[vg.sidearmRar] || edgeCol;
+    const swingDir = (g.slashDir || 1) >= 0 ? 1 : -1;
+    const dur = Math.max(0.08, g.slashDur || 0.18);
+    const sProg = slashing ? Math.max(0, Math.min(1, (dur - g.slashT) / dur)) : 0;
+    const bobAng = Math.sin(t * 2.8) * 0.05;
+    let ang = -0.52 + bobAng;
+    if (aimingBlink) ang = -1.15;
+    else if (slashing) ang = (-1.1 + sProg * 2.35) * swingDir * 0.85 + 0.15;
+
+    c.save();
+    c.translate(10 * sc, -6 * sc);
+    c.rotate(ang);
+    c.lineJoin = "round";
+    c.lineCap = "round";
+    const ink = "#0b111c";
+    const lw = Math.max(1.0, 1.35 * sc);
+    const baseShrink = tier === 0 && vg.sidearmUpg === 0 ? 0.78 : 1.0;
+
+    if (style === "seismic-cleave") {
+      // Heavy Iron Breaker Maul -> Molten-Core War Hammer
+      const shaftL = 28 * sc * lenScale * baseShrink;
+      c.strokeStyle = ink;
+      c.lineWidth = Math.max(2.2, 4.4 * sc);
+      c.beginPath(); c.moveTo(-3 * sc, 0); c.lineTo(shaftL, 0); c.stroke();
+      c.strokeStyle = tier >= 2 ? "#78350f" : "#475569";
+      c.lineWidth = Math.max(1.2, 2.4 * sc);
+      c.beginPath(); c.moveTo(-3 * sc, 0); c.lineTo(shaftL, 0); c.stroke();
+
+      const hw = (8.5 + tier * 2.5) * sc;
+      const hh = (7.5 + tier * 2.2) * sc;
+      c.fillStyle = tier >= 1 ? "#334155" : "#64748b";
+      c.strokeStyle = ink;
+      c.lineWidth = lw;
+      c.beginPath();
+      c.roundRect(shaftL - 3 * sc, -hh, hw, hh * 2, 2.2 * sc);
+      c.fill(); c.stroke();
+      // Heated/elemental striking face rim
+      c.fillStyle = edgeCol;
+      c.globalAlpha = 0.72 + Math.min(0.28, vg.sidearmUpg * 0.06);
+      c.fillRect(shaftL + hw - 6.8 * sc, -hh + 1.5 * sc, 2.9 * sc, (hh - 1.5 * sc) * 2);
+      if (tier >= 2) {
+        c.strokeStyle = rarCol;
+        c.lineWidth = Math.max(1, 1.25 * sc);
+        c.beginPath();
+        c.moveTo(shaftL - 1 * sc, -hh * 0.48);
+        c.lineTo(shaftL + hw * 0.55, 0);
+        c.lineTo(shaftL - 1 * sc, hh * 0.48);
+        c.stroke();
+      }
+    } else if (style === "volt-lance") {
+      // Compact Shock Baton -> Capacitor Rail-Lance
+      const shaftL = 32 * sc * lenScale * baseShrink;
+      c.strokeStyle = ink;
+      c.lineWidth = Math.max(2.0, 3.8 * sc);
+      c.beginPath(); c.moveTo(-6 * sc, 0); c.lineTo(shaftL - 8 * sc, 0); c.stroke();
+      c.strokeStyle = "#cbd5e1";
+      c.lineWidth = Math.max(1.1, 2.0 * sc);
+      c.beginPath(); c.moveTo(-6 * sc, 0); c.lineTo(shaftL - 8 * sc, 0); c.stroke();
+      // Guard capacitor ring
+      c.fillStyle = tier >= 1 ? rarCol : "#64748b";
+      c.strokeStyle = ink;
+      c.lineWidth = lw;
+      c.beginPath();
+      c.ellipse(5 * sc, 0, 3.0 * sc, (5.2 + tier * 1.1) * sc, 0, 0, Math.PI * 2);
+      c.fill(); c.stroke();
+      // Sharp lance head (split rail-prongs at tier >= 2)
+      c.fillStyle = edgeCol;
+      c.strokeStyle = ink;
+      c.lineWidth = lw;
+      c.beginPath();
+      c.moveTo(shaftL + 9 * sc, 0);
+      c.lineTo(shaftL - 10 * sc, -(3.8 + tier * 0.9) * sc);
+      c.lineTo(shaftL - 6 * sc, 0);
+      c.lineTo(shaftL - 10 * sc, (3.8 + tier * 0.9) * sc);
+      c.closePath();
+      c.fill(); c.stroke();
+      if (tier >= 2) {
+        c.strokeStyle = "#fef9c3";
+        c.lineWidth = Math.max(0.9, 1.2 * sc);
+        c.beginPath(); c.moveTo(7 * sc, 0); c.lineTo(shaftL + 7 * sc, 0); c.stroke();
+      }
+    } else if (style === "arc-whip") {
+      // Brass Conduit Rod -> Crowned Dual-Coil Arc Staff
+      const shaftL = 29 * sc * lenScale * baseShrink;
+      c.strokeStyle = ink;
+      c.lineWidth = Math.max(2.0, 3.8 * sc);
+      c.beginPath(); c.moveTo(-5 * sc, 0); c.lineTo(shaftL, 0); c.stroke();
+      c.strokeStyle = "#d97706";
+      c.lineWidth = Math.max(1.1, 2.0 * sc);
+      c.beginPath(); c.moveTo(-5 * sc, 0); c.lineTo(shaftL, 0); c.stroke();
+      const coilR = (4.5 + tier * 1.2) * sc;
+      c.strokeStyle = edgeCol;
+      c.lineWidth = Math.max(1.3, 1.9 * sc);
+      c.beginPath();
+      c.arc(shaftL + coilR * 0.65, 0, coilR, 0, Math.PI * 2);
+      c.stroke();
+      if (tier >= 1) {
+        c.strokeStyle = "#fef08a";
+        c.lineWidth = Math.max(1, 1.2 * sc);
+        c.beginPath();
+        c.arc(shaftL + coilR * 0.65, 0, coilR * 0.52, -1.2, 1.2);
+        c.stroke();
+      }
+      c.fillStyle = "#fef9c3";
+      c.beginPath();
+      c.arc(shaftL + coilR * 0.65, 0, (1.6 + tier * 0.45) * sc, 0, Math.PI * 2);
+      c.fill();
+    } else {
+      // Marcy: Sleek Combat Knife -> Etched Katana -> Twin-Edge Phase Saber
+      const bladeL = 30 * sc * lenScale * baseShrink;
+      const bladeW = (3.2 + tier * 0.72) * sc;
+      // Hilt & guard
+      c.strokeStyle = ink;
+      c.lineWidth = Math.max(2.0, 3.4 * sc);
+      c.beginPath(); c.moveTo(-6 * sc, 0); c.lineTo(2.5 * sc, 0); c.stroke();
+      c.fillStyle = tier >= 1 ? rarCol : "#64748b";
+      c.strokeStyle = ink;
+      c.lineWidth = lw;
+      c.beginPath();
+      c.roundRect(1 * sc, -(4.8 + tier * 1.1) * sc, 3.2 * sc, (9.6 + tier * 2.2) * sc, 1.4 * sc);
+      c.fill(); c.stroke();
+      // Tapered steel blade body
+      c.fillStyle = "#e2e8f0";
+      c.strokeStyle = ink;
+      c.lineWidth = lw;
+      c.beginPath();
+      c.moveTo(4 * sc, -bladeW * 0.72);
+      c.lineTo(bladeL * 0.82, -bladeW * 0.45);
+      c.lineTo(bladeL + 4.5 * sc, 0);
+      c.lineTo(bladeL * 0.82, bladeW * 0.68);
+      c.lineTo(4 * sc, bladeW * 0.68);
+      c.closePath();
+      c.fill(); c.stroke();
+      // Elemental cutting edge highlight
+      c.strokeStyle = edgeCol;
+      c.lineWidth = Math.max(1.1, (1.5 + tier * 0.4) * sc);
+      c.beginPath();
+      c.moveTo(5.5 * sc, -bladeW * 0.42);
+      c.lineTo(bladeL * 0.84, -bladeW * 0.22);
+      c.lineTo(bladeL + 4 * sc, 0);
+      c.stroke();
+      if (tier >= 2) {
+        // Inner etched fuller seam for upgraded/mythic blades
+        c.strokeStyle = "#fef9c3";
+        c.lineWidth = Math.max(0.8, 1.05 * sc);
+        c.beginPath();
+        c.moveTo(7 * sc, 0.7 * sc);
+        c.lineTo(bladeL * 0.74, 0.7 * sc);
+        c.stroke();
+      }
+    }
+
+    // Subtle Forge level rivets along weapon base (+1..+5)
+    const pips = Math.min(5, vg.sidearmUpg || 0);
+    for (let pi = 0; pi < pips; pi += 1) {
+      c.fillStyle = "#fef08a";
+      c.beginPath();
+      c.arc((7 + pi * 3.8) * sc, 1.2 * sc, 1.15 * sc, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+  }
+
   /* Distinct Animated Hero Renderer (4-frame per-hero sprite sheets + color aura & gear overlays) */
   function drawSwordSlashArc(c, pex, pey, sc, g, heroColor, projFn) {
     const dur = Math.max(0.08, g.slashDur || 0.18);
@@ -1169,9 +1401,12 @@
     const dir = (g.slashDir || 1) >= 0 ? 1 : -1;
     const baseAng = typeof g.slashAng === "number" ? g.slashAng : (g.pAngle || 0);
     const hk = HEROES[g.heroIdx] || HEROES[0];
+    const vg = getHeroVisualGrowth(g);
     const style = g.slashStyle || (hk.attackKit && hk.attackKit.style) || "twin-crescent";
-    const baseRange = (hk.attackKit && hk.attackKit.range) || 118;
-    const reachScale = Math.max(0.95, Math.min(1.55, engine.getSlashReach() / Math.max(1, baseRange)));
+    const reachScale = vg.reachScale;
+    const speedScale = vg.speedScale;
+    const edgeCol = (vg.sidearmRar >= 1 || vg.sidearmUpg >= 1) ? vg.edgeColor : "#fde047";
+    const isUpgraded = reachScale > 1.03 || vg.sidearmRar >= 1 || vg.sidearmUpg >= 1;
     const isFin = Boolean(g.slashFinisher);
     const alpha = Math.max(0, 1 - progress * 0.72);
     const vsc = sc * reachScale;
@@ -1185,6 +1420,7 @@
       const perpX = -sinA, perpY = cosA;
       const maxLen = (isFin ? 186 : 158) * vsc;
       const len = maxLen * (0.35 + 0.65 * ease);
+      const baseLen = len / reachScale;
       const baseX = pex + cosA * 14 * sc;
       const baseY = pey - 8 * sc + sinA * 14 * sc;
       const tipX = baseX + cosA * len;
@@ -1213,6 +1449,31 @@
       c.globalAlpha = alpha;
       c.stroke();
 
+      // Visible Boundary of Growth collar marking base reach -> upgraded reach extension
+      if (reachScale > 1.03) {
+        const bx = baseX + cosA * baseLen;
+        const by = baseY + sinA * baseLen;
+        c.strokeStyle = edgeCol;
+        c.lineWidth = Math.max(1.4, 2.0 * sc);
+        c.globalAlpha = alpha * 0.80;
+        c.beginPath();
+        c.moveTo(bx + perpX * halfW * 1.35, by + perpY * halfW * 1.35);
+        c.lineTo(bx + cosA * 8 * sc, by + sinA * 8 * sc);
+        c.lineTo(bx - perpX * halfW * 1.35, by - perpY * halfW * 1.35);
+        c.stroke();
+        if (speedScale > 1.06) {
+          c.strokeStyle = edgeCol;
+          c.lineWidth = Math.max(1.1, 1.8 * sc);
+          c.globalAlpha = alpha * 0.42;
+          c.beginPath();
+          c.moveTo(baseX + perpX * halfW * 1.45, baseY + perpY * halfW * 1.45);
+          c.lineTo(tipX - cosA * 18 * sc + perpX * halfW * 1.45, tipY - sinA * 18 * sc + perpY * halfW * 1.45);
+          c.moveTo(baseX - perpX * halfW * 1.45, baseY - perpY * halfW * 1.45);
+          c.lineTo(tipX - cosA * 18 * sc - perpX * halfW * 1.45, tipY - sinA * 18 * sc - perpY * halfW * 1.45);
+          c.stroke();
+        }
+      }
+
       // Diamond spearhead glint
       c.beginPath();
       c.moveTo(tipX + cosA * 8 * sc, tipY + sinA * 8 * sc);
@@ -1220,7 +1481,7 @@
       c.lineTo(tipX - cosA * 8 * sc, tipY - sinA * 8 * sc);
       c.lineTo(tipX - cosA * 18 * sc - perpX * halfW * 1.1, tipY - sinA * 18 * sc - perpY * halfW * 1.1);
       c.closePath();
-      c.fillStyle = "#fef9c3";
+      c.fillStyle = vg.sidearmUpg >= 3 || vg.sidearmRar >= 3 ? "#fef08a" : "#fef9c3";
       c.globalAlpha = alpha * 0.95;
       c.fill();
 
@@ -1247,6 +1508,7 @@
       const startA = baseAng - dir * halfSpan + dir * (ease - 0.5) * 0.18;
       const endA = baseAng + dir * (halfSpan * (0.28 + 0.80 * ease));
       const outerR = (isFin ? 136 : 128) * vsc;
+      const baseOuterR = outerR / reachScale;
       const innerR = (isFin ? 72 : 76) * vsc;
       const ccw = dir < 0;
 
@@ -1260,11 +1522,54 @@
 
       c.beginPath();
       c.arc(ox, oy, outerR - 2 * sc, startA, endA, ccw);
-      c.strokeStyle = "#fde047";
+      c.strokeStyle = isUpgraded ? edgeCol : "#fde047";
       c.lineWidth = Math.max(3.5, (8.5 - progress * 3.5) * sc);
       c.lineCap = "round";
       c.globalAlpha = alpha * 0.96;
       c.stroke();
+
+      // Visible Boundary of Growth outer rim & radial growth ticks showing added reach
+      if (reachScale > 1.03) {
+        c.save();
+        c.setLineDash([5 * sc, 5 * sc]);
+        c.beginPath();
+        c.arc(ox, oy, baseOuterR, startA, endA, ccw);
+        c.strokeStyle = "#fde68a";
+        c.lineWidth = Math.max(1.1, 1.5 * sc);
+        c.globalAlpha = alpha * 0.42;
+        c.stroke();
+        c.restore();
+
+        c.beginPath();
+        c.arc(ox, oy, outerR + 3.5 * sc, startA, endA, ccw);
+        c.strokeStyle = edgeCol;
+        c.lineWidth = Math.max(1.4, 2.2 * sc);
+        c.globalAlpha = alpha * 0.85;
+        c.stroke();
+
+        const tickCount = 4;
+        c.strokeStyle = "#fef9c3";
+        c.lineWidth = Math.max(1.0, 1.4 * sc);
+        c.globalAlpha = alpha * 0.65;
+        for (let ti = 1; ti <= tickCount; ti += 1) {
+          const frac = ti / (tickCount + 1);
+          const ta = startA + (endA - startA) * frac;
+          c.beginPath();
+          c.moveTo(ox + Math.cos(ta) * baseOuterR, oy + Math.sin(ta) * baseOuterR);
+          c.lineTo(ox + Math.cos(ta) * outerR, oy + Math.sin(ta) * outerR);
+          c.stroke();
+        }
+      }
+
+      if (speedScale > 1.06) {
+        const lagA = startA - dir * 0.16;
+        c.beginPath();
+        c.arc(ox, oy, outerR - 7 * sc, lagA, endA - dir * 0.25, ccw);
+        c.strokeStyle = edgeCol;
+        c.lineWidth = Math.max(1.4, 2.2 * sc);
+        c.globalAlpha = alpha * 0.42;
+        c.stroke();
+      }
 
       if (isFin) {
         c.beginPath();
@@ -1295,12 +1600,12 @@
     }
 
     if (style === "arc-whip") {
-      // Chain-Arc Conduit Lash: 3 deterministic crackling lightning whips + chained enemy arcs
+      // Chain-Arc Conduit Lash: 3 deterministic crackling lightning whips + harmonic growth boundary
       const reach = (isFin ? 156 : 142) * vsc * (0.4 + 0.6 * ease);
-      const whipCount = 3;
+      const whipCount = (vg.sidearmRar >= 1 || vg.sidearmUpg >= 2) ? 4 : 3;
       const segs = 6;
       for (let wi = 0; wi < whipCount; wi += 1) {
-        const spread = (wi - 1) * (isFin ? 0.52 : 0.40);
+        const spread = (wi - (whipCount - 1) * 0.5) * (isFin ? 0.46 : 0.34);
         const wAng = baseAng + spread + dir * (ease - 0.5) * 0.32;
         const cosW = Math.cos(wAng), sinW = Math.sin(wAng);
         const pX = -sinW, pY = cosW;
@@ -1308,14 +1613,23 @@
         c.moveTo(ox, oy);
         for (let si = 1; si <= segs; si += 1) {
           const frac = si / segs;
-          const jitter = si === segs ? 0 : Math.sin(progress * 18 + wi * 2.7 + si * 3.9) * (9 + wi * 2) * sc;
+          const jitter = si === segs ? 0 : Math.sin(progress * 18 + wi * 2.7 + si * 3.9) * (9 + wi * 1.5) * sc;
           c.lineTo(ox + cosW * reach * frac + pX * jitter, oy + sinW * reach * frac + pY * jitter);
         }
-        c.strokeStyle = wi === 1 ? "#fef08a" : heroColor;
-        c.lineWidth = Math.max(2, (wi === 1 ? 4.4 : 3.0) * sc * (1 - progress * 0.35));
+        c.strokeStyle = wi === Math.floor(whipCount / 2) ? "#fef08a" : (isUpgraded ? edgeCol : heroColor);
+        c.lineWidth = Math.max(2, (wi === Math.floor(whipCount / 2) ? 4.4 : 2.8) * sc * (1 - progress * 0.35));
         c.lineJoin = "round";
         c.lineCap = "round";
-        c.globalAlpha = alpha * (wi === 1 ? 0.98 : 0.80);
+        c.globalAlpha = alpha * (wi === Math.floor(whipCount / 2) ? 0.98 : 0.80);
+        c.stroke();
+      }
+      // Harmonic outer boundary arc showing grown conduit reach
+      if (reachScale > 1.03) {
+        c.beginPath();
+        c.arc(ox, oy, reach, baseAng - 0.68, baseAng + 0.68);
+        c.strokeStyle = edgeCol;
+        c.lineWidth = Math.max(1.4, 2.0 * sc);
+        c.globalAlpha = alpha * 0.62;
         c.stroke();
       }
 
@@ -1357,12 +1671,13 @@
       return;
     }
 
-    // Default: "twin-crescent" (Marcy) — crisp tapered crescent, double X-cross on 3rd finisher!
+    // Default: "twin-crescent" (Marcy) — crisp tapered crescent, double X-cross on 3rd finisher + growth boundary!
     const drawSingleCrescent = (cDir, radBoost, col, lineCol) => {
       const halfSpan = 1.14;
       const startA = baseAng - cDir * halfSpan + cDir * (ease - 0.5) * 0.24;
       const endA = baseAng + cDir * (halfSpan * (0.25 + 0.82 * ease));
       const outerR = (104 + radBoost) * vsc;
+      const baseOuterR = outerR / reachScale;
       const innerR = (74 + radBoost * 0.6) * vsc;
       const inOffX = ox + Math.cos(baseAng) * (-16 * sc);
       const inOffY = oy + Math.sin(baseAng) * (-16 * sc);
@@ -1384,11 +1699,55 @@
       c.globalAlpha = alpha * 0.95;
       c.stroke();
 
+      // Visible Boundary of Growth rim & radial delta ticks when reach exceeds base
+      if (reachScale > 1.03) {
+        c.save();
+        c.setLineDash([4 * sc, 5 * sc]);
+        c.beginPath();
+        c.arc(ox, oy, baseOuterR, startA, endA, ccw);
+        c.strokeStyle = "#e2e8f0";
+        c.lineWidth = Math.max(1.0, 1.3 * sc);
+        c.globalAlpha = alpha * 0.36;
+        c.stroke();
+        c.restore();
+
+        c.beginPath();
+        c.arc(ox, oy, outerR + 3 * sc, startA, endA, ccw);
+        c.strokeStyle = edgeCol;
+        c.lineWidth = Math.max(1.3, 2.0 * sc);
+        c.globalAlpha = alpha * 0.85;
+        c.stroke();
+
+        const tickCount = 3;
+        c.strokeStyle = "#fef9c3";
+        c.lineWidth = Math.max(1.0, 1.3 * sc);
+        c.globalAlpha = alpha * 0.65;
+        for (let ti = 1; ti <= tickCount; ti += 1) {
+          const frac = ti / (tickCount + 1);
+          const ta = startA + (endA - startA) * frac;
+          c.beginPath();
+          c.moveTo(ox + Math.cos(ta) * baseOuterR, oy + Math.sin(ta) * baseOuterR);
+          c.lineTo(ox + Math.cos(ta) * outerR, oy + Math.sin(ta) * outerR);
+          c.stroke();
+        }
+      }
+
+      if (speedScale > 1.06) {
+        const lagStart = startA - cDir * 0.14;
+        const lagEnd = endA - cDir * 0.22;
+        c.beginPath();
+        c.arc(ox, oy, outerR - 6 * sc, lagStart, lagEnd, ccw);
+        c.strokeStyle = edgeCol;
+        c.lineWidth = Math.max(1.2, 2.0 * sc);
+        c.globalAlpha = alpha * 0.42;
+        c.stroke();
+      }
+
       const tipA = endA;
       const trailA = endA - cDir * 0.52;
       c.beginPath();
       c.arc(ox, oy, outerR - 0.5 * sc, trailA, tipA, ccw);
-      c.strokeStyle = "#fef9c3";
+      c.strokeStyle = (vg.sidearmUpg >= 3 || vg.sidearmRar >= 3) ? "#fef08a" : "#fef9c3";
       c.lineWidth = Math.max(1.8, (3.2 - progress * 1.4) * sc);
       c.globalAlpha = alpha;
       c.stroke();
@@ -1397,7 +1756,7 @@
       const tipY = oy + Math.sin(tipA) * outerR;
       const tanX = -Math.sin(tipA) * cDir;
       const tanY = Math.cos(tipA) * cDir;
-      c.strokeStyle = "#fef9c3";
+      c.strokeStyle = isUpgraded ? edgeCol : "#fef9c3";
       c.lineWidth = Math.max(1.2, 1.8 * sc);
       for (let si = 0; si < 3; si += 1) {
         const spread = (si - 1) * 0.38;
@@ -1413,7 +1772,7 @@
       }
     };
 
-    drawSingleCrescent(dir, 0, heroColor, "#fde047");
+    drawSingleCrescent(dir, 0, heroColor, isUpgraded ? edgeCol : "#fde047");
     if (isFin) {
       drawSingleCrescent(-dir, 14, "#67e8f9", "#fef9c3");
     }
@@ -1423,14 +1782,13 @@
   function renderHeroRig(c, g, pex, pey, sc, facing, aimAng, gliding, moving, drawGroundShadow = true, shadowY = null, airHeight = null, faceBlendOverride = null) {
     const hero = HEROES[g.heroIdx] || HEROES[0];
     const heroColor = hero.color || "#38bdf8";
+    const vg = getHeroVisualGrowth(g);
     const rigImg = sprites.get("hero-rig-atlas");
     const arm = g.equipped[SLOT_ARMOR];
-    const chm = g.equipped[SLOT_CHARM];
-    const armRar = arm ? arm.rarity : 0;
-    const armUpg = (arm && arm.upgradeLvl) || 0;
-    const charmRar = chm ? chm.rarity : 0;
-    const gunId = engine.currentGunId();
-    const sidearmColor = (SIDEARMS[gunId] && SIDEARMS[gunId].color) || heroColor;
+    const armRar = vg.armorRar;
+    const armUpg = vg.armorUpg;
+    const gunId = vg.gunId;
+    const sidearmColor = vg.edgeColor;
     const flip = facing < 0;
     const dir = flip ? -1 : 1;
     const ak = hero.animKit || { style: "acrobat", strideFreq: 1.35, hopAmp: 4.5, idleFreq: 3.4, idleAmp: 2.4, maxLean: 16, hoverBase: 0 };
@@ -1536,6 +1894,20 @@
       c.ellipse(pex, syGround, 31 * sc * altScale, 9.5 * sc * altScale, 0, 0, Math.PI * 2);
       c.stroke();
     }
+    // Subtle outer "Boundary of Growth" contour ring as reach/upgrades accumulate
+    if (vg.reachScale > 1.04 || vg.growthScore >= 2) {
+      const growRX = (33 + (vg.reachScale - 1) * 40 + Math.min(8, vg.growthScore * 0.6)) * sc * altScale;
+      const growRY = growRX * 0.29;
+      c.save();
+      c.setLineDash([6 * sc, 5 * sc]);
+      c.strokeStyle = vg.edgeColor;
+      c.globalAlpha = 0.42 * altScale;
+      c.lineWidth = Math.max(1.0, 1.35 * sc);
+      c.beginPath();
+      c.ellipse(pex, syGround, growRX, growRY, 0, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+    }
     c.restore();
 
     // 2. Faceted Glider Harness Wings behind hero when gliding
@@ -1583,6 +1955,30 @@
     c.translate(baseX, baseY + 12 * sc);
     c.rotate((dir * leanDeg * Math.PI) / 180 + spinRot);
     c.scale((flipScaleX / Math.sqrt(Math.max(0.75, syStretch))) * lungeX, syStretch);
+
+    // 3a. Folded Glide Harness aero-fins mounted on back (unfolds into wings when gliding!)
+    if (vg.hasGlide && !gliding) {
+      c.save();
+      c.fillStyle = "#0f172a";
+      c.strokeStyle = heroColor;
+      c.lineWidth = Math.max(1.1, 1.5 * sc);
+      c.beginPath();
+      c.moveTo(-7 * sc, -26 * sc);
+      c.lineTo(-22 * sc, -38 * sc);
+      c.lineTo(-17 * sc, -12 * sc);
+      c.lineTo(-6 * sc, -16 * sc);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.strokeStyle = "#fde047";
+      c.lineWidth = Math.max(0.8, 1.0 * sc);
+      c.beginPath();
+      c.moveTo(-19 * sc, -34 * sc);
+      c.lineTo(-15 * sc, -15 * sc);
+      c.stroke();
+      c.restore();
+    }
+
     const drewAnim = sprites.drawAnimFrame(c, hero.spriteKey, animFrame, targetH, flash, false, 4, null, paperSpriteRenderer ? { renderer: paperSpriteRenderer, paperRim: paperRimEnabled, rimPx: 3, rimColor: "#f8f4e8" } : null);
     if (!drewAnim) {
       const staticImg = sprites.get(hero.spriteKey);
@@ -1592,6 +1988,77 @@
         c.drawImage(staticImg, -dw * 0.5, -targetH * 0.62, dw, targetH);
       }
     }
+
+    // 3b. Subtle Armor shoulder-mantle & contour rim (hugs the painted sprite — never covers the chest!)
+    if (vg.armorRar >= 1 || vg.armorUpg >= 1) {
+      const aCol = RARITY_COLORS[vg.armorRar] || heroColor;
+      c.save();
+      // Crisp trailing back-shoulder mantle arc (subtle rarity silhouette accent)
+      c.strokeStyle = aCol;
+      c.globalAlpha = 0.62 + Math.min(0.32, vg.armorUpg * 0.06);
+      c.lineWidth = Math.max(1.6, (2.2 + Math.min(1.4, vg.armorUpg * 0.28)) * sc);
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(-16 * sc, -8 * sc);
+      c.quadraticCurveTo(-20 * sc, -21 * sc, -11 * sc, -28 * sc);
+      c.stroke();
+      // Subtle front shoulder cap glint
+      c.strokeStyle = vg.armorUpg >= 3 ? "#fef08a" : aCol;
+      c.globalAlpha = 0.58 + Math.min(0.3, vg.armorUpg * 0.05);
+      c.lineWidth = Math.max(1.2, (1.7 + Math.min(1.0, vg.armorUpg * 0.2)) * sc);
+      c.beginPath();
+      c.moveTo(8 * sc, -24 * sc);
+      c.quadraticCurveTo(15 * sc, -19 * sc, 14 * sc, -12 * sc);
+      c.stroke();
+      c.restore();
+    }
+
+    // 3c. Attached Boot ankle stabilizer fins & Blink phase glint near feet
+    if (vg.bootsRar >= 1 || vg.bootsUpg >= 1 || vg.hasBlink) {
+      const bCol = vg.bootsRar >= 1 ? RARITY_COLORS[vg.bootsRar] : "#38bdf8";
+      c.save();
+      c.fillStyle = bCol;
+      c.strokeStyle = "#0b111c";
+      c.lineWidth = Math.max(0.9, 1.2 * sc);
+      for (const bxOff of [-10, 5]) {
+        c.beginPath();
+        c.moveTo(bxOff * sc, 22 * sc);
+        c.lineTo((bxOff - 5.5) * sc, 18 * sc);
+        c.lineTo((bxOff - 1) * sc, 27 * sc);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    // 3d. Subtle belt-tucked talisman keepsake (attached to waist, zero floating orb!)
+    if (vg.charmRar >= 1 || vg.charmUpg >= 1) {
+      const cCol = RARITY_COLORS[vg.charmRar] || "#facc15";
+      const sway = moving ? Math.sin(g.walkPhase * 2.2) * 1.8 * sc : Math.sin(t * 2.6) * 0.7 * sc;
+      const cxT = -11 * sc + sway;
+      const cyT = 2 * sc;
+      c.save();
+      c.strokeStyle = "#0b111c";
+      c.lineWidth = Math.max(1.0, 1.3 * sc);
+      c.fillStyle = cCol;
+      c.beginPath();
+      c.moveTo(cxT, cyT - 4 * sc);
+      c.lineTo(cxT + 3.6 * sc, cyT);
+      c.lineTo(cxT, cyT + 4 * sc);
+      c.lineTo(cxT - 3.6 * sc, cyT);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = "#fef9c3";
+      c.beginPath();
+      c.arc(cxT, cyT, 1.1 * sc, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    // 3e. Held per-hero upgraded weapon silhouette (scales with reach & Forge level!)
+    drawHeroHeldWeapon(c, g, vg, hero, sc, slashing, aimingBlink, t);
     c.restore();
     if (Math.abs(fb) < 0.34) {
       c.save();
@@ -1610,24 +2077,12 @@
       drawDiscOn(c, baseX + dir * 22 * sc, baseY - 6 * sc, 4 * sc, "#fef9c3", 0.88);
     }
 
-    // 5. Armor upgrade sigil badge (when forged +1..+5)
-    if (armUpg >= 1) {
-      const sx = baseX + dir * 22 * sc;
-      const sy = baseY - 30 * sc + Math.sin(t * 4) * 2 * sc;
-      drawGlowOn(c, sx, sy, 10 * sc, RARITY_COLORS[armRar], 0.5);
-      c.save();
-      c.fillStyle = RARITY_COLORS[armRar];
-      c.strokeStyle = "#080c16";
-      c.lineWidth = Math.max(1, 1.5 * sc);
-      c.beginPath();
-      c.moveTo(sx, sy - 6 * sc);
-      c.lineTo(sx + 5 * sc, sy);
-      c.lineTo(sx, sy + 6 * sc);
-      c.lineTo(sx - 5 * sc, sy);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.restore();
+    // 5. Crisp boot stride sparks when moving with upgraded boots or Blink unlocked
+    if (moving && !isAirborne && (vg.bootsRar >= 1 || vg.bootsUpg >= 1)) {
+      const bCol = RARITY_COLORS[vg.bootsRar] || "#38bdf8";
+      const spX = baseX - dir * (14 + ((Math.floor(t * 14) % 3) * 5)) * sc;
+      const spY = syGround - 2 * sc;
+      drawDiscOn(c, spX, spY, 2.2 * sc, bCol, 0.72 * altScale);
     }
   }
 
@@ -1635,11 +2090,33 @@
     if (!pCtx) return;
     const hero = HEROES[engine.state.heroIdx] || HEROES[0];
     const heroColor = hero.color || "#38bdf8";
+    const vg = getHeroVisualGrowth(engine.state);
     pCtx.fillStyle = "#060a16";
     pCtx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
     const arm = engine.state.equipped[SLOT_ARMOR];
     const rarColor = RARITY_COLORS[(arm && arm.rarity) || 0];
     drawGlowOn(pCtx, previewCanvas.width * 0.5, previewCanvas.height * 0.56, 82, heroColor, 0.32);
+    // Live swing reach "Boundary of Growth" arc preview on armory pedestal
+    if (vg.reachScale > 1.03 || vg.sidearmRar >= 1 || vg.sidearmUpg >= 1) {
+      const baseR = 46;
+      const growR = Math.min(82, baseR * vg.reachScale);
+      pCtx.save();
+      pCtx.strokeStyle = "#cbd5e1";
+      pCtx.setLineDash([3, 4]);
+      pCtx.lineWidth = 1.2;
+      pCtx.globalAlpha = 0.34;
+      pCtx.beginPath();
+      pCtx.arc(previewCanvas.width * 0.5, previewCanvas.height * 0.54, baseR, -0.95, 0.85);
+      pCtx.stroke();
+      pCtx.setLineDash([]);
+      pCtx.strokeStyle = vg.edgeColor;
+      pCtx.lineWidth = 2.4;
+      pCtx.globalAlpha = 0.72;
+      pCtx.beginPath();
+      pCtx.arc(previewCanvas.width * 0.5, previewCanvas.height * 0.54, growR, -0.98, 0.88);
+      pCtx.stroke();
+      pCtx.restore();
+    }
     // Lit armory pedestal ellipse tinted by active hero (+ armor rarity outer ring)
     pCtx.strokeStyle = heroColor;
     pCtx.lineWidth = 2.5;
@@ -2663,6 +3140,10 @@
       .catch(() => {});
   }
 
+  function getPauseButtons() {
+    return [btnPauseResume, btnPauseDeck, btnPauseLore, btnPauseGraph, btnPauseTech, btnPauseInv, btnPauseCtrl, btnPauseMusic, btnPauseTouch, btnPausePaperRim, btnPauseAds, btnPauseRestart, btnPauseTitle].filter(Boolean);
+  }
+
   function syncPauseDom() {
     syncPauseMusicLabel();
     syncPauseTouchLabel();
@@ -2680,7 +3161,8 @@
     syncPauseTouchLabel();
     syncPausePaperRimLabel();
     syncPauseAdsLabel();
-    const btns = [btnPauseResume, btnPauseDeck, btnPauseLore, btnPauseGraph, btnPauseTech, btnPauseInv, btnPauseCtrl, btnPauseMusic, btnPauseTouch, btnPausePaperRim, btnPauseAds, btnPauseRestart, btnPauseTitle].filter(Boolean);
+    const btns = getPauseButtons();
+    if (engine.state.menuSel >= btns.length) engine.state.menuSel = 0;
     btns.forEach((b, i) => b.classList.toggle("bb-sel", i === engine.state.menuSel));
     ensureVisible(btns[engine.state.menuSel]);
   }
@@ -5257,29 +5739,9 @@
       if (acceptEdge) { if (g.menuSel === 4) engine.setPhase("playing"); else { engine.buyShopSlot(g.menuSel); syncShopDom(); } }
       if (backEdge || pauseEdge) engine.setPhase("playing");
     } else if (g.phase === "pause") {
-      if (navDir) { g.menuSel = (g.menuSel + navDir + 11) % 11; syncPauseDom(); }
-      if (acceptEdge) {
-        if (g.menuSel === 0) engine.setPhase("playing");
-        else if (g.menuSel === 1) tryOpenDeck();
-        else if (g.menuSel === 2) engine.setPhase("lore");
-        else if (g.menuSel === 3) engine.setPhase("graph");
-        else if (g.menuSel === 4) tryOpenTech();
-        else if (g.menuSel === 5) { g.invSel = 0; engine.setPhase("inventory"); }
-        else if (g.menuSel === 6) engine.setPhase("controls");
-        else if (g.menuSel === 7) {
-          audio.unlock();
-          if (audio.cycleMusicLevel) audio.cycleMusicLevel();
-          syncPauseMusicLabel();
-          syncGameMusic();
-        }
-        else if (g.menuSel === 8) {
-          touchModePref = touchModePref === "auto" ? "on" : (touchModePref === "on" ? "off" : "auto");
-          try { window.localStorage.setItem("bb.touchPref.v1", touchModePref); } catch (e) {}
-          syncPauseTouchLabel();
-        }
-        else if (g.menuSel === 9) engine.startRun({ instantBoss: false });
-        else engine.setPhase("title");
-      }
+      const pBtns = getPauseButtons();
+      if (navDir && pBtns.length > 0) { g.menuSel = (g.menuSel + navDir + pBtns.length) % pBtns.length; syncPauseDom(); }
+      if (acceptEdge && pBtns[g.menuSel]) { pBtns[g.menuSel].click(); }
       if (backEdge || pauseEdge) engine.setPhase("playing");
     } else if (g.phase === "bossDraft") {
       const list = g.pendingDraft || [];
@@ -5343,7 +5805,6 @@
       try {
         const rawStr = window.PocketPad.getStateJson() || "";
         if (rawStr) {
-          padDirectConnected = true;
           gotDirectPocketPad = true;
           if (rawStr !== lastPadJson) {
             lastPadJson = rawStr;
@@ -5375,12 +5836,15 @@
       } catch (e) {}
     }
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let anyWebPadConnected = false;
     for (let pi = 0; pi < pads.length; pi += 1) {
       const gp = pads[pi];
       if (!gp || !gp.connected) continue;
       if (gotDirectPocketPad && gp.id && String(gp.id).indexOf("PocketPad") >= 0) continue;
+      anyWebPadConnected = true;
       allPads.push(gp);
     }
+    padDirectConnected = Boolean(cachedDirectPad.connected) || anyWebPadConnected;
     for (let pi = 0; pi < allPads.length; pi += 1) {
       const gp = allPads[pi];
       const lx = gp.axes[0] || 0, ly = gp.axes[1] || 0, rx = gp.axes[2] || 0, ry = gp.axes[3] || 0;
@@ -5449,6 +5913,7 @@
   window.addEventListener("click", resetTitleIdle, { passive: true });
   window.addEventListener("wheel", resetTitleIdle, { passive: true });
   window.addEventListener("keydown", (e) => {
+    keyboardSeen = true;
     resetTitleIdle();
     audio.unlock();
     syncGameMusic();
@@ -5709,9 +6174,7 @@
   });
   if (btnPauseTouch) btnPauseTouch.addEventListener("click", () => {
     audio.unlock();
-    touchModePref = touchModePref === "auto" ? "on" : (touchModePref === "on" ? "off" : "auto");
-    try { window.localStorage.setItem("bb.touchPref.v1", touchModePref); } catch (e) {}
-    syncPauseTouchLabel();
+    cycleTouchModePref();
   });
   if (btnPausePaperRim) btnPausePaperRim.addEventListener("click", () => {
     audio.unlock();
@@ -5898,10 +6361,15 @@
     const g = engine.state;
     const playing = g.phase === "playing" && !g.demoMode;
     const showTouch = playing && isTouchUiActive();
-    if (showTouch !== lastShowTouch) {
-      lastShowTouch = showTouch;
-      if (mobileTopBar) mobileTopBar.classList.toggle("hidden", !showTouch);
-      if (mobileTouchPad) mobileTouchPad.classList.toggle("hidden", !showTouch);
+    const showPauseRecovery = playing && !showTouch && (touchSeen || Boolean(window.PocketPad));
+    const touchUiState = showTouch ? "full" : (showPauseRecovery ? "pause" : "off");
+    if (touchUiState !== lastShowTouch) {
+      lastShowTouch = touchUiState;
+      if (mobileTopBar) {
+        mobileTopBar.classList.toggle("hidden", touchUiState === "off");
+        mobileTopBar.classList.toggle("bb-topbar-pause-only", touchUiState === "pause");
+      }
+      if (mobileTouchPad) mobileTouchPad.classList.toggle("hidden", touchUiState !== "full");
     }
     if (!playing) {
       if (lastCoachKey !== "") {

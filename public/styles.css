@@ -38,6 +38,7 @@ html, body {
   inset: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background: #080c16;
   touch-action: none;
@@ -1200,10 +1201,21 @@ html, body {
 }
 
 .bb-cutscene-screen {
-  padding: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding:
+    max(8px, env(safe-area-inset-top))
+    max(10px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
   background: #09061a;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
   justify-content: space-between;
+  gap: 6px;
 }
 
 .bb-cs-stage {
@@ -1222,6 +1234,7 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 22%;
   animation: bbKenBurns 22s ease-in-out infinite;
   display: block;
 }
@@ -1232,6 +1245,7 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 22%;
   display: block;
   background: #09061a;
 }
@@ -1245,21 +1259,23 @@ html, body {
 .bb-cs-topbar {
   position: relative;
   z-index: 2;
-  padding: clamp(14px, 2.4vh, 28px) clamp(20px, 3vw, 44px);
+  flex-shrink: 0;
+  padding: clamp(4px, 1.2vh, 16px) clamp(8px, 2vw, 28px);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .bb-cs-title {
-  font-size: clamp(1.25rem, 2.6vw, 2.6rem);
+  font-size: clamp(1.05rem, 2.4vw, 2.3rem);
   font-weight: 900;
+  line-height: 1.15;
   color: #fde047;
   text-shadow: 0 3px 12px rgba(0, 0, 0, 0.85);
 }
 
 .bb-cs-sub {
-  font-size: clamp(0.8rem, 1.25vw, 1.15rem);
+  font-size: clamp(0.66rem, 1.15vw, 1.05rem);
   font-weight: 700;
   letter-spacing: 0.08em;
   color: #bae6fd;
@@ -1269,14 +1285,20 @@ html, body {
 .bb-cs-dialogue {
   position: relative;
   z-index: 2;
-  margin: 0 clamp(18px, 3vw, 48px) clamp(18px, 3vh, 36px);
-  padding: clamp(14px, 2.2vh, 24px) clamp(18px, 2.4vw, 32px);
+  flex-shrink: 1;
+  min-height: 0;
+  max-height: min(52%, 270px);
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: clamp(8px, 1.8vh, 20px) clamp(12px, 2vw, 26px);
   background: rgba(15, 12, 36, 0.90);
   border: 3px solid #facc15;
   box-shadow: 0 12px 38px rgba(0, 0, 0, 0.65);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: clamp(5px, 1vh, 10px);
+  overflow: hidden;
 }
 
 .bb-cs-speaker-row {
@@ -1319,16 +1341,21 @@ html, body {
 
 .bb-cs-text {
   margin: 0;
-  font-size: clamp(1.05rem, 1.75vw, 1.65rem);
-  line-height: 1.4;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  font-size: clamp(0.82rem, 1.6vw, 1.45rem);
+  line-height: 1.38;
   font-weight: 600;
   color: #f8fafc;
 }
 
 .bb-cs-actions {
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -1854,14 +1881,15 @@ html, body {
   .bb-draft-card .bb-card-art-canvas { width: 44px; height: 44px; }
   .bb-draft-card .bb-card-name { font-size: 0.68rem; }
   .bb-draft-card .bb-card-desc { display: block; font-size: 0.56rem; }
-  .bb-cs-topbar { padding: 8px 14px; }
-  .bb-cs-title { font-size: 1.05rem; }
-  .bb-cs-sub { font-size: 0.64rem; }
-  .bb-cs-dialogue { margin: 0 10px 10px; padding: 8px 12px; gap: 5px; border-width: 2px; }
-  .bb-cs-speaker { font-size: 0.70rem; padding: 2px 8px; }
-  .bb-cs-text { font-size: 0.78rem; }
-  .bb-cs-actions { gap: 6px; flex-wrap: nowrap; }
-  .bb-cs-actions .bb-mini-btn { font-size: 0.66rem; padding: 5px 8px; min-height: 28px; }
+  .bb-cs-topbar { padding: 4px 10px; gap: 1px; }
+  .bb-cs-title { font-size: clamp(0.88rem, 2.2vw, 1.22rem); line-height: 1.15; }
+  .bb-cs-sub { font-size: clamp(0.58rem, 1.1vw, 0.76rem); }
+  .bb-cs-dialogue { max-height: min(54%, 195px); padding: 7px 12px; gap: 4px; border-width: 2px; }
+  .bb-cs-speaker { font-size: 0.68rem; padding: 2px 8px; border-width: 1.5px; }
+  .bb-cs-dots { font-size: 0.72rem; }
+  .bb-cs-text { font-size: clamp(0.76rem, 1.55vw, 0.94rem); line-height: 1.32; }
+  .bb-cs-actions { gap: 6px; flex-wrap: wrap; }
+  .bb-cs-actions .bb-mini-btn { font-size: 0.68rem; padding: 5px 10px; min-height: 30px; }
   .bb-coach-pill {
     top: max(46px, calc(env(safe-area-inset-top) + 42px));
     padding: 3px 10px;
@@ -2183,6 +2211,14 @@ html, body {
   grid-auto-columns: auto;
   gap: 6px;
   z-index: 8;
+}
+
+.bb-mobile-topbar.bb-topbar-pause-only {
+  opacity: 0.48;
+}
+
+.bb-mobile-topbar.bb-topbar-pause-only > :not(#btnMobPause) {
+  display: none !important;
 }
 
 .bb-mob-pill {
@@ -3021,6 +3057,57 @@ html, body {
     max-width: 92vw;
     padding: 5px 12px;
     font-size: 0.70rem;
+  }
+  .bb-cs-dialogue {
+    max-height: 48%;
+  }
+  .bb-cs-actions {
+    justify-content: stretch;
+  }
+  .bb-cs-actions .bb-mini-btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* Dedicated landscape phone & handheld cutscene fit (<= 560px height) */
+@media (max-height: 560px) {
+  .bb-cs-topbar {
+    padding: 4px 10px;
+    gap: 1px;
+  }
+  .bb-cs-title {
+    font-size: clamp(0.88rem, 2.2vw, 1.22rem);
+    line-height: 1.15;
+  }
+  .bb-cs-sub {
+    font-size: clamp(0.58rem, 1.1vw, 0.76rem);
+  }
+  .bb-cs-dialogue {
+    max-height: min(54%, 195px);
+    padding: 7px 12px;
+    gap: 4px;
+    border-width: 2px;
+  }
+  .bb-cs-speaker {
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    border-width: 1.5px;
+  }
+  .bb-cs-dots {
+    font-size: 0.72rem;
+  }
+  .bb-cs-text {
+    font-size: clamp(0.76rem, 1.55vw, 0.94rem);
+    line-height: 1.32;
+  }
+  .bb-cs-actions {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .bb-cs-actions .bb-mini-btn {
+    font-size: 0.68rem;
+    padding: 5px 10px;
+    min-height: 30px;
   }
 }
 
