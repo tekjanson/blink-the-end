@@ -97,29 +97,32 @@
   animation: bbBadgePop 1.1s ease-in-out infinite;
 }
 
-/* Contextual Self-Serve Coach Pill */
+/* Contextual Self-Serve Coach Tip (compact pill, collapses to corner ? bubble, × turns off) */
 .bb-coach-pill {
   position: absolute;
-  top: calc(var(--bb-hud-bottom, 50px) + 10px);
+  top: calc(var(--bb-hud-bottom, 50px) + 8px);
   left: 50%;
   transform: translateX(-50%);
-  max-width: min(86vw, calc(100vw - 360px));
-  padding: 6px 14px;
-  background: rgba(15, 23, 42, 0.92);
-  border: 2px solid #facc15;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: min(68vw, 440px);
+  padding: 3px 6px 3px 8px;
+  background: rgba(10, 16, 32, 0.86);
+  border: 1.5px solid rgba(250, 204, 21, 0.82);
   border-radius: 999px;
   color: #fef08a;
-  font-size: 0.76rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  letter-spacing: 0.03em;
-  text-align: center;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
   z-index: 8;
-  pointer-events: none;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
 .bb-coach-pill.bb-coach-blood {
-  background: rgba(69, 10, 10, 0.94);
+  background: rgba(69, 10, 10, 0.90);
   border-color: #ef4444;
   color: #fecaca;
 }

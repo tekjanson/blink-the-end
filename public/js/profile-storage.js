@@ -212,8 +212,28 @@
       if (parsed && typeof parsed === "object") Object.assign(A.coachState, parsed);
     }
   } catch (e) {}
+  A.coachTipsMode = "on";
+  try {
+    const tm = window.localStorage.getItem("bb.coachTips.v1");
+    if (tm === "on" || tm === "bubble" || tm === "off") A.coachTipsMode = tm;
+  } catch (e) {}
   function saveCoach() {
     try { window.localStorage.setItem("bb.coach.v1", JSON.stringify(A.coachState)); } catch (e) {}
+  }
+  function setCoachTipsMode(mode) {
+    const next = (mode === "bubble" || mode === "off") ? mode : "on";
+    A.coachTipsMode = next;
+    try { window.localStorage.setItem("bb.coachTips.v1", next); } catch (e) {}
+    A.lastCoachKey = "__REFRESH__";
+    syncPauseTipsLabel();
+    if (A.syncTouchHudAndCoach) A.syncTouchHudAndCoach();
+  }
+  function cycleCoachTipsMode() {
+    setCoachTipsMode(A.coachTipsMode === "on" ? "bubble" : (A.coachTipsMode === "bubble" ? "off" : "on"));
+  }
+  function syncPauseTipsLabel() {
+    if (!A.btnPauseTips) return;
+    A.btnPauseTips.textContent = A.coachTipsMode === "off" ? "TIPS: OFF" : (A.coachTipsMode === "bubble" ? "TIPS: BUBBLE" : "TIPS: ON");
   }
   function hasExternalControls() {
     return Boolean(A.padInputSeen || A.keyboardSeen || (!A.touchSeen && !window.PocketPad));
@@ -265,6 +285,9 @@
   function syncPauseAdsLabel() {
     if (A.btnPauseAds) A.btnPauseAds.textContent = A.adManager.getStatusLabel();
   }
+  A.setCoachTipsMode = setCoachTipsMode;
+  A.cycleCoachTipsMode = cycleCoachTipsMode;
+  A.syncPauseTipsLabel = syncPauseTipsLabel;
   function resetTitleIdle() {
     if (A.engine && A.engine.state) A.engine.state.titleIdleT = 0;
   }

@@ -38,8 +38,14 @@
       <button id="btnMobGuide" type="button" class="bb-mob-pill" aria-label="How to Play">?</button>
     </nav>
 
-    <!-- Contextual Self-Serve Coach Pill (First Run Hints, Auto-Vanishes) -->
-    <div id="coachBanner" class="bb-coach-pill hidden" aria-live="polite"></div>
+    <!-- Contextual Self-Serve Coach Tip (Tap to collapse to bubble, × or Pause to turn off) -->
+    <div id="coachBanner" class="bb-coach-pill hidden" aria-live="polite">
+      <button id="btnCoachToggle" type="button" class="bb-coach-main" aria-label="Collapse or expand tutorial tip" aria-expanded="true">
+        <span class="bb-coach-ico" aria-hidden="true">?</span>
+        <span id="coachText" class="bb-coach-txt"></span>
+      </button>
+      <button id="btnCoachOff" type="button" class="bb-coach-off" aria-label="Turn off tutorial tips">&times;</button>
+    </div>
 
     <!-- Pure Mobile Right-Thumb Action Pad (Hidden on Retroid/Gamepad) -->
     <div id="mobileTouchPad" class="bb-touch-pad hidden" aria-label="Touch Action Buttons">
@@ -425,6 +431,7 @@
         <div class="bb-pause-grid bb-pause-settings">
           <button id="btnPauseMusic" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Cycle In-Game Music Volume">MUSIC: ON</button>
           <button id="btnPauseTouch" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Cycle Touch Controls Mode">TOUCH: AUTO</button>
+          <button id="btnPauseTips" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Cycle Tutorial Tips Mode">TIPS: ON</button>
           <button id="btnPausePaperRim" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Toggle Paper-Cut Rim Outlines">RIM: ON</button>
           <button id="btnPauseAds" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Toggle Ads On or Off">ADS: OFF</button>
         </div>
@@ -472,7 +479,7 @@
   <script src="./paper-motion/motion-math.js"></script>
   <script src="./paper-motion/paper-sprite.js"></script>
   <script src="./paper-motion/director.js"></script>
-  <script src="./static-boot.js?v=3.0.23"></script>
+  <script src="./static-boot.js?v=3.0.24"></script>
   <script src="./game-content.js"></script>
   <script src="./audio-engine.js"></script>
   <script src="./sprite-atlas.js"></script>

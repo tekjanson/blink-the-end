@@ -48,6 +48,30 @@
     A.audio.unlock();
     A.cycleTouchModePref();
   });
+  if (A.btnPauseTips) A.btnPauseTips.addEventListener("click", () => {
+    A.audio.unlock();
+    if (A.cycleCoachTipsMode) A.cycleCoachTipsMode();
+  });
+  if (A.btnCoachToggle) {
+    const stopCoachEv = (e) => { if (e && e.stopPropagation) e.stopPropagation(); };
+    A.btnCoachToggle.addEventListener("touchstart", stopCoachEv, { passive: true });
+    A.btnCoachToggle.addEventListener("pointerdown", stopCoachEv);
+    A.btnCoachToggle.addEventListener("click", (e) => {
+      stopCoachEv(e);
+      A.audio.unlock();
+      if (A.setCoachTipsMode) A.setCoachTipsMode(A.coachTipsMode === "bubble" ? "on" : "bubble");
+    });
+  }
+  if (A.btnCoachOff) {
+    const stopOffEv = (e) => { if (e && e.stopPropagation) e.stopPropagation(); };
+    A.btnCoachOff.addEventListener("touchstart", stopOffEv, { passive: true });
+    A.btnCoachOff.addEventListener("pointerdown", stopOffEv);
+    A.btnCoachOff.addEventListener("click", (e) => {
+      stopOffEv(e);
+      A.audio.unlock();
+      if (A.setCoachTipsMode) A.setCoachTipsMode("off");
+    });
+  }
   if (A.btnPausePaperRim) A.btnPausePaperRim.addEventListener("click", () => {
     A.audio.unlock();
     A.paperRimEnabled = !A.paperRimEnabled;
@@ -379,39 +403,50 @@
       }
     }
     if (A.coachBanner) {
+      const tipsMode = A.coachTipsMode || "on";
+      if (tipsMode === "off") {
+        if (A.lastCoachKey !== "OFF") {
+          A.lastCoachKey = "OFF";
+          A.coachBanner.classList.add("hidden");
+        }
+        return;
+      }
       let msg = "";
       let isBlood = false;
       const ul = A.engine.getEffectiveUnlockLevel();
       const anyFlyer = g.enemies.some((e) => e && e.hp > 0 && e.spawnT <= 0 && e.dashOnly);
       if (g.execStumbleT > 0) {
-        msg = "BOUNCED OFF ARMOR! Slash until RED + OIL LEAK before Blinking!";
+        msg = "Armor blocked Blink! Slash until RED leak first.";
         isBlood = true;
       } else if (ul === 0 && (g.roomsCleared || 0) === 0 && g.enemies.length === 0) {
-        msg = "GOAL: Explore rooms → Clear ♦ Seal Rooms → Beat Boss 1 to unlock BLINK! (? Guide)";
+        msg = "Clear ♦ Seal Rooms → Beat Boss 1 for BLINK!";
       } else if (ul === 0 && (g.floorSealsRequired || 0) > 0 && (g.floorSealsBroken || 0) < g.floorSealsRequired && g.enemies.length === 0) {
-        msg = `Clear ${g.floorSealsRequired - g.floorSealsBroken} ♦ Seal Room(s) to unseal Boss 1 → Unlock BLINK!`;
+        msg = `Clear ${g.floorSealsRequired - g.floorSealsBroken} ♦ Seal Room(s) → Boss 1 unlocks BLINK!`;
       } else if (ul === 0 && g.enemies.length > 0) {
-        msg = "SLASH enemies [F / A / CLICK] & jump shockwaves — Beat Boss 1 to unlock BLINK!";
+        msg = "Slash bots & jump shockwaves → Beat Boss 1!";
       } else if (anyBleed && !A.coachState.execKill) {
-        msg = "RED LEAK! Hold BLINK + Aim → Release to lightning-rod EXECUTE + refill!";
+        msg = "RED LEAK! Hold BLINK + Aim → Release to KILL!";
         isBlood = true;
       } else if (ul === 1 && g.enemies.length > 0 && !A.coachState.execKill) {
-        msg = "BLINK DRIVE READY! Slash bot to RED LEAK, then Hold & Release BLINK!";
+        msg = "Slash to RED LEAK, then Hold & Release BLINK!";
       } else if (ul === 2 && !g.gliding && g.floorNum === 3 && g.roomsCleared < 2) {
-        msg = "GLIDE UNLOCKED! Hold JUMP mid-air to cross gaps & Plunge Crit!";
+        msg = "Hold JUMP mid-air to Glide across gaps!";
       } else if (anyFlyer && !(g.aerialClashes > 0) && !A.coachState.execKill) {
-        msg = "FLYER! Chain Jump Crystals & BLINK-DASH!";
+        msg = "Chain Jump Crystals & BLINK-DASH into flyers!";
       } else if (A.engine.hasMechanic("techForge") && g.skillPts > 0 && !A.coachState.spentSkill) {
-        msg = "NEW SKILL POINT! Tap ✦ Skills or press [T] to power up!";
+        msg = "Skill Point ready! Tap ✦ or press [T].";
       } else if (g.enemies.length > 0 && !A.coachState.sawBleed && !anyBleed && !A.coachState.execKill && A.engine.hasMechanic("blink")) {
-        msg = "Hit enemies until they flash RED & drip BLOOD!";
+        msg = "Hit bots until they flash RED & leak oil!";
       }
-      const nextKey = isBlood ? ("B:" + msg) : msg;
+      const nextKey = tipsMode + "|" + (isBlood ? "B:" : "") + msg;
       if (nextKey !== A.lastCoachKey) {
         A.lastCoachKey = nextKey;
         if (msg) {
-          A.coachBanner.textContent = msg;
+          if (A.coachText) A.coachText.textContent = msg;
+          else A.coachBanner.textContent = msg;
           A.coachBanner.classList.toggle("bb-coach-blood", isBlood);
+          A.coachBanner.classList.toggle("bb-coach-minimized", tipsMode === "bubble");
+          if (A.btnCoachToggle) A.btnCoachToggle.setAttribute("aria-expanded", tipsMode === "bubble" ? "false" : "true");
           A.coachBanner.classList.remove("hidden");
         } else {
           A.coachBanner.classList.add("hidden");

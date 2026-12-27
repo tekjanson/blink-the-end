@@ -63,6 +63,9 @@
   A.btnMobDeck = document.getElementById("btnMobDeck");
   A.btnMobGuide = document.getElementById("btnMobGuide");
   A.coachBanner = document.getElementById("coachBanner");
+  A.btnCoachToggle = document.getElementById("btnCoachToggle");
+  A.coachText = document.getElementById("coachText");
+  A.btnCoachOff = document.getElementById("btnCoachOff");
   A.mobileTouchPad = document.getElementById("mobileTouchPad");
   A.btnTouchBlink = document.getElementById("btnTouchBlink");
   A.touchBlinkLabel = document.getElementById("touchBlinkLabel");
@@ -100,6 +103,7 @@
   A.btnGuideTabKb = document.getElementById("btnGuideTabKb");
   A.btnPauseMusic = document.getElementById("btnPauseMusic");
   A.btnPauseTouch = document.getElementById("btnPauseTouch");
+  A.btnPauseTips = document.getElementById("btnPauseTips");
   A.btnPausePaperRim = document.getElementById("btnPausePaperRim");
   A.btnPauseAds = document.getElementById("btnPauseAds");
   A.adBannerSlot = document.getElementById("adBannerSlot");
