@@ -741,7 +741,7 @@
     const floorNum = Number(m.floorNum || 1);
     const danger = Number(m.danger || 0);
     if (m.forceFull) return 3;
-    if (mode === "eternal" || danger >= 1) return 4;
+    if (mode === "eternal") return 4;
     if (typeof m.unlockLevel === "number") {
       const ul = m.unlockLevel;
       if (ul >= 9) return 4;
@@ -769,6 +769,7 @@
       seasonGrit: 0,
       seasonBossesSlain: 0,
       highestBossCleared: 0,
+      resetEpoch: 0,
       seasonDeck: [],
       seasonPool: [],
       seasonHistory: [],
@@ -845,6 +846,7 @@
       seasonGrit: Math.max(0, Math.round(Number(raw.seasonGrit || 0)) || 0),
       seasonBossesSlain: normBossesSlain,
       highestBossCleared,
+      resetEpoch: Math.max(0, Number(raw.resetEpoch) || 0),
       seasonDeck: normSeasonDeck,
       seasonPool: uniqueCardIds(raw.seasonPool),
       seasonHistory,

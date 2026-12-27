@@ -97,8 +97,8 @@
     }
 
     function getEffectiveUnlockLevel() {
-      if (g.forceFullComplexity || g.deckMode === "eternal" || g.danger >= 1 || g.demoMode) return 9;
-      return clamp(Math.max(g.progression.highestBossCleared || 0, g.runBossUnlockLevel || 0), 0, 9);
+      if (g.forceFullComplexity || g.deckMode === "eternal" || g.demoMode) return 9;
+      return clamp(g.runBossUnlockLevel || 0, 0, 9);
     }
 
     function hasMechanic(id) {
@@ -107,7 +107,7 @@
     }
 
     function hasHeroTrait() {
-      if (g.forceFullComplexity || g.deckMode === "eternal" || g.danger >= 1 || g.demoMode) return true;
+      if (g.forceFullComplexity || g.deckMode === "eternal" || g.demoMode) return true;
       if (g.progression && g.progression.weeklyResetUnlocks === false) return true;
       return getEffectiveUnlockLevel() >= 1;
     }
@@ -126,9 +126,12 @@
       g.progression.seasonDeck = [];
       g.progression.seasonPool = [];
       g.progression.highestBossCleared = 0;
+      g.progression.resetEpoch = Date.now();
+      g.forceFullComplexity = false;
       g.runBossUnlockLevel = 0;
       if (g.deckMode === "season") g.activeDeck = [];
       syncComplexityTier();
+      ctx.setBanner("WEEKLY LOOP RESET — FRESH START!", 2.2);
       notifyProgression();
       return clone(g.progression);
     }
@@ -328,7 +331,8 @@
       };
       if (g.deckMode === "season") {
         g.progression.seasonRuns += 1;
-        if (!hasMechanic("deck")) {
+        const weekDeckUnlocked = hasMechanic("deck") || (g.progression.highestBossCleared || 0) >= 4;
+        if (!weekDeckUnlocked) {
           g.draftsRemaining = 0;
           g.pendingDraft = [];
           g.draftPicked = false;

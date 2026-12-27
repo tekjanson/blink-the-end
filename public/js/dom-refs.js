@@ -109,6 +109,8 @@
   A.btnStartBoss = document.getElementById("btnStartBoss");
   A.btnStartDemo = document.getElementById("btnStartDemo");
   A.btnTitleDeck = document.getElementById("btnTitleDeck");
+  A.btnTitleCtrl = document.getElementById("btnTitleCtrl");
+  A.btnTitleResetWeek = document.getElementById("btnTitleResetWeek");
   A.btnTitleLore = document.getElementById("btnTitleLore");
   A.btnTitleBook = document.getElementById("btnTitleBook");
   A.btnTitleGraph = document.getElementById("btnTitleGraph");

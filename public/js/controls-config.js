@@ -489,6 +489,35 @@
         });
         A.controlsList.appendChild(el("p", { className: "bb-ctrl-note", textContent: "Bind up to 3 keys per action. Interact stays separate from Attack; menus keep Arrows + Enter + Space + Esc." }));
       } else {
+        const modeOpts = [["auto", "Auto"], ["on", "Always On"], ["off", "Off"]];
+        const modeGroup = el("div", { className: "bb-ctrl-opt-group" });
+        modeOpts.forEach(([val, optLbl]) => {
+          const active = A.touchModePref === val;
+          const btn = el("button", {
+            type: "button",
+            className: "bb-ctrl-opt-btn" + (active ? " bb-ctrl-opt-active" : ""),
+            "data-touch-mode": val,
+            textContent: optLbl,
+          });
+          btn.addEventListener("click", () => {
+            A.uiFocus.ctrlSel = 0;
+            if (val === "off" && !A.hasExternalControls()) {
+              A.touchModePref = "auto";
+              if (A.engine && A.engine.setBanner) A.engine.setBanner("CONNECT CONTROLLER TO TURN TOUCH OFF", 2.4);
+            } else {
+              A.touchModePref = val;
+            }
+            try { window.localStorage.setItem("bb.touchPref.v1", A.touchModePref); } catch (e) {}
+            if (A.syncPauseTouchLabel) A.syncPauseTouchLabel();
+            if (A.syncTouchHudAndCoach) A.syncTouchHudAndCoach();
+            A.renderControlsList();
+          });
+          modeGroup.appendChild(btn);
+        });
+        A.controlsList.appendChild(el("div", { className: "bb-ctrl-row bb-ctrl-row-touch", "data-touch-field": "mode" }, [
+          el("span", { className: "bb-ctrl-key", textContent: "ON-SCREEN PAD" }),
+          modeGroup,
+        ]));
         TOUCH_OPTION_ROWS.forEach(([field, label, options], idx) => {
           const group = el("div", { className: "bb-ctrl-opt-group" });
           options.forEach(([val, optLbl]) => {
@@ -501,7 +530,7 @@
               textContent: optLbl,
             });
             btn.addEventListener("click", () => {
-              A.uiFocus.ctrlSel = idx;
+              A.uiFocus.ctrlSel = idx + 1;
               A.controlConfig.touch[field] = val;
               A.saveControlConfig();
               A.applyTouchControlConfig();

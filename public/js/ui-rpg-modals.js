@@ -21,26 +21,22 @@
     }
     if (A.titleSeasonBadge) {
       const ul = A.engine.getEffectiveUnlockLevel();
-      const curMs = getMilestoneForLevel(ul);
-      const nextMs = getNextMilestone(ul);
       if (g.deckMode === "eternal") {
         const ed = prog.eternalDecks[prog.activeEternalIdx] || prog.eternalDecks[0];
-        A.titleSeasonBadge.textContent = `ETERNAL VAULT  |  ${ed ? ed.name.toUpperCase() : "DECK"}  |  ${prog.eternalUnlocked.length}/18 UNLOCKED`;
-      } else if (nextMs && ul < 9) {
-        A.titleSeasonBadge.textContent = `RANK ${ul}/9 ${curMs.shortName}  |  BEAT F${nextMs.bossFloor} BOSS → ${nextMs.name.toUpperCase()}`;
+        A.titleSeasonBadge.textContent = `ETERNAL VAULT · ALL MOVES UNLOCKED · ${ed ? ed.name.toUpperCase() : "DECK"}`;
       } else {
-        const need = gritNeededForDeck(prog.seasonDeck.length);
-        A.titleSeasonBadge.textContent = `${season.seasonId} ${season.name} (${season.daysRemaining}d)  |  ${prog.seasonDeck.length}/9  |  GRIT ${prog.seasonGrit || 0}/${need}`;
+        A.titleSeasonBadge.textContent = `PER-RUN UNLOCKS · START F1 BLADE · WEEK BEST F${prog.highestBossCleared || 0} · DECK ${prog.seasonDeck.length}/9`;
       }
     }
     if (A.titleProgStrip) A.renderProgStrip(A.titleProgStrip, A.engine.getEffectiveUnlockLevel());
     if (A.btnTitleDeck) {
-      const deckLocked = g.deckMode === "season" && !A.engine.hasMechanic("deck");
-      A.btnTitleDeck.textContent = deckLocked ? "DECK [LOCKED: BEAT F4 BOSS]" : "DECKS & SEASONS [D]";
-      A.btnTitleDeck.classList.toggle("bb-menu-locked", deckLocked);
+      A.btnTitleDeck.textContent = "DECKS & ETERNAL [D]";
+      A.btnTitleDeck.classList.remove("bb-menu-locked");
     }
     if (A.btnCycleMode) {
-      A.btnCycleMode.textContent = g.deckMode === "eternal" ? "< Mode: ETERNAL VAULT >" : `< Mode: SEASON ${season.seasonId} >`;
+      A.btnCycleMode.textContent = g.deckMode === "eternal"
+        ? "< Mode: ETERNAL (All Moves Unlocked) >"
+        : "< Mode: SEASON (Unlock Per Run) >";
     }
     if (A.titleHeroTrait) {
       const tOk = A.engine.hasHeroTrait();

@@ -123,18 +123,23 @@
       if (!d || d.offline || !d.progression || typeof d.progression !== "object") return;
       const srv = d.progression;
       const cur = A.engine.getProgression();
-      // Keep whichever progression has more total progress so offline Retroid runs aren't wiped
-      const mergedBoss = Math.max(srv.highestBossCleared || 0, cur.highestBossCleared || 0);
-      const srvScore = (srv.totalRuns || 0) * 10 + ((srv.eternalUnlocked && srv.eternalUnlocked.length) || 0) + (srv.highestBossCleared || 0) * 5;
-      const locScore = (cur.totalRuns || 0) * 10 + ((cur.eternalUnlocked && cur.eternalUnlocked.length) || 0) + (cur.highestBossCleared || 0) * 5;
-      if (srvScore >= locScore) {
-        const merged = Object.assign({}, srv, { highestBossCleared: mergedBoss });
-        A.engine.setProgression(merged);
+      // Respect explicit resets first so a newer Reset Week never gets clobbered by old server progress
+      const srvEpoch = Number(srv.resetEpoch) || 0;
+      const locEpoch = Number(cur.resetEpoch) || 0;
+      if (locEpoch > srvEpoch) {
+        persistProgression(cur);
+      } else if (srvEpoch > locEpoch) {
+        A.engine.setProgression(srv);
         try { window.localStorage.setItem(progStorageKey(), JSON.stringify(A.engine.getProgression())); } catch (e) {}
       } else {
-        const merged = Object.assign({}, cur, { highestBossCleared: mergedBoss });
-        A.engine.setProgression(merged);
-        persistProgression(merged);
+        const srvScore = (srv.totalRuns || 0) * 10 + ((srv.eternalUnlocked && srv.eternalUnlocked.length) || 0) + (srv.highestBossCleared || 0) * 5;
+        const locScore = (cur.totalRuns || 0) * 10 + ((cur.eternalUnlocked && cur.eternalUnlocked.length) || 0) + (cur.highestBossCleared || 0) * 5;
+        if (srvScore >= locScore) {
+          A.engine.setProgression(srv);
+          try { window.localStorage.setItem(progStorageKey(), JSON.stringify(A.engine.getProgression())); } catch (e) {}
+        } else {
+          persistProgression(cur);
+        }
       }
       if (A.engine.state.phase === "title") A.syncTitleDom();
       else if (A.engine.state.phase === "deck") A.syncDeckDom();
@@ -179,9 +184,14 @@
     if (tp === "on" || tp === "off" || tp === "auto") A.touchModePref = tp;
   } catch (e) {}
   A.touchSeen = false;
+  A.padInputSeen = false;
   A.keyboardSeen = false;
   try {
-    A.touchSeen = Boolean((window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || navigator.maxTouchPoints > 0);
+    A.touchSeen = Boolean(
+      (window.matchMedia && (window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(any-pointer: coarse)").matches)) ||
+      (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) ||
+      ("ontouchstart" in window)
+    );
   } catch (e) {}
   A.touchStick = { id: null, ox: 0, oy: 0, cx: 0, cy: 0, mx: 0, my: 0, active: false };
   A.touchBlinkHeld = false;
@@ -206,7 +216,7 @@
     try { window.localStorage.setItem("bb.coach.v1", JSON.stringify(A.coachState)); } catch (e) {}
   }
   function hasExternalControls() {
-    return Boolean(A.padDirectConnected || A.keyboardSeen || (!A.touchSeen && !window.PocketPad));
+    return Boolean(A.padInputSeen || A.keyboardSeen || (!A.touchSeen && !window.PocketPad));
   }
   function isTouchUiActive() {
     if (A.touchModePref === "on") return true;
@@ -215,7 +225,9 @@
       if (!hasExternalControls()) return true;
       return false;
     }
-    return A.touchSeen && !A.padDirectConnected;
+    // In "auto", touch buttons stay UP BY DEFAULT on touch screens until real gamepad input is used!
+    if (A.touchSeen) return !A.padInputSeen;
+    return false;
   }
   function cycleTouchModePref() {
     if (A.touchModePref === "auto") {
@@ -384,11 +396,11 @@
     if (A.isStandaloneApp) {
       if (A.btnGameStudio) A.btnGameStudio.classList.add("hidden");
       if (A.btnExitPortal) A.btnExitPortal.classList.add("hidden");
-      return [A.btnStartRun, A.btnCycleMode, A.btnToggleWeeklyReset, A.btnCycleHero, A.btnCycleDanger, A.btnTitleDeck, A.btnPlayerProfile, A.btnTitleLore, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph].filter(Boolean);
+      return [A.btnStartRun, A.btnCycleMode, A.btnToggleWeeklyReset, A.btnCycleHero, A.btnCycleDanger, A.btnTitleDeck, A.btnPlayerProfile, A.btnTitleCtrl, A.btnTitleResetWeek, A.btnTitleLore, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph].filter(Boolean);
     }
     if (A.btnGameStudio) A.btnGameStudio.classList.remove("hidden");
     if (A.btnExitPortal) A.btnExitPortal.classList.remove("hidden");
-    return [A.btnStartRun, A.btnCycleMode, A.btnToggleWeeklyReset, A.btnCycleHero, A.btnCycleDanger, A.btnTitleDeck, A.btnPlayerProfile, A.btnTitleLore, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnGameStudio, A.btnExitPortal].filter(Boolean);
+    return [A.btnStartRun, A.btnCycleMode, A.btnToggleWeeklyReset, A.btnCycleHero, A.btnCycleDanger, A.btnTitleDeck, A.btnPlayerProfile, A.btnTitleCtrl, A.btnTitleResetWeek, A.btnTitleLore, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnGameStudio, A.btnExitPortal].filter(Boolean);
   }
 
   // ── The End of Us — Lazy-Loaded Full Novel Reader ──────────────────

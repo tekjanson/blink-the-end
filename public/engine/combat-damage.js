@@ -197,10 +197,13 @@
           if (g.progression) g.progression.seasonBossesSlain = (g.progression.seasonBossesSlain || 0) + 1;
           let unlockTxt = "";
           if (!g.demoMode && g.progression) {
+            const prevRunUl = g.runBossUnlockLevel || 0;
+            g.runBossUnlockLevel = Math.max(prevRunUl, Math.min(9, g.floorNum));
             const prevCleared = g.progression.highestBossCleared || 0;
             if (g.floorNum > prevCleared) {
               g.progression.highestBossCleared = Math.min(10, g.floorNum);
-              g.runBossUnlockLevel = Math.max(g.runBossUnlockLevel || 0, g.floorNum);
+            }
+            if (g.deckMode === "season" && g.runBossUnlockLevel > prevRunUl) {
               ctx.syncComplexityTier();
               const ms = getMilestoneForLevel(Math.min(9, g.floorNum));
               if (ms) {
@@ -210,14 +213,16 @@
                 };
                 unlockTxt = "UNLOCKED: " + ms.name.toUpperCase() + "! ";
               }
-              if (g.floorNum === 4 && g.deckMode === "season" && g.progression.seasonDeck.length === 0) {
+              if (g.floorNum === 4 && g.progression.seasonDeck.length === 0) {
                 g.pendingBossUnlockDraft = true;
               }
               if (g.floorNum === 5) {
                 g.skillPts += 2;
               }
-              ctx.notifyProgression();
+            } else {
+              ctx.syncComplexityTier();
             }
+            ctx.notifyProgression();
           }
           rmBoss.bossDrop = { active: true, claimed: false, x: ROOM_W * 0.38, y: ROOM_H * 0.5, powerupId: (g.floorNum - 1) % FLOOR_POWERUPS.length };
           if (g.floorNum < MAX_FLOORS) {
@@ -235,9 +240,11 @@
           g.bossesDefeatedRun = (g.bossesDefeatedRun || 0) + 1;
           if (g.progression) {
             g.progression.seasonBossesSlain = (g.progression.seasonBossesSlain || 0) + 1;
-            if (!g.demoMode && (g.progression.highestBossCleared || 0) < 10) {
-              g.progression.highestBossCleared = 10;
+            if (!g.demoMode) {
               g.runBossUnlockLevel = 9;
+              if ((g.progression.highestBossCleared || 0) < 10) {
+                g.progression.highestBossCleared = 10;
+              }
             }
           }
           g.menuSel = 0;

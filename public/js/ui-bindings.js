@@ -115,6 +115,22 @@
   A.btnStartBoss.addEventListener("click", () => { A.audio.unlock(); A.engine.startRun({ instantBoss: true }); A.syncPhaseOverlays(); });
   A.btnStartDemo.addEventListener("click", () => { A.audio.unlock(); A.engine.startDemo(A.engine.state.demoRunIdx); A.syncPhaseOverlays(); });
   A.btnTitleDeck.addEventListener("click", () => { A.audio.unlock(); A.tryOpenDeck(); });
+  if (A.btnTitleCtrl) A.btnTitleCtrl.addEventListener("click", () => {
+    A.audio.unlock();
+    A.activeGuideTab = A.isTouchUiActive() ? "touch" : (A.padDirectConnected ? "pad" : "kb");
+    A.engine.setPhase("controls");
+    A.syncPhaseOverlays();
+  });
+  if (A.btnTitleResetWeek) A.btnTitleResetWeek.addEventListener("click", () => {
+    A.audio.unlock();
+    A.engine.resetSeasonLoopNow();
+    A.engine.setDeckMode("season");
+    A.syncTitleDom();
+    A.btnTitleResetWeek.textContent = "WEEK RESET! ✓";
+    setTimeout(() => {
+      if (A.btnTitleResetWeek) A.btnTitleResetWeek.textContent = "RESET WEEK";
+    }, 1600);
+  });
   A.btnTitleLore.addEventListener("click", () => { A.audio.unlock(); A.engine.setPhase("lore"); A.syncPhaseOverlays(); });
   if (A.btnTitleBook) A.btnTitleBook.addEventListener("click", () => A.openBookOverlay());
   if (A.btnLoreReadBook) A.btnLoreReadBook.addEventListener("click", () => A.openBookOverlay());

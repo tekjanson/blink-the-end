@@ -37,12 +37,22 @@
   if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
     window.visualViewport.addEventListener("resize", A.resize);
   }
-  window.addEventListener("pointerdown", () => {
+  window.addEventListener("pointerdown", (e) => {
+    if (e && e.pointerType === "touch") {
+      A.touchSeen = true;
+      A.lastTouchAt = Date.now();
+      if (A.engine && A.engine.state && A.engine.state.phase === "playing" && A.syncTouchHudAndCoach) A.syncTouchHudAndCoach();
+    }
     A.resetTitleIdle();
     A.audio.unlock();
     A.syncGameMusic();
   }, { passive: true });
-  window.addEventListener("touchstart", A.resetTitleIdle, { passive: true });
+  window.addEventListener("touchstart", () => {
+    A.touchSeen = true;
+    A.lastTouchAt = Date.now();
+    if (A.engine && A.engine.state && A.engine.state.phase === "playing" && A.syncTouchHudAndCoach) A.syncTouchHudAndCoach();
+    A.resetTitleIdle();
+  }, { passive: true });
   window.addEventListener("click", A.resetTitleIdle, { passive: true });
   window.addEventListener("wheel", A.resetTitleIdle, { passive: true });
   window.addEventListener("keydown", (e) => {

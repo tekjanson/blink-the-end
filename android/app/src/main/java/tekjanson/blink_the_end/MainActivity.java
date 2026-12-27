@@ -424,10 +424,12 @@ public class MainActivity extends AppCompatActivity {
             if (dev == null || dev.isVirtual()) continue;
             int src = dev.getSources();
             boolean isGamepad = (src & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD;
-            boolean isJoystick = (src & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
-            if (isGamepad || isJoystick) {
+            if (isGamepad) {
                 String name = dev.getName() != null ? dev.getName().toLowerCase(Locale.US) : "";
-                if (name.contains("accelerometer") || name.contains("gyro") || name.contains("fingerprint") || name.contains("touch")) {
+                if (name.contains("accelerometer") || name.contains("gyro") || name.contains("fingerprint")
+                        || name.contains("touch") || name.contains("gpio") || name.contains("uinput")
+                        || name.contains("sensor") || name.contains("headset") || name.contains("audio")
+                        || name.contains("mouse") || name.contains("keyboard")) {
                     continue;
                 }
                 return true;

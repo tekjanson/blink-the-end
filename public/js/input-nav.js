@@ -163,7 +163,7 @@
       else {
         if (navDir) {
           let sel = Math.max(0, Math.min(count - 1, g.menuSel));
-          const subIdx = titleButtons.indexOf(A.btnTitleLore);
+          const subIdx = titleButtons.indexOf(A.btnTitleCtrl);
           if (subIdx < 0 || sel < subIdx) {
             if (navDir < 0) sel = sel === 0 ? Math.max(0, count - 1) : sel - 1;
             else sel = sel + 1 >= count ? 0 : sel + 1;
@@ -177,7 +177,7 @@
         if (lrDir) {
           const sel = Math.max(0, Math.min(count - 1, g.menuSel));
           const activeBtn = titleButtons[sel];
-          const subIdx = titleButtons.indexOf(A.btnTitleLore);
+          const subIdx = titleButtons.indexOf(A.btnTitleCtrl);
           if (activeBtn === A.btnCycleMode) { A.engine.setDeckMode(g.deckMode === "season" ? "eternal" : "season"); A.syncTitleDom(); }
           else if (activeBtn === A.btnToggleWeeklyReset) {
             const cur = A.engine.getProgression();

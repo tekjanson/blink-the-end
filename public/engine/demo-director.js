@@ -13,6 +13,10 @@
     const { rand } = ctx;
     function startDemo(runIdx = 0) {
       const idx = Math.max(0, Math.floor(runIdx));
+      if (!g.demoMode) {
+        g._preDemoDanger = g.danger;
+        g._preDemoHeroIdx = g.heroIdx;
+      }
       ctx.selectPreset(idx % STARTER_DECKS.length);
       g.heroIdx = idx % HEROES.length;
       g.danger = idx % 2;
@@ -45,6 +49,11 @@
 
     function stopDemo() {
       g.demoMode = false;
+      g.forceFullComplexity = false;
+      g.runBossUnlockLevel = 0;
+      g.roomCount = 0;
+      g.danger = typeof g._preDemoDanger === "number" ? g._preDemoDanger : 0;
+      g.heroIdx = typeof g._preDemoHeroIdx === "number" ? g._preDemoHeroIdx : 0;
       g.demoMenuState = 0;
       g.demoAimT = 0;
       g.titleIdleT = 0;
@@ -52,6 +61,7 @@
       g.moveY = 0;
       g.jumpHeld = false;
       g.blinkHeld = false;
+      ctx.syncComplexityTier();
       ctx.setPhase("title");
     }
 

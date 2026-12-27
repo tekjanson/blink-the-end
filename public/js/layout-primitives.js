@@ -198,7 +198,7 @@
   }
 
   function tryOpenDeck(fallbackPhase) {
-    if (!A.engine.hasMechanic("deck")) {
+    if (A.engine.state.phase !== "title" && !A.engine.hasMechanic("deck")) {
       A.engine.setBanner("LOCKED — BEAT FLOOR 4 BOSS TO UNLOCK YOUR DECK!", 2.4);
       A.audio.play("hurt");
       if (fallbackPhase) A.engine.setPhase(fallbackPhase);

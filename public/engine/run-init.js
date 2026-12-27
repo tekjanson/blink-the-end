@@ -11,7 +11,7 @@
     const { g, content, opts, director, clamp, makeRng, onSfx } = ctx;
     const {
       HEROES, TECHS, MAX_FLOORS, ROOM_W, ROOM_H, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM,
-      RAR_EPIC, BIOMES, FLOOR_STORY_CUTSCENES,
+      RAR_EPIC, BIOMES, FLOOR_STORY_CUTSCENES, GRID_SZ, GRID_LAYERS, ROOM_BOSS, STARTER_DECKS,
     } = content;
     function startRun(runOpts = {}) {
       if (typeof runOpts.heroIdx === "number") g.heroIdx = clamp(runOpts.heroIdx, 0, HEROES.length - 1);
@@ -126,7 +126,7 @@
         ctx.generateFloor(MAX_FLOORS, (seed + MAX_FLOORS * 101) >>> 0);
         for (let z = GRID_LAYERS - 1; z >= 0; z -= 1) {
           for (let y = 0; y < GRID_SZ; y += 1) for (let x = 0; x < GRID_SZ; x += 1) {
-            if (g.rooms3d[z][y][x].type === ROOM_BOSS) { enterRoom(x, y, 0, z); ctx.setPhase("playing"); return; }
+            if (g.rooms3d[z][y][x].type === ROOM_BOSS) { ctx.enterRoom(x, y, 0, z); ctx.setPhase("playing"); return; }
           }
         }
       }

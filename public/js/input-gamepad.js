@@ -19,6 +19,7 @@
             if (raw && raw.connected) {
               if (typeof raw.events === "number" && raw.events > A.lastPadEventCount) {
                 A.lastPadEventCount = raw.events;
+                if (raw.events > 0) A.padInputSeen = true;
               }
               const rawBtns = Array.isArray(raw.buttons) ? raw.buttons : [];
               for (let bi = 0; bi < 16; bi += 1) {
@@ -86,6 +87,9 @@
     for (let bi = 0; bi < 12; bi += 1) {
       rawEdges[bi] = rawButtons[bi] && !A.gpState.prevRaw[bi];
       A.gpState.prevRaw[bi] = rawButtons[bi];
+    }
+    if (anyStickActive || navDir !== 0 || lrDir !== 0 || rawButtons.some(Boolean)) {
+      A.padInputSeen = true;
     }
     const rny = navDir, rnx = lrDir; navDir = 0; lrDir = 0;
     if (rny !== 0) {
