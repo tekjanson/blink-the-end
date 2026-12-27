@@ -47,9 +47,13 @@
     { key: "hero-data-breaker-anim", group: "anim", file: "./assets/hero-data-breaker-anim.png", label: "Data Breaker Anim", frames: 4, chroma: false, hiddenInStudio: true },
     { key: "boss-mr-data-anim", group: "anim", file: "./assets/boss-mr-data-anim.png", label: "Mr. Data Anim", frames: 4, chroma: false, hiddenInStudio: true },
     { key: "boss-mr-data-overclock-anim", group: "anim", file: "./assets/boss-mr-data-overclock-anim.png", label: "Mr. Data P3 Anim", frames: 4, chroma: false, hiddenInStudio: true },
+    { key: "boss-subroutine-anim", group: "anim", file: "./assets/boss-subroutine-anim.png", label: "Sub-Routine Alpha Anim", frames: 4, chroma: false, hiddenInStudio: true },
     { key: "enemy-swarmer-anim", group: "anim", file: "./assets/enemy-swarmer-anim.png", label: "Swarmer Anim", frames: 4, chroma: false, hiddenInStudio: true },
     { key: "enemy-brute-anim", group: "anim", file: "./assets/enemy-brute-anim.png", label: "Brute Anim", frames: 4, chroma: false, hiddenInStudio: true },
     { key: "enemy-charger-anim", group: "anim", file: "./assets/enemy-charger-anim.png", label: "Charger Anim", frames: 4, chroma: false, hiddenInStudio: true },
+    { key: "enemy-sniper-anim", group: "anim", file: "./assets/enemy-sniper-anim.png", label: "Sniper Anim", frames: 4, chroma: false, hiddenInStudio: true },
+    { key: "enemy-splitter-anim", group: "anim", file: "./assets/enemy-splitter-anim.png", label: "Splitter Anim", frames: 4, chroma: false, hiddenInStudio: true },
+    { key: "enemy-shield-drone-anim", group: "anim", file: "./assets/enemy-shield-drone-anim.png", label: "Logic Drone Anim", frames: 4, chroma: false, hiddenInStudio: true },
     { key: "enemy-elite-anim", group: "anim", file: "./assets/enemy-elite-anim.png", label: "Elite Anim", frames: 4, chroma: false, hiddenInStudio: true },
     { key: "enemy-orbiter-anim", group: "anim", file: "./assets/enemy-orbiter-anim.png", label: "Orbiter Anim", frames: 4, chroma: false, hiddenInStudio: true },
     { key: "enemy-goblin-anim", group: "anim", file: "./assets/enemy-goblin-anim.png", label: "Scrap Runner Anim", frames: 4, chroma: false, hiddenInStudio: true },
@@ -447,7 +451,7 @@
       loadKey(key, url);
     }
 
-    function drawAnimFrame(ctx, key, frameIndex, targetHeight, flash = false, flipX = false, frames = 4, tintColor = null) {
+    function drawAnimFrame(ctx, key, frameIndex, targetHeight, flash = false, flipX = false, frames = 4, tintColor = null, paperOpts = null) {
       const animKey = `${key}-anim`;
       const img = tintColor ? getTinted(animKey, tintColor) : (flash ? (getFlash(animKey) || get(animKey)) : get(animKey));
       if (!img) return false;
@@ -462,8 +466,24 @@
       const dh = ih * scale;
       ctx.save();
       if (flipX) ctx.scale(-1, 1);
-      // Bottom-center anchor so feet stay planted on the drop shadow
-      ctx.drawImage(img, sx, 0, cellW, ih, -dw * 0.5, -dh * 0.62, dw, dh);
+      if (paperOpts && paperOpts.renderer && paperOpts.paperRim && !flash && !tintColor) {
+        paperOpts.renderer.drawPaperActor(ctx, img, sx, 0, cellW, ih, {
+          x: 0,
+          y: dh * 0.38,
+          w: dw,
+          h: dh,
+          anchorX: 0.5,
+          anchorY: 1.0,
+          paperRim: true,
+          rimPx: paperOpts.rimPx || 3,
+          rimColor: paperOpts.rimColor || "#f8f4e8",
+          cacheKey: animKey + "#f" + fi,
+          edgeDarken: paperOpts.edgeDarken || 0,
+        });
+      } else {
+        // Bottom-center anchor so feet stay planted on the drop shadow
+        ctx.drawImage(img, sx, 0, cellW, ih, -dw * 0.5, -dh * 0.62, dw, dh);
+      }
       ctx.restore();
       return true;
     }

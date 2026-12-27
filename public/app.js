@@ -73,6 +73,19 @@
   const btnTouchHit = document.getElementById("btnTouchHit");
   const touchHitIcon = document.getElementById("touchHitIcon");
   const touchHitLabel = document.getElementById("touchHitLabel");
+  const touchHitPips = document.getElementById("touchHitPips");
+  const rewardToastStack = document.getElementById("rewardToastStack");
+  const paperMath = typeof window.PaperMotionMath !== "undefined" ? window.PaperMotionMath : null;
+  const paperSpriteRenderer = (typeof window.PaperSprite !== "undefined" && window.PaperSprite.createPaperSpriteRenderer)
+    ? window.PaperSprite.createPaperSpriteRenderer({ maxCache: 96, rimPx: 3, rimColor: "#f8f4e8" })
+    : null;
+  let paperRimEnabled = true;
+  try {
+    const savedRim = window.localStorage.getItem("bb.paperRim.v1");
+    if (savedRim === "0") paperRimEnabled = false;
+  } catch (e) {}
+  let lastRewardToastKey = "";
+  let lastTouchHitPipsKey = "";
   const btnTouchJump = document.getElementById("btnTouchJump");
   const touchJumpIcon = document.getElementById("touchJumpIcon");
   const touchJumpLabel = document.getElementById("touchJumpLabel");
@@ -88,6 +101,7 @@
   const btnGuideTabKb = document.getElementById("btnGuideTabKb");
   const btnPauseMusic = document.getElementById("btnPauseMusic");
   const btnPauseTouch = document.getElementById("btnPauseTouch");
+  const btnPausePaperRim = document.getElementById("btnPausePaperRim");
   const btnStartRun = document.getElementById("btnStartRun");
   const btnCycleMode = document.getElementById("btnCycleMode");
   const btnToggleWeeklyReset = document.getElementById("btnToggleWeeklyReset");
@@ -439,6 +453,60 @@
   }
   function syncPauseTouchLabel() {
     if (btnPauseTouch) btnPauseTouch.textContent = "TOUCH CONTROLS: " + touchModePref.toUpperCase();
+  }
+  function syncPausePaperRimLabel() {
+    if (btnPausePaperRim) btnPausePaperRim.textContent = "PAPER RIM: " + (paperRimEnabled ? "ON" : "OFF");
+  }
+  function syncRewardToastsDom() {
+    if (!rewardToastStack) return;
+    const g = engine.state;
+    const list = (g.phase === "playing") && Array.isArray(g.rewardToasts)
+      ? g.rewardToasts.slice(0, 2)
+      : [];
+    const key = list.map((t) => String(t.id) + ":" + (t.bagItemUid || 0)).join("|");
+    if (key === lastRewardToastKey) return;
+    lastRewardToastKey = key;
+    clearEl(rewardToastStack);
+    for (let i = 0; i < list.length; i += 1) {
+      const t = list[i];
+      const hasBagEquip = t.bagItemUid > 0 && g.bag.some((x) => x && x.uid === t.bagItemUid);
+      const statChips = (t.stats || []).map((st) => el("span", { className: "bb-toast-stat", textContent: st }));
+      const actionChildren = [];
+      if (hasBagEquip) {
+        const eqBtn = el("button", { type: "button", className: "bb-toast-btn", textContent: "EQUIP" });
+        eqBtn.addEventListener("click", () => {
+          audio.unlock();
+          engine.equipBagItemByUid(t.bagItemUid);
+          lastRewardToastKey = "";
+          syncRewardToastsDom();
+          if (engine.state.phase === "inventory") syncInventoryDom();
+        });
+        actionChildren.push(eqBtn);
+      }
+      const dismissBtn = el("button", { type: "button", className: "bb-toast-btn bb-toast-btn-dim", textContent: "OK" });
+      dismissBtn.addEventListener("click", () => {
+        engine.dismissRewardToast(t.id);
+        lastRewardToastKey = "";
+        syncRewardToastsDom();
+      });
+      actionChildren.push(dismissBtn);
+
+      const headChildren = [
+        el("div", {}, [
+          el("div", { className: "bb-toast-title", textContent: t.title }),
+          el("div", { className: "bb-toast-sub", textContent: t.subtitle }),
+        ]),
+      ];
+      if (t.isUpgrade) {
+        const badgeTxt = t.powerDelta > 0 ? ("▲ +" + t.powerDelta + " PWR") : "▲ UPGRADE";
+        headChildren.push(el("span", { className: "bb-toast-badge", textContent: badgeTxt }));
+      }
+      rewardToastStack.appendChild(el("div", { className: "bb-toast bb-toast-rar-" + String(t.rarity || 0) }, [
+        el("div", { className: "bb-toast-head" }, headChildren),
+        el("div", { className: "bb-toast-stats" }, statChips),
+        el("div", { className: "bb-toast-actions" }, actionChildren),
+      ]));
+    }
   }
   let lastMusicRoomKey = "";
   function syncGameMusic() {
@@ -873,17 +941,25 @@
 
   function formatGearSummary(it) {
     if (!it) return "";
-    if (it.slot === SLOT_SIDEARM) return SIDEARMS[it.gunId % 4].role;
     const parts = [];
-    if (it.hpBonus) parts.push(`+${it.hpBonus} HP`);
-    if (it.armorBonus) parts.push(`+${it.armorBonus} ARM`);
-    if (it.dmgPct) parts.push(`+${it.dmgPct}% DMG`);
-    if (it.critPct) parts.push(`+${it.critPct}% CRIT`);
-    if (it.blinkRange) parts.push(`+${it.blinkRange}px RNG`);
-    if (it.blinkCdPct) parts.push(`-${it.blinkCdPct}% CD`);
-    if (it.spdPct) parts.push(`+${it.spdPct}% SPD`);
-    if (it.lifesteal) parts.push(`+${it.lifesteal} LEECH`);
-    return parts.slice(0, 2).join("  |  ") || `${RARITY_NAMES[it.rarity]} ${SLOT_NAMES[it.slot]}`;
+    if (it.slot === SLOT_SIDEARM) {
+      const sd = SIDEARMS[it.gunId % 4];
+      if (sd && sd.bladeEffect) parts.push(sd.bladeEffect);
+      if (it.dmgPct) parts.push("+" + it.dmgPct + "% DMG");
+      if (it.swingSpdPct) parts.push("+" + it.swingSpdPct + "% SPD");
+      if (it.slashReachBonus) parts.push("+" + it.slashReachBonus + "px RNG");
+      if (it.critPct && parts.length < 3) parts.push("+" + it.critPct + "% CRIT");
+      return parts.slice(0, 3).join(" · ") || (sd ? sd.role : "BLADE CORE");
+    }
+    if (it.hpBonus) parts.push("+" + it.hpBonus + " HP");
+    if (it.armorBonus) parts.push("+" + it.armorBonus + " ARM");
+    if (it.dmgPct) parts.push("+" + it.dmgPct + "% DMG");
+    if (it.critPct) parts.push("+" + it.critPct + "% CRIT");
+    if (it.blinkRange) parts.push("+" + it.blinkRange + "px RNG");
+    if (it.blinkCdPct) parts.push("-" + it.blinkCdPct + "% CD");
+    if (it.spdPct) parts.push("+" + it.spdPct + "% SPD");
+    if (it.lifesteal) parts.push("+" + it.lifesteal + "% LEECH");
+    return parts.slice(0, 3).join(" · ") || (RARITY_NAMES[it.rarity] + " " + SLOT_NAMES[it.slot]);
   }
 
   const SKILL_ICON_META = {
@@ -1070,17 +1146,20 @@
     const baseAng = typeof g.slashAng === "number" ? g.slashAng : (g.pAngle || 0);
     const hk = HEROES[g.heroIdx] || HEROES[0];
     const style = g.slashStyle || (hk.attackKit && hk.attackKit.style) || "twin-crescent";
+    const baseRange = (hk.attackKit && hk.attackKit.range) || 118;
+    const reachScale = Math.max(0.95, Math.min(1.55, engine.getSlashReach() / Math.max(1, baseRange)));
     const isFin = Boolean(g.slashFinisher);
     const alpha = Math.max(0, 1 - progress * 0.72);
-    const ox = pex + Math.cos(baseAng) * 6 * sc;
-    const oy = pey - 8 * sc + Math.sin(baseAng) * 6 * sc;
+    const vsc = sc * reachScale;
+    const ox = pex + Math.cos(baseAng) * 6 * vsc;
+    const oy = pey - 8 * sc + Math.sin(baseAng) * 6 * vsc;
 
     c.save();
     if (style === "volt-lance") {
       // Piercing Volt-Lance: razor-sharp forward plasma spear + concentric sonic rings (no circle!)
       const cosA = Math.cos(baseAng), sinA = Math.sin(baseAng);
       const perpX = -sinA, perpY = cosA;
-      const maxLen = (isFin ? 186 : 158) * sc;
+      const maxLen = (isFin ? 186 : 158) * vsc;
       const len = maxLen * (0.35 + 0.65 * ease);
       const baseX = pex + cosA * 14 * sc;
       const baseY = pey - 8 * sc + sinA * 14 * sc;
@@ -1143,8 +1222,8 @@
       const halfSpan = isFin ? 1.56 : 1.48;
       const startA = baseAng - dir * halfSpan + dir * (ease - 0.5) * 0.18;
       const endA = baseAng + dir * (halfSpan * (0.28 + 0.80 * ease));
-      const outerR = (isFin ? 136 : 128) * sc;
-      const innerR = (isFin ? 72 : 76) * sc;
+      const outerR = (isFin ? 136 : 128) * vsc;
+      const innerR = (isFin ? 72 : 76) * vsc;
       const ccw = dir < 0;
 
       c.beginPath();
@@ -1193,7 +1272,7 @@
 
     if (style === "arc-whip") {
       // Chain-Arc Conduit Lash: 3 deterministic crackling lightning whips + chained enemy arcs
-      const reach = (isFin ? 156 : 142) * sc * (0.4 + 0.6 * ease);
+      const reach = (isFin ? 156 : 142) * vsc * (0.4 + 0.6 * ease);
       const whipCount = 3;
       const segs = 6;
       for (let wi = 0; wi < whipCount; wi += 1) {
@@ -1259,8 +1338,8 @@
       const halfSpan = 1.14;
       const startA = baseAng - cDir * halfSpan + cDir * (ease - 0.5) * 0.24;
       const endA = baseAng + cDir * (halfSpan * (0.25 + 0.82 * ease));
-      const outerR = (104 + radBoost) * sc;
-      const innerR = (74 + radBoost * 0.6) * sc;
+      const outerR = (104 + radBoost) * vsc;
+      const innerR = (74 + radBoost * 0.6) * vsc;
       const inOffX = ox + Math.cos(baseAng) * (-16 * sc);
       const inOffY = oy + Math.sin(baseAng) * (-16 * sc);
       const ccw = cDir < 0;
@@ -1480,7 +1559,7 @@
     c.translate(baseX, baseY + 12 * sc);
     c.rotate((dir * leanDeg * Math.PI) / 180 + spinRot);
     c.scale((flipScaleX / Math.sqrt(Math.max(0.75, syStretch))) * lungeX, syStretch);
-    const drewAnim = sprites.drawAnimFrame(c, hero.spriteKey, animFrame, targetH, flash, false, 4);
+    const drewAnim = sprites.drawAnimFrame(c, hero.spriteKey, animFrame, targetH, flash, false, 4, null, paperSpriteRenderer ? { renderer: paperSpriteRenderer, paperRim: paperRimEnabled, rimPx: 3, rimColor: "#f8f4e8" } : null);
     if (!drewAnim) {
       const staticImg = sprites.get(hero.spriteKey);
       if (staticImg) {
@@ -1615,11 +1694,14 @@
     const hero = HEROES[g.heroIdx] || HEROES[0];
     invTitle.textContent = `GEAR & STATS  |  ${g.gold}G  |  ${hero.name}`;
     clearEl(invStatsGrid);
+    const slashDmgVal = Math.round(engine.getSlashDmg());
+    const swingRateVal = (1 / Math.max(0.08, engine.getSlashCooldown())).toFixed(1);
+    const slashReachVal = engine.getSlashReach();
     const pillars = [
       { cls: "bb-pillar-0", ico: "⚡", lbl: "EXECUTE", val: `${st.execDmg} HP KILL`, sub: `${st.execMult}x Blink · L${st.blinkLvl}`, pct: Math.min(100, Math.round(st.execDmg / 3)) },
       { cls: "bb-pillar-1", ico: "❤", lbl: "TOUGHNESS", val: `${st.ehp} EHP`, sub: `${st.hp}/${st.maxHp} HP · ${st.drPct}% DR`, pct: Math.min(100, Math.round(st.ehp / 3)) },
       { cls: "bb-pillar-2", ico: "💨", lbl: "AGILITY", val: `${st.blinkCd}s · ${st.blinkMaxCharges} CHG`, sub: `RNG ${st.blinkRange}px · SPD ${st.speed}`, pct: Math.min(100, Math.round(100 - st.blinkCd * 32)) },
-      { cls: "bb-pillar-3", ico: "🔥", lbl: "FIREPOWER", val: `${st.sidearmDps} DPS`, sub: `CRIT ${st.critPct}% · GOLD +${st.goldPct}%`, pct: Math.min(100, Math.round(st.sidearmDps / 1.5)) },
+      { cls: "bb-pillar-3", ico: "⚔", lbl: "BLADE", val: `${slashDmgVal} DMG · ${swingRateVal}/s`, sub: `REACH ${slashReachVal}px · CRIT ${st.critPct}%`, pct: Math.min(100, Math.round(slashDmgVal * 1.4)) },
     ];
     for (const pl of pillars) {
       invStatsGrid.appendChild(el("div", { className: "bb-pillar-card " + pl.cls }, [
@@ -1684,13 +1766,30 @@
         const it = g.bag[i], eq = g.equipped[it.slot];
         const delta = it.score - (eq ? eq.score : 0);
         const sel = i === g.invSel;
-        const row = el("button", {
-          type: "button",
+        const diffParts = engine.formatGearDiffParts ? engine.formatGearDiffParts(it, eq) : [];
+        const diffTxt = diffParts.length ? diffParts.slice(0, 3).join(" · ") : formatGearSummary(it);
+        const eqBtn = el("button", { type: "button", className: "bb-bag-equip-btn", textContent: "EQUIP", "aria-label": `Equip ${it.name}` });
+        eqBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          audio.unlock();
+          g.invSel = i;
+          engine.equipBagItem(i);
+          syncInventoryDom();
+        });
+        const row = el("div", {
           className: `bb-bag-row bb-rar-${it.rarity}${sel ? " bb-bag-sel" : ""}`,
+          role: "button",
+          tabIndex: 0,
           "aria-label": `Select ${it.name} in backpack slot ${i + 1}`,
         }, [
-          el("span", { className: `bb-txt-rar-${it.rarity}`, textContent: `[${SLOT_NAMES[it.slot]}] ${it.name}` }),
-          el("span", { className: delta > 0 ? "bb-c-green" : (delta < 0 ? "bb-c-red" : "bb-c-muted"), textContent: `PWR ${it.score} (${delta >= 0 ? "+" : ""}${delta})` }),
+          el("div", {}, [
+            el("span", { className: `bb-txt-rar-${it.rarity}`, textContent: `[${SLOT_NAMES[it.slot]}] ${it.name}` }),
+            el("span", { className: "bb-bag-diff", textContent: diffTxt }),
+          ]),
+          el("div", { className: "bb-bag-right" }, [
+            el("span", { className: delta > 0 ? "bb-c-green" : (delta < 0 ? "bb-c-red" : "bb-c-muted"), textContent: `${delta >= 0 ? "+" : ""}${delta}` }),
+            eqBtn,
+          ]),
         ]);
         row.addEventListener("click", () => { if (g.invSel === i) engine.equipBagItem(i); else g.invSel = i; syncInventoryDom(); });
         invBagList.appendChild(row);
@@ -1710,6 +1809,8 @@
       const rar = it ? it.rarity : 0;
       const sel = i === g.forgeSel;
       const cost = engine.forgeCostFor(it);
+      const pv = engine.previewForgeUpgrade ? engine.previewForgeUpgrade(i) : null;
+      const gainText = pv && !pv.maxed && pv.gains.length ? ("NEXT: " + pv.gains.slice(0, 3).join(" · ")) : (pv && pv.maxed ? "MAXED OUT" : "");
       const [icCol, icRow] = rigIconCoordsForSlot(i, it);
       const card = el("button", {
         type: "button",
@@ -1720,6 +1821,7 @@
         el("div", { className: "bb-shop-name", textContent: it ? `${it.name} +${it.upgradeLvl}` : SLOT_NAMES[i] }),
         el("div", { className: `bb-shop-sub bb-txt-rar-${rar}`, textContent: `${SLOT_NAMES[i]}  |  PWR ${it ? it.score : 0}` }),
         el("div", { className: "bb-shop-delta bb-c-cyan", textContent: formatGearSummary(it) }),
+        el("div", { className: "bb-forge-gains", textContent: gainText }),
         el("div", { className: "bb-shop-price", textContent: cost > 0 ? `FORGE  ${cost}G` : "MAXED (+5)" }),
       ]);
       card.addEventListener("click", () => { g.forgeSel = i; engine.forgeUpgradeEquipped(i); syncForgeDom(); });
@@ -1752,10 +1854,11 @@
         const it = sl.gear;
         const eq = g.equipped[it.slot];
         const delta = it.score - (eq ? eq.score : 0);
+        const diffParts = engine.formatGearDiffParts ? engine.formatGearDiffParts(it, eq) : [];
         roleLine = formatGearSummary(it);
-        deltaLine = it.slot === SLOT_SIDEARM
-          ? `PWR ${it.score} (${delta >= 0 ? "+" : ""}${delta})  |  AUTO-EQUIP`
-          : `PWR ${it.score} (${delta >= 0 ? "+" : ""}${delta} VS EQ)`;
+        deltaLine = diffParts.length
+          ? (`VS EQ: ${diffParts.slice(0, 3).join(" · ")}`)
+          : (`PWR ${it.score} (${delta >= 0 ? "+" : ""}${delta} VS EQ)`);
         deltaCls = delta > 0 ? "bb-c-green" : (delta < 0 ? "bb-c-red" : "bb-c-cyan");
       }
       const card = el("button", {
@@ -2549,7 +2652,10 @@
       btnPauseTech.textContent = tkL ? "TECH TREE [BEAT F5 BOSS]" : "TECH TREE [T]";
       btnPauseTech.classList.toggle("bb-menu-locked", tkL);
     }
-    const btns = [btnPauseResume, btnPauseDeck, btnPauseLore, btnPauseGraph, btnPauseTech, btnPauseInv, btnPauseCtrl, btnPauseMusic, btnPauseTouch, btnPauseRestart, btnPauseTitle].filter(Boolean);
+    syncPauseMusicLabel();
+    syncPauseTouchLabel();
+    syncPausePaperRimLabel();
+    const btns = [btnPauseResume, btnPauseDeck, btnPauseLore, btnPauseGraph, btnPauseTech, btnPauseInv, btnPauseCtrl, btnPauseMusic, btnPauseTouch, btnPausePaperRim, btnPauseRestart, btnPauseTitle].filter(Boolean);
     btns.forEach((b, i) => b.classList.toggle("bb-sel", i === engine.state.menuSel));
     ensureVisible(btns[engine.state.menuSel]);
   }
@@ -2802,7 +2908,9 @@
   function renderCanvas() {
     const g = engine.state;
     const L = computeLayout(viewW, viewH);
-    const hudSc = L.sc, CAM_ZOOM = 1.60;
+    const dirSnap = (engine.director && typeof engine.director.getSnapshot === "function") ? engine.director.getSnapshot() : { active: false, zoom: 1, letterbox: 0, camX: g.px, camY: g.py, titleCard: null };
+    const dirZoom = dirSnap && typeof dirSnap.zoom === "number" ? dirSnap.zoom : 1;
+    const hudSc = L.sc, CAM_ZOOM = 1.60 * dirZoom;
     let sc = hudSc;
     const W = L.w, H = L.h, px = L.padX, py = L.padY;
     if (g.phase !== "playing" && g.phase !== "pause" && g.phase !== "victory" && g.phase !== "gameover") {
@@ -2822,8 +2930,10 @@
     const worldScale = Math.max(W / ROOM_W, Math.min(W / VIEW_W, vh / VIEW_H)) * CAM_ZOOM;
     const sxScale = worldScale, syScale = worldScale;
     const effViewW = W / worldScale, effViewH = vh / worldScale;
-    const rCamX = Math.max(0, Math.min(Math.max(0, ROOM_W - effViewW), g.px - effViewW * 0.5));
-    const rCamY = Math.max(0, Math.min(Math.max(0, ROOM_H - effViewH), g.py - effViewH * 0.5));
+    const focusX = (dirSnap && dirSnap.active && typeof dirSnap.camX === "number") ? dirSnap.camX : g.px;
+    const focusY = (dirSnap && dirSnap.active && typeof dirSnap.camY === "number") ? dirSnap.camY : g.py;
+    const rCamX = Math.max(0, Math.min(Math.max(0, ROOM_W - effViewW), focusX - effViewW * 0.5));
+    const rCamY = Math.max(0, Math.min(Math.max(0, ROOM_H - effViewH), focusY - effViewH * 0.5));
     const camLiftPx = (g.camZ || 0) * 0.72 * syScale;
     lastWorldProj = { worldScale, rCamX, rCamY, wy0, camLiftPx };
     const shx = g.shake > 0.3 ? (Math.random() * 2 - 1) * g.shake * hudSc : 0;
@@ -3573,10 +3683,21 @@
       });
     }
 
-    // Flat floor pickups drawn in ground pass (skips O(N^2) topological depth graph)
+    // Flat floor pickups drawn in ground pass (+ magnetic vacuum glow trails on room clear)
     for (let ki = 0; ki < g.pickups.length; ki += 1) {
       const pk = g.pickups[ki];
-      drawDiscOn(ctx, WX(pk.x), WY(pk.y), 9 * sc, pk.kind === 0 ? "#facc15" : "#34d399", 1);
+      const pxS = WX(pk.x), pyS = WY(pk.y);
+      const pCol = pk.kind === 0 ? "#facc15" : "#34d399";
+      if (pk.vacuum) {
+        drawGlowOn(ctx, pxS, pyS, 20 * sc, pCol, 0.55);
+        ctx.save();
+        ctx.strokeStyle = pCol;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = Math.max(1.5, 2.5 * sc);
+        ctx.beginPath(); ctx.moveTo(pxS, pyS); ctx.lineTo(WX(g.px), WY(g.py)); ctx.stroke();
+        ctx.restore();
+      }
+      drawDiscOn(ctx, pxS, pyS, (pk.vacuum ? 10.5 : 9) * sc, pCol, 1);
     }
 
     // Enemies + Flying Creatures (3D altitude, shadows, dive-bomb/dash telegraphs) + Status badges
@@ -3648,12 +3769,20 @@
             drawGlowOn(ctx, ex, ey, (e.radius + 20 + pulse * 10) * sc, "#ef4444", 0.36 + pulse * 0.28);
             drawRingOn(ctx, ex, ey + th * 0.14, (e.radius + 10 + pulse * 6) * sc, "#ef4444", 0.72 + pulse * 0.25, Math.max(2.2, 3.6 * sc));
           }
-          ctx.save(); ctx.translate(ex, ey + th * 0.12);
+          const foeIdle = paperMath ? paperMath.computeLivingIdle(g.time, e.uid || 0, { rate: e.isFlying ? 3.2 : 2.6, breatheAmp: e.kind >= 7 ? 0.032 : 0.048, bobAmp: e.isFlying ? 4.5 : 1.6, tiltAmp: e.isFlying ? 0.04 : 0.025 }) : { scaleX: 1, scaleY: 1, bobY: 0, tiltRad: 0 };
+          const foeWantFlip = (typeof e.facingAng === "number" ? Math.cos(e.facingAng) : (e.vx || 0)) < 0 ? -1 : 1;
+          e._faceBlend = typeof e._faceBlend === "number" ? e._faceBlend + (foeWantFlip - e._faceBlend) * 0.22 : foeWantFlip;
+          const foeCard = paperMath ? paperMath.computeCardFlip(e._faceBlend) : { scaleX: foeWantFlip, edgeDarken: 0 };
+          ctx.save(); ctx.translate(ex, ey + th * 0.12 + foeIdle.bobY * sc);
           if (e.isFlying) {
-            const bank = e.flyState === "diving" ? (flipFoe ? -0.45 : 0.45) : (e.flyState === "dashing" ? (flipFoe ? -0.18 : 0.18) : Math.sin(g.time * 4.5 + e.uid) * 0.08);
+            const bank = e.flyState === "diving" ? (flipFoe ? -0.45 : 0.45) : (e.flyState === "dashing" ? (flipFoe ? -0.18 : 0.18) : foeIdle.tiltRad);
             ctx.rotate(bank);
+          } else {
+            ctx.rotate(foeIdle.tiltRad);
           }
-          if (!sprites.drawAnimFrame(ctx, spKey, animFi, th, e.hitFlash > 0, flipFoe, 4)) {
+          ctx.scale(foeIdle.scaleX * (Math.abs(foeCard.scaleX) < 0.99 ? Math.abs(foeCard.scaleX) : 1), foeIdle.scaleY);
+          const enemyPaperOpts = paperSpriteRenderer ? { renderer: paperSpriteRenderer, paperRim: paperRimEnabled, rimPx: e.kind >= 7 ? 4 : 3, rimColor: "#f8f4e8", edgeDarken: foeCard.edgeDarken } : null;
+          if (!sprites.drawAnimFrame(ctx, spKey, animFi, th, e.hitFlash > 0, foeCard.scaleX < 0, 4, null, enemyPaperOpts)) {
             const img = sprites.get(spKey); if (img) { const s = th / Math.max(1, img.naturalHeight || 1); ctx.drawImage(img, -(img.naturalWidth * s) * 0.5, -th * 0.62, img.naturalWidth * s, th); }
           }
           if (execReady) {
@@ -3895,6 +4024,20 @@
       drawRingOn(ctx, pex, pey, 56 * sc * (0.94 + 0.08 * Math.sin(g.time * 28)), "#ef4444", 0.92, 6 * sc);
     }
     if (g.slashT > 0) drawSwordSlashArc(ctx, pex, pey, sc, g, HEROES[g.heroIdx].color || "#38bdf8", P3);
+    // Diegetic 3-pip combo arc under hero ground ring when chaining basic attacks
+    if ((g.slashComboT || 0) > 0 && g.phase === "playing") {
+      const cLitD = ((g.slashCombo || 0) + 1);
+      const hkD = HEROES[g.heroIdx] || HEROES[0];
+      for (let cp = 0; cp < 3; cp += 1) {
+        const pxC = pex + (cp - 1) * 14 * sc;
+        const pyC = pey + 36 * sc + (cp === 1 ? 3 * sc : 0);
+        const lit = cp < cLitD;
+        ctx.fillStyle = lit ? (cp === 2 ? "#f97316" : (hkD.color || "#fde047")) : "rgba(30,41,59,0.85)";
+        ctx.strokeStyle = lit ? "#fef9c3" : "rgba(148,163,184,0.5)";
+        ctx.lineWidth = Math.max(1, 1.4 * sc);
+        ctx.beginPath(); ctx.arc(pxC, pyC, (cp === 2 && lit ? 4.8 : 3.8) * sc, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
     if (g.qte.active) {
       drawRingOn(ctx, pex, pey, 68 * sc, "#facc15", 0.95, 7 * sc);
       const qtxt = g.qte.btn === 0 ? "[A] PARRY!" : (g.qte.btn === 1 ? "[B] JUMP!" : "[LB] BLINK!");
@@ -4006,48 +4149,87 @@
       }
     });
 
-    // Pill 2: Blade (Rank 0) or Blink Mastery (Rank 1+)
+    // Pill 2: ALWAYS shows BOTH 3-tier Blade combo pips + Blink Mastery (never hides basic attack when Blink unlocks!)
     const blinkUnlocked = engine.hasMechanic("blink");
     drawPill(p2x, p2w, blinkUnlocked ? "rgba(56,189,248,0.72)" : "rgba(250,204,21,0.72)");
     clipTextInPill(p2x, p2w, () => {
+      const hkHud = HEROES[g.heroIdx] || HEROES[0];
+      const bladeCol = hkHud.color || "#fde047";
+      const cdDur = Math.max(0.12, engine.getSlashCooldown ? engine.getSlashCooldown() : ((hkHud.attackKit && hkHud.attackKit.cd) || 0.26));
+      const sFrac = g.slashCd <= 0 ? 1 : Math.max(0, 1 - g.slashCd / cdDur);
+      const cLit = (g.slashComboT || 0) > 0 ? ((g.slashCombo || 0) + 1) : 0;
+      const bladeDmgNow = Math.round(engine.getSlashDmg());
+      const smFont = `700 ${Math.max(8, Math.round(pillH * 0.25))}px ui-sans-serif, system-ui, sans-serif`;
+
       if (!blinkUnlocked) {
-        const hkHud = HEROES[g.heroIdx] || HEROES[0];
         const bladeLbl = hkHud.hudBladeLabel || "BLADE";
-        const cdDur = Math.max(0.12, (hkHud.attackKit && hkHud.attackKit.cd) || 0.26);
-        ctx.textAlign = "left"; ctx.font = hFont; ctx.fillStyle = hkHud.color || "#fde047";
-        ctx.fillText(L.compact ? bladeLbl.split(" ")[0] : bladeLbl, p2x + 8, pillY + pillH * 0.42);
-        const sFrac = g.slashCd <= 0 ? 1 : Math.max(0, 1 - g.slashCd / cdDur);
-        const sbx = p2x + (L.compact ? 48 : Math.round(92 * sc));
+        ctx.textAlign = "left"; ctx.font = smFont; ctx.fillStyle = bladeCol;
+        ctx.fillText(L.compact ? bladeLbl.split(" ")[0] : bladeLbl, p2x + 7, pillY + pillH * 0.30);
+        const sbx = p2x + (L.compact ? 48 : Math.round(88 * sc));
         const sbw = Math.max(26, Math.round(p2w * 0.26));
-        ctx.fillStyle = "#1e293b"; ctx.fillRect(sbx, pillY + pillH * 0.34, sbw, 6);
-        ctx.fillStyle = hkHud.color || "#fde047"; ctx.fillRect(sbx, pillY + pillH * 0.34, sbw * sFrac, 6);
-        // 3-step combo pips
-        const cLit = (g.slashComboT || 0) > 0 ? ((g.slashCombo || 0) + 1) : 0;
-        for (let cp = 0; cp < 3; cp += 1) {
-          const cpx = sbx + cp * 9;
-          const cpy = pillY + pillH * 0.64;
-          ctx.fillStyle = cp < cLit ? (cp === 2 ? "#fde047" : (hkHud.color || "#38bdf8")) : "#334155";
-          ctx.fillRect(cpx, cpy, 6, 4);
-        }
+        ctx.fillStyle = "#1e293b"; ctx.fillRect(sbx, pillY + pillH * 0.22, sbw, 5);
+        ctx.fillStyle = bladeCol; ctx.fillRect(sbx, pillY + pillH * 0.22, sbw * sFrac, 5);
         ctx.textAlign = "right"; ctx.fillStyle = "#94a3b8";
-        ctx.fillText(L.compact ? "F1->BLK" : "BOSS 1→BLINK", p2x + p2w - 6, pillY + pillH * 0.52);
+        ctx.fillText(L.compact ? "F1->BLK" : "BOSS 1→BLINK", p2x + p2w - 6, pillY + pillH * 0.30);
+
+        // Bottom row: 3-tier combo pips + Blade DMG
+        ctx.textAlign = "left"; ctx.fillStyle = "#cbd5e1";
+        ctx.fillText("COMBO", p2x + 7, pillY + pillH * 0.72);
+        const pxStart = p2x + (L.compact ? 44 : Math.round(62 * sc));
+        for (let cp = 0; cp < 3; cp += 1) {
+          ctx.fillStyle = cp < cLit ? (cp === 2 ? "#f97316" : bladeCol) : "#334155";
+          ctx.fillRect(pxStart + cp * 12, pillY + pillH * 0.61, 9, 6);
+        }
+        ctx.textAlign = "right"; ctx.fillStyle = "#fef08a";
+        ctx.fillText(bladeDmgNow + " DMG", p2x + p2w - 6, pillY + pillH * 0.72);
         return;
       }
-      ctx.textAlign = "left"; ctx.font = hFont; ctx.fillStyle = EVO_COLORS[0];
-      ctx.fillText(L.compact ? "BLK" : "BLINK", p2x + 6, pillY + pillH * 0.40);
-      const dotStart = p2x + (L.compact ? 32 : Math.round(70 * sc));
-      const dotStep = L.compact ? 11 : Math.round(20 * sc);
-      const dotR = L.compact ? 4 : Math.max(5, 7 * sc);
+
+      // Top row: BLINK charges + thin XP bar + true Blink Lvl/DMG (never overwritten by FLOW!)
+      ctx.textAlign = "left"; ctx.font = smFont; ctx.fillStyle = EVO_COLORS[0];
+      ctx.fillText(L.compact ? "BLK" : "BLINK", p2x + 6, pillY + pillH * 0.30);
+      const dotStart = p2x + (L.compact ? 30 : Math.round(52 * sc));
+      const dotStep = L.compact ? 10 : Math.round(14 * sc);
+      const dotR = L.compact ? 3.5 : Math.max(4, 5 * sc);
       for (let p = 0; p < Math.min(g.blinkMaxCharges, 5); p += 1) {
-        drawDiscOn(ctx, dotStart + p * dotStep, pillY + pillH * 0.38, dotR, p < g.blinkCharges ? EVO_COLORS[0] : "#334155", 1);
+        drawDiscOn(ctx, dotStart + p * dotStep, pillY + pillH * 0.28, dotR, p < g.blinkCharges ? EVO_COLORS[0] : "#334155", 1);
       }
+      ctx.textAlign = "right"; ctx.fillStyle = "#facc15";
+      ctx.fillText(`L${g.blinkLvl} ${Math.round(engine.getBlinkDmg())}`, p2x + p2w - 6, pillY + pillH * 0.30);
+
+      // Thin Blink XP / Recharge dual strip right under row 1
+      const barX = p2x + 6;
+      const barW = Math.max(36, Math.round(p2w - 12));
       const rMax = engine.getBlinkRechargeDur();
       const rFrac = g.blinkCharges >= g.blinkMaxCharges ? 1 : Math.max(0, 1 - g.blinkRechargeT / Math.max(0.01, rMax));
-      const barW = Math.max(30, Math.round(p2w * 0.40));
-      ctx.fillStyle = "#1e293b"; ctx.fillRect(dotStart - 4, pillY + pillH * 0.72, barW, 4);
-      ctx.fillStyle = EVO_COLORS[0]; ctx.fillRect(dotStart - 4, pillY + pillH * 0.72, barW * rFrac, 4);
-      ctx.textAlign = "right"; ctx.fillStyle = g.flowStacks >= 2 ? "#34d399" : "#facc15";
-      ctx.fillText(g.flowStacks >= 2 ? `Fx${g.flowStacks}` : `L${g.blinkLvl} ${Math.round(engine.getBlinkDmg())}`, p2x + p2w - 6, pillY + pillH * 0.52);
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(barX, pillY + pillH * 0.48, barW * 0.56, 3);
+      ctx.fillStyle = EVO_COLORS[0]; ctx.fillRect(barX, pillY + pillH * 0.48, barW * 0.56 * rFrac, 3);
+      const xpFrac = g.blinkLvl >= 5 ? 1 : Math.max(0, Math.min(1, (g.blinkXp || 0) / Math.max(1, g.blinkXpNext || 16)));
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(barX + barW * 0.60, pillY + pillH * 0.48, barW * 0.40, 3);
+      ctx.fillStyle = "#facc15"; ctx.fillRect(barX + barW * 0.60, pillY + pillH * 0.48, barW * 0.40 * xpFrac, 3);
+
+      // Bottom row: ALWAYS-VISIBLE 3-tier Blade combo pips + ready bar + compact FLOW xN badge
+      ctx.textAlign = "left"; ctx.fillStyle = bladeCol;
+      ctx.fillText("BLD", p2x + 6, pillY + pillH * 0.76);
+      const cpStart = p2x + (L.compact ? 30 : Math.round(36 * sc));
+      for (let cp = 0; cp < 3; cp += 1) {
+        ctx.fillStyle = cp < cLit ? (cp === 2 ? "#f97316" : bladeCol) : "#334155";
+        ctx.fillRect(cpStart + cp * 10, pillY + pillH * 0.66, 8, 5);
+      }
+      const bdx = cpStart + 33;
+      const bdw = Math.max(16, Math.round(p2w * 0.14));
+      if (!L.compact) {
+        ctx.fillStyle = "#1e293b"; ctx.fillRect(bdx, pillY + pillH * 0.69, bdw, 4);
+        ctx.fillStyle = bladeCol; ctx.fillRect(bdx, pillY + pillH * 0.69, bdw * sFrac, 4);
+      }
+      ctx.textAlign = "right";
+      if (g.flowStacks >= 2) {
+        ctx.fillStyle = "#34d399";
+        ctx.fillText(`FLOW x${g.flowStacks}`, p2x + p2w - 6, pillY + pillH * 0.76);
+      } else {
+        ctx.fillStyle = "#fef08a";
+        ctx.fillText(bladeDmgNow + "d", p2x + p2w - 6, pillY + pillH * 0.76);
+      }
     });
 
     // Pill 3: Biome, Depth Zone & Relay Seals
@@ -4057,7 +4239,8 @@
       const zoneTag = ZONE_NAMES ? (ZONE_NAMES[rm.zone || 0] || "OUTER") : "OUTER";
       const sealTxt = ((g.floorSealsRequired || 0) > 0 && (g.floorSealsBroken || 0) < g.floorSealsRequired) ? ` ♦${g.floorSealsBroken}/${g.floorSealsRequired}` : "";
       ctx.textAlign = "center"; ctx.font = hFont; ctx.fillStyle = biome.accent;
-      ctx.fillText(L.compact ? `F${g.floorNum} ${zoneTag}${sealTxt}` : `${biome.shortName} · ${zoneTag} | ${rmTag}${sealTxt}`, p3x + p3w * 0.5, pillY + pillH * 0.52);
+      const biomeLabel = biome.shortName.replace(/^F(\d+):\s*/, "F$1 ");
+      ctx.fillText(L.compact ? `F${g.floorNum} ${zoneTag}${sealTxt}` : `${biomeLabel} | ${rmTag}${sealTxt}`, p3x + p3w * 0.5, pillY + pillH * 0.52);
     });
 
     // Pill 4: Economy, Tech Points & Controls
@@ -4409,6 +4592,28 @@
       ctx.fillStyle = "#e2e8f0"; ctx.font = `600 ${Math.max(9, Math.round(11 * sc))}px ui-sans-serif, system-ui, sans-serif`;
       ctx.fillText(g.recentUnlock.unlockSummary, W * 0.5, uy + uh * 0.72);
     }
+    // PaperDirector cinematic letterbox bars & boss/multi-kill title card
+    if (dirSnap && (dirSnap.letterbox || 0) > 0.02) {
+      const lbH = Math.round(H * 0.11 * dirSnap.letterbox);
+      ctx.save();
+      ctx.fillStyle = "rgba(4,7,15,0.94)";
+      ctx.fillRect(0, 0, W, lbH);
+      ctx.fillRect(0, H - lbH, W, lbH);
+      if (dirSnap.titleCard && dirSnap.titleCard.alpha > 0.04) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, dirSnap.titleCard.alpha));
+        ctx.textAlign = "center";
+        ctx.fillStyle = dirSnap.titleCard.accent || "#f97316";
+        ctx.font = `900 ${Math.max(18, Math.round(36 * hudSc))}px ui-sans-serif, system-ui, sans-serif`;
+        ctx.fillText(dirSnap.titleCard.title, W * 0.5, H - lbH * 0.56);
+        if (dirSnap.titleCard.sub) {
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = `700 ${Math.max(10, Math.round(14 * hudSc))}px ui-sans-serif, system-ui, sans-serif`;
+          ctx.fillText(dirSnap.titleCard.sub, W * 0.5, H - lbH * 0.24);
+        }
+      }
+      ctx.restore();
+    }
+
     // Trap Sprung Flash Banner
     if (g.trapFlashT > 0 && g.phase === "playing") {
       const tw = Math.min(W - px * 2 - 16, Math.max(220, 460 * sc)), th = Math.max(24, Math.round(38 * sc));
@@ -5462,6 +5667,12 @@
     try { window.localStorage.setItem("bb.touchPref.v1", touchModePref); } catch (e) {}
     syncPauseTouchLabel();
   });
+  if (btnPausePaperRim) btnPausePaperRim.addEventListener("click", () => {
+    audio.unlock();
+    paperRimEnabled = !paperRimEnabled;
+    try { window.localStorage.setItem("bb.paperRim.v1", paperRimEnabled ? "1" : "0"); } catch (e) {}
+    syncPausePaperRimLabel();
+  });
 
   btnStartRun.addEventListener("click", () => { audio.unlock(); engine.startRun({ instantBoss: false }); syncPhaseOverlays(); });
   if (btnCycleMode) btnCycleMode.addEventListener("click", () => { audio.unlock(); engine.setDeckMode(engine.state.deckMode === "season" ? "eternal" : "season"); syncTitleDom(); });
@@ -5669,6 +5880,18 @@
           touchHitIcon.textContent = isParry ? "🛡" : (hitKey === "HEAL" ? "✚" : (hitKey === "NOTE" ? "📜" : (hitKey !== "HIT" ? "★" : "⚔")));
           touchHitLabel.textContent = hitKey;
         }
+        const hLit = (g.slashComboT || 0) > 0 ? ((g.slashCombo || 0) + 1) : 0;
+        const hPipsKey = String(hLit) + ":" + (hitKey === "HIT" ? "1" : "0");
+        if (touchHitPips && hPipsKey !== lastTouchHitPipsKey) {
+          lastTouchHitPipsKey = hPipsKey;
+          clearEl(touchHitPips);
+          if (hitKey === "HIT") {
+            for (let hp = 0; hp < 3; hp += 1) {
+              const cls = "bb-tpip" + (hp < hLit ? (hp === 2 ? " bb-tpip-fin" : " bb-tpip-combo") : "");
+              touchHitPips.appendChild(el("span", { className: cls }));
+            }
+          }
+        }
       }
       if (btnTouchJump && touchJumpIcon && touchJumpLabel) {
         const canGlide = engine.hasMechanic("glide");
@@ -5788,6 +6011,7 @@
       if (engine.state.phase === "playing") syncGameMusic();
     }
     if (engine.state.phase === "inventory") renderInvPreview();
+    syncRewardToastsDom();
     syncTouchHudAndCoach();
     renderCanvas();
     window.requestAnimationFrame(tick);
@@ -5801,7 +6025,9 @@
   syncPhaseOverlays();
   window.__AF_DEBUG__ = {
     engine,
+    director: engine.director,
     audio,
+    setPaperRim: (on) => { paperRimEnabled = Boolean(on); syncPausePaperRimLabel(); },
     openShop: () => { engine.openShop(); syncPhaseOverlays(); },
     openForge: () => { engine.state.forgeSel = 0; engine.setPhase("forge"); syncPhaseOverlays(); },
     openInventory: () => { engine.state.invSel = 0; engine.setPhase("inventory"); syncPhaseOverlays(); },
@@ -5818,6 +6044,7 @@
     startDemo: (idx) => { engine.startDemo(idx || 0); syncPhaseOverlays(); },
     stopDemo: () => { engine.stopDemo(); syncPhaseOverlays(); },
   };
+  window.__BLINK_APP__ = window.__AF_DEBUG__;
   if (new URLSearchParams(window.location.search).get("demo") === "1") {
     engine.startDemo(0);
     syncPhaseOverlays();

@@ -35,6 +35,7 @@
       <button id="btnTouchHit" type="button" class="bb-tbtn bb-tbtn-hit" aria-label="Slash or Interact">
         <span id="touchHitIcon" class="bb-tbtn-ico">&#9876;</span>
         <span id="touchHitLabel" class="bb-tbtn-lbl">HIT</span>
+        <span id="touchHitPips" class="bb-tbtn-pips bb-hit-pips" aria-hidden="true"></span>
       </button>
       <button id="btnTouchBlink" type="button" class="bb-tbtn bb-tbtn-blink" aria-label="Hold to Aim Blink Dash, Release to Execute">
         <span id="touchBlinkIcon" class="bb-tbtn-ico">&#9889;</span>
@@ -365,6 +366,7 @@
           <button id="btnPauseCtrl" type="button" class="bb-menu-btn" aria-label="Open How to Play Guide">HOW TO PLAY [?]</button>
           <button id="btnPauseMusic" type="button" class="bb-menu-btn" aria-label="Cycle In-Game Music Volume">MUSIC: ON</button>
           <button id="btnPauseTouch" type="button" class="bb-menu-btn" aria-label="Cycle Touch Controls Mode">TOUCH CONTROLS: AUTO</button>
+          <button id="btnPausePaperRim" type="button" class="bb-menu-btn" aria-label="Toggle Paper-Cut Rim Outlines">PAPER RIM: ON</button>
           <button id="btnPauseRestart" type="button" class="bb-menu-btn" aria-label="Restart Run">RESTART RUN</button>
           <button id="btnPauseTitle" type="button" class="bb-menu-btn" aria-label="Return to Title">TITLE SCREEN</button>
         </div>
@@ -398,11 +400,15 @@
       </div>
     </section>
 
+    <div id="rewardToastStack" class="bb-toast-stack" aria-live="polite"></div>
     <div id="srBanner" class="bb-sr-only" aria-live="polite"></div>
   </main>
 
   <script src="./shared-ui/dom.js"></script>
-  <script src="./static-boot.js?v=3.0.11"></script>
+  <script src="./paper-motion/motion-math.js"></script>
+  <script src="./paper-motion/paper-sprite.js"></script>
+  <script src="./paper-motion/director.js"></script>
+  <script src="./static-boot.js?v=3.0.12"></script>
   <script src="./game-content.js"></script>
   <script src="./audio-engine.js"></script>
   <script src="./sprite-atlas.js"></script>

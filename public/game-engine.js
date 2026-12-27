@@ -37,10 +37,29 @@
       }
       arr.length = w;
     }
-    const onSfx = typeof opts.onSfx === "function" ? opts.onSfx : () => {};
+    const rawOnSfx = typeof opts.onSfx === "function" ? opts.onSfx : () => {};
+    let capturedSfx = [];
+    const onSfx = (name) => {
+      capturedSfx.push({ t: 0, sfx: name });
+      if (capturedSfx.length > 64) capturedSfx.shift();
+      rawOnSfx(name);
+    };
     const onLoreUnlock = typeof opts.onLoreUnlock === "function" ? opts.onLoreUnlock : () => {};
     const onCutsceneSeen = typeof opts.onCutsceneSeen === "function" ? opts.onCutsceneSeen : () => {};
     const onProgressionChange = typeof opts.onProgressionChange === "function" ? opts.onProgressionChange : () => {};
+    let paperMathMod = opts.paperMath || (typeof PaperMotionMath !== "undefined" ? PaperMotionMath : null);
+    let paperDirMod = opts.paperDirector || (typeof PaperDirector !== "undefined" ? PaperDirector : null);
+    if (!paperMathMod && typeof require === "function") {
+      try { paperMathMod = require("./paper-motion/motion-math"); } catch (e) { paperMathMod = null; }
+    }
+    if (!paperDirMod && typeof require === "function") {
+      try { paperDirMod = require("./paper-motion/director"); } catch (e) { paperDirMod = null; }
+    }
+    const director = (paperDirMod && typeof paperDirMod.createPaperDirector === "function")
+      ? paperDirMod.createPaperDirector({ enabled: opts.disableDirector ? false : true })
+      : { active: false, state: { active: false, mode: "idle", letterbox: 0, zoom: 1, timeScale: 1, titleCard: null }, triggerBossIntro: () => false, triggerKillCam: () => false, skip: () => false, reset: () => {}, step: () => ({ active: false, mode: "idle", letterbox: 0, zoom: 1, timeScale: 1, titleCard: null }), getSnapshot: () => ({ active: false, mode: "idle", letterbox: 0, zoom: 1, timeScale: 1, titleCard: null }), applyScriptedCues: () => ({}) };
+    let nextGearUid = 1;
+    let nextToastUid = 1;
 
     const {
       ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, MAX_FLOORS,
@@ -52,7 +71,7 @@
       SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, GEAR_SLOTS,
       CARD_MONSTER, CARD_SPELL, CARD_TRAP, CARDS, FUSIONS, ENEMY_CARDS, STARTER_DECKS,
       RAR_COMMON, RAR_RARE, RAR_EPIC, RAR_MYTHIC,
-      HEROES, SIDEARMS, BLINK_BASE_DMG, EVO_COLORS, RARITY_NAMES, SLOT_NAMES,
+      HEROES, SIDEARMS, BLINK_BASE_DMG, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES,
       ARMOR_NAMES, BOOTS_NAMES, CHARM_NAMES, TECHS,
       DANGER_HP, DANGER_DMG, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, DX, DY,
       getSeasonInfo, handSizeForDeck, computeComplexityTier, gritNeededForDeck,
@@ -1132,10 +1151,130 @@
       const eq = g.equipped[SLOT_SIDEARM];
       const hk = getHeroKit();
       const kitMult = (hk && hk.attackKit && typeof hk.attackKit.dmgMult === "number") ? hk.attackKit.dmgMult : 1.0;
-      return (g.techs[6] ? 34 : 24) * kitMult * (1 + ((eq && eq.rarity) || 0) * 0.16) * upgMult(eq) * (1 + sumGear("dmgPct", true) / 100) * (hasFusion(6) ? 1.15 : 1) * (g.techs[6] ? getBranchMasteryMult(1) : 1.0);
+      const flatBonus = (g.bonusGunDmg || 0) * 0.85;
+      return ((g.techs[6] ? 34 : 24) + flatBonus) * kitMult * (1 + ((eq && eq.rarity) || 0) * 0.16) * upgMult(eq) * (1 + sumGear("dmgPct", true) / 100) * (hasFusion(6) ? 1.15 : 1) * (g.techs[6] ? getBranchMasteryMult(1) : 1.0);
+    };
+    const getSlashCooldown = () => {
+      const eq = g.equipped[SLOT_SIDEARM];
+      const hk = getHeroKit();
+      const baseCd = (hk && hk.attackKit && typeof hk.attackKit.cd === "number") ? hk.attackKit.cd : 0.26;
+      const rarPct = ((eq && eq.rarity) || 0) * 4;
+      const upgPct = ((eq && eq.upgradeLvl) || 0) * 3;
+      const gearPct = sumGear("swingSpdPct", false);
+      const pwPct = g.bonusSwingSpdPct || 0;
+      const totalPct = Math.min(48, rarPct + upgPct + gearPct + pwPct);
+      return Math.max(0.13, baseCd / (1 + totalPct / 100));
+    };
+    const getSlashReach = () => {
+      const eq = g.equipped[SLOT_SIDEARM];
+      const hk = getHeroKit();
+      const baseRange = (hk && hk.attackKit && typeof hk.attackKit.range === "number") ? hk.attackKit.range : 118;
+      const rarBonus = ((eq && eq.rarity) || 0) * 6;
+      const upgBonus = ((eq && eq.upgradeLvl) || 0) * 5;
+      const gearBonus = sumGear("slashReachBonus", false);
+      const pwBonus = g.bonusSlashReach || 0;
+      const totalBonus = Math.min(54, rarBonus + upgBonus + gearBonus + pwBonus);
+      return Math.round(baseRange + totalBonus);
     };
     const getDrPct = () => Math.round((1 - 100 / (100 + g.armor * 9)) * 100);
     const forgeCostFor = (it) => (!it || !it.valid || it.upgradeLvl >= 5 ? 0 : 35 + it.upgradeLvl * 25);
+
+    function formatGearDiffParts(it, eq) {
+      const parts = [];
+      if (!it) return parts;
+      const cur = eq || { dmgPct: 0, swingSpdPct: 0, slashReachBonus: 0, hpBonus: 0, armorBonus: 0, critPct: 0, spdPct: 0, blinkRange: 0, blinkCdPct: 0, lifesteal: 0, goldPct: 0 };
+      const addDiff = (label, a, b, suffix) => {
+        const d = Math.round((a || 0) - (b || 0));
+        if (d !== 0) parts.push((d > 0 ? "+" : "") + d + (suffix || "") + " " + label);
+      };
+      addDiff("DMG%", it.dmgPct, cur.dmgPct, "%");
+      addDiff("SWING%", it.swingSpdPct, cur.swingSpdPct, "%");
+      addDiff("REACH", it.slashReachBonus, cur.slashReachBonus, "px");
+      addDiff("HP", it.hpBonus, cur.hpBonus, "");
+      addDiff("ARM", it.armorBonus, cur.armorBonus, "");
+      addDiff("CRIT%", it.critPct, cur.critPct, "%");
+      addDiff("SPD%", it.spdPct, cur.spdPct, "%");
+      addDiff("BLK RNG", it.blinkRange, cur.blinkRange, "px");
+      addDiff("BLK CD-", it.blinkCdPct, cur.blinkCdPct, "%");
+      addDiff("LEECH%", it.lifesteal, cur.lifesteal, "%");
+      return parts;
+    }
+
+    function pushRewardToast(info) {
+      if (!g.rewardToasts) g.rewardToasts = [];
+      const toast = {
+        id: nextToastUid++,
+        kind: info.kind || "loot",
+        title: String(info.title || "REWARD"),
+        subtitle: String(info.subtitle || ""),
+        stats: Array.isArray(info.stats) ? info.stats.slice(0, 4) : [],
+        rarity: typeof info.rarity === "number" ? info.rarity : 0,
+        isUpgrade: Boolean(info.isUpgrade),
+        powerDelta: typeof info.powerDelta === "number" ? info.powerDelta : 0,
+        bagItemUid: info.bagItemUid || 0,
+        color: info.color || "#38bdf8",
+        life: typeof info.life === "number" ? info.life : 5.0,
+        maxLife: typeof info.life === "number" ? info.life : 5.0,
+      };
+      g.rewardToasts.unshift(toast);
+      if (g.rewardToasts.length > 4) g.rewardToasts.length = 4;
+      return toast;
+    }
+
+    function dismissRewardToast(toastId) {
+      if (!g.rewardToasts) return false;
+      const before = g.rewardToasts.length;
+      g.rewardToasts = g.rewardToasts.filter((t) => t.id !== toastId);
+      return g.rewardToasts.length !== before;
+    }
+
+    function previewForgeUpgrade(slot) {
+      if (slot < 0 || slot >= GEAR_SLOTS) return null;
+      const it = g.equipped[slot];
+      if (!it || !it.valid) return null;
+      const cost = forgeCostFor(it);
+      const maxed = it.upgradeLvl >= 5;
+      const prevLvl = it.upgradeLvl;
+      const prevDmg = Math.round(getSlashDmg());
+      const prevSpd = Number((1 / getSlashCooldown()).toFixed(1));
+      const prevReach = getSlashReach();
+      const prevHp = Math.round(g.maxHp);
+      const prevArm = g.armor;
+      const prevBlkDmg = Math.round(getBlinkDmg());
+      const prevBlkRng = Math.round(getBlinkRange());
+      const prevScore = it.score;
+      const afterScore = maxed ? prevScore : (Math.round(it.score * 1.15) + 6);
+      const gains = [];
+      let before = {};
+      let after = {};
+      if (!maxed) {
+        it.upgradeLvl = prevLvl + 1;
+        const nextDmg = Math.round(getSlashDmg());
+        const nextSpd = Number((1 / getSlashCooldown()).toFixed(1));
+        const nextReach = getSlashReach();
+        recomputeStats(false);
+        const nextHp = Math.round(g.maxHp);
+        const nextArm = g.armor;
+        const nextBlkDmg = Math.round(getBlinkDmg());
+        const nextBlkRng = Math.round(getBlinkRange());
+        it.upgradeLvl = prevLvl;
+        recomputeStats(false);
+        before = { lvl: prevLvl, score: prevScore, slashDmg: prevDmg, swingRate: prevSpd, reach: prevReach, maxHp: prevHp, armor: prevArm, blinkDmg: prevBlkDmg, blinkRange: prevBlkRng };
+        after = { lvl: prevLvl + 1, score: afterScore, slashDmg: nextDmg, swingRate: nextSpd, reach: nextReach, maxHp: nextHp, armor: nextArm, blinkDmg: nextBlkDmg, blinkRange: nextBlkRng };
+        if (nextDmg !== prevDmg) gains.push("DMG " + prevDmg + "→" + nextDmg);
+        if (nextSpd !== prevSpd) gains.push("SPD " + prevSpd + "→" + nextSpd + "/s");
+        if (nextReach !== prevReach) gains.push("REACH " + prevReach + "→" + nextReach + "px");
+        if (nextHp !== prevHp) gains.push("HP " + prevHp + "→" + nextHp);
+        if (nextArm !== prevArm) gains.push("ARM " + prevArm + "→" + nextArm);
+        if (nextBlkDmg !== prevBlkDmg) gains.push("BLK " + prevBlkDmg + "→" + nextBlkDmg);
+        if (nextBlkRng !== prevBlkRng) gains.push("RNG " + prevBlkRng + "→" + nextBlkRng + "px");
+        if (!gains.length) gains.push("PWR " + prevScore + "→" + afterScore);
+      } else {
+        before = { lvl: prevLvl, score: prevScore, slashDmg: prevDmg, swingRate: prevSpd, reach: prevReach };
+        after = before;
+      }
+      return { cost, maxed, before, after, gains };
+    }
 
     function forgeUpgradeEquipped(slot) {
       if (slot < 0 || slot >= GEAR_SLOTS) return false;
@@ -1147,11 +1286,21 @@
         onSfx("hurt");
         return false;
       }
+      const pv = previewForgeUpgrade(slot);
       g.gold -= cost;
       it.upgradeLvl += 1;
       it.score = Math.round(it.score * 1.15) + 6;
       g.forgeUpgrades += 1;
       recomputeStats(slot === SLOT_ARMOR);
+      pushRewardToast({
+        kind: "forge",
+        title: "FORGED: " + it.name + " +" + it.upgradeLvl,
+        subtitle: SLOT_NAMES[slot],
+        stats: pv && pv.gains ? pv.gains : ["PWR +" + (it.score - (pv ? pv.before.score : 0))],
+        rarity: it.rarity,
+        isUpgrade: true,
+        color: "#f97316",
+      });
       setBanner(`FORGED: ${it.name} +${it.upgradeLvl}!`, 1.8);
       onSfx("levelUp");
       return true;
@@ -1168,8 +1317,10 @@
       const dLo = dmgRanges[rar][0], dHi = dmgRanges[rar][1];
       const rollDmg = () => dLo + randInt(dHi - dLo + 1);
       const it = {
+        uid: nextGearUid++,
         valid: true, slot: sl, rarity: rar, upgradeLvl: 0, gunId: 0,
         hpBonus: 0, armorBonus: 0, dmgPct: 0, critPct: 0,
+        swingSpdPct: 0, slashReachBonus: 0,
         blinkRange: 0, blinkCdPct: 0, spdPct: 0, lifesteal: 0, goldPct: 0,
         score: 0, salvageVal: 4 + rar * 3, name: "",
       };
@@ -1177,6 +1328,8 @@
         it.gunId = randInt(4);
         it.dmgPct = rollDmg();
         it.critPct = rar === 0 ? 1 : (rar * 3);
+        it.swingSpdPct = rar * 4 + randInt(3);
+        it.slashReachBonus = rar * 5 + (rar >= 2 ? 4 : 0);
         it.name = SIDEARMS[it.gunId].name;
       } else if (sl === SLOT_ARMOR) {
         it.hpBonus = (rar === 0 ? 6 : 8 * mult) + floorNum * 2 + randInt(5);
@@ -1197,6 +1350,7 @@
       }
       it.score = Math.round(
         it.hpBonus + it.armorBonus * 12 + it.dmgPct * 3 + it.critPct * 3 +
+        it.swingSpdPct * 2.5 + it.slashReachBonus * 1.4 +
         it.blinkRange / 3 + it.blinkCdPct * 4 + it.spdPct * 2 + it.lifesteal * 5 +
         (sl === SLOT_SIDEARM ? it.gunId * 8 : 0)
       );
@@ -1206,8 +1360,10 @@
     function makeStarterGear(slot, gunId) {
       const nm = slot === SLOT_SIDEARM ? SIDEARMS[gunId].name : (slot === SLOT_ARMOR ? "Worn Cloak" : (slot === SLOT_BOOTS ? "Worn Boots" : "Dull Charm"));
       return {
+        uid: nextGearUid++,
         valid: true, slot, rarity: RAR_COMMON, upgradeLvl: 0, gunId: slot === SLOT_SIDEARM ? gunId : 0,
         hpBonus: 0, armorBonus: 0, dmgPct: 0, critPct: 0,
+        swingSpdPct: 0, slashReachBonus: 0,
         blinkRange: 0, blinkCdPct: 0, spdPct: 0, lifesteal: 0, goldPct: 0,
         score: 5, salvageVal: 4, name: nm,
       };
@@ -1215,14 +1371,47 @@
 
     function addGearToBag(it) {
       g.gearDropped += 1;
+      if (!it.uid) it.uid = nextGearUid++;
+      const eq = g.equipped[it.slot];
+      const delta = it.score - (eq ? eq.score : 0);
+      const stats = formatGearDiffParts(it, null);
       if (g.bag.length < BAG_SIZE) {
         g.bag.push(it);
-        setBanner(`LOOT: ${RARITY_NAMES[it.rarity]} ${it.name} [Y]`, 2.2);
+        pushRewardToast({
+          kind: "loot",
+          title: it.name,
+          subtitle: RARITY_NAMES[it.rarity] + " " + SLOT_NAMES[it.slot],
+          stats: stats.length ? stats : ["PWR " + it.score],
+          rarity: it.rarity,
+          isUpgrade: delta > 0,
+          powerDelta: delta,
+          bagItemUid: it.uid,
+          color: RARITY_COLORS[it.rarity] || "#38bdf8",
+        });
       } else {
         g.gold += it.salvageVal;
         g.totalGoldEarned += it.salvageVal;
-        setBanner(`BAG FULL: SALVAGED +${it.salvageVal}G`, 1.8);
+        pushRewardToast({
+          kind: "salvage",
+          title: "AUTO-SALVAGED +" + it.salvageVal + "G",
+          subtitle: "BAG FULL (" + it.name + ")",
+          stats: ["+" + it.salvageVal + " GOLD"],
+          rarity: it.rarity,
+          color: "#facc15",
+          life: 3.4,
+        });
       }
+    }
+
+    function equipBagItemByUid(uid) {
+      if (!uid || !g.bag) return false;
+      const idx = g.bag.findIndex((x) => x && x.uid === uid);
+      if (idx < 0) return false;
+      const ok = equipBagItem(idx);
+      if (ok && g.rewardToasts) {
+        g.rewardToasts = g.rewardToasts.filter((t) => t.bagItemUid !== uid);
+      }
+      return ok;
     }
 
     function equipBagItem(bagIdx) {
@@ -2021,10 +2210,21 @@
       g.bonusSpd += pw.spd || 0;
       g.bonusJump += pw.jump || 0;
       g.bonusGlide += pw.glide || 0;
+      g.bonusSwingSpdPct = (g.bonusSwingSpdPct || 0) + (pw.swingSpdPct || 0);
+      g.bonusSlashReach = (g.bonusSlashReach || 0) + (pw.slashReach || 0);
       recomputeStats(true);
-      if (pw.hp >= 40) g.hp = g.maxHp;
+      if (pw.fullHeal || pw.hp >= 40) g.hp = g.maxHp;
       syncBlinkCaps();
       if (pw.blinkCharges > 0) g.blinkCharges = g.blinkMaxCharges;
+      pushRewardToast({
+        kind: "powerup",
+        title: pw.name,
+        subtitle: "RELIC POWER-UP",
+        stats: [pw.desc],
+        rarity: 2,
+        isUpgrade: true,
+        color: pw.color || "#c084fc",
+      });
       return pw;
     }
 
@@ -2374,16 +2574,36 @@
       if (g.blinkLvl >= 5) return;
       g.blinkXp += amt;
       while (g.blinkLvl < 5 && g.blinkXp >= g.blinkXpNext) {
+        const prevDmg = Math.round(getBlinkDmg());
+        const prevRng = Math.round(getBlinkRange());
+        const prevCd = getBlinkRechargeDur();
+        const prevCharges = g.blinkMaxCharges;
         g.blinkXp -= g.blinkXpNext;
         g.blinkLvl += 1;
         g.blinkXpNext = 8 + g.blinkLvl * 8;
         syncBlinkCaps();
         g.blinkCharges = g.blinkMaxCharges;
-        const msg = g.blinkLvl === 2 ? "BLINK LV 2! 230 DMG!"
-          : g.blinkLvl === 3 ? "BLINK LV 3! 3 CHARGES + CHAIN!"
-          : g.blinkLvl === 4 ? "BLINK LV 4! TIME DILATION!"
-          : "BLINK LV 5! 4 CHARGES + SLICE!";
-        setBanner(msg, 2.5);
+        const nextDmg = Math.round(getBlinkDmg());
+        const nextRng = Math.round(getBlinkRange());
+        const nextCd = getBlinkRechargeDur();
+        const deltas = ["DMG " + prevDmg + "→" + nextDmg];
+        if (nextRng > prevRng) deltas.push("RNG +" + (nextRng - prevRng) + "px");
+        if (nextCd < prevCd - 0.01) deltas.push("CD -" + (prevCd - nextCd).toFixed(2) + "s");
+        if (g.blinkMaxCharges > prevCharges) deltas.push(g.blinkMaxCharges + " CHARGES");
+        if (g.blinkLvl === 3) deltas.push("CHAIN!");
+        else if (g.blinkLvl === 4) deltas.push("TIME DILATION!");
+        else if (g.blinkLvl === 5) deltas.push("SLICE!");
+        const msg = "BLINK LV " + g.blinkLvl + "! " + deltas.join(" · ");
+        pushRewardToast({
+          kind: "levelup",
+          title: "BLINK LEVEL " + g.blinkLvl,
+          subtitle: "EXECUTION MASTERY",
+          stats: deltas,
+          rarity: 3,
+          isUpgrade: true,
+          color: "#38bdf8",
+        });
+        setBanner(msg, 2.8);
         spawnRing(g.px, g.py, 175, "#38bdf8", 0.48);
         onSfx("levelUp");
       }
@@ -2755,6 +2975,15 @@
       }
       const rm = curRoom();
       rm.visited = true;
+      if (rm.type === ROOM_BOSS && !rm.cleared && rm.bossDefeated !== true) {
+        g.bossIntroPending = true;
+      }
+      g.pickups.forEach((pk) => {
+        if (pk && pk.vacuum) {
+          if (pk.kind === 0) { g.gold += pk.val; g.totalGoldEarned += pk.val; }
+          else { g.hp = Math.min(g.maxHp, g.hp + pk.val); }
+        }
+      });
       g.enemies = []; g.projs = []; g.eprojs = []; g.shocks = []; g.pickups = []; g.cores = []; g.crates = [];
       g.bloodDrops = []; g.bloodPuddles = [];
       g.groundCampT = 0;
@@ -2971,6 +3200,15 @@
       g.floorPowerups = [];
       g.bonusBlinkCharges = 0; g.bonusBlinkDmg = 0; g.bonusHp = 0; g.bonusArmor = 0;
       g.bonusGunDmg = 0; g.bonusCrit = 0; g.bonusSpd = 0; g.bonusJump = 0; g.bonusGlide = 0;
+      g.bonusSwingSpdPct = 0; g.bonusSlashReach = 0;
+      g.rewardToasts = [];
+      g.hitStopT = 0;
+      g.heroSpringY = { value: 1, velocity: 0 };
+      g.heroSpringX = { value: 1, velocity: 0 };
+      g.swingKillCount = 0;
+      g.swingKillResetT = 0;
+      g.bossIntroPending = false;
+      director.reset();
       g.activeJournalNote = null;
       g.healAltarsUsed = 0;
       g.loreCollectedRun = 0; g.bossDropsClaimed = 0;
@@ -3104,13 +3342,15 @@
       const txt = tag || (isCrit ? `${Math.round(d)}!` : `${Math.round(d)}`);
       spawnText(e.x, e.y - e.radius - 14, txt, backstab ? "#facc15" : (guarded ? "#94a3b8" : ((tag || isCrit) ? "#38bdf8" : "#f8fafc")));
 
-      if (e.kind === 10 && e.hp > 0 && e.bossPhase === 1 && e.hp / e.maxHp <= 0.65) {
-        e.bossPhase = 2; g.shake = 12; g.hitstop = 0.05;
+          if (e.kind === 10 && e.hp > 0 && e.bossPhase === 1 && e.hp / e.maxHp <= 0.65) {
+        e.bossPhase = 2; g.shake = 12; g.hitstop = 0.05; g.hitStopT = Math.max(g.hitStopT || 0, 0.065);
+        director.triggerKillCam(e.x, e.y, { label: "PHASE 2 BREAK!", accent: "#f97316", dur: 0.42 });
         g.cores = [0, 1, 2, 3].map((c) => ({ x: e.x, y: e.y, hp: 260 * DANGER_HP[g.danger], maxHp: 260 * DANGER_HP[g.danger], angOff: c * (PI * 0.5), hitFlash: 0 }));
         if (hasRoomCard(17)) triggerRoomTrap("boss-p2");
         setBanner("PHASE 2: SHATTER ALL 4 TACTICAL PYLONS!", 2.8); onSfx("bossPhase");
       } else if (e.kind === 10 && e.hp > 0 && e.bossPhase === 2 && e.hp / e.maxHp <= 0.3) {
-        e.bossPhase = 3; e.speed *= 1.24; g.shake = 16;
+        e.bossPhase = 3; e.speed *= 1.24; g.shake = 16; g.hitStopT = Math.max(g.hitStopT || 0, 0.075);
+        director.triggerKillCam(e.x, e.y, { label: "OVERDRIVE!", accent: "#facc15", dur: 0.46 });
         setBanner("PHASE 3: GRANDMASTER OVERDRIVE!", 2.4); onSfx("bossPhase");
       }
 
@@ -3125,6 +3365,17 @@
         }
         spawnParts(e.x, e.y, fromBlink ? "#38bdf8" : "#f97316", e.kind == 10 ? 48 : 12, 230);
         spawnPickup(e.x, e.y, 0, gdrop);
+        g.swingKillCount = (g.swingKillCount || 0) + 1;
+        g.swingKillResetT = 0.55;
+        if (g.swingKillCount === 2) {
+          g.hitStopT = Math.max(g.hitStopT || 0, 0.048);
+          director.triggerKillCam(e.x, e.y, { label: "MULTI-KILL!", accent: "#fde047", dur: 0.34 });
+        } else if (e.kind >= 7) {
+          g.hitStopT = Math.max(g.hitStopT || 0, 0.075);
+          director.triggerKillCam(e.x, e.y, { label: "WARDEN DOWN!", accent: "#38bdf8", dur: 0.48 });
+        } else if (fromBlink) {
+          g.hitStopT = Math.max(g.hitStopT || 0, 0.036);
+        }
         if (fromBlink) {
           g.blinkKills += 1;
           g.blinkChain += 1;
@@ -3341,8 +3592,13 @@
       if (rm.type === ROOM_COMBAT) g.hp = Math.min(g.maxHp, g.hp + BAL.roomClearHeal);
       if (hasMechanic("techForge") && g.roomsCleared % 2 === 0) g.skillPts += 1;
       g.enemies = []; g.eprojs = []; g.shocks = [];
-      for (const pk of g.pickups) { if (pk.kind === 0) { g.gold += pk.val; g.totalGoldEarned += pk.val; } else g.hp = Math.min(g.maxHp, g.hp + pk.val); }
-      g.pickups = [];
+      for (let pi = 0; pi < g.pickups.length; pi += 1) {
+        const pk = g.pickups[pi];
+        if (!pk) continue;
+        pk.vacuum = true;
+        pk.vacuumT = 0;
+        pk.life = Math.max(pk.life || 0, 1.5);
+      }
       let sealBanner = "";
       if (rm.hasSeal && !rm.sealBroken) {
         rm.sealBroken = true;
@@ -3922,14 +4178,51 @@
       }
       if (g.phase !== "playing") { g.time += rawDt; return; }
       if (g.bannerT > 0) g.bannerT = Math.max(0, g.bannerT - rawDt);
+      if (g.rewardToasts && g.rewardToasts.length) {
+        for (let ti = g.rewardToasts.length - 1; ti >= 0; ti -= 1) {
+          g.rewardToasts[ti].life -= rawDt;
+          if (g.rewardToasts[ti].life <= 0) g.rewardToasts.splice(ti, 1);
+        }
+      }
+      if (g.swingKillResetT > 0) {
+        g.swingKillResetT -= rawDt;
+        if (g.swingKillResetT <= 0) g.swingKillCount = 0;
+      }
+      if (g.bossIntroPending) {
+        const liveBoss = g.enemies.find((en) => en && en.hp > 0 && (en.kind >= 7 || en.isBoss));
+        if (liveBoss) {
+          g.bossIntroPending = false;
+          director.triggerBossIntro(liveBoss, {
+            title: liveBoss.kind === 10 ? "THE STEWARD AI" : (BOSS_NAMES[g.floorNum - 1] || "WARDEN"),
+            sub: "FLOOR " + g.floorNum + " BOSS",
+            accent: "#f97316",
+          });
+        }
+      }
+      if (director.state.active && (g.slashReq || g.blinkExecReq || g.jumpReq)) {
+        director.skip();
+      }
+      const dirSnap = director.step(rawDt, { x: g.px, y: g.py });
+      if (paperMathMod && paperMathMod.stepHitStop && (g.hitStopT || 0) > 0) {
+        const hs = paperMathMod.stepHitStop(g.hitStopT, rawDt);
+        g.hitStopT = hs.remaining;
+        if (hs.effectiveDt <= 0) return;
+      }
       if (g.recentUnlock && g.recentUnlock.timer > 0) {
         g.recentUnlock.timer -= rawDt;
         if (g.recentUnlock.timer <= 0) g.recentUnlock = null;
       }
       if (g.hitstop > 0) { g.hitstop -= rawDt; return; }
 
-      const timeScale = g.blinkAiming ? (g.blinkLvl >= 4 ? 0.15 : 0.25) : (g.qte.active ? 0.52 : 1);
+      const dirTimeScale = (dirSnap && typeof dirSnap.timeScale === "number") ? dirSnap.timeScale : 1;
+      const timeScale = (g.blinkAiming ? (g.blinkLvl >= 4 ? 0.15 : 0.25) : (g.qte.active ? 0.52 : 1)) * dirTimeScale;
       const dt = rawDt * timeScale; g.time += dt;
+      if (paperMathMod && paperMathMod.stepOvershootSpring) {
+        if (!g.heroSpringY) g.heroSpringY = { value: 1, velocity: 0 };
+        if (!g.heroSpringX) g.heroSpringX = { value: 1, velocity: 0 };
+        paperMathMod.stepOvershootSpring(g.heroSpringY, g.squashY || 1, rawDt, 280, 15);
+        paperMathMod.stepOvershootSpring(g.heroSpringX, 1 + (1 - (g.squashY || 1)) * 0.6, rawDt, 280, 15);
+      }
       g.invuln = Math.max(0, g.invuln - rawDt); g.pFlash = Math.max(0, g.pFlash - rawDt);
       g.execStumbleT = Math.max(0, g.execStumbleT - rawDt);
       g.blinkFlashT = Math.max(0, g.blinkFlashT - rawDt); g.portalCd = Math.max(0, g.portalCd - rawDt);
@@ -3978,7 +4271,7 @@
         g.slashReq = false;
         g.slashDur = (ak.dur || 0.18) * (isFinisher ? 1.18 : 1.0);
         g.slashT = g.slashDur;
-        g.slashCd = ak.cd || 0.26;
+        g.slashCd = getSlashCooldown();
         g.slashStyle = atkStyle;
         g.slashArcChain = [];
         g.slashDir = -(g.slashDir || 1);
@@ -4028,7 +4321,8 @@
         const sdmg = getSlashDmg() * skySlashBoost * finMult;
         const slashWpnId = currentGunId();
         const closeR = ak.closeR != null ? ak.closeR : 56;
-        const reach = (ak.range || 118) + (ak.pierceBeam ? (isFinisher ? 30 : 0) : (isFinisher ? 18 : 0));
+        const dynRange = getSlashReach();
+        const reach = dynRange + (ak.pierceBeam ? (isFinisher ? 30 : 0) : (isFinisher ? 18 : 0));
         const coneDot = ak.coneDot != null ? ak.coneDot : -0.08;
         const beamHalfW = ak.beamHalfW || 34;
         const hitEnemies = [];
@@ -4917,13 +5211,27 @@
       for (let ki = g.pickups.length - 1; ki >= 0; ki -= 1) {
         const pk = g.pickups[ki];
         if (!pk) continue;
-        pk.life -= dt;
+        pk.life -= pk.vacuum ? 0 : dt;
         if (pk.life <= 0) { g.pickups.splice(ki, 1); continue; }
         const d = Math.hypot(pk.x - g.px, pk.y - g.py);
-        if (d < magR && d > 1) { pk.x += ((g.px - pk.x) / d) * 440 * rawDt; pk.y += ((g.py - pk.y) / d) * 440 * rawDt; }
-        if (d < 32) {
+        if (pk.vacuum) {
+          pk.vacuumT = (pk.vacuumT || 0) + rawDt;
+          const pullSpd = 520 + pk.vacuumT * 980;
+          if (d > 1) { pk.x += ((g.px - pk.x) / d) * pullSpd * rawDt; pk.y += ((g.py - pk.y) / d) * pullSpd * rawDt; }
+        } else if (d < magR && d > 1) {
+          pk.x += ((g.px - pk.x) / d) * 440 * rawDt; pk.y += ((g.py - pk.y) / d) * 440 * rawDt;
+        }
+        if (d < 34 || (pk.vacuum && pk.vacuumT >= 0.65)) {
           g.pickups.splice(ki, 1);
-          if (pk.kind === 0) { g.gold += pk.val; g.totalGoldEarned += pk.val; onSfx("scrap"); } else { g.hp = Math.min(g.maxHp, g.hp + pk.val); onSfx("xp"); }
+          if (pk.kind === 0) {
+            g.gold += pk.val; g.totalGoldEarned += pk.val;
+            spawnText(g.px, g.py - g.pz - 38, "+" + pk.val + "G", "#facc15");
+            onSfx("scrap");
+          } else {
+            g.hp = Math.min(g.maxHp, g.hp + pk.val);
+            spawnText(g.px, g.py - g.pz - 38, "+" + pk.val + " HP", "#34d399");
+            onSfx("xp");
+          }
         }
       }
       for (let ei = 0; ei < g.enemies.length; ei += 1) {
@@ -4983,11 +5291,93 @@
 
     initBgMotes();
 
+    function loadScenario(spec) {
+      const s = spec && typeof spec === "object" ? spec : {};
+      startRun({
+        heroIdx: typeof s.heroIdx === "number" ? s.heroIdx : 0,
+        danger: typeof s.danger === "number" ? s.danger : 0,
+        seed: typeof s.seed === "number" ? s.seed : 4242,
+        skipCutscene: true,
+        instantBoss: Boolean(s.instantBoss),
+      });
+      if (s.unlockBlink) {
+        g.progression.effectiveUnlockLevel = Math.max(g.progression.effectiveUnlockLevel || 0, 3);
+        g.forceFullComplexity = true;
+        syncComplexityTier();
+        syncBlinkCaps();
+        g.blinkCharges = g.blinkMaxCharges;
+      }
+      if (typeof s.px === "number") g.px = s.px;
+      if (typeof s.py === "number") g.py = s.py;
+      if (typeof s.gold === "number") g.gold = s.gold;
+      if (Array.isArray(s.powerups)) {
+        for (let i = 0; i < s.powerups.length; i += 1) applyFloorPowerup(s.powerups[i]);
+      }
+      if (Array.isArray(s.enemies)) {
+        g.enemies = [];
+        for (let i = 0; i < s.enemies.length; i += 1) {
+          const es = s.enemies[i];
+          const en = spawnEnemy(es.kind || 0, es.x || (g.px + 180), es.y || g.py);
+          if (en) {
+            en.spawnT = 0;
+            if (typeof es.hp === "number") { en.hp = es.hp; en.maxHp = Math.max(en.maxHp, es.hp); }
+          }
+        }
+      }
+      if (Array.isArray(s.loot)) {
+        for (let i = 0; i < s.loot.length; i += 1) {
+          const ls = s.loot[i];
+          addGearToBag(rollGear(typeof ls.slot === "number" ? ls.slot : -1, ls.floor || g.floorNum, typeof ls.rarity === "number" ? ls.rarity : RAR_RARE));
+        }
+      }
+      capturedSfx = [];
+      return g;
+    }
+
+    function stepScripted(dt, inp) {
+      capturedSfx = [];
+      if (inp && typeof inp === "object") {
+        if (typeof inp.moveX === "number") g.moveX = inp.moveX;
+        if (typeof inp.moveY === "number") g.moveY = inp.moveY;
+        if (typeof inp.aimX === "number") g.aimX = inp.aimX;
+        if (typeof inp.aimY === "number") g.aimY = inp.aimY;
+        if (typeof inp.aimActive === "boolean") g.aimActive = inp.aimActive;
+        if (typeof inp.jumpHeld === "boolean") g.jumpHeld = inp.jumpHeld;
+        if (inp.jumpReq) g.jumpReq = true;
+        if (inp.slashReq) g.slashReq = true;
+        if (typeof inp.blinkHeld === "boolean") { g.prevBlinkHeld = g.blinkHeld; g.blinkHeld = inp.blinkHeld; }
+        if (inp.blinkExecReq) g.blinkExecReq = true;
+      }
+      step(dt);
+      const out = capturedSfx.slice();
+      capturedSfx = [];
+      return out;
+    }
+
+    function seekToTime(targetSec, scenarioSpec, scriptFn, stepHz) {
+      const hz = typeof stepHz === "number" && stepHz >= 15 ? stepHz : 60;
+      const dt = 1 / hz;
+      const total = Math.max(0, Math.round(Math.max(0, targetSec || 0) * hz));
+      loadScenario(scenarioSpec);
+      const sfxLog = [];
+      for (let i = 0; i < total; i += 1) {
+        const t = i * dt;
+        const inp = typeof scriptFn === "function" ? scriptFn(t, g) : null;
+        const evs = stepScripted(dt, inp);
+        for (let k = 0; k < evs.length; k += 1) {
+          sfxLog.push({ t: t, sfx: evs[k].sfx });
+        }
+      }
+      return { t: g.time, sfxLog: sfxLog, state: g };
+    }
+
     return {
-      state: g, curRoom, setPhase, setBanner, startRun, startDemo, stopDemo, stepDemoAi, step, generateFloor, enterRoom,
+      state: g, director, curRoom, setPhase, setBanner, startRun, startDemo, stopDemo, stepDemoAi, step, generateFloor, enterRoom,
+      loadScenario, stepScripted, seekToTime,
       decorateRoom3d, groundZAt, supportPlatformAt, resolvePlatformWalls, navBfsDir, spawnEnemy, damageEnemy, hurtPlayer,
       updateBlinkTarget, executeBlink, tryTriggerQte, executeQteCounter,
-      rollGear, addGearToBag, equipBagItem, salvageBagItem, forgeCostFor, forgeUpgradeEquipped,
+      rollGear, addGearToBag, equipBagItem, equipBagItemByUid, salvageBagItem, forgeCostFor, forgeUpgradeEquipped, previewForgeUpgrade,
+      pushRewardToast, dismissRewardToast, formatGearDiffParts,
       openShop, buyShopSlot, canUnlockTech, unlockTech, respecTechs, getRespecCost, previewTechStats, applyEvo, gainBlinkXp, completeRoomObjective,
       drawRoomHand, triggerRoomTrap, hasRoomCard, hasEnemyCard, setDeckCard, selectPreset, saveCustomPreset,
       setProgression, getProgression, setDeckMode, selectEternalDeck, saveEternalDeck, promoteSeasonToEternal,
@@ -4995,12 +5385,14 @@
       hasMechanic, hasHeroTrait, getEffectiveUnlockLevel, setWeeklyResetUnlocks, resetSeasonLoopNow,
       interactRoom, interactPrompt, applyFloorPowerup, setUnlockedLore, unlockNextLoreRelic,
       startCutscene, startCutsceneReel, advanceCutscene, skipCutscene, closeJournalNote, activateHealAltar,
-      getBlinkRange, getBlinkDmg, getExecMult, getExpectedBlinkDmg, isEnemyExecReady, getBlinkRechargeDur, getMoveSpeed, getGlideMult, getSidearmDmg, getSlashDmg, getHeroKit, getDrPct, currentGunId,
+      getBlinkRange, getBlinkDmg, getExecMult, getExpectedBlinkDmg, isEnemyExecReady, getBlinkRechargeDur, getMoveSpeed, getGlideMult, getSidearmDmg, getSlashDmg, getSlashCooldown, getSlashReach, getHeroKit, getDrPct, currentGunId,
       getBranchCount, getBranchMasteryMult, getActiveHybridCombos, hasHybridCombo, getActiveSynergies,
       getPowerSummary: () => ({
         floorNum: g.floorNum,
         danger: g.danger,
         slashDmg: Math.round(getSlashDmg()),
+        slashCd: Number(getSlashCooldown().toFixed(3)),
+        slashReach: getSlashReach(),
         blinkDmg: Math.round(getBlinkDmg()),
         execDmg: Math.round(getBlinkDmg() * getExecMult()),
         sidearmDmg: Math.round(getSidearmDmg()),

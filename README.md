@@ -22,7 +22,7 @@ A 2D action roguelite + wetware deck duel set across a quiet, overgrown autumn B
 
 You can also read it right inside the game via **READ NOVEL `[N]`** on the title screen or inside **Lore & Story**, with saved bookmarks, part filters, and adjustable text size.
 
-## What's Inside (v3.0.11)
+## What's Inside (v3.0.12)
 
 - **Boss-Gated Progression (Starts Pure Blade):** Floor 1 starts clean with pure Blade & Footwork — beat Boss 1 for **Blink Execute**, Boss 2 for **Glide Harness**, Boss 3 for **Sky-Blink & Flyers**, Boss 4 for the **Wetware Card Deck**, and Boss 5 for the **Tech Tree & Forge**. Auto-fire turrets come strictly from Deck Drones / M-09 Turret (no fake floating charm orb).
 - **4 Distinct Playable Hero Kits & Animations:**

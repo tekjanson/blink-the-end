@@ -121,10 +121,10 @@
   ];
 
   const SIDEARMS = [
-    { id: 0, name: "Cryo Valve",        dmg: 14, cd: 0.52, proj: 1, spread: 0.04, speed: 880,  range: 620, pierce: 0, price: 44, role: "CHILLS -> SHATTER",          color: "#67e8f9", spriteKey: "weapon-frost-needle" },
-    { id: 1, name: "Pneumatic Scatter", dmg: 7,  cd: 0.82, proj: 4, spread: 0.42, speed: 740,  range: 420, pierce: 0, price: 52, role: "KNOCKBACK -> WALL SLAM",     color: "#fb923c", spriteKey: "weapon-scatter-cannon" },
-    { id: 2, name: "Arc Driver",        dmg: 16, cd: 0.62, proj: 1, spread: 0,    speed: 920,  range: 580, pierce: 2, price: 58, role: "STATIC -> TESLA CHAIN",      color: "#38bdf8", spriteKey: "weapon-arc-tesla" },
-    { id: 3, name: "Rail Cutter",       dmg: 28, cd: 1.06, proj: 1, spread: 0,    speed: 1080, range: 820, pierce: 5, price: 72, role: "CRIT -> SOLAR FLARE",        color: "#c084fc", spriteKey: "weapon-plasma-railgun" },
+    { id: 0, name: "Cryo Valve",        dmg: 14, cd: 0.52, proj: 1, spread: 0.04, speed: 880,  range: 620, pierce: 0, price: 44, role: "FROST EDGE · CHILLS -> SHATTER", color: "#67e8f9", bladeEffect: "Frost Edge (Chills)", spriteKey: "weapon-frost-needle" },
+    { id: 1, name: "Pneumatic Scatter", dmg: 7,  cd: 0.82, proj: 4, spread: 0.42, speed: 740,  range: 420, pierce: 0, price: 52, role: "TITAN EDGE · HEAVY KNOCKBACK",   color: "#fb923c", bladeEffect: "Titan Edge (Knockback)", spriteKey: "weapon-scatter-cannon" },
+    { id: 2, name: "Arc Driver",        dmg: 16, cd: 0.62, proj: 1, spread: 0,    speed: 920,  range: 580, pierce: 2, price: 58, role: "VOLT EDGE · BREAKS SHIELDS",     color: "#38bdf8", bladeEffect: "Volt Edge (Shieldbreak)", spriteKey: "weapon-arc-tesla" },
+    { id: 3, name: "Rail Cutter",       dmg: 28, cd: 1.06, proj: 1, spread: 0,    speed: 1080, range: 820, pierce: 5, price: 72, role: "EMBER EDGE · IGNITES CRIT BURN", color: "#c084fc", bladeEffect: "Ember Edge (Burn)", spriteKey: "weapon-plasma-railgun" },
   ];
 
   const BLINK_BASE_DMG = [32, 38, 45, 54, 65];
@@ -183,7 +183,7 @@
   const RARITY_COLORS = ["#e2e8f0", "#38bdf8", "#c084fc", "#facc15"];
   const RARITIES = RARITY_NAMES.map((name, id) => ({ id, name, color: RARITY_COLORS[id] }));
 
-  const SLOT_NAMES = ["SIDEARM", "ARMOR", "BOOTS", "CHARM"];
+  const SLOT_NAMES = ["BLADE CORE", "ARMOR", "BOOTS", "CHARM"];
   const ARMOR_NAMES = ["Weathered Coat", "Transit Rig", "Composite Plate", "Substation Shell"];
   const BOOTS_NAMES = ["Courier Treads", "Relay Striders", "Steel Shanks", "Salt-Seal Boots"];
   const CHARM_NAMES = ["Brass Compass", "Twine Keepsake", "Hacker Keytag", "Relay Fuse"];
@@ -336,16 +336,16 @@
 
   // 10 Big Physical Power-Ups dropped by Floor Bosses & Upper Relay Summits (exact v2.4.1 stat lines preserved)
   const FLOOR_POWERUPS = [
-    { id: 0, name: "Capacitor Thrusters", desc: "+15 Blink DMG & +10% SPD",        color: "#38bdf8", blinkCharges: 0, blinkDmg: 15, hp: 0,  armor: 0, gunDmg: 0,  crit: 6,  spd: 14, jump: 0,  glide: 0 },
-    { id: 1, name: "Glider Harnesses",    desc: "+22% Glide & +70 Jump Boost",     color: "#c084fc", blinkCharges: 0, blinkDmg: 0,  hp: 15, armor: 0, gunDmg: 0,  crit: 0,  spd: 14, jump: 70, glide: 0.22 },
-    { id: 2, name: "Thermal Heart-Cell",  desc: "+25 Max HP & Full Heal",          color: "#34d399", blinkCharges: 0, blinkDmg: 0,  hp: 25, armor: 1, gunDmg: 0,  crit: 0,  spd: 0,  jump: 0,  glide: 0 },
-    { id: 3, name: "Optic Overdrive",     desc: "+10 Sidearm DMG & +8% Crit",      color: "#facc15", blinkCharges: 0, blinkDmg: 0,  hp: 0,  armor: 0, gunDmg: 10, crit: 8,  spd: 0,  jump: 0,  glide: 0 },
-    { id: 4, name: "Composite Plate",     desc: "+2 Armor & +18 Max HP",           color: "#94a3b8", blinkCharges: 0, blinkDmg: 0,  hp: 18, armor: 2, gunDmg: 0,  crit: 0,  spd: 0,  jump: 0,  glide: 0 },
-    { id: 5, name: "Servo-Weave Boots",   desc: "+28 Move Speed & +12 Blink DMG",  color: "#22d3ee", blinkCharges: 0, blinkDmg: 12, hp: 0,  armor: 0, gunDmg: 0,  crit: 0,  spd: 28, jump: 35, glide: 0.12 },
-    { id: 6, name: "Filament Core",       desc: "+18 Blink DMG & +8% Crit",        color: "#f97316", blinkCharges: 0, blinkDmg: 18, hp: 0,  armor: 0, gunDmg: 6,  crit: 8,  spd: 0,  jump: 0,  glide: 0 },
-    { id: 7, name: "Relay Wing Charm",    desc: "+1 Blink Charge & +16% Glide",    color: "#e879f9", blinkCharges: 1, blinkDmg: 0,  hp: 0,  armor: 0, gunDmg: 0,  crit: 0,  spd: 12, jump: 30, glide: 0.16 },
-    { id: 8, name: "Last-Cell Lantern",   desc: "+12 Sidearm DMG & +1 Armor",      color: "#fb7185", blinkCharges: 0, blinkDmg: 0,  hp: 15, armor: 1, gunDmg: 12, crit: 6,  spd: 0,  jump: 0,  glide: 0 },
-    { id: 9, name: "Wetware Sovereign",   desc: "+1 Charge, +22 HP & +14 All DMG", color: "#fde047", blinkCharges: 1, blinkDmg: 14, hp: 22, armor: 2, gunDmg: 12, crit: 10, spd: 16, jump: 35, glide: 0.16 },
+    { id: 0, name: "Capacitor Thrusters", desc: "+15 Blink DMG & +10% SPD",              color: "#38bdf8", blinkCharges: 0, blinkDmg: 15, hp: 0,  armor: 0, gunDmg: 0,  crit: 6,  spd: 14, jump: 0,  glide: 0,    swingSpdPct: 0,  slashReach: 0,  fullHeal: false },
+    { id: 1, name: "Glider Harnesses",    desc: "+22% Glide & +70 Jump Boost",           color: "#c084fc", blinkCharges: 0, blinkDmg: 0,  hp: 15, armor: 0, gunDmg: 0,  crit: 0,  spd: 14, jump: 70, glide: 0.22, swingSpdPct: 0,  slashReach: 0,  fullHeal: false },
+    { id: 2, name: "Thermal Heart-Cell",  desc: "+25 Max HP, +1 Armor & Full Heal",      color: "#34d399", blinkCharges: 0, blinkDmg: 0,  hp: 25, armor: 1, gunDmg: 0,  crit: 0,  spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 0,  slashReach: 0,  fullHeal: true },
+    { id: 3, name: "Optic Overdrive",     desc: "+9 Blade DMG, +8% Swing SPD & +8% Crit", color: "#facc15", blinkCharges: 0, blinkDmg: 0,  hp: 0,  armor: 0, gunDmg: 10, crit: 8,  spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 8,  slashReach: 8,  fullHeal: false },
+    { id: 4, name: "Composite Plate",     desc: "+2 Armor & +18 Max HP",                 color: "#94a3b8", blinkCharges: 0, blinkDmg: 0,  hp: 18, armor: 2, gunDmg: 0,  crit: 0,  spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 0,  slashReach: 0,  fullHeal: false },
+    { id: 5, name: "Servo-Weave Boots",   desc: "+28 Move Speed & +12 Blink DMG",        color: "#22d3ee", blinkCharges: 0, blinkDmg: 12, hp: 0,  armor: 0, gunDmg: 0,  crit: 0,  spd: 28, jump: 35, glide: 0.12, swingSpdPct: 4,  slashReach: 0,  fullHeal: false },
+    { id: 6, name: "Filament Core",       desc: "+18 Blink DMG, +5 Blade DMG & +8% Crit", color: "#f97316", blinkCharges: 0, blinkDmg: 18, hp: 0,  armor: 0, gunDmg: 6,  crit: 8,  spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 0,  slashReach: 6,  fullHeal: false },
+    { id: 7, name: "Relay Wing Charm",    desc: "+1 Blink Charge & +16% Glide",          color: "#e879f9", blinkCharges: 1, blinkDmg: 0,  hp: 0,  armor: 0, gunDmg: 0,  crit: 0,  spd: 12, jump: 30, glide: 0.16, swingSpdPct: 0,  slashReach: 0,  fullHeal: false },
+    { id: 8, name: "Last-Cell Lantern",   desc: "+10 Blade DMG, +12px Reach & +1 Armor", color: "#fb7185", blinkCharges: 0, blinkDmg: 0,  hp: 15, armor: 1, gunDmg: 12, crit: 6,  spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 5,  slashReach: 12, fullHeal: false },
+    { id: 9, name: "Wetware Sovereign",   desc: "+1 Charge, +22 HP & +10 Blade DMG",     color: "#fde047", blinkCharges: 1, blinkDmg: 14, hp: 22, armor: 2, gunDmg: 12, crit: 10, spd: 16, jump: 35, glide: 0.16, swingSpdPct: 8,  slashReach: 10, fullHeal: false },
   ];
 
   // 11 Self-Contained v6.0 Story Cutscenes (played chronologically across Floors 1-10 + Victory)

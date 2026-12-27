@@ -298,7 +298,9 @@ html, body {
 
 .bb-inv-left {
   border-color: #38bdf8;
-  gap: clamp(10px, 1.6vh, 22px);
+  gap: clamp(6px, 1vh, 12px);
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .bb-inv-right {
@@ -357,7 +359,7 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 8px 16px;
+  padding: 5px 12px;
   background: rgba(15, 23, 42, 0.94);
   border: 2px solid #e2e8f0;
   gap: 4px;
@@ -2362,6 +2364,11 @@ html, body {
   margin-top: 2px;
 }
 
+.bb-hit-pips {
+  margin-top: 1px;
+  gap: 4px;
+}
+
 .bb-tpip {
   width: 7px;
   height: 7px;
@@ -2373,6 +2380,168 @@ html, body {
 .bb-tpip-on {
   background: #38bdf8;
   border-color: #e0f2fe;
+}
+
+.bb-tpip-combo {
+  background: #fde047;
+  border-color: #fef9c3;
+}
+
+.bb-tpip-fin {
+  background: #f97316;
+  border-color: #fef08a;
+  box-shadow: 0 0 6px rgba(249, 115, 22, 0.9);
+}
+
+/* Stacked non-blocking Reward Toast (loot, power-ups, Forge, Blink level-ups) */
+.bb-toast-stack {
+  position: absolute;
+  bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 36;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
+  width: min(360px, calc(100vw - 260px));
+  min-width: 240px;
+  pointer-events: none;
+}
+
+.bb-toast {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 2px solid rgba(56, 189, 248, 0.78);
+  background: rgba(8, 13, 28, 0.92);
+  color: #f8fafc;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+}
+
+.bb-toast-rar-1 { border-color: #38bdf8; }
+.bb-toast-rar-2 { border-color: #c084fc; }
+.bb-toast-rar-3 { border-color: #facc15; }
+
+.bb-toast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bb-toast-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #f8fafc;
+}
+
+.bb-toast-sub {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+
+.bb-toast-badge {
+  font-size: 0.65rem;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.24);
+  border: 1px solid #34d399;
+  color: #6ee7b7;
+  white-space: nowrap;
+}
+
+.bb-toast-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.bb-toast-stat {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(30, 41, 59, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  color: #e2e8f0;
+}
+
+.bb-toast-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.bb-toast-btn {
+  appearance: none;
+  border: 1.5px solid #34d399;
+  border-radius: 6px;
+  background: rgba(6, 78, 59, 0.85);
+  color: #ecfdf5;
+  font-size: 0.70rem;
+  font-weight: 900;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.bb-toast-btn-dim {
+  border-color: rgba(148, 163, 184, 0.5);
+  background: rgba(30, 41, 59, 0.75);
+  color: #cbd5e1;
+}
+
+.bb-bag-equip-btn {
+  appearance: none;
+  border: 1px solid #34d399;
+  border-radius: 5px;
+  background: rgba(6, 78, 59, 0.85);
+  color: #ecfdf5;
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  cursor: pointer;
+  margin-left: 6px;
+}
+
+.bb-bag-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.bb-bag-diff {
+  font-size: 0.66rem;
+  color: #bae6fd;
+  margin-top: 2px;
+  display: block;
+}
+
+.bb-forge-gains {
+  font-size: 0.70rem;
+  font-weight: 800;
+  color: #6ee7b7;
+  margin-top: 2px;
+}
+
+@media (max-width: 900px) {
+  .bb-toast-stack {
+    bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) + 8px));
+    width: min(290px, calc(100vw - 300px));
+    min-width: 210px;
+  }
+  .bb-toast {
+    padding: 6px 8px;
+  }
 }
 
 .bb-tbtn-active {
