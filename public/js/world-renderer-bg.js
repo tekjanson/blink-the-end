@@ -382,8 +382,8 @@
       A.drawGlowOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 86 * sc, "#facc15", 0.42);
       A.drawRingOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 50 * sc, "#fde047", 0.88, 5 * sc);
     }
-    if (rm.type === ROOM_SHOP) { A.drawGlowOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 82 * sc, "#38bdf8", 0.52); A.drawRingOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 48 * sc, "#38bdf8", 0.85, 5 * sc); A.ctx.fillStyle = "#38bdf8"; A.ctx.fillText("[A] MERCHANT", WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 68)); }
-    else if (rm.type === ROOM_FORGE) { A.drawGlowOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 84 * sc, "#f97316", 0.58); A.drawRingOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 50 * sc, "#f97316", 0.86, 5 * sc); A.ctx.fillStyle = "#f97316"; A.ctx.fillText("[A] FORGE ANVIL", WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 68)); }
+    if (rm.type === ROOM_SHOP) { A.drawGlowOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 82 * sc, "#38bdf8", 0.52); A.drawRingOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 48 * sc, "#38bdf8", 0.85, 5 * sc); A.ctx.fillStyle = "#38bdf8"; A.ctx.fillText(A.formatInteractText("[A] MERCHANT"), WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 68)); }
+    else if (rm.type === ROOM_FORGE) { A.drawGlowOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 84 * sc, "#f97316", 0.58); A.drawRingOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 50 * sc, "#f97316", 0.86, 5 * sc); A.ctx.fillStyle = "#f97316"; A.ctx.fillText(A.formatInteractText("[A] FORGE ANVIL"), WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 68)); }
     else if (rm.type === ROOM_SHRINE && !rm.rewardTaken && !rm.shrineActive) { A.drawGlowOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 86 * sc, "#c084fc", 0.58); A.drawRingOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 52 * sc, "#c084fc", 0.86, 5 * sc); A.ctx.fillStyle = "#c084fc"; A.ctx.fillText("CHALLENGE SHRINE", WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 68)); }
     else if (rm.type === ROOM_HEAL) {
       const hx = WX(ROOM_W * 0.5), hy = WY(ROOM_H * 0.5);
@@ -427,7 +427,7 @@
         A.ctx.fillRect(hx - 4 * sc, fy - 12 * sc, 8 * sc, 24 * sc);
         A.ctx.fillRect(hx - 12 * sc, fy - 4 * sc, 24 * sc, 8 * sc);
         A.ctx.fillStyle = "#a7f3d0";
-        A.ctx.fillText(g.hp < g.maxHp ? "[A] HEAL ALTAR" : "[A] +15 SHIELD", hx, hy - ph - 52 * sc);
+        A.ctx.fillText(A.formatInteractText(g.hp < g.maxHp ? "[A] HEAL ALTAR" : "[A] +10 SHIELD"), hx, hy - ph - 52 * sc);
       } else {
         A.ctx.fillStyle = "#64748b";
         A.ctx.fillText("ALTAR DEPLETED", hx, hy - ph - 24 * sc);

@@ -198,4 +198,131 @@
   }
 }
 
+/* v3.0.20 Clean Grouped Title, Pause & Mobile Scaling Rules */
+.bb-menu-primary {
+  background: linear-gradient(180deg, rgba(250, 204, 21, 0.96), rgba(217, 119, 6, 0.96));
+  border-color: #fef08a;
+  color: #080c16;
+  font-weight: 900;
+  font-size: 1.05rem;
+  font-size: clamp(0.96rem, 1.8vw, 1.55rem);
+  letter-spacing: 0.06em;
+  min-height: 44px;
+  flex: 0 0 auto;
+}
+
+.bb-menu-primary.bb-sel {
+  background: #fde047;
+  color: #080c16;
+}
+
+.bb-menu-section-lbl {
+  margin: 4px 0 2px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: rgba(148, 163, 184, 0.88);
+  text-transform: uppercase;
+  flex: 0 0 auto;
+}
+
+.bb-title-setup-grid,
+.bb-title-more-grid,
+.bb-pause-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.bb-title-setup-grid .bb-menu-btn,
+.bb-title-subgrid .bb-menu-btn,
+.bb-title-more-grid .bb-menu-btn,
+.bb-pause-grid .bb-menu-btn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px 10px;
+}
+
+.bb-title-more-grid .bb-menu-btn {
+  font-size: 0.82rem;
+  font-size: clamp(0.68rem, 1.05vw, 0.92rem);
+  opacity: 0.94;
+}
+
+.bb-pause-panel {
+  max-width: 560px;
+  width: 100%;
+  gap: 6px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bb-pause-settings .bb-menu-btn {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+@media (max-width: 860px), (max-height: 540px) {
+  .bb-menu-primary {
+    min-height: 36px;
+    font-size: 0.88rem;
+  }
+  .bb-menu-section-lbl {
+    margin: 2px 0 1px;
+    font-size: 0.58rem;
+  }
+  .bb-title-setup-grid,
+  .bb-title-subgrid,
+  .bb-title-more-grid,
+  .bb-pause-grid {
+    gap: 5px;
+  }
+  .bb-title-setup-grid .bb-menu-btn,
+  .bb-title-subgrid .bb-menu-btn,
+  .bb-title-more-grid .bb-menu-btn,
+  .bb-pause-grid .bb-menu-btn {
+    min-height: 28px;
+    padding: 4px 6px;
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 640px) and (orientation: portrait), (max-width: 520px) {
+  .bb-title-left {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-areas:
+      "head head"
+      "art meta";
+    align-items: center;
+    text-align: left;
+    gap: 6px 10px;
+    padding: 8px 10px;
+  }
+  .bb-title-head { grid-area: head; text-align: center; }
+  .bb-hero-showcase { grid-area: art; width: 88px; }
+  .bb-hero-meta { grid-area: meta; min-width: 0; }
+  .bb-hero-img { max-height: 86px; max-width: 86px; }
+  .bb-hero-glow { width: 80px; height: 80px; }
+  .bb-title-h1 { font-size: 1.38rem; }
+  .bb-title-sub { font-size: 0.64rem; margin-top: 1px; }
+  .bb-hero-name { font-size: 0.94rem; }
+  .bb-hero-stats { font-size: 0.68rem; }
+  .bb-hero-kit,
+  .bb-hero-trait { font-size: 0.64rem; line-height: 1.25; margin-top: 2px; }
+  .bb-prog-strip { justify-content: flex-start; gap: 3px; }
+  .bb-menu-primary { min-height: 46px; font-size: 1rem; }
+  .bb-title-setup-grid .bb-menu-btn,
+  .bb-title-subgrid .bb-menu-btn,
+  .bb-title-more-grid .bb-menu-btn,
+  .bb-pause-grid .bb-menu-btn {
+    min-height: 42px;
+    font-size: 0.74rem;
+    padding: 6px 8px;
+  }
+  .bb-pause-panel { padding: 10px; gap: 6px; }
+}
+
 

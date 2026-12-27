@@ -35,8 +35,8 @@
     }
     if (A.btnCycleMode) {
       A.btnCycleMode.textContent = g.deckMode === "eternal"
-        ? "< Mode: ETERNAL (All Moves Unlocked) >"
-        : "< Mode: SEASON (Unlock Per Run) >";
+        ? "< ETERNAL (All) >"
+        : "< SEASON (Per Run) >";
     }
     if (A.titleHeroTrait) {
       const tOk = A.engine.hasHeroTrait();
@@ -46,8 +46,9 @@
     }
     A.syncWeeklyResetLabels();
     A.syncPlayerProfileButton();
-    A.btnCycleHero.textContent = `< Hero: ${hd.name} >`;
-    A.btnCycleDanger.textContent = `< Danger D${g.danger} (HP ${Math.round(DANGER_HP[g.danger] * 100)}%) >`;
+    const shortHero = hd.name.split(" (")[1] ? hd.name.split(" (")[1].replace(")", "") : hd.name;
+    A.btnCycleHero.textContent = `< Hero: ${shortHero} >`;
+    A.btnCycleDanger.textContent = `< Danger D${g.danger} (${Math.round(DANGER_HP[g.danger] * 100)}%) >`;
     const titleButtons = A.getTitleButtons();
     if (g.menuSel < 0 || g.menuSel >= titleButtons.length) g.menuSel = 0;
     titleButtons.forEach((b, i) => b.classList.toggle("bb-sel", i === g.menuSel));

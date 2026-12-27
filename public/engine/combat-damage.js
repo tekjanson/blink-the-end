@@ -49,7 +49,7 @@
 
     function damageEnemy(e, raw, kb, kbAng, label, fromBlink, srcX = g.px, srcY = g.py, isPlunge = false, allowChain = true) {
       if (!e || e.hp <= 0 || e.spawnT > 0) return;
-      if (e.dashOnly && !fromBlink) {
+      if (e.dashOnly && !fromBlink && ctx.hasMechanic("blink")) {
         ctx.spawnParts(e.x, e.y, "#67e8f9", 3, 120, e.z || 0);
         if ((e.deflectTxtCd || 0) <= 0) {
           e.deflectTxtCd = 0.65;
@@ -59,7 +59,7 @@
         return;
       }
       const isCrit = randInt(100) < ctx.sumGearCrit();
-      let d = raw * (isCrit ? 1.65 : 1);
+      let d = (Number.isFinite(raw) ? Math.max(0, raw) : 0) * (isCrit ? 1.65 : 1);
       let tag = label;
       let ax = e.x - srcX, ay = e.y - srcY;
       const al = Math.hypot(ax, ay);
@@ -108,6 +108,7 @@
       if (e.kind === 10 && g.cores.some((c) => c.hp > 0)) d *= 0.35;
       if (kb > 0 && g.techs[6]) kb *= 1.75;
 
+      if (!Number.isFinite(d)) d = 0;
       e.hp -= d; e.hitFlash = 0.1;
       if (kb > 0 && !guarded) {
         const res = e.kind >= 7 ? 0.15 : (e.kind === 1 ? 0.42 : 1);

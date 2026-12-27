@@ -40,6 +40,7 @@
       { id: "default", label: "DEFAULT", pad: { attack: [0], interact: [0], jump: [1], blink: [4, 5, 2], inventory: [3], pause: [9], guide: [8] } },
       { id: "platformer", label: "PLATFORMER", pad: { attack: [2], interact: [0], jump: [0], blink: [4, 5], inventory: [3], pause: [9], guide: [8] } },
       { id: "shoulder", label: "SHOULDER", pad: { attack: [5], interact: [0], jump: [0], blink: [4, 6], inventory: [2], pause: [9], guide: [8] } },
+      { id: "blinkA", label: "BLINK ON A", pad: { attack: [2], interact: [3], jump: [1], blink: [0, 4, 5], inventory: [7], pause: [9], guide: [8] } },
     ];
     const KB_PRESETS = [
       { id: "wasd", label: "WASD", kb: { up: ["w", "arrowup"], down: ["s", "arrowdown"], left: ["a", "arrowleft"], right: ["d", "arrowright"], attack: ["f"], interact: ["e", "enter"], jump: [" "], blink: ["shift", "x"], inventory: ["y", "i"], tech: ["t"], deck: ["d"], lore: ["l"], graph: ["g"] } },
@@ -47,7 +48,7 @@
     ];
     const PAD_REBIND_ROWS = [
       ["attack", "Attack / Slash"],
-      ["interact", "Interact (Shop / Loot / Door)"],
+      ["interact", "Activate / Interact (Shop / Loot / Door)"],
       ["jump", "Jump / Hold to Glide"],
       ["blink", "Blink Dash (Hold)"],
       ["inventory", "Gear & Inventory"],
@@ -60,7 +61,7 @@
       ["left", "Move Left"],
       ["right", "Move Right"],
       ["attack", "Attack / Slash"],
-      ["interact", "Interact (Shop / Loot / Door)"],
+      ["interact", "Activate / Interact (Shop / Loot / Door)"],
       ["jump", "Jump / Glide"],
       ["blink", "Blink Dash"],
       ["inventory", "Gear & Inventory"],
@@ -219,6 +220,12 @@
       }
       const list = (A.controlConfig.kb && A.controlConfig.kb[action]) || [];
       return list.length > 0 ? list.slice(0, 2).map(A.formatKeyName).join("/") : "E";
+    };
+
+    A.formatInteractText = function formatInteractText(str) {
+      if (!str) return "";
+      const tag = A.formatActionPromptTag("interact", A.padDirectConnected);
+      return String(str).replace(/\[A\]/g, "[" + tag + "]");
     };
 
     A.kbBoundToAction = function kbBoundToAction(key) {

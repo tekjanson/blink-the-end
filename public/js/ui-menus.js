@@ -12,12 +12,12 @@
     A.syncPauseTouchLabel();
     if (A.btnPauseDeck) {
       const dkL = !A.engine.hasMechanic("deck");
-      A.btnPauseDeck.textContent = dkL ? "DECK [BEAT F4 BOSS]" : "DECK & PRESETS [D]";
+      A.btnPauseDeck.textContent = dkL ? "DECK [F4 BOSS]" : "DECK [D]";
       A.btnPauseDeck.classList.toggle("bb-menu-locked", dkL);
     }
     if (A.btnPauseTech) {
       const tkL = !A.engine.hasMechanic("techForge");
-      A.btnPauseTech.textContent = tkL ? "TECH TREE [BEAT F5 BOSS]" : "TECH TREE [T]";
+      A.btnPauseTech.textContent = tkL ? "TECH [F5 BOSS]" : "TECH [T]";
       A.btnPauseTech.classList.toggle("bb-menu-locked", tkL);
     }
     A.syncPauseMusicLabel();

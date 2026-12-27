@@ -83,8 +83,8 @@
     const isFull = prog.weeklyResetUnlocks !== false;
     if (A.btnToggleWeeklyReset) {
       A.btnToggleWeeklyReset.textContent = isFull
-        ? "Weekly Loop: FULL RESET (Traits+Deck)"
-        : "Weekly Loop: DECK ONLY (Keep Unlocks)";
+        ? "Weekly: FULL RESET"
+        : "Weekly: DECK ONLY";
     }
     if (A.btnDeckToggleWeeklyReset) {
       A.btnDeckToggleWeeklyReset.textContent = isFull ? "RESET: FULL LOOP" : "RESET: DECK ONLY";
@@ -396,11 +396,11 @@
     if (A.isStandaloneApp) {
       if (A.btnGameStudio) A.btnGameStudio.classList.add("hidden");
       if (A.btnExitPortal) A.btnExitPortal.classList.add("hidden");
-      return [A.btnStartRun, A.btnCycleMode, A.btnToggleWeeklyReset, A.btnCycleHero, A.btnCycleDanger, A.btnTitleDeck, A.btnPlayerProfile, A.btnTitleCtrl, A.btnTitleResetWeek, A.btnTitleLore, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph].filter(Boolean);
+      return [A.btnStartRun, A.btnCycleMode, A.btnCycleHero, A.btnCycleDanger, A.btnToggleWeeklyReset, A.btnTitleCtrl, A.btnTitleDeck, A.btnTitleLore, A.btnTitleResetWeek, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnPlayerProfile].filter(Boolean);
     }
     if (A.btnGameStudio) A.btnGameStudio.classList.remove("hidden");
     if (A.btnExitPortal) A.btnExitPortal.classList.remove("hidden");
-    return [A.btnStartRun, A.btnCycleMode, A.btnToggleWeeklyReset, A.btnCycleHero, A.btnCycleDanger, A.btnTitleDeck, A.btnPlayerProfile, A.btnTitleCtrl, A.btnTitleResetWeek, A.btnTitleLore, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnGameStudio, A.btnExitPortal].filter(Boolean);
+    return [A.btnStartRun, A.btnCycleMode, A.btnCycleHero, A.btnCycleDanger, A.btnToggleWeeklyReset, A.btnTitleCtrl, A.btnTitleDeck, A.btnTitleLore, A.btnTitleResetWeek, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnPlayerProfile, A.btnGameStudio, A.btnExitPortal].filter(Boolean);
   }
 
   // ── The End of Us — Lazy-Loaded Full Novel Reader ──────────────────

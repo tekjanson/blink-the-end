@@ -136,7 +136,11 @@
     }
     if (g.phase === "playing") {
       if (pauseEdge) { g.menuSel = 0; A.engine.setPhase("pause"); }
-      else if (interactEdge && A.engine.interactRoom()) { /* contextual world interaction handled */ }
+      else if (interactEdge && A.engine.interactRoom()) {
+        A.engine.state.blinkHeld = false;
+        A.engine.state.blinkAiming = false;
+        A.engine.setInput({ blinkHeld: false, blinkExecReq: false });
+      }
       else if (deckEdge) { A.tryOpenDeck(); }
       else if (loreEdge) A.engine.setPhase("lore");
       else if (graphEdge) A.engine.setPhase("graph");
@@ -163,13 +167,12 @@
       else {
         if (navDir) {
           let sel = Math.max(0, Math.min(count - 1, g.menuSel));
-          const subIdx = titleButtons.indexOf(A.btnTitleCtrl);
-          if (subIdx < 0 || sel < subIdx) {
-            if (navDir < 0) sel = sel === 0 ? Math.max(0, count - 1) : sel - 1;
-            else sel = sel + 1 >= count ? 0 : sel + 1;
+          if (sel === 0) {
+            sel = navDir > 0 ? Math.min(count - 1, 1) : Math.max(0, count - 1);
+          } else if (navDir < 0) {
+            sel = sel <= 2 ? 0 : sel - 2;
           } else {
-            if (navDir < 0) sel = sel - 2 < subIdx ? subIdx - 1 : sel - 2;
-            else sel = sel + 2 >= count ? 0 : sel + 2;
+            sel = sel + 2 >= count ? 0 : sel + 2;
           }
           g.menuSel = sel;
           A.syncTitleDom();
@@ -177,7 +180,6 @@
         if (lrDir) {
           const sel = Math.max(0, Math.min(count - 1, g.menuSel));
           const activeBtn = titleButtons[sel];
-          const subIdx = titleButtons.indexOf(A.btnTitleCtrl);
           if (activeBtn === A.btnCycleMode) { A.engine.setDeckMode(g.deckMode === "season" ? "eternal" : "season"); A.syncTitleDom(); }
           else if (activeBtn === A.btnToggleWeeklyReset) {
             const cur = A.engine.getProgression();
@@ -186,10 +188,10 @@
           }
           else if (activeBtn === A.btnCycleHero) { g.heroIdx = (g.heroIdx + lrDir + 4) % 4; A.syncTitleDom(); }
           else if (activeBtn === A.btnCycleDanger) { g.danger = (g.danger + lrDir + 6) % 6; A.syncTitleDom(); }
-          else if (subIdx >= 0 && sel >= subIdx) {
-            const rel = sel - subIdx;
+          else if (sel >= 1) {
+            const rel = sel - 1;
             const pairRel = rel % 2 === 0 ? rel + 1 : rel - 1;
-            const target = subIdx + pairRel;
+            const target = 1 + pairRel;
             g.menuSel = target < count ? target : sel;
             A.syncTitleDom();
           }

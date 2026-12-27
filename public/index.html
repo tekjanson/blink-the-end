@@ -77,22 +77,29 @@
           </div>
         </div>
         <div class="bb-panel bb-title-right">
-          <button id="btnStartRun" type="button" class="bb-menu-btn bb-sel" aria-label="Start 10-Floor Ascent">PLAY ASCENT</button>
-          <button id="btnCycleMode" type="button" class="bb-menu-btn bb-menu-season" aria-label="Switch Season or Eternal Mode">&lt; Mode: WEEKLY SEASON &gt;</button>
-          <button id="btnToggleWeeklyReset" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Toggle Weekly Full-Loop Reset">Weekly Loop: FULL RESET (Traits+Deck)</button>
-          <button id="btnCycleHero" type="button" class="bb-menu-btn" aria-label="Cycle Wetware Rig">&lt; Rig: Drift Runner (Marcy) &gt;</button>
-          <button id="btnCycleDanger" type="button" class="bb-menu-btn" aria-label="Cycle Danger Level">&lt; Danger D0 (HP 100%) &gt;</button>
-          <button id="btnTitleDeck" type="button" class="bb-menu-btn" aria-label="Open Deck Builder and Presets">DECKS &amp; SEASONS [D]</button>
-          <button id="btnPlayerProfile" type="button" class="bb-menu-btn bb-menu-compact bb-player-pill" aria-label="Player Profile and Browser Save ID">PLAYER: Pilot</button>
+          <button id="btnStartRun" type="button" class="bb-menu-btn bb-menu-primary bb-sel" aria-label="Start 10-Floor Ascent">PLAY ASCENT</button>
+          <p class="bb-menu-section-lbl">RUN SETUP</p>
+          <div class="bb-title-setup-grid">
+            <button id="btnCycleMode" type="button" class="bb-menu-btn bb-menu-season bb-menu-compact" aria-label="Switch Season or Eternal Mode">&lt; Mode: SEASON &gt;</button>
+            <button id="btnCycleHero" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Cycle Wetware Rig">&lt; Hero: Marcy &gt;</button>
+            <button id="btnCycleDanger" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Cycle Danger Level">&lt; Danger D0 &gt;</button>
+            <button id="btnToggleWeeklyReset" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Toggle Weekly Full-Loop Reset">Weekly: FULL RESET</button>
+          </div>
+          <p class="bb-menu-section-lbl">ACTIONS</p>
           <div class="bb-title-subgrid">
             <button id="btnTitleCtrl" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Configure Controller, Keyboard, and Touch Controls">CONTROLS [H]</button>
+            <button id="btnTitleDeck" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Deck Builder and Presets">DECKS &amp; ETERNAL [D]</button>
+            <button id="btnTitleLore" type="button" class="bb-menu-btn bb-menu-lore bb-menu-compact" aria-label="Open Complete Game Lore and Story Cutscenes">LORE &amp; STORY [L]</button>
             <button id="btnTitleResetWeek" type="button" class="bb-menu-btn bb-menu-boss bb-menu-compact" aria-label="Reset This Week Progress and Start Fresh">RESET WEEK</button>
-            <button id="btnTitleLore" type="button" class="bb-menu-btn bb-menu-lore bb-menu-lore-featured bb-menu-compact" aria-label="Open Complete Game Lore and Story Cutscenes">LORE &amp; STORY [L]</button>
-            <button id="btnTitleBook" type="button" class="bb-menu-btn bb-menu-lore bb-menu-compact" aria-label="Read The End of Us Novel">READ NOVEL [N]</button>
+          </div>
+          <p class="bb-menu-section-lbl">MORE</p>
+          <div class="bb-title-more-grid">
+            <button id="btnTitleBook" type="button" class="bb-menu-btn bb-menu-lore bb-menu-compact" aria-label="Read The End of Us Novel">NOVEL [N]</button>
             <button id="btnStartBoss" type="button" class="bb-menu-btn bb-menu-boss bb-menu-compact" aria-label="Challenge The Steward AI">BOSS DUEL</button>
             <button id="btnStartDemo" type="button" class="bb-menu-btn bb-menu-demo bb-menu-compact" aria-label="Watch Live Demo">DEMO [V]</button>
             <button id="btnTitleGraph" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Game Loop Knowledge Graph">GRAPH [G]</button>
-            <a id="btnGameStudio" class="bb-menu-btn bb-menu-link bb-menu-lore bb-menu-compact" href="/game-studio/" aria-label="Open Pocket Cloud Game Studio">GAME STUDIO</a>
+            <button id="btnPlayerProfile" type="button" class="bb-menu-btn bb-menu-compact bb-player-pill" aria-label="Player Profile and Browser Save ID">PLAYER: Pilot</button>
+            <a id="btnGameStudio" class="bb-menu-btn bb-menu-link bb-menu-lore bb-menu-compact" href="/game-studio/" aria-label="Open Pocket Cloud Game Studio">STUDIO</a>
             <a id="btnExitPortal" class="bb-menu-btn bb-menu-link bb-menu-compact" href="/" aria-label="Exit to Pocket Cloud">EXIT</a>
           </div>
         </div>
@@ -392,22 +399,28 @@
 
     <!-- Pause Menu -->
     <section id="pauseOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Pause Menu">
-      <div class="bb-panel bb-center-panel">
+      <div class="bb-panel bb-center-panel bb-pause-panel">
         <h2 class="bb-ctrl-title">PAUSED</h2>
-        <div class="bb-vertical-btns">
-          <button id="btnPauseResume" type="button" class="bb-menu-btn bb-sel" aria-label="Resume Game">RESUME</button>
-          <button id="btnPauseDeck" type="button" class="bb-menu-btn" aria-label="Open Deck Builder">DECK &amp; PRESETS [D]</button>
-          <button id="btnPauseLore" type="button" class="bb-menu-btn bb-menu-lore" aria-label="Open Complete Game Lore and Story Cutscenes">LORE &amp; STORY [L]</button>
-          <button id="btnPauseGraph" type="button" class="bb-menu-btn" aria-label="Open Loop Graph">LOOP GRAPH [G]</button>
-          <button id="btnPauseTech" type="button" class="bb-menu-btn" aria-label="Open Tech Tree">TECH TREE [T]</button>
-          <button id="btnPauseInv" type="button" class="bb-menu-btn" aria-label="Open Inventory">INVENTORY &amp; ARMOR [Y]</button>
-          <button id="btnPauseCtrl" type="button" class="bb-menu-btn" aria-label="Open Controls and How to Play Guide">CONTROLS &amp; GUIDE [?]</button>
-          <button id="btnPauseMusic" type="button" class="bb-menu-btn" aria-label="Cycle In-Game Music Volume">MUSIC: ON</button>
-          <button id="btnPauseTouch" type="button" class="bb-menu-btn" aria-label="Cycle Touch Controls Mode">TOUCH CONTROLS: AUTO</button>
-          <button id="btnPausePaperRim" type="button" class="bb-menu-btn" aria-label="Toggle Paper-Cut Rim Outlines">PAPER RIM: ON</button>
-          <button id="btnPauseAds" type="button" class="bb-menu-btn" aria-label="Toggle Ads On or Off">ADS: OFF (DEV)</button>
-          <button id="btnPauseRestart" type="button" class="bb-menu-btn" aria-label="Restart Run">RESTART RUN</button>
-          <button id="btnPauseTitle" type="button" class="bb-menu-btn" aria-label="Return to Title">TITLE SCREEN</button>
+        <button id="btnPauseResume" type="button" class="bb-menu-btn bb-menu-primary bb-sel" aria-label="Resume Game">RESUME</button>
+        <p class="bb-menu-section-lbl">MENUS</p>
+        <div class="bb-pause-grid">
+          <button id="btnPauseDeck" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Deck Builder">DECK [D]</button>
+          <button id="btnPauseLore" type="button" class="bb-menu-btn bb-menu-lore bb-menu-compact" aria-label="Open Complete Game Lore and Story Cutscenes">LORE [L]</button>
+          <button id="btnPauseGraph" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Loop Graph">GRAPH [G]</button>
+          <button id="btnPauseTech" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Tech Tree">TECH [T]</button>
+          <button id="btnPauseInv" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Inventory">GEAR [Y]</button>
+          <button id="btnPauseCtrl" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Controls and How to Play Guide">CONTROLS [?]</button>
+        </div>
+        <p class="bb-menu-section-lbl">SETTINGS</p>
+        <div class="bb-pause-grid bb-pause-settings">
+          <button id="btnPauseMusic" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Cycle In-Game Music Volume">MUSIC: ON</button>
+          <button id="btnPauseTouch" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Cycle Touch Controls Mode">TOUCH: AUTO</button>
+          <button id="btnPausePaperRim" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Toggle Paper-Cut Rim Outlines">RIM: ON</button>
+          <button id="btnPauseAds" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Toggle Ads On or Off">ADS: OFF</button>
+        </div>
+        <div class="bb-pause-grid">
+          <button id="btnPauseRestart" type="button" class="bb-menu-btn bb-menu-boss bb-menu-compact" aria-label="Restart Run">RESTART</button>
+          <button id="btnPauseTitle" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Return to Title">TITLE</button>
         </div>
       </div>
     </section>
@@ -449,7 +462,7 @@
   <script src="./paper-motion/motion-math.js"></script>
   <script src="./paper-motion/paper-sprite.js"></script>
   <script src="./paper-motion/director.js"></script>
-  <script src="./static-boot.js?v=3.0.19"></script>
+  <script src="./static-boot.js?v=3.0.20"></script>
   <script src="./game-content.js"></script>
   <script src="./audio-engine.js"></script>
   <script src="./sprite-atlas.js"></script>

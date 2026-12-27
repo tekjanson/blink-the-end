@@ -160,9 +160,14 @@
         e.slowT = Math.max(0, e.slowT - dt);
         if (e.burnT > 0 && e.burnStacks > 0) {
           e.burnT = Math.max(0, e.burnT - dt);
-          e.hp -= 4 * e.burnStacks * dt;
+          const burnDmg = 4 * e.burnStacks * dt;
           if (e.burnT <= 0) e.burnStacks = 0;
-          if (e.hp <= 0) { ctx.damageEnemy(e, 1, 0, 0, "BURN", false, e.x, e.y, false, false); continue; }
+          if (e.hp - burnDmg <= 0) {
+            e.hp = Math.max(0.01, e.hp);
+            ctx.damageEnemy(e, e.hp + 1, 0, 0, "BURN!", false, e.x, e.y, false, false);
+            continue;
+          }
+          e.hp -= burnDmg;
         }
         const dx = g.px - e.x, dy = g.py - e.y, d = Math.max(1, Math.hypot(dx, dy));
         const enx = dx / d, eny = dy / d;
@@ -203,16 +208,16 @@
           if (e.attackT <= 0) {
             if (e.kind === 8 && d > 260) { ctx.spawnGhost(e.x, e.y, 0, "#a855f7"); e.x = clamp(g.px + randf(-160, 160), 110, ROOM_W - 110); e.y = clamp(g.py + randf(-140, 140), 110, ROOM_H - 140); ctx.tryTriggerQte(e, 0); }
             else for (let k = 0; k < 8; k += 1) { const a = g.time + k * ((2 * PI) / 8); if (g.eprojs.length < 140) g.eprojs.push({ x: e.x, y: e.y, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, r: 8, life: 3.4, dmg: Math.floor(13 * DANGER_DMG[g.danger]), color: "#f97316" }); }
-            e.attackT = 2.75;
+            e.attackT = 2.35;
           }
-          if (e.shockT <= 0) { ctx.spawnShockwave(e.x, e.y, 380, 190, Math.floor(14 * DANGER_DMG[g.danger]), "#f87171"); ctx.tryTriggerQte(e, 1); e.shockT = 4.0; }
+          if (e.shockT <= 0) { ctx.spawnShockwave(e.x, e.y, 380, 190, Math.floor(14 * DANGER_DMG[g.danger]), "#f87171"); ctx.tryTriggerQte(e, 1); e.shockT = 3.55; }
         } else if (e.kind === 1) {
           e.vx = enx * e.speed; e.vy = eny * e.speed; e.shockT -= dt;
-          if (e.shockT <= 0 && d < 360) { ctx.spawnShockwave(e.x, e.y, 310, 195, Math.floor(14 * DANGER_DMG[g.danger]), "#f97316"); e.shockT = 3.4; }
+          if (e.shockT <= 0 && d < 360) { ctx.spawnShockwave(e.x, e.y, 310, 195, Math.floor(14 * DANGER_DMG[g.danger]), "#f97316"); e.shockT = 2.95; }
         } else if (e.kind === 2) {
           if (e.chargeT > 0) { e.chargeT -= dt; e.vx = e.cdx * 410; e.vy = e.cdy * 410; }
           else if (e.windupT > 0) { e.windupT -= dt; e.vx = 0; e.vy = 0; if (e.windupT <= 0) e.chargeT = 0.45; }
-          else { e.vx = enx * e.speed; e.vy = eny * e.speed; e.attackT -= dt; if (e.attackT <= 0 && d < 440) { e.cdx = enx; e.cdy = eny; e.windupT = 0.62; e.attackT = 2.9; ctx.spawnRing(e.x, e.y, e.radius * 2.4, "#f97316", 0.52); if (d < 290) ctx.tryTriggerQte(e, 0); } }
+          else { e.vx = enx * e.speed; e.vy = eny * e.speed; e.attackT -= dt; if (e.attackT <= 0 && d < 440) { e.cdx = enx; e.cdy = eny; e.windupT = 0.62; e.attackT = 2.45; ctx.spawnRing(e.x, e.y, e.radius * 2.4, "#f97316", 0.52); if (d < 290) ctx.tryTriggerQte(e, 0); } }
         } else if (e.kind === 3) {
           if (e.windupT > 0) {
             e.windupT -= dt; e.vx = 0; e.vy = 0;
@@ -227,7 +232,7 @@
             }
           } else {
             const m = d < 260 ? -0.6 : (d > 420 ? 0.7 : 0); e.vx = enx * e.speed * m; e.vy = eny * e.speed * m; e.attackT -= dt;
-            if (e.attackT <= 0 && d < 620) { e.cdx = enx; e.cdy = eny; e.windupT = 0.68; e.attackT = 2.95; ctx.spawnRing(e.x, e.y, e.radius * 2.1, "#ec4899", 0.45); if (g.blinkCharges > 0 || g.qte.active) ctx.tryTriggerQte(e, 2); }
+            if (e.attackT <= 0 && d < 620) { e.cdx = enx; e.cdy = eny; e.windupT = 0.68; e.attackT = 2.45; ctx.spawnRing(e.x, e.y, e.radius * 2.1, "#ec4899", 0.45); if (g.blinkCharges > 0 || g.qte.active) ctx.tryTriggerQte(e, 2); }
           }
         } else if (e.isFlying) {
           e.deflectTxtCd = Math.max(0, (e.deflectTxtCd || 0) - rawDt);
@@ -415,6 +420,23 @@
           if (rm.objProg <= 0) ctx.completeRoomObjective(rm, OBJ_SURVIVE);
         }
       }
+
+      // Anti-soft-lock invariant sweep: sanitize NaN/OOB/0-HP/unkillable enemies before room clear check
+      for (let ei = 0; ei < g.enemies.length; ei += 1) {
+        const en = g.enemies[ei];
+        if (!en) continue;
+        if (!Number.isFinite(en.spawnT)) en.spawnT = 0;
+        const r = Number.isFinite(en.radius) ? en.radius : 20;
+        if (!Number.isFinite(en.x) || !Number.isFinite(en.y)) {
+          en.x = ROOM_W * 0.5;
+          en.y = ROOM_H * 0.5;
+        }
+        en.x = clamp(en.x, WALL_T + r, ROOM_W - WALL_T - r);
+        en.y = clamp(en.y, WALL_T + r, ROOM_H - WALL_T - r);
+        if (en.dashOnly && !ctx.hasMechanic("blink")) en.dashOnly = false;
+        if (!Number.isFinite(en.hp) || en.hp <= 0) en.hp = 0;
+      }
+      compactInPlace(g.enemies, (x) => Boolean(x && Number.isFinite(x.hp) && x.hp > 0));
 
       if (!rm.cleared && rm.spawned && g.enemies.length === 0) {
         if (rm.wavesLeft > 0) {

@@ -305,3 +305,19 @@
   flex-shrink: 0;
 }
 
+@media (max-height: 540px), (max-width: 640px) {
+  .bb-htp-cards { display: none; }
+  .bb-ctrl-title { font-size: 1.05rem; }
+  .bb-ctrl-preset-btn { min-height: 30px; padding: 4px 8px; font-size: 0.70rem; }
+  .bb-ctrl-row.bb-ctrl-row-cfg,
+  .bb-ctrl-row.bb-ctrl-row-touch {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding: 6px 10px;
+  }
+  .bb-ctrl-binds-wrap,
+  .bb-ctrl-opt-group {
+    justify-content: flex-start;
+  }
+}
+

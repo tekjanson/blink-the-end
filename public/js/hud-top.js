@@ -95,8 +95,7 @@
     }
     const prompt = A.engine.interactPrompt();
     if (prompt) {
-      const iTag = A.formatActionPromptTag("interact", A.padDirectConnected);
-      const dispPrompt = String(prompt.text || "").replace(/^\[A\]/, "[" + iTag + "]");
+      const dispPrompt = A.formatInteractText(prompt.text);
       const [pxp, pyp] = P3(prompt.x, prompt.y, prompt.z + 52);
       const pw = Math.max(210 * sc, (dispPrompt.length * 10 + 28) * sc), ph = 34 * sc;
       A.ctx.fillStyle = "rgba(15,12,36,0.94)"; A.ctx.fillRect(pxp - pw * 0.5, pyp - ph * 0.5, pw, ph);

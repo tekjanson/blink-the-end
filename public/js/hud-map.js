@@ -301,8 +301,9 @@
     if (g.bannerT > 0 && g.phase === "playing") {
       A.ctx.textAlign = "center"; A.ctx.fillStyle = "#facc15";
       A.ctx.font = `700 ${Math.min(L.fMd, Math.max(12, Math.round(W * 0.032)))}px ui-sans-serif, system-ui, sans-serif`;
-      A.ctx.fillText(g.bannerText, W * 0.5, py + L.hudH + Math.max(46, Math.round(92 * sc)));
-      if (g.bannerText !== A.lastBanner) { A.lastBanner = g.bannerText; A.srBanner.textContent = g.bannerText; }
+      const dispBanner = A.formatInteractText(g.bannerText);
+      A.ctx.fillText(dispBanner, W * 0.5, py + L.hudH + Math.max(46, Math.round(92 * sc)));
+      if (dispBanner !== A.lastBanner) { A.lastBanner = dispBanner; A.srBanner.textContent = dispBanner; }
     }
     // Boss Unlock Celebration Banner
     if (g.recentUnlock && g.phase === "playing") {

@@ -275,7 +275,7 @@
         sxMin: gx - 40 * sc, sxMax: gx + 40 * sc, syMin: gy - 60 * sc, syMax: gy + 40 * sc, order: orderSeq++,
         draw: () => {
           drawFacetedGem3D(ROOM_W * 0.5, ROOM_H * 0.5, 42, 26, "#38bdf8", "#bae6fd", "#0369a1", g.time * 2.1);
-          A.ctx.fillStyle = "#fde047"; A.ctx.fillText("[A] RELIC + GEAR", WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 82));
+          A.ctx.fillStyle = "#fde047"; A.ctx.fillText(A.formatInteractText("[A] RELIC + GEAR"), WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 82));
         },
       });
     }
@@ -288,7 +288,7 @@
         draw: () => {
           A.drawGlowOn(A.ctx, lx, ly - 24 * sc, 72 * sc, "#fde047", 0.62);
           drawFacetedGem3D(lp.x, lp.y, lp.z + 44, 28, "#facc15", "#fef9c3", "#b45309", g.time * 2.5);
-          A.ctx.fillStyle = "#fef08a"; A.ctx.fillText("LORE RELIC [A]", lx, ly - 92 * sc);
+          A.ctx.fillStyle = "#fef08a"; A.ctx.fillText(A.formatInteractText("LORE RELIC [A]"), lx, ly - 92 * sc);
         },
       });
     }
@@ -300,7 +300,7 @@
         sxMin: bx - 48 * sc, sxMax: bx + 48 * sc, syMin: by - 68 * sc, syMax: by + 44 * sc, order: orderSeq++,
         draw: () => {
           drawFacetedGem3D(bd.x, bd.y, 44, 30, pw.color, "#fef9c3", "#6d28d9", g.time * 2.4);
-          A.ctx.fillStyle = "#fef08a"; A.ctx.fillText(`[A] ${pw.name.toUpperCase()}`, WX(bd.x), WY(bd.y - 96));
+          A.ctx.fillStyle = "#fef08a"; A.ctx.fillText(A.formatInteractText(`[A] ${pw.name.toUpperCase()}`), WX(bd.x), WY(bd.y - 96));
         },
       });
     }
@@ -336,7 +336,7 @@
         sxMin: lnSb.sxMin, sxMax: lnSb.sxMax, syMin: lnSb.syMin, syMax: lnSb.syMax, order: orderSeq++,
         draw: () => {
           const info = drawFacetedBox3D(pt.x - 74, pt.y - 28, 148, 56, 134, "#94a3b8", "#475569", "#334155", "#fde047", true, 112);
-          A.ctx.fillStyle = "#fef08a"; A.ctx.fillText(`[A] ASCEND -> FLOOR ${pt.targetFloor}`, info.cx, info.cy - 20 * sc);
+          A.ctx.fillStyle = "#fef08a"; A.ctx.fillText(A.formatInteractText(`[A] ASCEND -> FLOOR ${pt.targetFloor}`), info.cx, info.cy - 20 * sc);
         },
       });
     }

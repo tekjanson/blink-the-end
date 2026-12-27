@@ -87,39 +87,39 @@
 
   const HEROES = [
     {
-      id: "rift-assassin", name: "Drift Runner (Marcy)", hp: 84, speed: 342, armor: 0, startGun: 0, spriteKey: "hero-glass-phantom", color: "#38bdf8",
+      id: "rift-assassin", name: "Drift Runner (Marcy)", hp: 82, speed: 344, armor: 0, startGun: 0, spriteKey: "hero-glass-phantom", color: "#38bdf8",
       traitName: "Backstab Flow", traitIcon: "dagger", traitDesc: "+15% Execute dmg from behind & starts rooms with FLOW x1",
       hudBladeLabel: "TWIN BLADE",
       kitSummary: "MOVE: Air-Vault Double Jump  •  ATK: Twin-Blade X-Combo",
       moveKit: { style: "acrobat", accelK: 38, decelK: 28, jumpMult: 1.03, gravMult: 0.94, maxAirJumps: 1, airJumpPower: 495, stompRadius: 0, hoverZ: 0, trailColor: "#38bdf8" },
-      attackKit: { style: "twin-crescent", cd: 0.24, dur: 0.17, range: 118, closeR: 56, coneDot: -0.08, dmgMult: 1.00, finisherMult: 1.28, kb: 370, lunge: 95, poise: false, pierceBeam: false, chainCount: 0 },
+      attackKit: { style: "twin-crescent", cd: 0.27, dur: 0.17, range: 118, closeR: 56, coneDot: -0.08, dmgMult: 0.98, finisherMult: 1.24, kb: 370, lunge: 95, poise: false, pierceBeam: false, chainCount: 0 },
       animKit: { style: "acrobat", strideFreq: 1.55, hopAmp: 5.5, idleFreq: 4.2, idleAmp: 2.0, maxLean: 18, bankMult: 1.0, hoverBase: 0, stepDustColor: "#bae6fd", stepDustInterval: 0.22 },
     },
     {
-      id: "bonk-knight", name: "Hull Breacher (Arthur)", hp: 98, speed: 322, armor: 2, startGun: 1, spriteKey: "hero-bonk-knight", color: "#f97316",
+      id: "bonk-knight", name: "Hull Breacher (Arthur)", hp: 94, speed: 318, armor: 1, startGun: 1, spriteKey: "hero-bonk-knight", color: "#f97316",
       traitName: "Juggernaut", traitIcon: "shield", traitDesc: "+25% Armor from gear & Wall-Slams grant +8 Shield",
       hudBladeLabel: "CLEAVER",
       kitSummary: "MOVE: Seismic Jump-Slam  •  ATK: Heavy Cleave & Earthbreaker",
       moveKit: { style: "juggernaut", accelK: 19, decelK: 24, jumpMult: 0.92, gravMult: 1.24, maxAirJumps: 0, airJumpPower: 0, stompRadius: 128, hoverZ: 0, trailColor: "#f97316" },
-      attackKit: { style: "seismic-cleave", cd: 0.38, dur: 0.24, range: 140, closeR: 66, coneDot: -0.25, dmgMult: 1.38, finisherMult: 1.35, kb: 560, lunge: 70, poise: true, pierceBeam: false, chainCount: 0 },
+      attackKit: { style: "seismic-cleave", cd: 0.40, dur: 0.24, range: 140, closeR: 66, coneDot: -0.25, dmgMult: 1.40, finisherMult: 1.32, kb: 560, lunge: 70, poise: true, pierceBeam: false, chainCount: 0 },
       animKit: { style: "juggernaut", strideFreq: 0.92, hopAmp: 2.8, idleFreq: 2.0, idleAmp: 1.6, maxLean: 8, bankMult: 0.55, hoverBase: 0, stepDustColor: "#fdba74", stepDustInterval: 0.30 },
     },
     {
-      id: "auto-striker", name: "Fault Tracer (Lexi)", hp: 80, speed: 352, armor: 0, startGun: 2, spriteKey: "hero-auto-striker", color: "#a855f7",
+      id: "auto-striker", name: "Fault Tracer (Lexi)", hp: 82, speed: 348, armor: 0, startGun: 2, spriteKey: "hero-auto-striker", color: "#a855f7",
       traitName: "Lock-On", traitIcon: "bolt", traitDesc: "Every 3rd shot Exposes target & +10% speed while firing",
       hudBladeLabel: "VOLT LANCE",
       kitSummary: "MOVE: Cyber-Skate Drift  •  ATK: Piercing Volt-Lance",
       moveKit: { style: "skater", accelK: 34, decelK: 14, jumpMult: 1.08, gravMult: 0.98, maxAirJumps: 0, airJumpPower: 0, stompRadius: 0, hoverZ: 0, trailColor: "#a855f7" },
-      attackKit: { style: "volt-lance", cd: 0.23, dur: 0.16, range: 162, closeR: 48, coneDot: 0.72, beamHalfW: 34, dmgMult: 0.94, finisherMult: 1.30, kb: 240, lunge: 195, recoilBack: 130, poise: false, pierceBeam: true, chainCount: 0 },
+      attackKit: { style: "volt-lance", cd: 0.27, dur: 0.16, range: 158, closeR: 48, coneDot: 0.72, beamHalfW: 34, dmgMult: 0.96, finisherMult: 1.26, kb: 240, lunge: 195, recoilBack: 130, poise: false, pierceBeam: true, chainCount: 0 },
       animKit: { style: "skater", strideFreq: 1.30, hopAmp: 1.1, idleFreq: 5.4, idleAmp: 1.4, maxLean: 20, bankMult: 1.45, hoverBase: 0, stepDustColor: "#d8b4fe", stepDustInterval: 0.15 },
     },
     {
-      id: "data-breaker", name: "Arc Weaver (Dr. Miller)", hp: 90, speed: 338, armor: 1, startGun: 3, spriteKey: "hero-data-breaker", color: "#facc15",
+      id: "data-breaker", name: "Arc Weaver (Dr. Miller)", hp: 88, speed: 334, armor: 1, startGun: 3, spriteKey: "hero-data-breaker", color: "#facc15",
       traitName: "Elementalist", traitIcon: "spark", traitDesc: "+20% Cryo/Static/Burn damage & +15% Scrap Find",
       hudBladeLabel: "ARC LASH",
       kitSummary: "MOVE: Mag-Lev Float  •  ATK: Chain-Arc Conduit Lash",
       moveKit: { style: "levitator", accelK: 25, decelK: 18, jumpMult: 1.12, gravMult: 0.72, maxAirJumps: 0, airJumpPower: 0, stompRadius: 0, hoverZ: 7, trailColor: "#facc15" },
-      attackKit: { style: "arc-whip", cd: 0.30, dur: 0.20, range: 148, closeR: 54, coneDot: 0.18, dmgMult: 1.06, finisherMult: 1.25, kb: 300, lunge: 55, poise: false, pierceBeam: false, chainCount: 1, chainRange: 135 },
+      attackKit: { style: "arc-whip", cd: 0.29, dur: 0.20, range: 148, closeR: 54, coneDot: 0.18, dmgMult: 1.05, finisherMult: 1.26, kb: 300, lunge: 55, poise: false, pierceBeam: false, chainCount: 1, chainRange: 135 },
       animKit: { style: "levitator", strideFreq: 1.05, hopAmp: 0.0, idleFreq: 2.9, idleAmp: 4.2, maxLean: 11, bankMult: 0.90, hoverBase: 7, stepDustColor: "#fef08a", stepDustInterval: 0.20 },
     },
   ];
@@ -134,8 +134,8 @@
   const BLINK_BASE_DMG = [32, 37, 43, 50, 58];
 
   const BALANCE_PARAMS = {
-    floorHpBase: 1.26,
-    floorDmgBase: 1.13,
+    floorHpBase: 1.28,
+    floorDmgBase: 1.14,
     execBaseMult: 2.15,
     blinkBaseCd: 1.60,
     roomClearHeal: 0,
@@ -144,19 +144,19 @@
     failedExecVulnMult: 1.35,
     blinkTransitInvuln: 0.14,
     blinkKillInvuln: 0.36,
-    hurtInvuln: 0.42,
+    hurtInvuln: 0.40,
     enemyBase: {
-      swarmer: { hp: 64, dmg: 15 },
-      brute: { hp: 148, dmg: 24 },
-      charger: { hp: 98, dmg: 20 },
-      sniper: { hp: 74, dmg: 18 },
-      skyStriker: { hp: 70, dmg: 17, cruiseZ: 124 },
-      diveHawk: { hp: 102, dmg: 22, cruiseZ: 148 },
-      bossBase: 440,
-      bossStep: 135,
-      bossDmg: 25,
-      finalBossHp: 3400,
-      finalBossDmg: 30,
+      swarmer: { hp: 69, dmg: 16 },
+      brute: { hp: 158, dmg: 25 },
+      charger: { hp: 105, dmg: 21 },
+      sniper: { hp: 79, dmg: 19 },
+      skyStriker: { hp: 75, dmg: 18, cruiseZ: 124 },
+      diveHawk: { hp: 109, dmg: 23, cruiseZ: 148 },
+      bossBase: 480,
+      bossStep: 145,
+      bossDmg: 26,
+      finalBossHp: 3600,
+      finalBossDmg: 31,
     },
     cardEconomy: {
       gritByDeckSize: [2, 3, 3, 4, 4, 4, 5, 5, 5],
@@ -254,7 +254,7 @@
   ];
 
   const DANGER_HP = [1.00, 1.22, 1.48, 1.78, 2.14, 2.58];
-  const DANGER_DMG = [0.90, 1.08, 1.28, 1.52, 1.80, 2.12];
+  const DANGER_DMG = [0.96, 1.14, 1.34, 1.58, 1.86, 2.20];
 
   const CARD_MONSTER = 0;
   const CARD_SPELL = 1;
