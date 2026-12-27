@@ -137,7 +137,7 @@
 
       const inGap = rm.gaps.some((gp) => g.px > gp.x && g.px < gp.x + gp.w && g.py > gp.y && g.py < gp.y + gp.h);
       if (!inGap && g.pz <= gz + 1) { g.lastSafeX = g.px; g.lastSafeY = g.py; }
-      else if (inGap && g.pz <= 2) { g.px = g.lastSafeX; g.py = g.lastSafeY; g.pvx = 0; g.pvy = 0; g.pz = 0; g.pvz = 0; ctx.setBanner("FELL INTO GAP! BLINK OR GLIDE!", 1.2); ctx.hurtPlayer(14); }
+      else if (inGap && g.pz <= 2) { g.px = g.lastSafeX; g.py = g.lastSafeY; g.pvx = 0; g.pvy = 0; g.pz = 0; g.pvz = 0; ctx.setBanner("FELL INTO GAP! BLINK OR GLIDE!", 1.2); ctx.hurtPlayer(14); if (g.phase !== "playing") return; }
 
       const dh = DOOR_W * 0.5;
       const inN = rm.cleared && (rm.doors & 1) && Math.abs(g.px - ROOM_W * 0.5) < dh - 8;

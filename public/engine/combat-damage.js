@@ -11,9 +11,33 @@
     const { g, content, opts, director, paperMathMod, paperDirMod, PI, clamp, makeRng, compactInPlace, onSfx, onLoreUnlock, onCutsceneSeen, onProgressionChange } = ctx;
     const { ROOM_W, ROOM_H, WALL_T, MAX_FLOORS, CRATE_GOLD, CRATE_TNT, OBJ_VIP, RAR_COMMON, EVO_COLORS, DANGER_HP, FLOOR_POWERUPS, getMilestoneForLevel } = content;
     const { randInt } = ctx;
+    function triggerPlayerDeath() {
+      if (g.phase !== "playing") return false;
+      if (g.techs[11] && !g.breathUsedFloor) {
+        g.breathUsedFloor = true;
+        g.hp = Math.max(1, Math.round(g.maxHp * 0.5));
+        g.invuln = 1.6;
+        g.blinkCharges = g.blinkMaxCharges;
+        ctx.setBanner("SECOND BREATH ACTIVATED!", 1.8);
+        ctx.spawnRing(g.px, g.py, 210, EVO_COLORS[2], 0.45);
+        return false;
+      }
+      g.hp = 0;
+      g.invuln = 0;
+      g.blinkAiming = false;
+      g.blinkHeld = false;
+      g.menuSel = 0;
+      ctx.recordRoundEnded(false);
+      ctx.setPhase("gameover");
+      onSfx("gameOver");
+      return true;
+    }
+
     function hurtPlayer(dmg) {
       if (g.invuln > 0 || g.phase !== "playing") return;
-      let incoming = dmg * (100 / (100 + g.armor * 9));
+      const safeDmg = Number.isFinite(dmg) ? Math.max(0, dmg) : 0;
+      if (!Number.isFinite(g.hp)) g.hp = 0;
+      let incoming = safeDmg * (100 / (100 + g.armor * 9));
       if (g.execStumbleT > 0) incoming *= (ctx.BAL.failedExecVulnMult || 1.35);
       if (ctx.hasRoomCard(4) && g.golemShieldCd <= 0) {
         g.golemShieldCd = 4.5;
@@ -30,21 +54,14 @@
         if (absorb > 0 && ctx.hasAegisThorns()) ctx.triggerAegisThorns(g.px, g.py);
       }
       g.hp = Math.max(0, g.hp - incoming);
+      if (g.hp < 0.5) g.hp = 0;
       g.invuln = ctx.BAL.hurtInvuln || 0.42; g.pFlash = 0.22; g.shake = 9;
       onSfx("hurt");
+      if (g.hp <= 0) {
+        if (triggerPlayerDeath()) return;
+      }
       if (ctx.hasRoomCard(14)) ctx.triggerRoomTrap("hurt");
       else if (ctx.hasRoomCard(16) && g.hp < g.maxHp * 0.65) ctx.triggerRoomTrap("low-hp");
-      if (g.hp <= 0) {
-        if (g.techs[11] && !g.breathUsedFloor) {
-          g.breathUsedFloor = true; g.hp = g.maxHp * 0.5; g.invuln = 1.6; g.blinkCharges = g.blinkMaxCharges;
-          ctx.setBanner("SECOND BREATH ACTIVATED!", 1.8); ctx.spawnRing(g.px, g.py, 210, EVO_COLORS[2], 0.45);
-          return;
-        }
-        g.menuSel = 0;
-        ctx.recordRoundEnded(false);
-        ctx.setPhase("gameover");
-        onSfx("gameOver");
-      }
     }
 
     function damageEnemy(e, raw, kb, kbAng, label, fromBlink, srcX = g.px, srcY = g.py, isPlunge = false, allowChain = true) {
@@ -367,6 +384,6 @@
       }
     }
 
-    ctx.hurtPlayer = hurtPlayer; ctx.damageEnemy = damageEnemy; ctx.detonateTnt = detonateTnt; ctx.hitCrate = hitCrate; ctx.updateBlinkTarget = updateBlinkTarget;
+    ctx.triggerPlayerDeath = triggerPlayerDeath; ctx.hurtPlayer = hurtPlayer; ctx.damageEnemy = damageEnemy; ctx.detonateTnt = detonateTnt; ctx.hitCrate = hitCrate; ctx.updateBlinkTarget = updateBlinkTarget;
   };
 });

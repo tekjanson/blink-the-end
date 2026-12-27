@@ -159,10 +159,12 @@
       const hbh = Math.max(8, Math.round(pillH * 0.44));
       const hbx = p1x + 6, hby = pillY + (pillH - hbh) * 0.5;
       A.ctx.fillStyle = "#1e293b"; A.ctx.fillRect(hbx, hby, hbw, hbh);
-      A.ctx.fillStyle = "#ef4444"; A.ctx.fillRect(hbx, hby, hbw * (g.hp / Math.max(1, g.maxHp)), hbh);
+      const hpFrac = Number.isFinite(g.hp) ? Math.max(0, Math.min(1, g.hp / Math.max(1, g.maxHp))) : 0;
+      const dispHp = (!Number.isFinite(g.hp) || g.hp <= 0) ? 0 : Math.max(1, Math.round(g.hp));
+      A.ctx.fillStyle = "#ef4444"; A.ctx.fillRect(hbx, hby, hbw * hpFrac, hbh);
       A.ctx.strokeStyle = "#f1f5f9"; A.ctx.lineWidth = 1; A.ctx.strokeRect(hbx, hby, hbw, hbh);
       A.ctx.textAlign = "left"; A.ctx.font = hFont; A.ctx.fillStyle = "#f8fafc";
-      A.ctx.fillText(L.compact ? `${Math.round(g.hp)} A${g.armor}` : `${Math.round(g.hp)}/${Math.round(g.maxHp)}`, hbx + hbw + 5, pillY + pillH * 0.52);
+      A.ctx.fillText(L.compact ? `${dispHp} A${g.armor}` : `${dispHp}/${Math.round(g.maxHp)}`, hbx + hbw + 5, pillY + pillH * 0.52);
       if (!L.compact) {
         A.ctx.textAlign = "right"; A.ctx.fillStyle = "#38bdf8"; A.ctx.fillText(`ARM ${g.armor}`, p1x + p1w - 8, pillY + pillH * 0.52);
       }

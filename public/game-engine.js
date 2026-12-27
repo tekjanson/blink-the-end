@@ -164,10 +164,19 @@
         if (g.recentUnlock.timer <= 0) g.recentUnlock = null;
       }
       if (g.hitstop > 0) { g.hitstop -= rawDt; return; }
+      if (!Number.isFinite(g.hp) || g.hp < 0.5) {
+        g.hp = 0;
+        if (ctx.triggerPlayerDeath()) return;
+      }
       const frame = { dirSnap, dt: rawDt, rm: ctx.curRoom(), gz: 0 };
-      if (ctx.stepPlayer(rawDt, frame) === false) return;
+      if (ctx.stepPlayer(rawDt, frame) === false || g.phase !== "playing") return;
       ctx.stepMotion(rawDt, frame.dt, frame.rm, frame);
+      if (g.phase !== "playing") return;
       ctx.stepWorld(rawDt, frame.dt, frame.rm, frame);
+      if (g.phase === "playing" && (!Number.isFinite(g.hp) || g.hp < 0.5)) {
+        g.hp = 0;
+        ctx.triggerPlayerDeath();
+      }
     };
 
     ctx.initBgMotes();
