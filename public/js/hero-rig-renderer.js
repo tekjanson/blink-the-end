@@ -1,0 +1,359 @@
+(function (root) {
+  "use strict";
+  root.BlinkClient = root.BlinkClient || {};
+  root.BlinkClient.attachHeroRigRenderer = function attachHeroRigRenderer(A) {
+    const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
+  function renderHeroRig(c, g, pex, pey, sc, facing, aimAng, gliding, moving, drawGroundShadow = true, shadowY = null, airHeight = null, faceBlendOverride = null) {
+    const hero = HEROES[g.heroIdx] || HEROES[0];
+    const heroColor = hero.color || "#38bdf8";
+    const vg = A.getHeroVisualGrowth(g);
+    const rigImg = A.sprites.get("hero-rig-atlas");
+    const arm = g.equipped[SLOT_ARMOR];
+    const armRar = vg.armorRar;
+    const armUpg = vg.armorUpg;
+    const gunId = vg.gunId;
+    const sidearmColor = vg.edgeColor;
+    const flip = facing < 0;
+    const dir = flip ? -1 : 1;
+    const ak = hero.animKit || { style: "acrobat", strideFreq: 1.35, hopAmp: 4.5, idleFreq: 3.4, idleAmp: 2.4, maxLean: 16, hoverBase: 0 };
+    const akStyle = ak.style || "acrobat";
+    const t = g.time;
+    const slashing = g.slashT > 0;
+    const aimingBlink = g.blinkAiming;
+    const airH = airHeight != null ? Math.max(0, airHeight) : Math.max(0, g.pz - (g.groundZ || 0));
+    const isAirborne = gliding || airH > 5;
+    const stepHop = (!isAirborne && moving && ak.hopAmp > 0) ? Math.abs(Math.sin(g.walkPhase * ak.strideFreq)) * ak.hopAmp * sc : 0;
+    const hoverY = akStyle === "levitator" ? (ak.hoverBase + Math.sin(t * ak.idleFreq) * ak.idleAmp) * sc : 0;
+    const idleBob = (akStyle === "levitator" || moving || isAirborne) ? 0 : Math.sin(t * ak.idleFreq) * ak.idleAmp * sc;
+    const stompSquash = (!isAirborne && moving && akStyle === "juggernaut") ? (1 - Math.abs(Math.cos(g.walkPhase * ak.strideFreq)) * 0.08) : 1;
+    const skateTilt = (!isAirborne && moving && akStyle === "skater") ? Math.sin(g.walkPhase * 0.9) * 5 : 0;
+    const spinRot = (g.spinT || 0) > 0 ? ((0.34 - g.spinT) / 0.34) * Math.PI * 2 * dir : 0;
+    const lungeX = 1 + Math.max(-0.18, Math.min(0.28, g.lungeStretch || 0));
+    const syStretch = (g.squashY || 1) * stompSquash;
+    const maxL = ak.maxLean != null ? ak.maxLean : 16;
+    const rawLean = (g.bodyLean != null ? g.bodyLean : (gliding ? 14 : (aimingBlink ? 10 : (slashing ? 8 : (moving ? 6 : 0))))) + skateTilt;
+    const leanDeg = Math.max(-maxL, Math.min(maxL, rawLean));
+    const flash = g.pFlash > 0;
+    const baseX = pex;
+    const baseY = pey - 2 * sc + idleBob - stepHop - hoverY;
+    const rigSc = sc * 0.78;
+    const syGround = shadowY != null ? shadowY : pey + 40 * sc;
+    const altScale = Math.max(0.42, 1 - airH / 220);
+
+    // 1. Ground shadow + distinct per-hero ground-ring flair (no fake floating charm orb!)
+    if (drawGroundShadow) {
+      c.fillStyle = "rgba(2,4,10," + (0.52 * altScale).toFixed(2) + ")";
+      c.beginPath();
+      c.ellipse(pex, syGround, 32 * sc * altScale, 9 * sc * altScale, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    A.drawGlowOn(c, pex, syGround - 6 * sc, 36 * sc * altScale, heroColor, akStyle === "levitator" ? 0.36 : 0.30);
+    c.save();
+    c.strokeStyle = heroColor;
+    c.globalAlpha = 0.85 * altScale;
+    c.lineWidth = Math.max(1.5, (akStyle === "juggernaut" ? 2.9 : 2.2) * sc);
+    if (akStyle === "juggernaut") {
+      // Heavy segmented hexagonal bulkhead ground ring
+      c.beginPath();
+      for (let hi = 0; hi < 6; hi += 1) {
+        const ha = (hi / 6) * Math.PI * 2;
+        const hx = pex + Math.cos(ha) * 29 * sc * altScale;
+        const hy = syGround + Math.sin(ha) * 8.5 * sc * altScale;
+        if (hi === 0) c.moveTo(hx, hy); else c.lineTo(hx, hy);
+      }
+      c.closePath();
+      c.stroke();
+    } else {
+      c.beginPath();
+      c.ellipse(pex, syGround, 26 * sc * altScale, 7.5 * sc * altScale, 0, 0, Math.PI * 2);
+      c.stroke();
+    }
+    if (akStyle === "acrobat" && moving) {
+      // Twin-dash chevrons behind Marcy
+      c.globalAlpha = 0.72 * altScale;
+      c.lineWidth = Math.max(1.4, 2 * sc);
+      for (let di = 0; di < 2; di += 1) {
+        const cx = pex - dir * (22 + di * 10) * sc;
+        const cy = syGround - (2 - di) * sc;
+        c.beginPath();
+        c.moveTo(cx - dir * 5 * sc, cy - 4 * sc);
+        c.lineTo(cx, cy);
+        c.lineTo(cx - dir * 5 * sc, cy + 4 * sc);
+        c.stroke();
+      }
+    } else if (akStyle === "skater" && moving) {
+      // Twin neon speed-skate energy streaks trailing on the ground plane
+      c.strokeStyle = "#d8b4fe";
+      c.globalAlpha = 0.78 * altScale;
+      c.lineWidth = Math.max(1.6, 2.2 * sc);
+      for (let si = 0; si < 2; si += 1) {
+        const oyLine = syGround + (si === 0 ? -3 : 3) * sc;
+        c.beginPath();
+        c.moveTo(pex - dir * 8 * sc, oyLine);
+        c.lineTo(pex - dir * (34 + si * 8) * sc, oyLine);
+        c.stroke();
+      }
+    } else if (akStyle === "levitator") {
+      // Rotating flat golden rune ticks etched into the ground shadow ellipse
+      c.strokeStyle = "#fef08a";
+      c.globalAlpha = 0.85 * altScale;
+      c.lineWidth = Math.max(1.4, 1.9 * sc);
+      for (let ri = 0; ri < 6; ri += 1) {
+        const ra = t * 1.4 + (ri / 6) * Math.PI * 2;
+        const rx0 = pex + Math.cos(ra) * 20 * sc * altScale;
+        const ry0 = syGround + Math.sin(ra) * 5.8 * sc * altScale;
+        const rx1 = pex + Math.cos(ra) * 31 * sc * altScale;
+        const ry1 = syGround + Math.sin(ra) * 9.0 * sc * altScale;
+        c.beginPath();
+        c.moveTo(rx0, ry0);
+        c.lineTo(rx1, ry1);
+        c.stroke();
+      }
+    }
+    if (armRar > 0 || armUpg > 0) {
+      c.strokeStyle = RARITY_COLORS[armRar];
+      c.globalAlpha = 0.72 * altScale;
+      c.lineWidth = Math.max(1, 1.5 * sc);
+      c.beginPath();
+      c.ellipse(pex, syGround, 31 * sc * altScale, 9.5 * sc * altScale, 0, 0, Math.PI * 2);
+      c.stroke();
+    }
+    // Subtle outer "Boundary of Growth" contour ring as reach/upgrades accumulate
+    if (vg.reachScale > 1.04 || vg.growthScore >= 2) {
+      const growRX = (33 + (vg.reachScale - 1) * 40 + Math.min(8, vg.growthScore * 0.6)) * sc * altScale;
+      const growRY = growRX * 0.29;
+      c.save();
+      c.setLineDash([6 * sc, 5 * sc]);
+      c.strokeStyle = vg.edgeColor;
+      c.globalAlpha = 0.42 * altScale;
+      c.lineWidth = Math.max(1.0, 1.35 * sc);
+      c.beginPath();
+      c.ellipse(pex, syGround, growRX, growRY, 0, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+    }
+    c.restore();
+
+    // 2. Faceted Glider Harness Wings behind hero when gliding
+    if (gliding) {
+      const wingFlap = Math.sin(t * 9.5) * 9;
+      const wx = baseX - dir * 4 * rigSc;
+      const wy = baseY - 14 * rigSc;
+      const wingSpan = (66 + wingFlap * 1.4) * rigSc;
+      const wingH = (32 - wingFlap * 0.5) * rigSc;
+      c.save();
+      for (const side of [-1, 1]) {
+        c.fillStyle = side < 0 ? heroColor : "#a855f7";
+        c.strokeStyle = "#fde047";
+        c.lineWidth = Math.max(1.5, 2.2 * sc);
+        c.beginPath();
+        c.moveTo(wx, wy + 4 * rigSc);
+        c.lineTo(wx + side * wingSpan * 0.58, wy - wingH);
+        c.lineTo(wx + side * wingSpan, wy - wingH * 0.28);
+        c.lineTo(wx + side * wingSpan * 0.62, wy + 18 * rigSc);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.fillStyle = "rgba(253,224,71,0.34)";
+        c.beginPath();
+        c.moveTo(wx, wy + 4 * rigSc);
+        c.lineTo(wx + side * wingSpan * 0.58, wy - wingH);
+        c.lineTo(wx + side * wingSpan * 0.42, wy + 12 * rigSc);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+    }
+
+    // 3. Unique 4-frame animated hero sprite sheet with Paper Mario 2D card-flip turn
+    let animFrame = 0;
+    if (slashing || aimingBlink) animFrame = 3;
+    else if (isAirborne) animFrame = 2;
+    else if (moving) animFrame = Math.floor(g.walkPhase * 1.35) % 4;
+    else animFrame = Math.floor(t * 2.2) % 2;
+
+    const fb = faceBlendOverride != null ? faceBlendOverride : (typeof g.faceBlend === "number" ? g.faceBlend : dir);
+    const flipScaleX = Math.abs(fb) < 0.14 ? (fb < 0 ? -0.14 : 0.14) : fb;
+    const targetH = 92 * sc;
+    c.save();
+    c.translate(baseX, baseY + 12 * sc);
+    c.rotate((dir * leanDeg * Math.PI) / 180 + spinRot);
+    c.scale((flipScaleX / Math.sqrt(Math.max(0.75, syStretch))) * lungeX, syStretch);
+
+    // 3a. Folded Glide Harness aero-fins mounted on back (unfolds into wings when gliding!)
+    if (vg.hasGlide && !gliding) {
+      c.save();
+      c.fillStyle = "#0f172a";
+      c.strokeStyle = heroColor;
+      c.lineWidth = Math.max(1.1, 1.5 * sc);
+      c.beginPath();
+      c.moveTo(-7 * sc, -26 * sc);
+      c.lineTo(-22 * sc, -38 * sc);
+      c.lineTo(-17 * sc, -12 * sc);
+      c.lineTo(-6 * sc, -16 * sc);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.strokeStyle = "#fde047";
+      c.lineWidth = Math.max(0.8, 1.0 * sc);
+      c.beginPath();
+      c.moveTo(-19 * sc, -34 * sc);
+      c.lineTo(-15 * sc, -15 * sc);
+      c.stroke();
+      c.restore();
+    }
+
+    const drewAnim = A.sprites.drawAnimFrame(c, hero.spriteKey, animFrame, targetH, flash, false, 4, null, A.paperSpriteRenderer ? { renderer: A.paperSpriteRenderer, paperRim: A.paperRimEnabled, rimPx: 3, rimColor: "#f8f4e8" } : null);
+    if (!drewAnim) {
+      const staticImg = A.sprites.get(hero.spriteKey);
+      if (staticImg) {
+        const stScale = targetH / Math.max(1, staticImg.naturalHeight || 1);
+        const dw = (staticImg.naturalWidth || 1) * stScale;
+        c.drawImage(staticImg, -dw * 0.5, -targetH * 0.62, dw, targetH);
+      }
+    }
+
+    // 3b. Subtle Armor shoulder-mantle & contour rim (hugs the painted sprite — never covers the chest!)
+    if (vg.armorRar >= 1 || vg.armorUpg >= 1) {
+      const aCol = RARITY_COLORS[vg.armorRar] || heroColor;
+      c.save();
+      // Crisp trailing back-shoulder mantle arc (subtle rarity silhouette accent)
+      c.strokeStyle = aCol;
+      c.globalAlpha = 0.62 + Math.min(0.32, vg.armorUpg * 0.06);
+      c.lineWidth = Math.max(1.6, (2.2 + Math.min(1.4, vg.armorUpg * 0.28)) * sc);
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(-16 * sc, -8 * sc);
+      c.quadraticCurveTo(-20 * sc, -21 * sc, -11 * sc, -28 * sc);
+      c.stroke();
+      // Subtle front shoulder cap glint
+      c.strokeStyle = vg.armorUpg >= 3 ? "#fef08a" : aCol;
+      c.globalAlpha = 0.58 + Math.min(0.3, vg.armorUpg * 0.05);
+      c.lineWidth = Math.max(1.2, (1.7 + Math.min(1.0, vg.armorUpg * 0.2)) * sc);
+      c.beginPath();
+      c.moveTo(8 * sc, -24 * sc);
+      c.quadraticCurveTo(15 * sc, -19 * sc, 14 * sc, -12 * sc);
+      c.stroke();
+      c.restore();
+    }
+
+    // 3c. Attached Boot ankle stabilizer fins & Blink phase glint near feet
+    if (vg.bootsRar >= 1 || vg.bootsUpg >= 1 || vg.hasBlink) {
+      const bCol = vg.bootsRar >= 1 ? RARITY_COLORS[vg.bootsRar] : "#38bdf8";
+      c.save();
+      c.fillStyle = bCol;
+      c.strokeStyle = "#0b111c";
+      c.lineWidth = Math.max(0.9, 1.2 * sc);
+      for (const bxOff of [-10, 5]) {
+        c.beginPath();
+        c.moveTo(bxOff * sc, 22 * sc);
+        c.lineTo((bxOff - 5.5) * sc, 18 * sc);
+        c.lineTo((bxOff - 1) * sc, 27 * sc);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    // 3d. Subtle belt-tucked talisman keepsake (attached to waist, zero floating orb!)
+    if (vg.charmRar >= 1 || vg.charmUpg >= 1) {
+      const cCol = RARITY_COLORS[vg.charmRar] || "#facc15";
+      const sway = moving ? Math.sin(g.walkPhase * 2.2) * 1.8 * sc : Math.sin(t * 2.6) * 0.7 * sc;
+      const cxT = -11 * sc + sway;
+      const cyT = 2 * sc;
+      c.save();
+      c.strokeStyle = "#0b111c";
+      c.lineWidth = Math.max(1.0, 1.3 * sc);
+      c.fillStyle = cCol;
+      c.beginPath();
+      c.moveTo(cxT, cyT - 4 * sc);
+      c.lineTo(cxT + 3.6 * sc, cyT);
+      c.lineTo(cxT, cyT + 4 * sc);
+      c.lineTo(cxT - 3.6 * sc, cyT);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = "#fef9c3";
+      c.beginPath();
+      c.arc(cxT, cyT, 1.1 * sc, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    // 3e. Held per-hero upgraded weapon silhouette (scales with reach & Forge level!)
+    A.drawHeroHeldWeapon(c, g, vg, hero, sc, slashing, aimingBlink, t);
+    c.restore();
+    if (Math.abs(fb) < 0.34) {
+      c.save();
+      c.strokeStyle = "rgba(254,249,195,0.85)";
+      c.lineWidth = Math.max(1.5, 2 * sc);
+      c.beginPath();
+      c.moveTo(baseX, baseY - targetH * 0.44);
+      c.lineTo(baseX, baseY + targetH * 0.24);
+      c.stroke();
+      c.restore();
+    }
+
+    // 4. Subtle hand-blade glint on swing (full directional crescent renders in world space)
+    if (slashing) {
+      A.drawGlowOn(c, baseX + dir * 20 * sc, baseY - 6 * sc, 16 * sc, heroColor, 0.55);
+      A.drawDiscOn(c, baseX + dir * 22 * sc, baseY - 6 * sc, 4 * sc, "#fef9c3", 0.88);
+    }
+
+    // 5. Crisp boot stride sparks when moving with upgraded boots or Blink unlocked
+    if (moving && !isAirborne && (vg.bootsRar >= 1 || vg.bootsUpg >= 1)) {
+      const bCol = RARITY_COLORS[vg.bootsRar] || "#38bdf8";
+      const spX = baseX - dir * (14 + ((Math.floor(t * 14) % 3) * 5)) * sc;
+      const spY = syGround - 2 * sc;
+      A.drawDiscOn(c, spX, spY, 2.2 * sc, bCol, 0.72 * altScale);
+    }
+  }
+
+  function renderInvPreview() {
+    if (!A.pCtx) return;
+    const hero = HEROES[A.engine.state.heroIdx] || HEROES[0];
+    const heroColor = hero.color || "#38bdf8";
+    const vg = A.getHeroVisualGrowth(A.engine.state);
+    A.pCtx.fillStyle = "#060a16";
+    A.pCtx.fillRect(0, 0, A.previewCanvas.width, A.previewCanvas.height);
+    const arm = A.engine.state.equipped[SLOT_ARMOR];
+    const rarColor = RARITY_COLORS[(arm && arm.rarity) || 0];
+    A.drawGlowOn(A.pCtx, A.previewCanvas.width * 0.5, A.previewCanvas.height * 0.56, 82, heroColor, 0.32);
+    // Live swing reach "Boundary of Growth" arc preview on armory pedestal
+    if (vg.reachScale > 1.03 || vg.sidearmRar >= 1 || vg.sidearmUpg >= 1) {
+      const baseR = 46;
+      const growR = Math.min(82, baseR * vg.reachScale);
+      A.pCtx.save();
+      A.pCtx.strokeStyle = "#cbd5e1";
+      A.pCtx.setLineDash([3, 4]);
+      A.pCtx.lineWidth = 1.2;
+      A.pCtx.globalAlpha = 0.34;
+      A.pCtx.beginPath();
+      A.pCtx.arc(A.previewCanvas.width * 0.5, A.previewCanvas.height * 0.54, baseR, -0.95, 0.85);
+      A.pCtx.stroke();
+      A.pCtx.setLineDash([]);
+      A.pCtx.strokeStyle = vg.edgeColor;
+      A.pCtx.lineWidth = 2.4;
+      A.pCtx.globalAlpha = 0.72;
+      A.pCtx.beginPath();
+      A.pCtx.arc(A.previewCanvas.width * 0.5, A.previewCanvas.height * 0.54, growR, -0.98, 0.88);
+      A.pCtx.stroke();
+      A.pCtx.restore();
+    }
+    // Lit armory pedestal ellipse tinted by active hero (+ armor rarity outer ring)
+    A.pCtx.strokeStyle = heroColor;
+    A.pCtx.lineWidth = 2.5;
+    A.pCtx.beginPath(); A.pCtx.ellipse(A.previewCanvas.width * 0.5, A.previewCanvas.height * 0.84, 56, 13, 0, 0, Math.PI * 2); A.pCtx.stroke();
+    if (arm && arm.rarity > 0) {
+      A.pCtx.strokeStyle = rarColor;
+      A.pCtx.lineWidth = 1.5;
+      A.pCtx.beginPath(); A.pCtx.ellipse(A.previewCanvas.width * 0.5, A.previewCanvas.height * 0.84, 62, 16, 0, 0, Math.PI * 2); A.pCtx.stroke();
+    }
+    renderHeroRig(A.pCtx, A.engine.state, A.previewCanvas.width * 0.5, A.previewCanvas.height * 0.54, 1.32, 1, 0, false, false, true, A.previewCanvas.height * 0.84, 0, 1);
+  }
+
+    A.renderHeroRig = renderHeroRig;
+    A.renderInvPreview = renderInvPreview;
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);

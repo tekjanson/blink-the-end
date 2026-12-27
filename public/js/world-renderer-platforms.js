@@ -1,0 +1,381 @@
+(function (root) {
+  "use strict";
+  root.BlinkClient = root.BlinkClient || {};
+  root.BlinkClient.attachWorldRendererPlatforms = function attachWorldRendererPlatforms(A) {
+    const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
+  function renderWorldPlatforms(rc) {
+    const { g, L, W, H, wy0, rm, biome, sc, sxScale, syScale, WX, WY, P3, depthItems, getBoxScreenBounds, drawBoxShadow, drawQuadTex, drawFacetedBox3D, drawFacetedGem3D } = rc;
+    let orderSeq = rc.orderSeq;
+    // Elevated Solid & Floating 2D Architectural Platforms (pre-baked biome textures + hover thrusters)
+    for (const pl of rm.plats) {
+      const zBase = pl.floating ? Math.max(0, pl.z - (pl.thick || 26)) : 0;
+      const sb = getBoxScreenBounds(pl.x, pl.y, pl.w, pl.h, zBase, pl.z);
+      depthItems.push({
+        kind: "box", x0: pl.x, y0: pl.y, x1: pl.x + pl.w, y1: pl.y + pl.h, z0: zBase, z1: pl.z,
+        sxMin: sb.sxMin, sxMax: sb.sxMax, syMin: sb.syMin, syMax: sb.syMax, order: orderSeq++,
+        draw: () => {
+          const tier = pl.z >= 180 ? 2 : (pl.z >= 100 ? 1 : 0);
+          const topC = tier === 2 ? "#9333ea" : (tier === 1 ? "#0284c7" : "#059669");
+          const frontC = tier === 2 ? "#581c87" : (tier === 1 ? "#1e3a8a" : "#065f46");
+          const sideC = tier === 2 ? "#3b0764" : (tier === 1 ? "#172554" : "#064e3b");
+          const trimC = tier === 2 ? "#fde047" : (tier === 1 ? "#67e8f9" : "#a7f3d0");
+          const texPack = A.sprites.getPlatformTextures ? A.sprites.getPlatformTextures("f" + g.floorNum, tier, biome.accent, trimC) : null;
+          // Hover-crystal anti-gravity thruster pods underneath floating 2D platforms
+          if (pl.floating) {
+            const thrPulse = 0.72 + 0.28 * Math.sin(g.time * 8 + pl.x * 0.03);
+            const thrCol = tier === 2 ? "#fde047" : "#67e8f9";
+            for (const fx of [0.20, 0.80]) {
+              const [thx, thy] = P3(pl.x + pl.w * fx, pl.y + pl.h * 0.92, zBase);
+              A.ctx.save();
+              A.ctx.fillStyle = thrCol;
+              A.ctx.globalAlpha = 0.34 * thrPulse;
+              A.ctx.beginPath();
+              A.ctx.moveTo(thx - 10 * sc, thy);
+              A.ctx.lineTo(thx + 10 * sc, thy);
+              A.ctx.lineTo(thx, thy + 24 * sc * thrPulse);
+              A.ctx.closePath();
+              A.ctx.fill();
+              A.ctx.globalAlpha = 0.95;
+              A.ctx.fillStyle = "#334155";
+              A.ctx.strokeStyle = trimC;
+              A.ctx.lineWidth = Math.max(1, 1.5 * sc);
+              A.ctx.fillRect(thx - 9 * sc, thy - 4 * sc, 18 * sc, 6 * sc);
+              A.ctx.strokeRect(thx - 9 * sc, thy - 4 * sc, 18 * sc, 6 * sc);
+              A.ctx.restore();
+            }
+          }
+          drawFacetedBox3D(pl.x, pl.y, pl.w, pl.h, pl.z, topC, frontC, sideC, trimC, true, zBase, texPack);
+          if (pl.floating) {
+            const [t0x, t0y] = P3(pl.x + 4, pl.y + 4, pl.z);
+            const [t1x, t1y] = P3(pl.x + pl.w - 4, pl.y + 4, pl.z);
+            A.ctx.strokeStyle = "rgba(255,255,255,0.72)";
+            A.ctx.lineWidth = Math.max(1.5, 2 * sc);
+            A.ctx.beginPath(); A.ctx.moveTo(t0x, t0y); A.ctx.lineTo(t1x, t1y); A.ctx.stroke();
+          }
+          if (pl.label && !pl.moveAxis) {
+            const [fLx, fLy] = P3(pl.x + pl.w * 0.5, pl.y + pl.h, (zBase + pl.z) * 0.5);
+            A.ctx.save();
+            A.ctx.fillStyle = "rgba(8,12,24,0.78)";
+            A.ctx.fillRect(fLx - 42 * sc, fLy - 7 * sc, 84 * sc, 14 * sc);
+            A.ctx.fillStyle = trimC;
+            A.ctx.fillText(pl.label, fLx, fLy);
+            A.ctx.restore();
+          } else if (pl.moveAxis) {
+            const [fLx, fLy] = P3(pl.x + pl.w * 0.5, pl.y + pl.h, (zBase + pl.z) * 0.5);
+            A.ctx.save();
+            A.ctx.fillStyle = "rgba(8,12,24,0.82)";
+            A.ctx.fillRect(fLx - 50 * sc, fLy - 7 * sc, 100 * sc, 14 * sc);
+            A.ctx.fillStyle = "#fef9c3";
+            A.ctx.fillText(pl.label ? ("◄ " + pl.label + " ►") : (pl.moveAxis === "x" ? "◄ ►" : "▲ ▼"), fLx, fLy);
+            A.ctx.restore();
+          }
+        },
+      });
+    }
+
+    // 3D Stepped Staircases & Upper/Lower Room Archways (multi-layer 3D dungeons!)
+    if (rm.stairUp) {
+      const st = rm.stairUp;
+      const [sxS, syS] = P3(st.x, st.y, st.z);
+      depthItems.push({
+        kind: "entity", y: st.y, z: st.z + 20,
+        sxMin: sxS - 56 * sc, sxMax: sxS + 56 * sc, syMin: syS - 96 * sc, syMax: syS + 28 * sc, order: orderSeq++,
+        draw: () => {
+          const open = rm.cleared;
+          const col = open ? "#38bdf8" : "#ef4444";
+          const hi = open ? "#fde047" : "#fca5a5";
+          const pulse = 0.88 + 0.12 * Math.sin(g.time * 6);
+          A.drawGlowOn(A.ctx, sxS, syS - 22 * sc, 54 * sc * pulse, col, open ? 0.56 : 0.30);
+          // 4 ascending stone/brass steps
+          for (let stepI = 0; stepI < 4; stepI += 1) {
+            const sw = (54 - stepI * 6) * sc;
+            const sh = 7 * sc;
+            const syStep = syS + (8 - stepI * 9) * sc;
+            A.ctx.fillStyle = stepI % 2 === 0 ? "#475569" : "#334155";
+            A.ctx.strokeStyle = hi;
+            A.ctx.lineWidth = Math.max(1, 1.5 * sc);
+            A.ctx.fillRect(sxS - sw * 0.5, syStep, sw, sh);
+            A.ctx.strokeRect(sxS - sw * 0.5, syStep, sw, sh);
+          }
+          // Glowing stairwell doorway arch
+          A.ctx.strokeStyle = col;
+          A.ctx.lineWidth = Math.max(2.5, 4 * sc);
+          A.ctx.strokeRect(sxS - 22 * sc, syS - 64 * sc, 44 * sc, 42 * sc);
+          A.ctx.fillStyle = open ? "rgba(56,189,248,0.34)" : "rgba(239,68,68,0.28)";
+          A.ctx.fillRect(sxS - 20 * sc, syS - 62 * sc, 40 * sc, 38 * sc);
+          A.ctx.fillStyle = hi;
+          A.ctx.fillText(open ? `▲ L${st.targetZ + 1} STAIRS` : "▲ LOCKED", sxS, syS - 76 * sc);
+        },
+      });
+    }
+    if (rm.stairDown) {
+      const sd = rm.stairDown;
+      const [dxS, dyS] = P3(sd.x, sd.y, 0);
+      depthItems.push({
+        kind: "entity", y: sd.y, z: 2,
+        sxMin: dxS - 48 * sc, sxMax: dxS + 48 * sc, syMin: dyS - 48 * sc, syMax: dyS + 32 * sc, order: orderSeq++,
+        draw: () => {
+          const open = rm.cleared;
+          const col = open ? "#facc15" : "#64748b";
+          A.ctx.fillStyle = "#090d16";
+          A.ctx.strokeStyle = col;
+          A.ctx.lineWidth = Math.max(2, 3 * sc);
+          A.ctx.fillRect(dxS - 32 * sc, dyS - 22 * sc, 64 * sc, 44 * sc);
+          A.ctx.strokeRect(dxS - 32 * sc, dyS - 22 * sc, 64 * sc, 44 * sc);
+          for (let stepI = 0; stepI < 4; stepI += 1) {
+            A.ctx.fillStyle = stepI === 3 ? "#020617" : "#334155";
+            A.ctx.fillRect(dxS - 28 * sc, dyS - 18 * sc + stepI * 9 * sc, 56 * sc, 7 * sc);
+          }
+          A.ctx.fillStyle = col;
+          A.ctx.fillText(open ? `▼ L${sd.targetZ + 1} STAIRS` : "▼ LOCKED", dxS, dyS - 34 * sc);
+        },
+      });
+    }
+
+    // Multi-Height Paper Mario Accordion Spring Pads
+    if (rm.pads) {
+      for (const pd of rm.pads) {
+        const pdZ = pd.z || 0;
+        const [pdx, pdy] = P3(pd.x, pd.y, pdZ);
+        depthItems.push({
+          kind: "entity", y: pd.y, z: pdZ + 2,
+          sxMin: pdx - pd.r * 1.4 * sc, sxMax: pdx + pd.r * 1.4 * sc,
+          syMin: pdy - pd.r * 1.4 * sc, syMax: pdy + pd.r * sc, order: orderSeq++,
+          draw: () => {
+            const pulse = 0.88 + 0.12 * Math.sin(g.time * 6);
+            const pop = pd.bounceT > 0 ? Math.sin((pd.bounceT / 0.28) * Math.PI) * 14 * sc : 0;
+            const topY = pdy - 6 * sc - pop;
+            A.drawGlowOn(A.ctx, pdx, topY, pd.r * 1.42 * sc * pulse, "#facc15", 0.52);
+            // Brass accordion spring coils
+            A.ctx.strokeStyle = "#fde047";
+            A.ctx.lineWidth = Math.max(1.5, 2.2 * sc);
+            A.ctx.beginPath();
+            A.ctx.ellipse(pdx, pdy + 3 * sc, pd.r * 0.62 * sc, pd.r * 0.24 * sc, 0, 0, Math.PI * 2);
+            A.ctx.stroke();
+            A.ctx.beginPath();
+            A.ctx.ellipse(pdx, (pdy + topY) * 0.5, pd.r * 0.72 * sc, pd.r * 0.28 * sc, 0, 0, Math.PI * 2);
+            A.ctx.stroke();
+            A.drawDiscOn(A.ctx, pdx, topY, pd.r * 0.82 * sc * pulse, "#f59e0b", 0.92);
+            A.drawRingOn(A.ctx, pdx, topY, pd.r * 0.92 * sc * pulse, "#fef08a", 0.98, Math.max(2, 4 * sc));
+            A.ctx.fillStyle = "#fef9c3";
+            A.ctx.fillText("▲ UP", pdx, topY);
+          },
+        });
+      }
+    }
+
+    // Sky-Anchor Jump Crystals (floating grapple points to higher 2D platforms & aerial combat)
+    if (rm.skyAnchors) {
+      for (let ai = 0; ai < rm.skyAnchors.length; ai += 1) {
+        const anc = rm.skyAnchors[ai];
+        const [ax, ay] = P3(anc.x, anc.y, anc.z);
+        const [agx, agy] = P3(anc.x, anc.y, 0);
+        const ready = !(anc.cooldown > 0);
+        const isHover = g.hoverSkyAnchorIdx === ai;
+        depthItems.push({
+          kind: "entity", y: anc.y, z: anc.z,
+          sxMin: ax - 50 * sc, sxMax: ax + 50 * sc, syMin: ay - 62 * sc, syMax: Math.max(ay, agy) + 42 * sc, order: orderSeq++,
+          draw: () => {
+            const pulse = 0.88 + 0.12 * Math.sin(g.time * 7 + ai);
+            // Ground footprint ring + altitude tether so height & landing position read instantly
+            A.ctx.save();
+            A.ctx.strokeStyle = ready ? "rgba(103,232,249,0.34)" : "rgba(100,116,139,0.22)";
+            A.ctx.lineWidth = Math.max(1.2, 1.8 * sc);
+            A.ctx.setLineDash([4 * sc, 5 * sc]);
+            A.ctx.beginPath(); A.ctx.moveTo(agx, agy); A.ctx.lineTo(ax, ay + 14 * sc); A.ctx.stroke();
+            A.ctx.setLineDash([]);
+            A.ctx.fillStyle = ready ? "rgba(56,189,248,0.16)" : "rgba(15,23,42,0.18)";
+            A.ctx.beginPath(); A.ctx.ellipse(agx, agy, 20 * sc, 8 * sc, 0, 0, Math.PI * 2); A.ctx.fill();
+            A.ctx.strokeStyle = ready ? "rgba(103,232,249,0.52)" : "rgba(71,85,105,0.35)";
+            A.ctx.lineWidth = Math.max(1, 1.5 * sc);
+            A.ctx.beginPath(); A.ctx.ellipse(agx, agy, 20 * sc, 8 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
+            A.ctx.restore();
+            if (ready) {
+              A.drawGlowOn(A.ctx, ax, ay, (isHover ? 58 : 44) * sc * pulse, isHover ? "#fde047" : "#38bdf8", isHover ? 0.72 : 0.54);
+              A.drawRingOn(A.ctx, ax, ay, anc.r * 0.92 * sc * pulse, isHover ? "#fde047" : "#67e8f9", 0.90, Math.max(2, 3.0 * sc));
+              drawFacetedGem3D(anc.x, anc.y, anc.z, isHover ? 21 : 18, "#38bdf8", "#e0f2fe", "#0369a1", g.time * 2.8 + ai * 0.7);
+              if (!isHover) {
+                A.ctx.fillStyle = "#bae6fd";
+                A.ctx.fillText("JUMP", ax, ay - 34 * sc);
+              }
+            } else {
+              A.drawRingOn(A.ctx, ax, ay, anc.r * 0.68 * sc, "#475569", 0.50, Math.max(1.5, 2 * sc));
+              drawFacetedGem3D(anc.x, anc.y, anc.z, 13, "#475569", "#94a3b8", "#1e293b", g.time * 1.1 + ai);
+            }
+          },
+        });
+      }
+    }
+
+    // Golden Spinning Paper Mario Sky-Coins along jump arcs
+    if (rm.skyCoins) {
+      for (const scoin of rm.skyCoins) {
+        if (scoin.taken) continue;
+        const bob = Math.sin(g.time * 4.5 + scoin.x * 0.02) * 5;
+        const [cxC, cyC] = P3(scoin.x, scoin.y, scoin.z + bob);
+        depthItems.push({
+          kind: "entity", y: scoin.y, z: scoin.z,
+          sxMin: cxC - 20 * sc, sxMax: cxC + 20 * sc, syMin: cyC - 20 * sc, syMax: cyC + 20 * sc, order: orderSeq++,
+          draw: () => {
+            const wScale = Math.max(0.28, Math.abs(Math.cos(g.time * 4 + scoin.x * 0.02)));
+            const rad = 11 * sc;
+            A.drawGlowOn(A.ctx, cxC, cyC, 22 * sc, "#fde047", 0.34);
+            A.ctx.fillStyle = "#facc15";
+            A.ctx.strokeStyle = "#fef9c3";
+            A.ctx.lineWidth = Math.max(1.2, 2 * sc);
+            A.ctx.beginPath();
+            A.ctx.ellipse(cxC, cyC, rad * wScale, rad, 0, 0, Math.PI * 2);
+            A.ctx.fill();
+            A.ctx.stroke();
+          },
+        });
+      }
+    }
+
+    // Tall Impassable Cover Pillars (pre-baked riveted steel texture)
+    for (const pl of rm.pillars) {
+      const sb = getBoxScreenBounds(pl.x, pl.y, pl.w, pl.h, 0, pl.height);
+      depthItems.push({
+        kind: "box", x0: pl.x, y0: pl.y, x1: pl.x + pl.w, y1: pl.y + pl.h, z0: 0, z1: pl.height,
+        sxMin: sb.sxMin, sxMax: sb.sxMax, syMin: sb.syMin, syMax: sb.syMax, order: orderSeq++,
+        draw: () => {
+          const pTex = A.sprites.getPillarTextures ? A.sprites.getPillarTextures("f" + g.floorNum, biome.accent) : null;
+          const info = drawFacetedBox3D(pl.x, pl.y, pl.w, pl.h, pl.height, "#475569", "#1e293b", "#0f172a", "#cbd5e1", true, 0, pTex);
+          A.ctx.strokeStyle = "rgba(251,113,133,0.62)"; A.ctx.lineWidth = 2;
+          A.ctx.beginPath(); A.ctx.moveTo(info.cx - 14 * sc, info.cy - 10 * sc); A.ctx.lineTo(info.cx + 14 * sc, info.cy + 10 * sc);
+          A.ctx.moveTo(info.cx + 14 * sc, info.cy - 10 * sc); A.ctx.lineTo(info.cx - 14 * sc, info.cy + 10 * sc); A.ctx.stroke();
+        },
+      });
+    }
+
+    // Relay Beacons
+    if (rm.type === ROOM_COMBAT && !rm.cleared && rm.objType === OBJ_BEACONS) {
+      for (const b of rm.beacons) {
+        const bx = WX(b.x), by = WY(b.y);
+        depthItems.push({
+          kind: "entity", y: b.y, z: 0,
+          sxMin: bx - 44 * sc, sxMax: bx + 44 * sc, syMin: by - 66 * sc, syMax: by + 44 * sc, order: orderSeq++,
+          draw: () => {
+            const bc = b.active ? "#34d399" : "#38bdf8";
+            A.drawGlowOn(A.ctx, bx, by, (b.active ? 54 : 44 + 8 * Math.sin(g.time * 6)) * sc, bc, b.active ? 0.5 : 0.36);
+            A.drawRingOn(A.ctx, bx, by, (b.active ? 42 : 48) * sc, bc, 0.9, 4 * sc);
+            if (rigAtlas) A.ctx.drawImage(rigAtlas, 2 * 128, 6 * 128, 128, 128, bx - 38 * sc, by - 48 * sc, 76 * sc, 76 * sc);
+            A.ctx.fillStyle = bc;
+            A.ctx.fillText(b.active ? "ONLINE" : "ACTIVATE", bx, by - 58 * sc);
+          },
+        });
+      }
+    }
+
+    // Treasure Gem, Lore Relic Crystal, Boss Drop Crystal
+    if (rm.type === ROOM_TREASURE && !rm.rewardTaken) {
+      const [gx, gy] = P3(ROOM_W * 0.5, ROOM_H * 0.5, 42);
+      depthItems.push({
+        kind: "entity", y: ROOM_H * 0.5, z: 42,
+        sxMin: gx - 40 * sc, sxMax: gx + 40 * sc, syMin: gy - 60 * sc, syMax: gy + 40 * sc, order: orderSeq++,
+        draw: () => {
+          drawFacetedGem3D(ROOM_W * 0.5, ROOM_H * 0.5, 42, 26, "#38bdf8", "#bae6fd", "#0369a1", g.time * 2.1);
+          A.ctx.fillStyle = "#fde047"; A.ctx.fillText("[A] RELIC + GEAR", WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 82));
+        },
+      });
+    }
+    if (rm.lorePuzzle && rm.lorePuzzle.active && !rm.lorePuzzle.collected) {
+      const lp = rm.lorePuzzle;
+      const [lx, ly] = P3(lp.x, lp.y, lp.z);
+      depthItems.push({
+        kind: "entity", y: lp.y, z: lp.z + 44,
+        sxMin: lx - 56 * sc, sxMax: lx + 56 * sc, syMin: ly - 104 * sc, syMax: ly + 28 * sc, order: orderSeq++,
+        draw: () => {
+          A.drawGlowOn(A.ctx, lx, ly - 24 * sc, 72 * sc, "#fde047", 0.62);
+          drawFacetedGem3D(lp.x, lp.y, lp.z + 44, 28, "#facc15", "#fef9c3", "#b45309", g.time * 2.5);
+          A.ctx.fillStyle = "#fef08a"; A.ctx.fillText("LORE RELIC [A]", lx, ly - 92 * sc);
+        },
+      });
+    }
+    if (rm.bossDrop && rm.bossDrop.active && !rm.bossDrop.claimed) {
+      const bd = rm.bossDrop, pw = FLOOR_POWERUPS[bd.powerupId] || FLOOR_POWERUPS[0];
+      const [bx, by] = P3(bd.x, bd.y, 44);
+      depthItems.push({
+        kind: "entity", y: bd.y, z: 44,
+        sxMin: bx - 48 * sc, sxMax: bx + 48 * sc, syMin: by - 68 * sc, syMax: by + 44 * sc, order: orderSeq++,
+        draw: () => {
+          drawFacetedGem3D(bd.x, bd.y, 44, 30, pw.color, "#fef9c3", "#6d28d9", g.time * 2.4);
+          A.ctx.fillStyle = "#fef08a"; A.ctx.fillText(`[A] ${pw.name.toUpperCase()}`, WX(bd.x), WY(bd.y - 96));
+        },
+      });
+    }
+
+    // Portal Archway: Left Pillar, Right Pillar, Center Vortex, Overhead Lintel
+    if (rm.portal && rm.portal.active) {
+      const pt = rm.portal, cxp = WX(pt.x), cyp = WY(pt.y);
+      const pulse = 0.9 + 0.1 * Math.sin(g.time * 5);
+      const lpSb = getBoxScreenBounds(pt.x - 66, pt.y - 26, 28, 52, 0, 118);
+      depthItems.push({
+        kind: "box", x0: pt.x - 66, y0: pt.y - 26, x1: pt.x - 38, y1: pt.y + 26, z0: 0, z1: 118,
+        sxMin: lpSb.sxMin, sxMax: lpSb.sxMax, syMin: lpSb.syMin, syMax: lpSb.syMax, order: orderSeq++,
+        draw: () => { drawFacetedBox3D(pt.x - 66, pt.y - 26, 28, 52, 118, "#64748b", "#334155", "#1e293b", "#fde047", true, 0); },
+      });
+      const rpSb = getBoxScreenBounds(pt.x + 38, pt.y - 26, 28, 52, 0, 118);
+      depthItems.push({
+        kind: "box", x0: pt.x + 38, y0: pt.y - 26, x1: pt.x + 66, y1: pt.y + 26, z0: 0, z1: 118,
+        sxMin: rpSb.sxMin, sxMax: rpSb.sxMax, syMin: rpSb.syMin, syMax: rpSb.syMax, order: orderSeq++,
+        draw: () => { drawFacetedBox3D(pt.x + 38, pt.y - 26, 28, 52, 118, "#64748b", "#334155", "#1e293b", "#fde047", true, 0); },
+      });
+      depthItems.push({
+        kind: "entity", y: pt.y, z: 42,
+        sxMin: cxp - 46 * sc, sxMax: cxp + 46 * sc, syMin: cyp - 88 * sc, syMax: cyp + 4 * sc, order: orderSeq++,
+        draw: () => {
+          A.drawDiscOn(A.ctx, cxp, cyp - 42 * sc, 42 * sc * pulse, "rgba(126,34,206,0.72)", 0.9);
+          A.drawRingOn(A.ctx, cxp, cyp - 42 * sc, 44 * sc * pulse, "#facc15", 0.96, 6 * sc);
+          A.drawRingOn(A.ctx, cxp, cyp - 42 * sc, 28 * sc * (2 - pulse), "#38bdf8", 0.94, 4 * sc);
+        },
+      });
+      const lnSb = getBoxScreenBounds(pt.x - 74, pt.y - 28, 148, 56, 112, 134);
+      depthItems.push({
+        kind: "box", x0: pt.x - 74, y0: pt.y - 28, x1: pt.x + 74, y1: pt.y + 28, z0: 112, z1: 134,
+        sxMin: lnSb.sxMin, sxMax: lnSb.sxMax, syMin: lnSb.syMin, syMax: lnSb.syMax, order: orderSeq++,
+        draw: () => {
+          const info = drawFacetedBox3D(pt.x - 74, pt.y - 28, 148, 56, 134, "#94a3b8", "#475569", "#334155", "#fde047", true, 112);
+          A.ctx.fillStyle = "#fef08a"; A.ctx.fillText(`[A] ASCEND -> FLOOR ${pt.targetFloor}`, info.cx, info.cy - 20 * sc);
+        },
+      });
+    }
+
+    // Crates
+    for (const c of g.crates) {
+      const cx = WX(c.x), cy = WY(c.y), s = 48 * sc;
+      depthItems.push({
+        kind: "entity", y: c.y, z: 0,
+        sxMin: cx - s * 0.5, sxMax: cx + s * 0.5, syMin: cy - s * 0.5, syMax: cy + s * 0.5, order: orderSeq++,
+        draw: () => {
+          A.ctx.fillStyle = c.hitFlash > 0 ? "#fff" : (c.kind === CRATE_GOLD ? "#ca8a04" : "#b91c1c");
+          A.ctx.fillRect(cx - s * 0.5, cy - s * 0.5, s, s);
+          A.ctx.strokeStyle = c.kind === CRATE_GOLD ? "#facc15" : "#fb923c"; A.ctx.lineWidth = 2.5;
+          A.ctx.strokeRect(cx - s * 0.5, cy - s * 0.5, s, s);
+          A.ctx.fillStyle = "#fff"; A.ctx.fillText(c.kind === CRATE_GOLD ? "G" : "TNT", cx, cy);
+        },
+      });
+    }
+
+    // Flat floor pickups drawn in ground pass (+ magnetic vacuum glow trails on room clear)
+    for (let ki = 0; ki < g.pickups.length; ki += 1) {
+      const pk = g.pickups[ki];
+      const pxS = WX(pk.x), pyS = WY(pk.y);
+      const pCol = pk.kind === 0 ? "#facc15" : "#34d399";
+      if (pk.vacuum) {
+        A.drawGlowOn(A.ctx, pxS, pyS, 20 * sc, pCol, 0.55);
+        A.ctx.save();
+        A.ctx.strokeStyle = pCol;
+        A.ctx.globalAlpha = 0.55;
+        A.ctx.lineWidth = Math.max(1.5, 2.5 * sc);
+        A.ctx.beginPath(); A.ctx.moveTo(pxS, pyS); A.ctx.lineTo(WX(g.px), WY(g.py)); A.ctx.stroke();
+        A.ctx.restore();
+      }
+      A.drawDiscOn(A.ctx, pxS, pyS, (pk.vacuum ? 10.5 : 9) * sc, pCol, 1);
+    }
+
+    rc.orderSeq = orderSeq;
+  }
+    A.renderWorldPlatforms = renderWorldPlatforms;
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);

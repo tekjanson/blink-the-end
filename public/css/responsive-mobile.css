@@ -1,0 +1,206 @@
+/* Portrait Phone & Narrow Mobile Optimization (<= 640px portrait or <= 520px wide) */
+@media (max-width: 640px) and (orientation: portrait), (max-width: 520px) {
+  .bb-screen {
+    padding:
+      max(10px, env(safe-area-inset-top))
+      max(10px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom))
+      max(10px, env(safe-area-inset-left));
+  }
+  .bb-title-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    gap: 10px;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 18px;
+  }
+  .bb-title-left {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .bb-title-h1 {
+    font-size: 1.65rem;
+  }
+  .bb-title-sub {
+    font-size: 0.76rem;
+  }
+  .bb-hero-img {
+    max-height: 132px;
+  }
+  .bb-hero-glow {
+    width: 132px;
+    height: 132px;
+  }
+  .bb-hero-name {
+    font-size: 1.08rem;
+  }
+  .bb-hero-stats {
+    font-size: 0.76rem;
+  }
+  .bb-season-badge {
+    font-size: 0.70rem;
+    padding: 4px 8px;
+  }
+  .bb-title-right {
+    padding: 12px;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+  .bb-menu-btn {
+    min-height: 44px;
+    font-size: 0.92rem;
+    padding: 10px 12px;
+  }
+  .bb-menu-compact {
+    min-height: 40px;
+    font-size: 0.78rem;
+    padding: 8px 6px;
+  }
+  .bb-title-subgrid {
+    gap: 6px;
+  }
+  .bb-mtab {
+    min-height: 42px;
+    font-size: 0.80rem;
+    padding: 8px 6px;
+  }
+  .bb-shop-close {
+    min-height: 44px;
+    font-size: 0.86rem;
+    padding: 10px 12px;
+  }
+  .bb-mini-btn {
+    min-height: 38px;
+    font-size: 0.76rem;
+    padding: 8px 10px;
+  }
+  .bb-preset-tab {
+    min-height: 36px;
+    font-size: 0.74rem;
+    padding: 6px 10px;
+  }
+  .bb-inv-top {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    gap: 8px;
+  }
+  .bb-preview-canvas {
+    width: 150px;
+    height: 118px;
+  }
+  .bb-stats-grid {
+    width: 100%;
+    text-align: left;
+    font-size: 0.80rem;
+  }
+  .bb-bag-row {
+    min-height: 44px;
+    font-size: 0.84rem;
+    padding: 8px 10px;
+  }
+  .bb-inv-footer > span {
+    display: none;
+  }
+  .bb-inv-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .bb-tech-node {
+    min-height: 68px;
+    padding: 10px 12px;
+    gap: 4px;
+  }
+  .bb-tech-node-top {
+    font-size: 0.94rem;
+  }
+  .bb-tech-node-line {
+    font-size: 0.80rem;
+  }
+  .bb-tech-metrics {
+    font-size: 0.74rem;
+    padding: 6px 8px;
+  }
+  .bb-shop-card {
+    min-height: 168px;
+    padding: 12px 8px;
+  }
+  .bb-shop-icon {
+    height: 76px;
+  }
+  .bb-shop-icon-canvas {
+    width: 72px;
+    height: 72px;
+  }
+  .bb-shop-name { font-size: 0.92rem; }
+  .bb-shop-sub { font-size: 0.74rem; }
+  .bb-shop-price { font-size: 0.96rem; }
+  .bb-ctrl-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+    padding: 8px 10px;
+  }
+  .bb-ctrl-key, .bb-ctrl-desc {
+    font-size: 0.78rem;
+  }
+  .bb-lore-cs-bar {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .bb-lore-cs-btn {
+    min-height: 40px;
+    font-size: 0.74rem;
+  }
+  .bb-draft-cards {
+    grid-template-columns: 1fr;
+  }
+  .bb-draft-card {
+    padding: 8px;
+  }
+  .bb-deck-topbar {
+    gap: 6px;
+  }
+  .bb-deck-mode-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .bb-deck-actions {
+    width: 100%;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 480px) {
+  .bb-deck-collection {
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: minmax(112px, auto);
+    gap: 8px;
+  }
+  .bb-deck-slots {
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: minmax(96px, auto);
+    gap: 6px;
+  }
+  .bb-card-art-canvas {
+    width: 50px;
+    height: 50px;
+  }
+  .bb-card-name {
+    font-size: 0.76rem;
+  }
+  .bb-card-tag {
+    font-size: 0.62rem;
+  }
+  .bb-card-desc {
+    font-size: 0.66rem;
+  }
+}
+

@@ -1,0 +1,474 @@
+/* Compact Handheld & Mobile Viewport Rules (Retroid 582x436 & Phones <= 860px wide) */
+@media (max-width: 860px), (max-height: 540px) {
+  .bb-screen {
+    padding: 6px 8px;
+  }
+  .bb-panel {
+    padding: 8px 10px;
+    border-width: 2px;
+  }
+  .bb-mobile-tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .bb-mtab {
+    min-height: 32px;
+    padding: 5px 8px;
+    font-size: 0.72rem;
+    line-height: 1.1;
+  }
+  .bb-title-grid {
+    grid-template-columns: 44fr 56fr;
+    gap: 8px;
+  }
+  .bb-title-right {
+    padding: 8px 10px;
+    gap: 5px;
+    justify-content: center;
+  }
+  .bb-title-h1 {
+    font-size: 1.45rem;
+  }
+  .bb-title-sub {
+    font-size: 0.72rem;
+    margin-top: 2px;
+  }
+  .bb-hero-img {
+    max-height: 150px;
+  }
+  .bb-hero-glow {
+    width: 140px;
+    height: 140px;
+  }
+  .bb-hero-name {
+    font-size: 0.96rem;
+  }
+  .bb-hero-stats {
+    font-size: 0.68rem;
+    margin-top: 2px;
+  }
+  .bb-season-badge {
+    font-size: 0.62rem;
+    padding: 3px 6px;
+    margin-top: 4px;
+    border-width: 1px;
+  }
+  .bb-menu-btn {
+    font-size: 0.78rem;
+    padding: 5px 8px;
+    min-height: 28px;
+  }
+  .bb-menu-btn.bb-sel {
+    border-width: 2px;
+  }
+  .bb-menu-compact {
+    font-size: 0.68rem;
+    padding: 4px 6px;
+    min-height: 24px;
+  }
+  .bb-title-subgrid {
+    gap: 4px;
+  }
+  .bb-title-hint {
+    font-size: 0.62rem;
+    margin-top: 4px;
+  }
+  .bb-modal-screen {
+    gap: 5px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bb-inv-header {
+    font-size: 0.90rem;
+    padding: 2px 0;
+  }
+  .bb-deck-title,
+  .bb-graph-title {
+    font-size: 0.84rem;
+  }
+  .bb-inv-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .bb-inv-grid.bb-inv-tab-hero .bb-inv-right {
+    display: none;
+  }
+  .bb-inv-grid.bb-inv-tab-bag .bb-inv-left {
+    display: none;
+  }
+  .bb-inv-left,
+  .bb-inv-right {
+    gap: 6px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bb-preview-canvas {
+    width: 118px;
+    height: 96px;
+  }
+  .bb-stats-grid {
+    font-size: 0.76rem;
+    gap: 3px;
+  }
+  .bb-eq-card {
+    padding: 5px 10px;
+    gap: 2px;
+  }
+  .bb-eq-name { font-size: 0.78rem; }
+  .bb-eq-sub { font-size: 0.66rem; }
+  .bb-bag-header { font-size: 0.74rem; }
+  .bb-bag-list {
+    gap: 5px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bb-bag-row {
+    min-height: 36px;
+    font-size: 0.78rem;
+    padding: 6px 10px;
+  }
+  .bb-inv-footer {
+    font-size: 0.62rem;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .bb-mini-btn {
+    padding: 5px 10px;
+    font-size: 0.68rem;
+    border-width: 2px;
+  }
+  .bb-shop-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bb-shop-card {
+    padding: 8px 8px;
+    border-width: 2px;
+    min-height: 120px;
+  }
+  .bb-shop-icon { height: 64px; }
+  .bb-shop-icon-canvas { width: 62px; height: 62px; }
+  .bb-shop-name { font-size: 0.84rem; }
+  .bb-shop-sub { font-size: 0.70rem; }
+  .bb-shop-delta { font-size: 0.64rem; }
+  .bb-shop-price { font-size: 0.88rem; }
+  .bb-shop-close {
+    padding: 7px 10px;
+    font-size: 0.78rem;
+    border-width: 2px;
+    flex-shrink: 0;
+  }
+  .bb-tech-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bb-tech-grid .bb-tech-col {
+    display: none;
+  }
+  .bb-tech-grid.bb-tech-branch-0 .bb-tech-col-0,
+  .bb-tech-grid.bb-tech-branch-1 .bb-tech-col-1,
+  .bb-tech-grid.bb-tech-branch-2 .bb-tech-col-2 {
+    display: flex;
+  }
+  .bb-tech-col {
+    padding: 8px;
+    gap: 6px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bb-tech-col-title { display: none; }
+  .bb-tech-node {
+    min-height: 48px;
+    padding: 7px 10px;
+    gap: 3px;
+  }
+  .bb-tech-node-top { font-size: 0.84rem; }
+  .bb-tech-node-line { font-size: 0.72rem; }
+  .bb-tech-link { height: 5px; margin: -3px auto; }
+  .bb-tech-metrics { font-size: 0.68rem; padding: 5px 8px; flex-shrink: 0; }
+  .bb-deck-topbar,
+  .bb-graph-topbar,
+  .bb-lore-topbar {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .bb-lore-topbar-actions {
+    gap: 4px;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .bb-lore-playall {
+    font-size: 0.66rem;
+    padding: 4px 8px;
+    min-height: 26px;
+  }
+  .bb-preset-tab {
+    padding: 4px 8px;
+    font-size: 0.66rem;
+    border-width: 1px;
+  }
+  .bb-deck-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .bb-deck-grid.bb-mtab-slots .bb-deck-right {
+    display: none;
+  }
+  .bb-deck-grid.bb-mtab-pool .bb-deck-left {
+    display: none;
+  }
+  .bb-deck-left,
+  .bb-deck-right {
+    padding: 6px;
+    gap: 6px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bb-deck-synergy {
+    font-size: 0.68rem;
+    padding: 4px 8px;
+    flex-shrink: 0;
+  }
+  .bb-deck-slots {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: minmax(78px, 1fr);
+    gap: 6px;
+  }
+  .bb-deck-collection {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: minmax(96px, auto);
+    gap: 6px;
+  }
+  .bb-card-tile {
+    padding: 5px 4px;
+    border-width: 2px;
+    justify-content: center;
+    gap: 2px;
+  }
+  .bb-card-art-canvas {
+    width: 42px;
+    height: 42px;
+  }
+  .bb-card-name { font-size: 0.70rem; }
+  .bb-card-tag { font-size: 0.58rem; }
+  .bb-card-desc {
+    display: block;
+    font-size: 0.60rem;
+    color: #cbd5e1;
+    line-height: 1.15;
+  }
+  .bb-graph-topbar-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 4px;
+    min-width: 0;
+  }
+  .bb-graph-top-btn {
+    min-height: 28px;
+    padding: 3px 6px;
+    font-size: 0.58rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+    border-width: 1px;
+  }
+  .bb-graph-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "detail"
+      "loops";
+    gap: 6px;
+  }
+  .bb-graph-grid.bb-graph-tab-loops .bb-graph-canvas-wrap,
+  .bb-graph-grid.bb-graph-tab-loops .bb-graph-side {
+    display: none;
+  }
+  .bb-graph-grid.bb-graph-tab-canvas {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "canvas"
+      "detail";
+  }
+  .bb-graph-grid.bb-graph-tab-canvas .bb-graph-loops-panel,
+  .bb-graph-grid.bb-graph-tab-canvas .bb-graph-side {
+    display: none;
+  }
+  .bb-graph-grid.bb-graph-tab-scores {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "side";
+  }
+  .bb-graph-grid.bb-graph-tab-scores .bb-graph-loops-panel,
+  .bb-graph-grid.bb-graph-tab-scores .bb-graph-canvas-wrap,
+  .bb-graph-grid.bb-graph-tab-scores .bb-graph-detail-card {
+    display: none;
+  }
+  .bb-graph-detail-card {
+    padding: 7px 9px;
+    gap: 5px;
+    max-height: 44vh;
+  }
+  .bb-graph-detail-title { font-size: 0.9rem; }
+  .bb-graph-detail-desc { font-size: 0.74rem; line-height: 1.3; }
+  .bb-graph-links-row { grid-template-columns: 1fr; gap: 5px; }
+  .bb-graph-edge-chip { min-height: 30px; font-size: 0.68rem; padding: 4px 8px; }
+  .bb-graph-node-chip { min-height: 38px; padding: 6px 10px; font-size: 0.74rem; }
+  .bb-graph-side {
+    padding: 8px;
+    gap: 6px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bb-fun-badge {
+    font-size: 0.58rem;
+    padding: 3px 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    border-width: 1px;
+  }
+  .bb-subscore-row { grid-template-columns: 108px 1fr 38px; font-size: 0.72rem; gap: 6px; }
+  .bb-bn-item { font-size: 0.72rem; padding: 6px 8px; }
+  .bb-graph-legend { font-size: 0.62rem; }
+  .bb-ctrl-title { font-size: 1.05rem; }
+  .bb-ctrl-preset-bar { gap: 5px; }
+  .bb-ctrl-preset-btn { min-height: 28px; padding: 4px 8px; font-size: 0.64rem; }
+  .bb-ctrl-hint { font-size: 0.68rem; padding: 5px 8px; }
+  .bb-ctrl-list { gap: 4px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .bb-ctrl-row { padding: 5px 8px; border-width: 1px; gap: 6px; }
+  .bb-ctrl-row.bb-ctrl-row-cfg { grid-template-columns: 52% 48%; }
+  .bb-ctrl-row.bb-ctrl-row-touch { grid-template-columns: 1fr; gap: 5px; }
+  .bb-ctrl-key, .bb-ctrl-desc { font-size: 0.70rem; }
+  .bb-ctrl-bind-btn { min-width: 88px; min-height: 30px; padding: 4px 9px; font-size: 0.68rem; }
+  .bb-ctrl-opt-group { justify-content: flex-start; gap: 4px; }
+  .bb-ctrl-opt-btn { min-height: 30px; padding: 4px 7px; font-size: 0.64rem; }
+  .bb-ctrl-note { font-size: 0.62rem; }
+  .bb-ctrl-close { font-size: 0.76rem; padding: 5px 10px; }
+  .bb-lore-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .bb-lore-grid.bb-lore-tab-relics .bb-lore-right {
+    display: none;
+  }
+  .bb-lore-grid.bb-lore-tab-details .bb-lore-left {
+    display: none;
+  }
+  .bb-lore-list { gap: 5px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .bb-lore-card { flex: 0 0 auto; min-height: 48px; padding: 6px 9px; }
+  .bb-lore-card-title { font-size: 0.78rem; }
+  .bb-lore-card-sub { font-size: 0.64rem; }
+  .bb-lore-card-story { font-size: 0.68rem; line-height: 1.3; -webkit-line-clamp: 3; }
+  .bb-lore-right { gap: 5px; padding: 6px 8px; }
+  .bb-lore-meta { font-size: 0.64rem; }
+  .bb-lore-detail-title { font-size: 0.94rem; }
+  .bb-lore-story { font-size: 0.72rem; line-height: 1.3; min-height: 36px; overflow-y: auto; flex: 1; }
+  .bb-lore-bonus { font-size: 0.66rem; }
+  .bb-lore-right #btnLoreWatchCs { min-height: 26px; padding: 4px 8px; font-size: 0.68rem; }
+  .bb-lore-cs-section { padding-top: 5px; gap: 4px; }
+  .bb-lore-cs-bar { grid-template-columns: repeat(4, 1fr); gap: 4px; max-height: none; overflow-y: visible; }
+  .bb-lore-cs-btn { font-size: 0.56rem; padding: 4px 3px; line-height: 1.15; }
+  .bb-center-panel {
+    width: 94vw;
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  .bb-vertical-btns {
+    gap: 5px;
+  }
+  .bb-end-stats { font-size: 0.76rem; }
+  .bb-draft-wrap { padding: 6px 8px; gap: 6px; }
+  .bb-draft-header { font-size: 0.70rem; }
+  .bb-draft-cards { gap: 6px; }
+  .bb-draft-card { padding: 6px 4px; border-width: 2px; }
+  .bb-draft-card .bb-card-art-canvas { width: 44px; height: 44px; }
+  .bb-draft-card .bb-card-name { font-size: 0.68rem; }
+  .bb-draft-card .bb-card-desc { display: block; font-size: 0.56rem; }
+  .bb-cs-topbar { padding: 4px 10px; gap: 1px; }
+  .bb-cs-title { font-size: clamp(0.88rem, 2.2vw, 1.22rem); line-height: 1.15; }
+  .bb-cs-sub { font-size: clamp(0.58rem, 1.1vw, 0.76rem); }
+  .bb-cs-dialogue { max-height: min(54%, 195px); padding: 7px 12px; gap: 4px; border-width: 2px; }
+  .bb-cs-speaker { font-size: 0.68rem; padding: 2px 8px; border-width: 1.5px; }
+  .bb-cs-dots { font-size: 0.72rem; }
+  .bb-cs-text { font-size: clamp(0.76rem, 1.55vw, 0.94rem); line-height: 1.32; }
+  .bb-cs-actions { gap: 6px; flex-wrap: wrap; }
+  .bb-cs-actions .bb-mini-btn { font-size: 0.68rem; padding: 5px 10px; min-height: 30px; }
+  .bb-coach-pill {
+    top: max(46px, calc(env(safe-area-inset-top) + 42px));
+    padding: 3px 10px;
+    font-size: 0.64rem;
+    border-width: 1.5px;
+    white-space: nowrap;
+  }
+}
+
+/* Tight height override for landscape handhelds (Retroid 582x436) so all 9 deck cards & 4 gear slots fit unclipped */
+@media (max-height: 540px) {
+  .bb-deck-slots {
+    grid-auto-rows: minmax(72px, 1fr);
+    gap: 5px;
+  }
+  .bb-deck-slots .bb-card-tile {
+    padding: 3px 4px;
+    gap: 1px;
+    justify-content: center;
+  }
+  .bb-deck-slots .bb-card-art-canvas {
+    width: 28px;
+    height: 28px;
+  }
+  .bb-deck-slots .bb-card-tag {
+    font-size: 0.52rem;
+    line-height: 1.05;
+  }
+  .bb-deck-slots .bb-card-name {
+    font-size: 0.64rem;
+    line-height: 1.05;
+  }
+  .bb-deck-slots .bb-card-desc {
+    font-size: 0.52rem;
+    line-height: 1.05;
+  }
+  .bb-deck-collection .bb-card-art-canvas {
+    width: 36px;
+    height: 36px;
+  }
+  .bb-inv-left {
+    gap: 4px;
+  }
+  .bb-preview-canvas {
+    width: 102px;
+    height: 80px;
+  }
+  .bb-stats-grid {
+    font-size: 0.68rem;
+    gap: 1px;
+  }
+  .bb-equipped-list {
+    gap: 4px;
+  }
+  .bb-eq-card {
+    padding: 3px 8px;
+    gap: 0;
+  }
+  .bb-eq-name {
+    font-size: 0.72rem;
+    line-height: 1.1;
+  }
+  .bb-eq-sub {
+    font-size: 0.58rem;
+    line-height: 1.05;
+  }
+}
+

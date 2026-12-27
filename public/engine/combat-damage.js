@@ -1,0 +1,364 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) {
+    root.BlinkEngineModules = root.BlinkEngineModules || {};
+    root.BlinkEngineModules.combatDamage = api;
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+  return function attach_combatDamage(ctx) {
+    const { g, content, opts, director, paperMathMod, paperDirMod, PI, clamp, makeRng, compactInPlace, onSfx, onLoreUnlock, onCutsceneSeen, onProgressionChange } = ctx;
+    const { ROOM_W, ROOM_H, WALL_T, MAX_FLOORS, CRATE_GOLD, CRATE_TNT, OBJ_VIP, RAR_COMMON, EVO_COLORS, DANGER_HP, FLOOR_POWERUPS, getMilestoneForLevel } = content;
+    const { randInt } = ctx;
+    function hurtPlayer(dmg) {
+      if (g.invuln > 0 || g.phase !== "playing") return;
+      let incoming = dmg * (100 / (100 + g.armor * 9));
+      if (g.execStumbleT > 0) incoming *= (ctx.BAL.failedExecVulnMult || 1.35);
+      if (ctx.hasRoomCard(4) && g.golemShieldCd <= 0) {
+        g.golemShieldCd = 4.5;
+        ctx.spawnRing(g.px, g.py, 76, "#94a3b8", 0.3);
+        ctx.spawnText(g.px, g.py - g.pz - 52, "GOLEM BLOCK!", "#cbd5e1");
+        g.invuln = 0.45;
+        if (ctx.hasAegisThorns()) ctx.triggerAegisThorns(g.px, g.py);
+        return;
+      }
+      if (g.roomShieldHp > 0) {
+        const absorb = Math.min(g.roomShieldHp, incoming);
+        g.roomShieldHp -= absorb;
+        incoming -= absorb;
+        if (absorb > 0 && ctx.hasAegisThorns()) ctx.triggerAegisThorns(g.px, g.py);
+      }
+      g.hp = Math.max(0, g.hp - incoming);
+      g.invuln = ctx.BAL.hurtInvuln || 0.42; g.pFlash = 0.22; g.shake = 9;
+      onSfx("hurt");
+      if (ctx.hasRoomCard(14)) ctx.triggerRoomTrap("hurt");
+      else if (ctx.hasRoomCard(16) && g.hp < g.maxHp * 0.65) ctx.triggerRoomTrap("low-hp");
+      if (g.hp <= 0) {
+        if (g.techs[11] && !g.breathUsedFloor) {
+          g.breathUsedFloor = true; g.hp = g.maxHp * 0.5; g.invuln = 1.6; g.blinkCharges = g.blinkMaxCharges;
+          ctx.setBanner("SECOND BREATH ACTIVATED!", 1.8); ctx.spawnRing(g.px, g.py, 210, EVO_COLORS[2], 0.45);
+          return;
+        }
+        g.menuSel = 0;
+        ctx.recordRoundEnded(false);
+        ctx.setPhase("gameover");
+        onSfx("gameOver");
+      }
+    }
+
+    function damageEnemy(e, raw, kb, kbAng, label, fromBlink, srcX = g.px, srcY = g.py, isPlunge = false, allowChain = true) {
+      if (!e || e.hp <= 0 || e.spawnT > 0) return;
+      if (e.dashOnly && !fromBlink) {
+        ctx.spawnParts(e.x, e.y, "#67e8f9", 3, 120, e.z || 0);
+        if ((e.deflectTxtCd || 0) <= 0) {
+          e.deflectTxtCd = 0.65;
+          ctx.spawnText(e.x, e.y, "DASH ONLY!", "#67e8f9", (e.z || 0) + 34);
+          onSfx("scrap");
+        }
+        return;
+      }
+      const isCrit = randInt(100) < ctx.sumGearCrit();
+      let d = raw * (isCrit ? 1.65 : 1);
+      let tag = label;
+      let ax = e.x - srcX, ay = e.y - srcY;
+      const al = Math.hypot(ax, ay);
+      let backstab = false, guarded = false;
+      if (al > 1) {
+        ax /= al; ay /= al;
+        const dotFace = ax * Math.cos(e.facingAng) + ay * Math.sin(e.facingAng);
+        if (dotFace > 0.35) {
+          backstab = true; d *= 1.55; g.backstabs += 1;
+          if (e.hasShield && e.shieldBrokenT <= 0) e.shieldBrokenT = 2.6;
+          tag = "BACKSTAB!";
+        } else if (e.hasShield && e.shieldBrokenT <= 0 && !isPlunge && dotFace < -0.25) {
+          guarded = true; d *= 0.45; tag = "GUARDED!";
+        }
+      }
+      if (isPlunge && !guarded) {
+        d *= 1.35; e.stunT = Math.max(e.stunT, 1.1);
+        if (e.hasShield) e.shieldBrokenT = 2.4;
+        g.plungeCrits += 1; tag = "PLUNGE CRIT!";
+      }
+      // Cryo Shatter Synergy: hitting a Chilled enemy with Execute, Slash, or Crit
+      const isHeavyHit = Boolean(fromBlink || isCrit || isPlunge || tag === "BACKSTAB!");
+      if (allowChain && e.slowT > 0 && isHeavyHit && (ctx.hasFusion(1) || ctx.getCryoSourceCount() >= 1)) {
+        const strongCryo = Boolean(ctx.hasFusion(1) || ctx.getCryoSourceCount() >= 2);
+        const elemMult = (g.heroIdx === 3 && ctx.hasHeroTrait()) ? 1.20 : 1.0;
+        const shMult = (strongCryo ? 1.65 : 1.30) * ctx.getBranchMasteryMult(0) * elemMult;
+        d *= shMult;
+        tag = "CRYO SHATTER!";
+        if (strongCryo) {
+          e.slowT = Math.max(0, e.slowT - 0.8);
+          ctx.spawnRing(e.x, e.y, 150, "#67e8f9", 0.34);
+          const novaDmg = Math.round(28 * (1 + (g.floorNum - 1) * 0.24) * ctx.getBranchMasteryMult(0));
+          for (const o of g.enemies.slice()) {
+            if (o && o !== e && o.hp > 0 && o.spawnT <= 0 && Math.hypot(o.x - e.x, o.y - e.y) < 150 + o.radius) {
+              o.slowT = 2.6;
+              o.exposedT = 4.0;
+              damageEnemy(o, novaDmg, 160, Math.atan2(o.y - e.y, o.x - e.x), "SHATTER!", false, e.x, e.y, false, false);
+            }
+          }
+        }
+      }
+      // Solar Flare Fuel on Rail Lance Crits
+      if (allowChain && isCrit && ctx.currentGunId() === 3 && ctx.getSolarSourceCount() >= 1) {
+        ctx.applyBurnStack(e, 1);
+      }
+      if (e.kind === 10 && g.cores.some((c) => c.hp > 0)) d *= 0.35;
+      if (kb > 0 && g.techs[6]) kb *= 1.75;
+
+      e.hp -= d; e.hitFlash = 0.1;
+      if (kb > 0 && !guarded) {
+        const res = e.kind >= 7 ? 0.15 : (e.kind === 1 ? 0.42 : 1);
+        e.kbX += Math.cos(kbAng) * kb * res; e.kbY += Math.sin(kbAng) * kb * res;
+      }
+      const txt = tag || (isCrit ? `${Math.round(d)}!` : `${Math.round(d)}`);
+      ctx.spawnText(e.x, e.y - e.radius - 14, txt, backstab ? "#facc15" : (guarded ? "#94a3b8" : ((tag || isCrit) ? "#38bdf8" : "#f8fafc")));
+
+          if (e.kind === 10 && e.hp > 0 && e.bossPhase === 1 && e.hp / e.maxHp <= 0.65) {
+        e.bossPhase = 2; g.shake = 12; g.hitstop = 0.05; g.hitStopT = Math.max(g.hitStopT || 0, 0.065);
+        director.triggerKillCam(e.x, e.y, { label: "PHASE 2 BREAK!", accent: "#f97316", dur: 0.42 });
+        g.cores = [0, 1, 2, 3].map((c) => ({ x: e.x, y: e.y, hp: 260 * DANGER_HP[g.danger], maxHp: 260 * DANGER_HP[g.danger], angOff: c * (PI * 0.5), hitFlash: 0 }));
+        if (ctx.hasRoomCard(17)) ctx.triggerRoomTrap("boss-p2");
+        ctx.setBanner("PHASE 2: SHATTER ALL 4 TACTICAL PYLONS!", 2.8); onSfx("bossPhase");
+      } else if (e.kind === 10 && e.hp > 0 && e.bossPhase === 2 && e.hp / e.maxHp <= 0.3) {
+        e.bossPhase = 3; e.speed *= 1.24; g.shake = 16; g.hitStopT = Math.max(g.hitStopT || 0, 0.075);
+        director.triggerKillCam(e.x, e.y, { label: "OVERDRIVE!", accent: "#facc15", dur: 0.46 });
+        ctx.setBanner("PHASE 3: GRANDMASTER OVERDRIVE!", 2.4); onSfx("bossPhase");
+      }
+
+      if (e.hp <= 0) {
+        e.hp = 0; g.kills += 1; g.combo = Math.min(5, g.combo + 1);
+        if (g.combo > g.maxCombo) g.maxCombo = g.combo;
+        g.comboT = 3.5;
+        g.score += (e.kind === 10 ? 8000 : (e.kind >= 7 ? 1800 : 120)) * g.combo;
+        const gdrop = Math.round(e.gold * (1 + ctx.getGoldFindPct() / 100));
+        if (fromBlink) {
+          ctx.spawnBloodBurst(e.x, e.y, e.kind === 10 ? 28 : 14, 240, e.isFlying ? (e.z || 0) : 0);
+        }
+        ctx.spawnParts(e.x, e.y, fromBlink ? "#38bdf8" : "#f97316", e.kind == 10 ? 48 : 12, 230);
+        ctx.spawnPickup(e.x, e.y, 0, gdrop);
+        g.swingKillCount = (g.swingKillCount || 0) + 1;
+        g.swingKillResetT = 0.55;
+        if (g.swingKillCount === 2) {
+          g.hitStopT = Math.max(g.hitStopT || 0, 0.048);
+          director.triggerKillCam(e.x, e.y, { label: "MULTI-KILL!", accent: "#fde047", dur: 0.34 });
+        } else if (e.kind >= 7) {
+          g.hitStopT = Math.max(g.hitStopT || 0, 0.075);
+          director.triggerKillCam(e.x, e.y, { label: "WARDEN DOWN!", accent: "#38bdf8", dur: 0.48 });
+        } else if (fromBlink) {
+          g.hitStopT = Math.max(g.hitStopT || 0, 0.036);
+        }
+        if (fromBlink) {
+          g.blinkKills += 1;
+          g.blinkChain += 1;
+          g.blinkChainT = 3.2;
+          if (g.blinkChain >= 2) {
+            g.blinkChainKills += 1;
+            ctx.spawnText(e.x, e.y - e.radius - 36, `CHAIN x${g.blinkChain}!`, "#facc15");
+          }
+          ctx.gainBlinkXp(2);
+          g.hp = Math.min(g.maxHp, g.hp + ctx.BAL.execKillHeal + ctx.sumGearLifesteal());
+          if (g.techs[2] || g.techs[3] || ctx.hasFusion(0)) {
+            g.blinkCharges = g.blinkMaxCharges;
+            g.blinkRechargeT = 0;
+          } else {
+            g.blinkCharges = Math.min(g.blinkMaxCharges, g.blinkCharges + 1);
+          }
+          // Phantom T4: Reaper's Mark auto-Exposes nearest foe within 260px on Execute kill
+          if (g.techs[3]) {
+            let best = null, bd = 260;
+            for (const o of g.enemies) {
+              if (o !== e && o.hp > 0 && o.spawnT <= 0) {
+                const od = Math.hypot(o.x - e.x, o.y - e.y);
+                if (od < bd) { bd = od; best = o; }
+              }
+            }
+            if (best) best.exposedT = 4.0;
+          }
+          if (allowChain && g.blinkLvl >= 3) {
+            ctx.spawnRing(e.x, e.y, 130, "#38bdf8", 0.32);
+            const chDmg = Math.round(28 * (1 + (g.floorNum - 1) * 0.18) * ctx.getBranchMasteryMult(0));
+            for (const o of g.enemies.slice()) {
+              if (o && o !== e && o.hp > 0 && o.spawnT <= 0 && Math.hypot(o.x - e.x, o.y - e.y) < 130) {
+                damageEnemy(o, chDmg, 180, Math.atan2(o.y - e.y, o.x - e.x), "CHAIN!", false, e.x, e.y, false, false);
+              }
+            }
+          }
+        }
+        if (e.isVip && ctx.curRoom().objType === OBJ_VIP && !ctx.curRoom().cleared) {
+          ctx.completeRoomObjective(ctx.curRoom(), OBJ_VIP);
+        }
+        if (e.kind >= 7 && e.kind <= 9) {
+          const rmBoss = ctx.curRoom();
+          g.bossDefeatedFloor = true; rmBoss.cleared = true; g.eprojs = []; g.shocks = [];
+          g.bossesDefeatedRun = (g.bossesDefeatedRun || 0) + 1;
+          if (g.progression) g.progression.seasonBossesSlain = (g.progression.seasonBossesSlain || 0) + 1;
+          let unlockTxt = "";
+          if (!g.demoMode && g.progression) {
+            const prevCleared = g.progression.highestBossCleared || 0;
+            if (g.floorNum > prevCleared) {
+              g.progression.highestBossCleared = Math.min(10, g.floorNum);
+              g.runBossUnlockLevel = Math.max(g.runBossUnlockLevel || 0, g.floorNum);
+              ctx.syncComplexityTier();
+              const ms = getMilestoneForLevel(Math.min(9, g.floorNum));
+              if (ms) {
+                g.recentUnlock = {
+                  level: ms.level, id: ms.id, name: ms.name,
+                  unlockSummary: ms.unlockSummary, grindTip: ms.grindTip, timer: 6.5,
+                };
+                unlockTxt = "UNLOCKED: " + ms.name.toUpperCase() + "! ";
+              }
+              if (g.floorNum === 4 && g.deckMode === "season" && g.progression.seasonDeck.length === 0) {
+                g.pendingBossUnlockDraft = true;
+              }
+              if (g.floorNum === 5) {
+                g.skillPts += 2;
+              }
+              ctx.notifyProgression();
+            }
+          }
+          rmBoss.bossDrop = { active: true, claimed: false, x: ROOM_W * 0.38, y: ROOM_H * 0.5, powerupId: (g.floorNum - 1) % FLOOR_POWERUPS.length };
+          if (g.floorNum < MAX_FLOORS) {
+            rmBoss.portal = { active: true, x: ROOM_W * 0.62, y: ROOM_H * 0.5, targetFloor: g.floorNum + 1 };
+          }
+          ctx.spawnRing(rmBoss.bossDrop.x, rmBoss.bossDrop.y, 130, "#facc15", 0.48);
+          if (unlockTxt) {
+            ctx.setBanner("BOSS SLAIN! " + unlockTxt + "CLAIM PEDESTAL [A]", 4.8);
+          } else {
+            ctx.setBanner((g.deckMode === "season" && ctx.hasMechanic("deck")) ? "BOSS SLAIN! +1 SEASON CARD DRAFT EARNED! WALK TO PEDESTAL [A]" : "BOSS DEFEATED! WALK TO PEDESTAL [A] FOR LOOT & PORTAL!", 4.2);
+          }
+          onSfx("levelUp");
+        } else if (e.kind === 10) {
+          g.strategistDefeated = true; ctx.curRoom().cleared = true; g.cores = []; g.eprojs = []; g.shocks = [];
+          g.bossesDefeatedRun = (g.bossesDefeatedRun || 0) + 1;
+          if (g.progression) {
+            g.progression.seasonBossesSlain = (g.progression.seasonBossesSlain || 0) + 1;
+            if (!g.demoMode && (g.progression.highestBossCleared || 0) < 10) {
+              g.progression.highestBossCleared = 10;
+              g.runBossUnlockLevel = 9;
+            }
+          }
+          g.menuSel = 0;
+          ctx.recordRoundEnded(true);
+          if (!g.demoMode && !opts.skipCutscenes) {
+            ctx.startCutscene(4, "victory", false);
+          } else {
+            ctx.setPhase("victory");
+          }
+          onSfx("victory");
+        }
+      }
+      compactInPlace(g.enemies, (x) => x.hp > 0);
+    }
+
+    function detonateTnt(c) {
+      const idx = g.crates.indexOf(c);
+      if (idx < 0) return;
+      g.crates.splice(idx, 1); g.tntDetonations += 1; g.cratesSmashed += 1; g.shake = 14; g.hitstop = 0.04;
+      ctx.spawnRing(c.x, c.y, 210, "#f97316", 0.42); ctx.spawnParts(c.x, c.y, "#fb923c", 24, 290);
+      ctx.spawnText(c.x, c.y - 28, "BOOM! 260", "#facc15"); onSfx("explosion");
+      for (const e of [...g.enemies]) if (e.hp > 0 && e.spawnT <= 0 && Math.hypot(e.x - c.x, e.y - c.y) < 210 + e.radius) {
+        damageEnemy(e, 260, 520, Math.atan2(e.y - c.y, e.x - c.x), "TNT!", false, c.x, c.y, true);
+      }
+    }
+    function hitCrate(c) {
+      if (!c) return;
+      c.hitFlash = 0.12;
+      if (c.kind === CRATE_GOLD) {
+        const idx = g.crates.indexOf(c); if (idx >= 0) g.crates.splice(idx, 1);
+        g.cratesSmashed += 1; ctx.spawnParts(c.x, c.y, "#facc15", 12, 180); ctx.spawnPickup(c.x, c.y, 0, 5 + randInt(5));
+        if (randInt(100) < 10) ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, RAR_COMMON));
+        else if (randInt(100) < 25) ctx.spawnPickup(c.x + 12, c.y, 1, 12);
+        onSfx("scrap");
+      } else if (c.kind === CRATE_TNT && c.fuseT <= 0) { c.fuseT = 1.4; ctx.spawnText(c.x, c.y - 26, "3..2..1..", "#f87171"); onSfx("hit"); }
+    }
+
+    function updateBlinkTarget() {
+      const rm = ctx.curRoom();
+      const maxR = ctx.getBlinkRange();
+      const moveMag = Math.hypot(g.moveX, g.moveY);
+      let ax, ay;
+      if (moveMag > 0.15) {
+        ax = g.moveX;
+        ay = g.moveY;
+      } else if (g.aimActive && Math.hypot(g.aimX, g.aimY) > 0.15) {
+        ax = g.aimX;
+        ay = g.aimY;
+      } else {
+        ax = Math.cos(g.pAngle);
+        ay = Math.sin(g.pAngle);
+      }
+      let len = Math.hypot(ax, ay); if (len < 0.05) { ax = Math.cos(g.pAngle); ay = Math.sin(g.pAngle); len = 1; }
+      ax /= len; ay /= len;
+      const pt = { x: clamp(g.px + ax * maxR, WALL_T + 34, ROOM_W - WALL_T - 34), y: clamp(g.py + ay * maxR, WALL_T + 34, ROOM_H - WALL_T - 34) };
+      g.blinkSnapUid = 0;
+      g.blinkSnapAnchorIdx = -1;
+      let bestD = 9999;
+      let nearestGroundDist = 9999;
+      for (const e of g.enemies) {
+        if (e.hp <= 0 || e.spawnT > 0) continue;
+        const vx = e.x - g.px, vy = e.y - g.py, d = Math.hypot(vx, vy);
+        if (!e.isFlying && d < nearestGroundDist) nearestGroundDist = d;
+        const effMax = e.isFlying ? maxR + 78 : maxR + 56;
+        const minDot = e.isFlying ? 0.54 : 0.62;
+        if (d > effMax || d < 0.01) continue;
+        const align = d < 8 ? 1.0 : (vx * ax + vy * ay) / d;
+        if (align > minDot && d < bestD) {
+          bestD = d;
+          const behind = e.hasShield ? e.radius + 26 : 0;
+          pt.x = clamp(e.x + Math.cos(e.facingAng + PI) * behind, WALL_T + 34, ROOM_W - WALL_T - 34);
+          pt.y = clamp(e.y + Math.sin(e.facingAng + PI) * behind, WALL_T + 34, ROOM_H - WALL_T - 34);
+          g.blinkSnapUid = e.uid;
+        }
+      }
+      if (g.blinkSnapUid === 0 && rm.skyAnchors && rm.skyAnchors.length > 0) {
+        const airborne = (g.airHeight || 0) > 10 || g.pz > 24;
+        const allowGroundSnap = airborne || nearestGroundDist > 130;
+        if (allowGroundSnap) {
+          let bestAD = 9999;
+          let pickAi = -1;
+          if (g.hoverSkyAnchorIdx >= 0 && rm.skyAnchors[g.hoverSkyAnchorIdx] && rm.skyAnchors[g.hoverSkyAnchorIdx].cooldown <= 0) {
+            pickAi = g.hoverSkyAnchorIdx;
+          }
+          if (pickAi < 0) {
+            const reqDot = airborne ? 0.32 : 0.72;
+            for (let ai = 0; ai < rm.skyAnchors.length; ai += 1) {
+              const anc = rm.skyAnchors[ai];
+              if (!anc || anc.cooldown > 0) continue;
+              const vx = anc.x - g.px, vy = anc.y - g.py, d = Math.hypot(vx, vy);
+              if (d > maxR + 120 || d < 12) continue;
+              if (Math.abs(anc.z - g.pz) > 240) continue;
+              if ((vx * ax + vy * ay) / d > reqDot && d < bestAD) {
+                bestAD = d;
+                pickAi = ai;
+              }
+            }
+          }
+          if (pickAi >= 0) {
+            const anc = rm.skyAnchors[pickAi];
+            pt.x = anc.x;
+            pt.y = anc.y;
+            g.blinkTz = anc.z;
+            g.blinkSnapAnchorIdx = pickAi;
+          }
+        }
+      }
+      ctx.resolvePillarPush(rm, pt, 28);
+      g.blinkTx = pt.x; g.blinkTy = pt.y;
+      if (g.blinkSnapAnchorIdx < 0) {
+        const snapFoe = g.blinkSnapUid ? g.enemies.find((e) => e.uid === g.blinkSnapUid && e.isFlying) : null;
+        if (snapFoe) {
+          g.blinkTz = Math.max(0, snapFoe.z || 0);
+        } else {
+          const probeZ = g.pz > 6 ? Math.max(g.pz + 42, 80) : Math.max(g.pz + 20, 72);
+          const tz = ctx.groundZAt(rm, pt.x, pt.y, probeZ);
+          g.blinkTz = g.pz > 6 ? Math.max(g.pz, tz) : tz;
+        }
+      }
+    }
+
+    ctx.hurtPlayer = hurtPlayer; ctx.damageEnemy = damageEnemy; ctx.detonateTnt = detonateTnt; ctx.hitCrate = hitCrate; ctx.updateBlinkTarget = updateBlinkTarget;
+  };
+});

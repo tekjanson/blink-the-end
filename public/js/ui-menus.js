@@ -1,0 +1,247 @@
+(function (root) {
+  "use strict";
+  root.BlinkClient = root.BlinkClient || {};
+  root.BlinkClient.attachUiMenus = function attachUiMenus(A) {
+    const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
+  function getPauseButtons() {
+    return [A.btnPauseResume, A.btnPauseDeck, A.btnPauseLore, A.btnPauseGraph, A.btnPauseTech, A.btnPauseInv, A.btnPauseCtrl, A.btnPauseMusic, A.btnPauseTouch, A.btnPausePaperRim, A.btnPauseAds, A.btnPauseRestart, A.btnPauseTitle].filter(Boolean);
+  }
+
+  function syncPauseDom() {
+    A.syncPauseMusicLabel();
+    A.syncPauseTouchLabel();
+    if (A.btnPauseDeck) {
+      const dkL = !A.engine.hasMechanic("deck");
+      A.btnPauseDeck.textContent = dkL ? "DECK [BEAT F4 BOSS]" : "DECK & PRESETS [D]";
+      A.btnPauseDeck.classList.toggle("bb-menu-locked", dkL);
+    }
+    if (A.btnPauseTech) {
+      const tkL = !A.engine.hasMechanic("techForge");
+      A.btnPauseTech.textContent = tkL ? "TECH TREE [BEAT F5 BOSS]" : "TECH TREE [T]";
+      A.btnPauseTech.classList.toggle("bb-menu-locked", tkL);
+    }
+    A.syncPauseMusicLabel();
+    A.syncPauseTouchLabel();
+    A.syncPausePaperRimLabel();
+    A.syncPauseAdsLabel();
+    const btns = getPauseButtons();
+    if (A.engine.state.menuSel >= btns.length) A.engine.state.menuSel = 0;
+    btns.forEach((b, i) => b.classList.toggle("bb-sel", i === A.engine.state.menuSel));
+    A.ensureVisible(btns[A.engine.state.menuSel]);
+  }
+
+  function submitScoreIfNeeded() {
+    const g = A.engine.state;
+    if (g.scoreSubmitted) return;
+    g.scoreSubmitted = true;
+    A.apiFetch("./api/scores", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        player: HEROES[g.heroIdx].name, hero: HEROES[g.heroIdx].id, mode: "blink-v8",
+        wave: g.floorNum, score: g.score, kills: g.kills, bonks: g.backstabs,
+        strategistDefeated: g.strategistDefeated, mrDataDefeated: g.strategistDefeated,
+        durationSec: Math.round(g.time), weapons: [SIDEARMS[A.engine.currentGunId()].name],
+        perks: TECHS.filter((_, idx) => g.techs[idx]).map((e) => e.name),
+      }),
+    }).catch(() => {});
+  }
+
+  function syncBossDraftDom() {
+    const g = A.engine.state;
+    if (!A.bossDraftCards || !A.bossDraftHeader) return;
+    A.bossDraftHeader.textContent = `PICK YOUR FIRST CARD FOR FLOOR ${Math.min(MAX_FLOORS, g.floorNum + 1)} [L/R + A]`;
+    A.clearEl(A.bossDraftCards);
+    const list = g.pendingDraft || [];
+    if (A.uiFocus.draftSel >= list.length) A.uiFocus.draftSel = 0;
+    list.forEach((cid, i) => {
+      const cd = CARDS[cid] || CARDS[0];
+      const isSel = i === A.uiFocus.draftSel;
+      const btn = A.el("button", {
+        type: "button",
+        className: `bb-draft-card bb-card-type-${cd.type}${isSel ? " bb-draft-sel" : ""}`,
+        "aria-label": `Draft starter card ${cd.name}`,
+      }, [
+        A.el("div", { className: "bb-card-tag", textContent: `${CARD_TYPE_NAMES[cd.type]} | ${TAG_NAMES[cd.tag]}` }),
+        A.makeCardArtCanvas(cd.iconCol, cd.iconRow, 56),
+        A.el("div", { className: "bb-card-name", textContent: cd.name }),
+        A.el("div", { className: "bb-card-desc", textContent: cd.shortDesc }),
+      ]);
+      btn.addEventListener("click", () => {
+        A.audio.unlock();
+        A.engine.pickBossDraftCard(cid);
+        syncPhaseOverlays();
+      });
+      A.bossDraftCards.appendChild(btn);
+      if (isSel) A.ensureVisible(btn);
+    });
+  }
+
+  function syncEndDom() {
+    const g = A.engine.state;
+    const season = getSeasonInfo();
+    A.endTitle.textContent = g.phase === "victory" ? "THE STEWARD AI SILENCED!" : "RUN ENDED";
+    A.endTitle.className = `bb-ctrl-title ${g.phase === "victory" ? "bb-gold-text" : "bb-c-red"}`;
+    const ul = A.engine.getEffectiveUnlockLevel();
+    const deckTxt = g.deckMode === "season"
+      ? (A.engine.hasMechanic("deck") ? `${season.seasonId} ${g.progression.seasonDeck.length}/9` : `RANK ${ul}/9`)
+      : "ETERNAL";
+    A.endStats.textContent = `F${g.floorNum}  |  Score ${g.score}  |  ${deckTxt}`;
+    if (A.endProgStrip) A.renderProgStrip(A.endProgStrip, ul);
+    let focusTargetEl = null;
+    if (A.endDraftWrap && A.endDraftCards && A.endDraftHeader) {
+      if (g.pendingDraft && g.pendingDraft.length > 0 && !g.draftPicked) {
+        A.endDraftWrap.classList.remove("hidden");
+        const leftTag = (g.draftsRemaining || 1) > 1 ? ` (${g.draftsRemaining} LEFT)` : "";
+        A.endDraftHeader.textContent = `PICK 1 CARD FOR ${season.seasonId} DECK (${g.progression.seasonDeck.length}/9)${leftTag} [L/R + A]`;
+        A.clearEl(A.endDraftCards);
+        if (A.uiFocus.draftSel >= g.pendingDraft.length) A.uiFocus.draftSel = 0;
+        g.pendingDraft.forEach((cid, i) => {
+          const cd = CARDS[cid] || CARDS[0];
+          const isSel = A.uiFocus.endZone === "draft" && i === A.uiFocus.draftSel;
+          const btn = A.el("button", {
+            type: "button",
+            className: `bb-draft-card bb-card-type-${cd.type}${isSel ? " bb-draft-sel" : ""}`,
+            "aria-label": `Draft ${cd.name}`,
+          }, [
+            A.el("div", { className: "bb-card-tag", textContent: `${CARD_TYPE_NAMES[cd.type]} | ${TAG_NAMES[cd.tag]}` }),
+            A.makeCardArtCanvas(cd.iconCol, cd.iconRow, 56),
+            A.el("div", { className: "bb-card-name", textContent: cd.name }),
+            A.el("div", { className: "bb-card-desc", textContent: cd.shortDesc }),
+          ]);
+          btn.addEventListener("click", () => {
+            A.audio.unlock();
+            A.engine.pickDraftCard(cid);
+            if (g.pendingDraft && g.pendingDraft.length > 0) {
+              A.uiFocus.draftSel = 0;
+              A.uiFocus.endZone = "draft";
+            } else {
+              A.uiFocus.endZone = "buttons";
+              g.menuSel = 0;
+            }
+            syncEndDom();
+          });
+          A.endDraftCards.appendChild(btn);
+          if (isSel) focusTargetEl = btn;
+        });
+      } else if (g.lastRunRewardText) {
+        A.endDraftWrap.classList.remove("hidden");
+        A.endDraftHeader.textContent = g.lastRunRewardText;
+        A.clearEl(A.endDraftCards);
+        A.uiFocus.endZone = "buttons";
+      } else {
+        A.endDraftWrap.classList.add("hidden");
+        A.uiFocus.endZone = "buttons";
+      }
+    }
+    if (A.btnEndRewardAd) {
+      A.btnEndRewardAd.classList.toggle("hidden", !A.adManager.isEnabled());
+      A.btnEndRewardAd.textContent = A.pendingAdGoldBonus > 0 ? "BONUS READY (+60G)!" : "WATCH AD -> +60G NEXT RUN";
+      A.btnEndRewardAd.disabled = A.pendingAdGoldBonus > 0;
+    }
+    const endBtns = [A.btnEndRestart, A.btnEndRewardAd, A.btnEndBoss, A.btnEndTitle].filter((b) => b && !b.classList.contains("hidden"));
+    if (endBtns.length > 0 && g.menuSel >= endBtns.length) g.menuSel = 0;
+    endBtns.forEach((b, i) => {
+      const active = A.uiFocus.endZone === "buttons" && i === g.menuSel;
+      b.classList.toggle("bb-sel", active);
+      if (active) focusTargetEl = b;
+    });
+    if (focusTargetEl) A.ensureVisible(focusTargetEl);
+    submitScoreIfNeeded();
+  }
+
+  function syncPhaseOverlays() {
+    const g = A.engine.state;
+    const ph = g.phase;
+    const enteredNewPhase = ph !== A.lastPhase;
+    if (enteredNewPhase) {
+      if (ph === "title") {
+        const tb = A.getTitleButtons();
+        g.menuSel = Math.max(0, Math.min(tb.length - 1, g.menuSel));
+        g.titleIdleT = 0;
+      } else if (ph === "pause") {
+        g.menuSel = 0;
+      } else if (ph === "bossDraft") {
+        A.uiFocus.draftSel = 0;
+      } else if (ph === "victory" || ph === "gameover") {
+        A.uiFocus.draftSel = 0;
+        g.menuSel = 0;
+        A.uiFocus.endZone = (g.pendingDraft && g.pendingDraft.length > 0 && !g.draftPicked) ? "draft" : "buttons";
+      } else if (ph === "deck") {
+        A.uiFocus.deckZone = (g.deckMode === "season" && g.progression.seasonDeck.length === 0) ? "actions" : "slots";
+        A.uiFocus.deckActionSel = 0;
+      } else if (ph === "lore") {
+        if (A.lastPhase !== "cutscene") {
+          g.loreTab = -1;
+          g.loreSel = 0;
+          A.uiFocus.loreZone = "relics";
+          A.uiFocus.loreMobileTab = "relics";
+        }
+      } else if (ph === "graph") {
+        A.uiFocus.graphSel = 1;
+        A.uiFocus.graphMobileTab = A.isCompactViewport() ? "loops" : "canvas";
+      } else if (ph === "cutscene") {
+        A.uiFocus.csSel = 0;
+      } else if (ph === "shop") {
+        A.uiFocus.shopLastCard = Math.min(3, Math.max(0, g.menuSel < 4 ? g.menuSel : 0));
+      } else if (ph === "forge") {
+        A.uiFocus.forgeLastCard = Math.min(3, Math.max(0, g.forgeSel < 4 ? g.forgeSel : 0));
+      } else if (ph === "upgrade") {
+        A.uiFocus.techLastNode = Math.min(11, Math.max(0, g.techSel < 12 ? g.techSel : 0));
+      }
+    }
+    A.titleOverlay.classList.toggle("hidden", ph !== "title");
+    A.inventoryOverlay.classList.toggle("hidden", ph !== "inventory");
+    A.forgeOverlay.classList.toggle("hidden", ph !== "forge");
+    A.controlsOverlay.classList.toggle("hidden", ph !== "controls");
+    A.shopOverlay.classList.toggle("hidden", ph !== "shop");
+    A.upgradeOverlay.classList.toggle("hidden", ph !== "upgrade");
+    A.deckOverlay.classList.toggle("hidden", ph !== "deck");
+    A.graphOverlay.classList.toggle("hidden", ph !== "graph");
+    A.cutsceneOverlay.classList.toggle("hidden", ph !== "cutscene");
+    if (ph !== "cutscene") A.stopCutsceneVideo();
+    A.loreOverlay.classList.toggle("hidden", ph !== "lore");
+    if (A.journalNoteOverlay) A.journalNoteOverlay.classList.toggle("hidden", ph !== "journalNote");
+    A.pauseOverlay.classList.toggle("hidden", ph !== "pause");
+    if (A.bossDraftOverlay) A.bossDraftOverlay.classList.toggle("hidden", ph !== "bossDraft");
+    A.endOverlay.classList.toggle("hidden", ph !== "victory" && ph !== "gameover");
+    if (ph === "title") A.syncTitleDom();
+    else if (ph === "inventory") A.syncInventoryDom();
+    else if (ph === "forge") A.syncForgeDom();
+    else if (ph === "shop") A.syncShopDom();
+    else if (ph === "upgrade") A.syncTechDom();
+    else if (ph === "deck") A.syncDeckDom();
+    else if (ph === "graph") A.syncGraphDom();
+    else if (ph === "cutscene") A.syncCutsceneDom();
+    else if (ph === "lore") A.syncLoreDom();
+    else if (ph === "journalNote") A.syncJournalNoteDom();
+    else if (ph === "bossDraft") syncBossDraftDom();
+    else if (ph === "controls") {
+      A.rebindState = { active: false, mode: null, action: null };
+      A.uiFocus.ctrlSel = 0;
+      A.renderControlsList();
+    }
+    else if (ph === "pause") syncPauseDom();
+    else if (ph === "victory" || ph === "gameover") syncEndDom();
+    if (A.adManager) {
+      A.adManager.syncBanner(A.adBannerSlot, ph === "title" || ph === "gameover" || ph === "victory");
+    }
+    if (ph !== "playing") {
+      A.mapExpanded = false;
+      A.touchHitHeld = false;
+      A.touchJumpHeld = false;
+      A.touchBlinkHeld = false;
+    }
+    A.syncGameMusic();
+    A.audio.setBeatIntensity(ph === "playing" ? (A.engine.curRoom().type === ROOM_BOSS ? "boss" : "wave") : "idle");
+    A.lastPhase = ph;
+  }
+
+    A.getPauseButtons = getPauseButtons;
+    A.syncPauseDom = syncPauseDom;
+    A.submitScoreIfNeeded = submitScoreIfNeeded;
+    A.syncBossDraftDom = syncBossDraftDom;
+    A.syncEndDom = syncEndDom;
+    A.syncPhaseOverlays = syncPhaseOverlays;
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);

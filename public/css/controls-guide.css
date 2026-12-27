@@ -1,0 +1,307 @@
+/* On-Demand Controls Guide */
+.bb-ctrl-title {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.6rem, 3.6vw, 3.6rem);
+  font-weight: 800;
+  color: #38bdf8;
+  letter-spacing: 0.04em;
+}
+
+.bb-gold-text {
+  color: #facc15;
+}
+
+.bb-ctrl-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.bb-ctrl-preset-btn {
+  min-height: 32px;
+  padding: 5px 11px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 2px solid rgba(100, 116, 139, 0.78);
+  border-radius: 6px;
+  color: #e2e8f0;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bb-ctrl-preset-btn.bb-ctrl-preset-active {
+  border-color: #facc15;
+  background: rgba(54, 42, 10, 0.98);
+  color: #fef08a;
+}
+
+.bb-ctrl-reset-btn {
+  border-color: rgba(248, 113, 113, 0.85);
+  color: #fecaca;
+}
+
+.bb-ctrl-hint {
+  margin: 0;
+  text-align: center;
+  padding: 6px 12px;
+  background: rgba(54, 42, 10, 0.96);
+  border: 2px solid #facc15;
+  border-radius: 6px;
+  color: #fef08a;
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+.bb-ctrl-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  gap: clamp(5px, 0.8vh, 10px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bb-ctrl-row {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 34% 66%;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 18px;
+  background: rgba(12, 18, 34, 0.94);
+  border: 2px solid rgba(56, 189, 248, 0.85);
+}
+
+.bb-ctrl-row.bb-ctrl-row-cfg {
+  grid-template-columns: 44% 56%;
+}
+
+.bb-ctrl-row.bb-ctrl-row-touch {
+  grid-template-columns: 28% 72%;
+}
+
+.bb-ctrl-row.bb-sel {
+  border-color: #facc15;
+  background: rgba(36, 30, 12, 0.96);
+  box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.72);
+}
+
+.bb-ctrl-key {
+  font-size: 1rem;
+  font-size: clamp(0.82rem, 1.3vw, 1.25rem);
+  font-weight: 800;
+  color: #facc15;
+}
+
+.bb-ctrl-desc {
+  font-size: 0.92rem;
+  font-size: clamp(0.76rem, 1.2vw, 1.15rem);
+  color: #f1f5f9;
+}
+
+.bb-ctrl-bind-btn {
+  justify-self: end;
+  min-width: 120px;
+  min-height: 34px;
+  padding: 5px 14px;
+  background: rgba(15, 23, 42, 0.98);
+  border: 2px solid #38bdf8;
+  border-radius: 6px;
+  color: #e0f2fe;
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.bb-ctrl-bind-btn.bb-ctrl-listening {
+  border-color: #facc15;
+  background: rgba(88, 62, 12, 0.98);
+  color: #fef08a;
+}
+
+.bb-ctrl-bind-btn.bb-sel {
+  border-color: #facc15;
+  box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.85);
+}
+
+.bb-ctrl-binds-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.bb-ctrl-bind-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.bb-ctrl-binds-wrap .bb-ctrl-bind-btn {
+  min-width: 56px;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+}
+
+.bb-ctrl-del-btn {
+  min-width: 24px;
+  min-height: 32px;
+  padding: 2px 6px;
+  background: rgba(69, 10, 10, 0.9);
+  border: 2px solid rgba(248, 113, 113, 0.75);
+  border-radius: 6px;
+  color: #fecaca;
+  font-size: 0.82rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.bb-ctrl-del-btn.bb-sel {
+  border-color: #facc15;
+  color: #fef08a;
+}
+
+.bb-ctrl-add-btn {
+  min-height: 32px;
+  padding: 4px 9px;
+  background: rgba(12, 46, 36, 0.92);
+  border: 2px dashed rgba(52, 211, 153, 0.85);
+  border-radius: 6px;
+  color: #6ee7b7;
+  font-size: 0.72rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.bb-ctrl-add-btn.bb-ctrl-listening,
+.bb-ctrl-add-btn.bb-sel {
+  border-style: solid;
+  border-color: #facc15;
+  color: #fef08a;
+  background: rgba(54, 42, 10, 0.98);
+}
+
+.bb-ctrl-opt-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.bb-ctrl-opt-btn {
+  min-height: 34px;
+  padding: 5px 10px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 2px solid rgba(100, 116, 139, 0.72);
+  border-radius: 6px;
+  color: #cbd5e1;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bb-ctrl-opt-btn.bb-ctrl-opt-active {
+  border-color: #facc15;
+  background: rgba(54, 42, 10, 0.98);
+  color: #fef08a;
+}
+
+.bb-ctrl-note {
+  margin: 2px 0 0;
+  padding: 5px 10px;
+  text-align: center;
+  font-size: 0.74rem;
+  color: #94a3b8;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(100, 116, 139, 0.45);
+  border-radius: 5px;
+}
+
+.bb-ctrl-close {
+  background: rgba(15, 23, 42, 0.85);
+  border: 2px solid rgba(56, 189, 248, 0.65);
+  border-radius: 6px;
+  color: #38bdf8;
+  font-size: 1rem;
+  font-size: clamp(0.84rem, 1.4vw, 1.25rem);
+  font-weight: 800;
+  cursor: pointer;
+  padding: 6px 14px;
+}
+
+.bb-ctrl-close.bb-sel {
+  border-color: #facc15;
+  color: #fef08a;
+  background: rgba(54, 42, 10, 0.96);
+}
+
+
+/* Animated 3-Card How to Play Guide */
+.bb-htp-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.bb-htp-card {
+  background: rgba(15, 23, 42, 0.95);
+  border: 2px solid #38bdf8;
+  padding: 10px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.bb-htp-card-2 { border-color: #ef4444; background: rgba(69, 10, 10, 0.65); }
+.bb-htp-card-3 { border-color: #facc15; background: rgba(113, 63, 18, 0.48); }
+
+.bb-htp-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(8, 13, 28, 0.9);
+  border: 2px solid currentColor;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+}
+
+.bb-htp-step {
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+
+.bb-htp-title {
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.bb-htp-desc {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  line-height: 1.25;
+}
+
+.bb-guide-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  flex-shrink: 0;
+}
+

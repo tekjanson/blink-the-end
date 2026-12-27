@@ -1,0 +1,421 @@
+(function (root) {
+  "use strict";
+  root.BlinkClient = root.BlinkClient || {};
+  root.BlinkClient.attachProfileStorage = function attachProfileStorage(A) {
+    const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
+  A.PLAYER_COOKIE_NAME = "bb_player_id";
+  A.PLAYER_ID_STORAGE_KEY = "bb_player_id_v1";
+  A.PLAYER_NAME_STORAGE_KEY = "bb_player_name_v1";
+  A.PLAYER_ID_RE = /^[a-z0-9_-]{4,48}$/i;
+
+  function readBrowserCookie(name) {
+    try {
+      const raw = document.cookie || "";
+      const parts = raw.split(";");
+      for (let i = 0; i < parts.length; i += 1) {
+        const idx = parts[i].indexOf("=");
+        if (idx <= 0) continue;
+        const k = parts[i].slice(0, idx).trim();
+        if (k === name) return decodeURIComponent(parts[i].slice(idx + 1).trim());
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function writeBrowserCookie(name, value) {
+    try {
+      document.cookie = name + "=" + encodeURIComponent(value) + "; Path=/; Max-Age=31536000; SameSite=Lax";
+    } catch (e) {}
+  }
+
+  function makeBrowserPlayerId() {
+    const hex = [];
+    if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+      const arr = new Uint8Array(8);
+      window.crypto.getRandomValues(arr);
+      for (let i = 0; i < arr.length; i += 1) hex.push(("0" + arr[i].toString(16)).slice(-2));
+      return "p_" + hex.join("");
+    }
+    return "p_" + Math.random().toString(16).slice(2, 10) + Date.now().toString(16).slice(-8);
+  }
+
+  function initBrowserPlayerId() {
+    let id = readBrowserCookie(A.PLAYER_COOKIE_NAME);
+    if (!id || !A.PLAYER_ID_RE.test(id)) {
+      try { id = window.localStorage.getItem(A.PLAYER_ID_STORAGE_KEY) || ""; } catch (e) { id = ""; }
+    }
+    if (!id || !A.PLAYER_ID_RE.test(id)) {
+      id = makeBrowserPlayerId();
+    }
+    id = id.toLowerCase();
+    writeBrowserCookie(A.PLAYER_COOKIE_NAME, id);
+    try { window.localStorage.setItem(A.PLAYER_ID_STORAGE_KEY, id); } catch (e) {}
+    return id;
+  }
+
+  A.browserPlayerId = initBrowserPlayerId();
+  A.browserPlayerName = "Pilot";
+  try {
+    const savedName = window.localStorage.getItem(A.PLAYER_NAME_STORAGE_KEY);
+    if (savedName && savedName.trim()) A.browserPlayerName = savedName.trim().slice(0, 24);
+  } catch (e) {}
+
+  function progStorageKey() {
+    return "bb_prog_v2_" + A.browserPlayerId;
+  }
+
+  function apiFetch(url, opts) {
+    const options = opts ? Object.assign({}, opts) : {};
+    const headers = Object.assign({}, options.headers || {}, { "X-BB-Player-Id": A.browserPlayerId });
+    options.headers = headers;
+    if (!options.credentials) options.credentials = "same-origin";
+    return fetch(url, options);
+  }
+
+  function syncPlayerProfileButton() {
+    if (!A.btnPlayerProfile) return;
+    const shortId = A.browserPlayerId.length > 8 ? A.browserPlayerId.slice(-6) : A.browserPlayerId;
+    A.btnPlayerProfile.textContent = `PLAYER: ${A.browserPlayerName} · ${shortId}`;
+  }
+
+  function syncWeeklyResetLabels() {
+    const prog = A.engine.getProgression();
+    const isFull = prog.weeklyResetUnlocks !== false;
+    if (A.btnToggleWeeklyReset) {
+      A.btnToggleWeeklyReset.textContent = isFull
+        ? "Weekly Loop: FULL RESET (Traits+Deck)"
+        : "Weekly Loop: DECK ONLY (Keep Unlocks)";
+    }
+    if (A.btnDeckToggleWeeklyReset) {
+      A.btnDeckToggleWeeklyReset.textContent = isFull ? "RESET: FULL LOOP" : "RESET: DECK ONLY";
+    }
+  }
+
+  function persistProgression(prog) {
+    if (!prog) return;
+    try { window.localStorage.setItem(progStorageKey(), JSON.stringify(prog)); } catch (e) {}
+    apiFetch("./api/progression", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(prog),
+    }).catch(() => {});
+  }
+
+  function loadProgression() {
+    let localProg = null;
+    try {
+      const raw = window.localStorage.getItem(progStorageKey());
+      if (raw) localProg = JSON.parse(raw);
+    } catch (e) {}
+    if (localProg && typeof localProg === "object") {
+      A.engine.setProgression(localProg);
+    } else {
+      A.engine.setProgression(A.content.createDefaultProgression());
+    }
+    apiFetch("./api/session").then((r) => (r.ok ? r.json() : null)).then((s) => {
+      if (s && s.playerName) {
+        A.browserPlayerName = String(s.playerName).slice(0, 24);
+        try { window.localStorage.setItem(A.PLAYER_NAME_STORAGE_KEY, A.browserPlayerName); } catch (e) {}
+        syncPlayerProfileButton();
+      }
+    }).catch(() => {});
+    apiFetch("./api/progression").then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d || d.offline || !d.progression || typeof d.progression !== "object") return;
+      const srv = d.progression;
+      const cur = A.engine.getProgression();
+      // Keep whichever progression has more total progress so offline Retroid runs aren't wiped
+      const mergedBoss = Math.max(srv.highestBossCleared || 0, cur.highestBossCleared || 0);
+      const srvScore = (srv.totalRuns || 0) * 10 + ((srv.eternalUnlocked && srv.eternalUnlocked.length) || 0) + (srv.highestBossCleared || 0) * 5;
+      const locScore = (cur.totalRuns || 0) * 10 + ((cur.eternalUnlocked && cur.eternalUnlocked.length) || 0) + (cur.highestBossCleared || 0) * 5;
+      if (srvScore >= locScore) {
+        const merged = Object.assign({}, srv, { highestBossCleared: mergedBoss });
+        A.engine.setProgression(merged);
+        try { window.localStorage.setItem(progStorageKey(), JSON.stringify(A.engine.getProgression())); } catch (e) {}
+      } else {
+        const merged = Object.assign({}, cur, { highestBossCleared: mergedBoss });
+        A.engine.setProgression(merged);
+        persistProgression(merged);
+      }
+      if (A.engine.state.phase === "title") A.syncTitleDom();
+      else if (A.engine.state.phase === "deck") A.syncDeckDom();
+    }).catch(() => {});
+  }
+
+  A.engine = window.ArenaForgeEngine.createEngine({
+    content: A.content,
+    onSfx: (name) => A.audio.play(name),
+    onProgressionChange: (prog) => persistProgression(prog),
+    onLoreUnlock: (relicId) => {
+      apiFetch("./api/lore/unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ relicId }),
+      }).catch(() => {});
+    },
+    onCutsceneSeen: (cutsceneId) => {
+      apiFetch("./api/lore/cutscene", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cutsceneId }),
+      }).catch(() => {});
+    },
+  });
+
+  A.viewW = 1280;
+  A.viewH = 720;
+  A.dpr = 1;
+  A.lastPhase = "";
+  A.lastBanner = "";
+  A.fpsSmoothed = 60;
+  A.accum = 0;
+  A.lastMs = performance.now();
+  A.lastWorldProj = { worldScale: 1, rCamX: 0, rCamY: 0, wy0: 0, camLiftPx: 0 };
+  A.keys = new Set();
+  A.mouse = { x: 0, y: 0, active: false };
+  A.lastTouchAt = 0;
+  A.touchModePref = "auto";
+  try {
+    const tp = window.localStorage.getItem("bb.touchPref.v1");
+    if (tp === "on" || tp === "off" || tp === "auto") A.touchModePref = tp;
+  } catch (e) {}
+  A.touchSeen = false;
+  A.keyboardSeen = false;
+  try {
+    A.touchSeen = Boolean((window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || navigator.maxTouchPoints > 0);
+  } catch (e) {}
+  A.touchStick = { id: null, ox: 0, oy: 0, cx: 0, cy: 0, mx: 0, my: 0, active: false };
+  A.touchBlinkHeld = false;
+  A.touchJumpHeld = false;
+  A.touchHitHeld = false;
+  A.rightTouchMap = {};
+  A.mapExpanded = false;
+  A.lastMinimapRect = { x: 0, y: 0, w: 0, h: 0 };
+  A.lastExpandedMapRect = { x: 0, y: 0, w: 0, h: 0 };
+  A.lastTouchBlinkPipsKey = "";
+  A.selectedGlossaryKey = "BLEED";
+  A.activeGuideTab = (A.touchSeen && !A.isStandaloneApp) ? "touch" : (A.isStandaloneApp ? "pad" : "kb");
+  A.coachState = { moved: false, sawBleed: false, execKill: false, stumbled: false, spentSkill: false };
+  try {
+    const cr = window.localStorage.getItem("bb.coach.v1");
+    if (cr) {
+      const parsed = JSON.parse(cr);
+      if (parsed && typeof parsed === "object") Object.assign(A.coachState, parsed);
+    }
+  } catch (e) {}
+  function saveCoach() {
+    try { window.localStorage.setItem("bb.coach.v1", JSON.stringify(A.coachState)); } catch (e) {}
+  }
+  function hasExternalControls() {
+    return Boolean(A.padDirectConnected || A.keyboardSeen || (!A.touchSeen && !window.PocketPad));
+  }
+  function isTouchUiActive() {
+    if (A.touchModePref === "on") return true;
+    if (A.touchModePref === "off") {
+      // Anti-strand guard: never leave a touch-only player with zero controls when no controller/keyboard is available
+      if (!hasExternalControls()) return true;
+      return false;
+    }
+    return A.touchSeen && !A.padDirectConnected;
+  }
+  function cycleTouchModePref() {
+    if (A.touchModePref === "auto") {
+      A.touchModePref = "on";
+    } else if (A.touchModePref === "on") {
+      if (hasExternalControls()) {
+        A.touchModePref = "off";
+      } else {
+        A.touchModePref = "auto";
+        if (A.engine && A.engine.setBanner) A.engine.setBanner("CONNECT CONTROLLER TO TURN TOUCH OFF", 2.4);
+      }
+    } else {
+      A.touchModePref = "auto";
+    }
+    try { window.localStorage.setItem("bb.touchPref.v1", A.touchModePref); } catch (e) {}
+    syncPauseTouchLabel();
+    A.syncTouchHudAndCoach();
+  }
+  function syncPauseMusicLabel() {
+    if (!A.btnPauseMusic || !A.audio.getMusicLevel) return;
+    const lv = A.audio.getMusicLevel();
+    A.btnPauseMusic.textContent = lv === "soft" ? "MUSIC: SOFT" : (lv === "off" ? "MUSIC: OFF" : "MUSIC: ON");
+  }
+  function syncPauseTouchLabel() {
+    if (!A.btnPauseTouch) return;
+    if (A.touchModePref === "off" && !hasExternalControls()) {
+      A.btnPauseTouch.textContent = "TOUCH CONTROLS: ON (NO CONTROLLER)";
+    } else {
+      A.btnPauseTouch.textContent = "TOUCH CONTROLS: " + A.touchModePref.toUpperCase();
+    }
+  }
+  function syncPausePaperRimLabel() {
+    if (A.btnPausePaperRim) A.btnPausePaperRim.textContent = "PAPER RIM: " + (A.paperRimEnabled ? "ON" : "OFF");
+  }
+  function syncPauseAdsLabel() {
+    if (A.btnPauseAds) A.btnPauseAds.textContent = A.adManager.getStatusLabel();
+  }
+  function resetTitleIdle() {
+    if (A.engine && A.engine.state) A.engine.state.titleIdleT = 0;
+  }
+  function syncRewardToastsDom() {
+    if (!A.rewardToastStack) return;
+    const g = A.engine.state;
+    const list = (g.phase === "playing") && Array.isArray(g.rewardToasts)
+      ? g.rewardToasts.slice(0, 2)
+      : [];
+    const key = list.map((t) => String(t.id) + ":" + (t.bagItemUid || 0)).join("|");
+    if (key === A.lastRewardToastKey) return;
+    A.lastRewardToastKey = key;
+    A.clearEl(A.rewardToastStack);
+    for (let i = 0; i < list.length; i += 1) {
+      const t = list[i];
+      const hasBagEquip = t.bagItemUid > 0 && g.bag.some((x) => x && x.uid === t.bagItemUid);
+      const statChips = (t.stats || []).map((st) => A.el("span", { className: "bb-toast-stat", textContent: st }));
+      const actionChildren = [];
+      if (hasBagEquip) {
+        const eqBtn = A.el("button", { type: "button", className: "bb-toast-btn", textContent: "EQUIP" });
+        eqBtn.addEventListener("click", () => {
+          A.audio.unlock();
+          A.engine.equipBagItemByUid(t.bagItemUid);
+          A.lastRewardToastKey = "";
+          syncRewardToastsDom();
+          if (A.engine.state.phase === "inventory") A.syncInventoryDom();
+        });
+        actionChildren.push(eqBtn);
+      }
+      const dismissBtn = A.el("button", { type: "button", className: "bb-toast-btn bb-toast-btn-dim", textContent: "OK" });
+      dismissBtn.addEventListener("click", () => {
+        A.engine.dismissRewardToast(t.id);
+        A.lastRewardToastKey = "";
+        syncRewardToastsDom();
+      });
+      actionChildren.push(dismissBtn);
+
+      const headChildren = [
+        A.el("div", {}, [
+          A.el("div", { className: "bb-toast-title", textContent: t.title }),
+          A.el("div", { className: "bb-toast-sub", textContent: t.subtitle }),
+        ]),
+      ];
+      if (t.isUpgrade) {
+        const badgeTxt = t.powerDelta > 0 ? ("▲ +" + t.powerDelta + " PWR") : "▲ UPGRADE";
+        headChildren.push(A.el("span", { className: "bb-toast-badge", textContent: badgeTxt }));
+      }
+      A.rewardToastStack.appendChild(A.el("div", { className: "bb-toast bb-toast-rar-" + String(t.rarity || 0) }, [
+        A.el("div", { className: "bb-toast-head" }, headChildren),
+        A.el("div", { className: "bb-toast-stats" }, statChips),
+        A.el("div", { className: "bb-toast-actions" }, actionChildren),
+      ]));
+    }
+  }
+  A.lastMusicRoomKey = "";
+  function syncGameMusic() {
+    if (!A.audio || typeof A.audio.setMusicTrack !== "function") return;
+    const g = A.engine.state;
+    const ph = g.phase;
+    if (ph === "cutscene") {
+      A.audio.setMusicTrack(null);
+      A.audio.setMusicDuck(false);
+      return;
+    }
+    if (ph === "victory") {
+      A.audio.setMusicTrack("victory");
+      A.audio.setMusicDuck(false);
+      return;
+    }
+    if (ph === "title" || ph === "controls") {
+      A.audio.setMusicTrack("adventure");
+      A.audio.setMusicDuck(true);
+      return;
+    }
+    if (ph === "lore" || ph === "gameover") {
+      A.audio.setMusicTrack("mystery");
+      A.audio.setMusicDuck(true);
+      return;
+    }
+    const rm = A.engine.curRoom();
+    const isBoss = (rm && rm.type === ROOM_BOSS) || g.floorNum >= MAX_FLOORS;
+    const track = isBoss ? "boss" : (g.floorNum >= 6 ? "mystery" : "adventure");
+    A.audio.setMusicTrack(track);
+    A.audio.setMusicDuck(ph !== "playing");
+  }
+  A.gpState = { prevA: false, prevB: false, prevX: false, prevY: false, prevLb: false, prevRb: false, prevStart: false, prevSelect: false, prevRaw: new Array(12).fill(false), navY: 0, navX: 0, nextY: 0, nextX: 0, repY: 0, repX: 0 };
+  A.uiFocus = {
+    deckZone: "slots",
+    deckActionSel: 0,
+    deckMobileTab: "slots",
+    invMobileTab: "hero",
+    loreMobileTab: "relics",
+    graphMobileTab: "loops",
+    endZone: "buttons",
+    draftSel: 0,
+    loreZone: "relics",
+    loreCsSel: 0,
+    shopLastCard: 0,
+    forgeLastCard: 0,
+    techLastNode: 0,
+    graphSel: 1,
+    csSel: 0,
+    ctrlSel: 0,
+  };
+
+  function isCompactViewport() {
+    return A.viewW <= 860 || A.viewH <= 540;
+  }
+
+  function setMobileTab(activeBtn, allBtns) {
+    for (let i = 0; i < allBtns.length; i += 1) {
+      const btn = allBtns[i];
+      if (!btn) continue;
+      const isActive = btn === activeBtn;
+      btn.classList.toggle("bb-mtab-active", isActive);
+      btn.setAttribute("aria-selected", isActive ? "true" : "false");
+    }
+  }
+
+  A.suppressScrollIntoView = false;
+  function ensureVisible(node) {
+    if (A.suppressScrollIntoView) return;
+    if (node && typeof node.scrollIntoView === "function") {
+      try { node.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {}
+    }
+  }
+
+  function getTitleButtons() {
+    if (A.isStandaloneApp) {
+      if (A.btnGameStudio) A.btnGameStudio.classList.add("hidden");
+      if (A.btnExitPortal) A.btnExitPortal.classList.add("hidden");
+      return [A.btnStartRun, A.btnCycleMode, A.btnToggleWeeklyReset, A.btnCycleHero, A.btnCycleDanger, A.btnTitleDeck, A.btnPlayerProfile, A.btnTitleLore, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph].filter(Boolean);
+    }
+    if (A.btnGameStudio) A.btnGameStudio.classList.remove("hidden");
+    if (A.btnExitPortal) A.btnExitPortal.classList.remove("hidden");
+    return [A.btnStartRun, A.btnCycleMode, A.btnToggleWeeklyReset, A.btnCycleHero, A.btnCycleDanger, A.btnTitleDeck, A.btnPlayerProfile, A.btnTitleLore, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnGameStudio, A.btnExitPortal].filter(Boolean);
+  }
+
+  // ── The End of Us — Lazy-Loaded Full Novel Reader ──────────────────
+    A.readBrowserCookie = readBrowserCookie;
+    A.writeBrowserCookie = writeBrowserCookie;
+    A.makeBrowserPlayerId = makeBrowserPlayerId;
+    A.initBrowserPlayerId = initBrowserPlayerId;
+    A.progStorageKey = progStorageKey;
+    A.apiFetch = apiFetch;
+    A.syncPlayerProfileButton = syncPlayerProfileButton;
+    A.syncWeeklyResetLabels = syncWeeklyResetLabels;
+    A.persistProgression = persistProgression;
+    A.loadProgression = loadProgression;
+    A.saveCoach = saveCoach;
+    A.hasExternalControls = hasExternalControls;
+    A.isTouchUiActive = isTouchUiActive;
+    A.cycleTouchModePref = cycleTouchModePref;
+    A.syncPauseMusicLabel = syncPauseMusicLabel;
+    A.syncPauseTouchLabel = syncPauseTouchLabel;
+    A.syncPausePaperRimLabel = syncPausePaperRimLabel;
+    A.syncPauseAdsLabel = syncPauseAdsLabel;
+    A.resetTitleIdle = resetTitleIdle;
+    A.syncRewardToastsDom = syncRewardToastsDom;
+    A.syncGameMusic = syncGameMusic;
+    A.isCompactViewport = isCompactViewport;
+    A.setMobileTab = setMobileTab;
+    A.ensureVisible = ensureVisible;
+    A.getTitleButtons = getTitleButtons;
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);

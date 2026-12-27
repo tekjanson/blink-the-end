@@ -1,0 +1,420 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) {
+    root.BlinkEngineModules = root.BlinkEngineModules || {};
+    root.BlinkEngineModules.statsGear = api;
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+  return function attach_statsGear(ctx) {
+    const { g, content, opts, director, paperMathMod, paperDirMod, PI, clamp, makeRng, compactInPlace, onSfx, onLoreUnlock, onCutsceneSeen, onProgressionChange } = ctx;
+    const { BAG_SIZE, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, GEAR_SLOTS, RAR_COMMON, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, BLINK_BASE_DMG, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, ARMOR_NAMES, BOOTS_NAMES, CHARM_NAMES } = content;
+    const { randInt, randf } = ctx;
+    function recomputeStats(grantHpGain) {
+      let newMax = g.baseMaxHp + (g.bonusHp || 0) + ctx.sumGear("hpBonus", true) + (g.techs[9] ? 28 : 0) + (ctx.hasRoomCard(4) ? 20 : 0);
+      if (newMax < 50) newMax = 50;
+      const oldMax = g.maxHp;
+      g.maxHp = newMax;
+      if (grantHpGain && newMax > oldMax) g.hp = Math.min(g.maxHp, g.hp + (newMax - oldMax));
+      if (g.hp > g.maxHp) g.hp = g.maxHp;
+      g.armor = g.baseArmor + (g.bonusArmor || 0) + ctx.sumGearArmor() + (g.techs[9] ? 3 : 0) + (ctx.hasRoomCard(4) ? 2 : 0) + (ctx.hasRoomCard(10) ? 2 : 0) + (ctx.hasFusion(4) ? 3 : 0);
+    }
+
+    const getBlinkRange = () => (315 + (g.blinkLvl - 1) * 40 + ctx.sumGear("blinkRange", true) + (g.techs[0] ? ctx.TECH_TUNING.shadowReachRange : 0) + (ctx.hasRoomCard(6) ? 90 : 0)) * (ctx.hasEnemyCard(3) ? 0.82 : 1.0) * (g.skyChargeT > 0 ? 1.45 : 1.0);
+    const getBlinkDmg = () => {
+      const idx = clamp(g.blinkLvl - 1, 0, BLINK_BASE_DMG.length - 1);
+      return (BLINK_BASE_DMG[idx] + (g.bonusBlinkDmg || 0)) * (1 + ctx.sumGear("dmgPct", true) / 100) * (ctx.hasFusion(6) ? 1.15 : 1.0) * ctx.getBranchMasteryMult(0);
+    };
+    const BAL = content.BALANCE_PARAMS || {
+      floorHpBase: 1.24,
+      floorDmgBase: 1.13,
+      execBaseMult: 2.15,
+      blinkBaseCd: 1.60,
+      roomClearHeal: 12,
+      execKillHeal: 4,
+      enemyBase: {
+        swarmer: { hp: 66, dmg: 10 },
+        brute: { hp: 148, dmg: 15 },
+        charger: { hp: 98, dmg: 13 },
+        sniper: { hp: 76, dmg: 11 },
+        skyStriker: { hp: 70, dmg: 17, cruiseZ: 124 },
+        diveHawk: { hp: 102, dmg: 22, cruiseZ: 148 },
+        bossBase: 440,
+        bossStep: 135,
+        bossDmg: 16,
+        finalBossHp: 3400,
+        finalBossDmg: 22,
+      },
+    };
+    const getExecMult = () => {
+      const flowBonus = ctx.hasPhantomFlow() ? (g.flowStacks * (ctx.TECH_TUNING.shadowReachFlowPct / 100)) : 0;
+      const bonus = (g.techs[0] ? (ctx.TECH_TUNING.shadowReachExecPct / 100) : 0) + (ctx.hasRoomCard(11) ? 0.22 : 0) + (ctx.hasFusion(0) ? 0.35 : 0) + flowBonus;
+      return BAL.execBaseMult * (1 + bonus);
+    };
+    const isEnemyExecReady = (e) => ctx.hasMechanic("blink") && Boolean(e && e.hp > 0 && e.spawnT <= 0 && e.hp <= getExpectedBlinkDmg(e));
+    const isFlyerAttacking = (e) => Boolean(e && e.isFlying && (e.flyState === "dash_windup" || e.flyState === "dashing" || e.flyState === "dive_windup" || e.flyState === "diving"));
+    const spawnBloodBurst = (x, y, count, speed, baseZ = 0) => {
+      const colors = ["#dc2626", "#ef4444", "#991b1b", "#f43f5e"];
+      for (let i = 0; i < count; i += 1) {
+        if (g.bloodDrops.length >= 70) g.bloodDrops.shift();
+        const a = randf(0, PI * 2);
+        const s = randf(speed * 0.25, speed);
+        g.bloodDrops.push({
+          x: x + randf(-10, 10),
+          y: y + randf(-8, 8),
+          z: Math.max(0, baseZ) + randf(16, 40),
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s * 0.55,
+          vz: randf(40, 150),
+          size: randf(2.6, 5.2),
+          color: colors[i % colors.length],
+          life: randf(0.45, 0.85),
+        });
+      }
+      for (let p = 0; p < Math.min(2, Math.ceil(count / 7)); p += 1) {
+        if (g.bloodPuddles.length >= 40) g.bloodPuddles.shift();
+        g.bloodPuddles.push({
+          x: x + randf(-16, 16),
+          y: y + randf(-6, 14),
+          rx: randf(11, 20),
+          ry: randf(4.5, 8.5),
+          life: 6.5,
+          maxLife: 6.5,
+        });
+      }
+    };
+    const getGoldFindPct = () => ctx.sumGear("goldPct") + ((g.heroIdx === 3 && ctx.hasHeroTrait()) ? 15 : 0) + (ctx.hasMechanic("apexCharge") ? 15 : 0);
+    const getExpectedBlinkDmg = (e) => {
+      const wasStun = e && e.stunT > 0.46;
+      const wasPlunge = (g.airHeight != null ? g.airHeight : Math.max(0, g.pz - (g.groundZ || 0))) >= 34;
+      const isClash = isFlyerAttacking(e);
+      const isExposed = (e && e.exposedT > 0) || isClash;
+      let d = getBlinkDmg() * (isExposed ? getExecMult() : 1.0) * (wasStun ? 1.28 : 1.0) * (isClash ? 1.25 : 1.0);
+      if (wasPlunge && g.techs[7]) d *= 1.35;
+      if (wasPlunge && ctx.hasFusion(3)) d *= 1.45;
+      if (e && e.slowT > 0 && ctx.hasFusion(1)) d *= 1.45;
+      else if (e && e.slowT > 0 && ctx.getCryoSourceCount() >= 1) d *= 1.22;
+      if (e && e.hasShield && e.shieldBrokenT <= 0 && !wasPlunge && !isExposed) d *= 0.65;
+      else if (e && isExposed) d *= 1.15;
+      if (e && e.kind === 10 && g.cores.some((c) => c.hp > 0)) d *= 0.35;
+      return d;
+    };
+    const getBlinkRechargeDur = () => Math.max(0.55, (BAL.blinkBaseCd - (g.blinkLvl - 1) * 0.12) * (1 - ctx.sumGearBlinkCdPct() / 100) * (g.techs[2] ? 0.8 : 1) * (ctx.hasRoomCard(6) ? 0.75 : 1) * (ctx.hasFusion(6) ? 0.85 : 1));
+    const getMoveSpeed = () => {
+      const fireBoost = (g.heroIdx === 2 && ctx.hasHeroTrait() && (g.time - (g.lastShotT || -10)) < 0.7) ? 1.10 : 1.0;
+      return (HEROES[g.heroIdx].speed + (g.bonusSpd || 0)) * (1 + ctx.sumGear("spdPct") / 100) * (1 + g.flowStacks * 0.05) * fireBoost;
+    };
+    const getGlideMult = () => 1.38 * (1 + (g.bonusGlide || 0)) * (g.techs[4] ? 1.25 : 1.0) * (ctx.hasRoomCard(9) ? 1.25 : 1.0);
+    const getSidearmDmg = () => {
+      const sd = SIDEARMS[ctx.currentGunId()];
+      const eq = g.equipped[SLOT_SIDEARM];
+      return (sd.dmg + (g.bonusGunDmg || 0)) * (1 + ((eq && eq.rarity) || 0) * 0.25) * ctx.upgMult(eq) * (1 + ctx.sumGear("dmgPct", true) / 100) * (g.techs[8] ? 1.35 : 1) * (ctx.hasRoomCard(8) ? 1.30 : 1) * (ctx.hasFusion(2) ? 1.25 : 1) * (ctx.hasFusion(6) ? 1.15 : 1) * ctx.getBranchMasteryMult(2);
+    };
+    const getHeroKit = () => HEROES[g.heroIdx] || HEROES[0];
+    const getSlashDmg = () => {
+      const eq = g.equipped[SLOT_SIDEARM];
+      const hk = getHeroKit();
+      const kitMult = (hk && hk.attackKit && typeof hk.attackKit.dmgMult === "number") ? hk.attackKit.dmgMult : 1.0;
+      const flatBonus = (g.bonusGunDmg || 0) * 0.85;
+      const bladeMasteryMult = 1 + ((g.bladeLvl || 1) - 1) * 0.07;
+      return ((g.techs[6] ? 34 : 24) + flatBonus) * kitMult * bladeMasteryMult * (1 + ((eq && eq.rarity) || 0) * 0.16) * ctx.upgMult(eq) * (1 + ctx.sumGear("dmgPct", true) / 100) * (ctx.hasFusion(6) ? 1.15 : 1) * (g.techs[6] ? ctx.getBranchMasteryMult(1) : 1.0);
+    };
+    const getSlashCooldown = () => {
+      const eq = g.equipped[SLOT_SIDEARM];
+      const hk = getHeroKit();
+      const baseCd = (hk && hk.attackKit && typeof hk.attackKit.cd === "number") ? hk.attackKit.cd : 0.26;
+      const rarPct = ((eq && eq.rarity) || 0) * 4;
+      const upgPct = ((eq && eq.upgradeLvl) || 0) * 3;
+      const bladePct = ((g.bladeLvl || 1) - 1) * 3;
+      const gearPct = ctx.sumGear("swingSpdPct", false);
+      const pwPct = g.bonusSwingSpdPct || 0;
+      const totalPct = Math.min(48, rarPct + upgPct + bladePct + gearPct + pwPct);
+      return Math.max(0.13, baseCd / (1 + totalPct / 100));
+    };
+    const getSlashReach = () => {
+      const eq = g.equipped[SLOT_SIDEARM];
+      const hk = getHeroKit();
+      const baseRange = (hk && hk.attackKit && typeof hk.attackKit.range === "number") ? hk.attackKit.range : 118;
+      const rarBonus = ((eq && eq.rarity) || 0) * 6;
+      const upgBonus = ((eq && eq.upgradeLvl) || 0) * 5;
+      const bladeBonus = ((g.bladeLvl || 1) - 1) * 4;
+      const gearBonus = ctx.sumGear("slashReachBonus", false);
+      const pwBonus = g.bonusSlashReach || 0;
+      const totalBonus = Math.min(54, rarBonus + upgBonus + bladeBonus + gearBonus + pwBonus);
+      return Math.round(baseRange + totalBonus);
+    };
+    const getDrPct = () => Math.round((1 - 100 / (100 + g.armor * 9)) * 100);
+    const forgeCostFor = (it) => (!it || !it.valid || it.upgradeLvl >= 5 ? 0 : 42 + it.upgradeLvl * 28);
+
+    function formatGearDiffParts(it, eq) {
+      const parts = [];
+      if (!it) return parts;
+      const cur = eq || { dmgPct: 0, swingSpdPct: 0, slashReachBonus: 0, hpBonus: 0, armorBonus: 0, critPct: 0, spdPct: 0, blinkRange: 0, blinkCdPct: 0, lifesteal: 0, goldPct: 0 };
+      const addDiff = (label, a, b, suffix) => {
+        const d = Math.round((a || 0) - (b || 0));
+        if (d !== 0) parts.push((d > 0 ? "+" : "") + d + (suffix || "") + " " + label);
+      };
+      addDiff("DMG%", it.dmgPct, cur.dmgPct, "%");
+      addDiff("SWING%", it.swingSpdPct, cur.swingSpdPct, "%");
+      addDiff("REACH", it.slashReachBonus, cur.slashReachBonus, "px");
+      addDiff("HP", it.hpBonus, cur.hpBonus, "");
+      addDiff("ARM", it.armorBonus, cur.armorBonus, "");
+      addDiff("CRIT%", it.critPct, cur.critPct, "%");
+      addDiff("SPD%", it.spdPct, cur.spdPct, "%");
+      addDiff("BLK RNG", it.blinkRange, cur.blinkRange, "px");
+      addDiff("BLK CD-", it.blinkCdPct, cur.blinkCdPct, "%");
+      addDiff("LEECH%", it.lifesteal, cur.lifesteal, "%");
+      return parts;
+    }
+
+    function pushRewardToast(info) {
+      if (!g.rewardToasts) g.rewardToasts = [];
+      const toast = {
+        id: ctx.nextToastUid++,
+        kind: info.kind || "loot",
+        title: String(info.title || "REWARD"),
+        subtitle: String(info.subtitle || ""),
+        stats: Array.isArray(info.stats) ? info.stats.slice(0, 4) : [],
+        rarity: typeof info.rarity === "number" ? info.rarity : 0,
+        isUpgrade: Boolean(info.isUpgrade),
+        powerDelta: typeof info.powerDelta === "number" ? info.powerDelta : 0,
+        bagItemUid: info.bagItemUid || 0,
+        color: info.color || "#38bdf8",
+        life: typeof info.life === "number" ? info.life : 5.0,
+        maxLife: typeof info.life === "number" ? info.life : 5.0,
+      };
+      g.rewardToasts.unshift(toast);
+      if (g.rewardToasts.length > 4) g.rewardToasts.length = 4;
+      return toast;
+    }
+
+    function dismissRewardToast(toastId) {
+      if (!g.rewardToasts) return false;
+      const before = g.rewardToasts.length;
+      g.rewardToasts = g.rewardToasts.filter((t) => t.id !== toastId);
+      return g.rewardToasts.length !== before;
+    }
+
+    function previewForgeUpgrade(slot) {
+      if (slot < 0 || slot >= GEAR_SLOTS) return null;
+      const it = g.equipped[slot];
+      if (!it || !it.valid) return null;
+      const cost = forgeCostFor(it);
+      const maxed = it.upgradeLvl >= 5;
+      const prevLvl = it.upgradeLvl;
+      const prevDmg = Math.round(getSlashDmg());
+      const prevSpd = Number((1 / getSlashCooldown()).toFixed(1));
+      const prevReach = getSlashReach();
+      const prevHp = Math.round(g.maxHp);
+      const prevArm = g.armor;
+      const prevBlkDmg = Math.round(getBlinkDmg());
+      const prevBlkRng = Math.round(getBlinkRange());
+      const prevScore = it.score;
+      const afterScore = maxed ? prevScore : (Math.round(it.score * 1.15) + 6);
+      const gains = [];
+      let before = {};
+      let after = {};
+      if (!maxed) {
+        it.upgradeLvl = prevLvl + 1;
+        const nextDmg = Math.round(getSlashDmg());
+        const nextSpd = Number((1 / getSlashCooldown()).toFixed(1));
+        const nextReach = getSlashReach();
+        recomputeStats(false);
+        const nextHp = Math.round(g.maxHp);
+        const nextArm = g.armor;
+        const nextBlkDmg = Math.round(getBlinkDmg());
+        const nextBlkRng = Math.round(getBlinkRange());
+        it.upgradeLvl = prevLvl;
+        recomputeStats(false);
+        before = { lvl: prevLvl, score: prevScore, slashDmg: prevDmg, swingRate: prevSpd, reach: prevReach, maxHp: prevHp, armor: prevArm, blinkDmg: prevBlkDmg, blinkRange: prevBlkRng };
+        after = { lvl: prevLvl + 1, score: afterScore, slashDmg: nextDmg, swingRate: nextSpd, reach: nextReach, maxHp: nextHp, armor: nextArm, blinkDmg: nextBlkDmg, blinkRange: nextBlkRng };
+        if (nextDmg !== prevDmg) gains.push("DMG " + prevDmg + "→" + nextDmg);
+        if (nextSpd !== prevSpd) gains.push("SPD " + prevSpd + "→" + nextSpd + "/s");
+        if (nextReach !== prevReach) gains.push("REACH " + prevReach + "→" + nextReach + "px");
+        if (nextHp !== prevHp) gains.push("HP " + prevHp + "→" + nextHp);
+        if (nextArm !== prevArm) gains.push("ARM " + prevArm + "→" + nextArm);
+        if (nextBlkDmg !== prevBlkDmg) gains.push("BLK " + prevBlkDmg + "→" + nextBlkDmg);
+        if (nextBlkRng !== prevBlkRng) gains.push("RNG " + prevBlkRng + "→" + nextBlkRng + "px");
+        if (!gains.length) gains.push("PWR " + prevScore + "→" + afterScore);
+      } else {
+        before = { lvl: prevLvl, score: prevScore, slashDmg: prevDmg, swingRate: prevSpd, reach: prevReach };
+        after = before;
+      }
+      return { cost, maxed, before, after, gains };
+    }
+
+    function forgeUpgradeEquipped(slot) {
+      if (slot < 0 || slot >= GEAR_SLOTS) return false;
+      const it = g.equipped[slot];
+      const cost = forgeCostFor(it);
+      if (!cost) return false;
+      if (g.gold < cost) {
+        ctx.setBanner("NOT ENOUGH GOLD", 1.2);
+        onSfx("hurt");
+        return false;
+      }
+      const pv = previewForgeUpgrade(slot);
+      g.gold -= cost;
+      it.upgradeLvl += 1;
+      it.score = Math.round(it.score * 1.15) + 6;
+      g.forgeUpgrades += 1;
+      recomputeStats(slot === SLOT_ARMOR);
+      pushRewardToast({
+        kind: "forge",
+        title: "FORGED: " + it.name + " +" + it.upgradeLvl,
+        subtitle: SLOT_NAMES[slot],
+        stats: pv && pv.gains ? pv.gains : ["PWR +" + (it.score - (pv ? pv.before.score : 0))],
+        rarity: it.rarity,
+        isUpgrade: true,
+        color: "#f97316",
+      });
+      ctx.setBanner(`FORGED: ${it.name} +${it.upgradeLvl}!`, 1.8);
+      onSfx("levelUp");
+      return true;
+    }
+
+    function rollGear(slot, floorNum, minRarity) {
+      const sl = (slot >= 0 && slot < GEAR_SLOTS) ? slot : randInt(GEAR_SLOTS);
+      const rroll = randInt(100);
+      const mythChance = floorNum >= 4 ? (2 + (floorNum - 3) * 3) : 0;
+      const epicChance = floorNum >= 2 ? (8 + floorNum * 5) : 0;
+      const rareChance = 30 + floorNum * 4;
+      let rar = rroll < mythChance ? RAR_MYTHIC : (rroll < mythChance + epicChance ? RAR_EPIC : (rroll < mythChance + epicChance + rareChance ? RAR_RARE : RAR_COMMON));
+      if (rar < minRarity) rar = minRarity;
+      if (rar > RAR_MYTHIC) rar = RAR_MYTHIC;
+      const mult = rar + 1;
+      const dmgRanges = [[2, 4], [6, 10], [12, 16], [19, 25]];
+      const dLo = dmgRanges[rar][0], dHi = dmgRanges[rar][1];
+      const rollDmg = () => dLo + randInt(dHi - dLo + 1);
+      const it = {
+        uid: ctx.nextGearUid++,
+        valid: true, slot: sl, rarity: rar, upgradeLvl: 0, gunId: 0,
+        hpBonus: 0, armorBonus: 0, dmgPct: 0, critPct: 0,
+        swingSpdPct: 0, slashReachBonus: 0,
+        blinkRange: 0, blinkCdPct: 0, spdPct: 0, lifesteal: 0, goldPct: 0,
+        score: 0, salvageVal: 4 + rar * 3, name: "",
+      };
+      if (sl === SLOT_SIDEARM) {
+        it.gunId = randInt(4);
+        it.dmgPct = rollDmg();
+        it.critPct = rar === 0 ? 1 : (rar * 3);
+        it.swingSpdPct = rar * 4 + randInt(3);
+        it.slashReachBonus = rar * 5 + (rar >= 2 ? 4 : 0);
+        it.name = SIDEARMS[it.gunId].name;
+      } else if (sl === SLOT_ARMOR) {
+        it.hpBonus = (rar === 0 ? 5 : 6 * mult) + floorNum + randInt(4);
+        it.armorBonus = rar === 0 ? 1 : Math.min(3, rar + (randInt(100) < 25 ? 1 : 0));
+        it.spdPct = rar >= 2 ? 4 * (rar - 1) : 0;
+        it.name = ARMOR_NAMES[rar];
+      } else if (sl === SLOT_BOOTS) {
+        it.blinkRange = 14 * mult + floorNum * 6;
+        it.blinkCdPct = rar === 0 ? 3 : 5 * mult;
+        it.spdPct = rar === 0 ? 3 : 4 * mult;
+        it.name = BOOTS_NAMES[rar];
+      } else {
+        it.critPct = rar === 0 ? 2 : 5 * mult;
+        it.dmgPct = rollDmg();
+        it.lifesteal = rar >= 1 ? 2 * rar : 0;
+        it.goldPct = rar >= 2 ? 8 * rar : 4;
+        it.name = CHARM_NAMES[rar];
+      }
+      it.score = Math.round(
+        it.hpBonus + it.armorBonus * 12 + it.dmgPct * 3 + it.critPct * 3 +
+        it.swingSpdPct * 2.5 + it.slashReachBonus * 1.4 +
+        it.blinkRange / 3 + it.blinkCdPct * 4 + it.spdPct * 2 + it.lifesteal * 5 +
+        (sl === SLOT_SIDEARM ? it.gunId * 8 : 0)
+      );
+      return it;
+    }
+
+    function makeStarterGear(slot, gunId) {
+      const nm = slot === SLOT_SIDEARM ? SIDEARMS[gunId].name : (slot === SLOT_ARMOR ? "Worn Cloak" : (slot === SLOT_BOOTS ? "Worn Boots" : "Dull Charm"));
+      return {
+        uid: ctx.nextGearUid++,
+        valid: true, slot, rarity: RAR_COMMON, upgradeLvl: 0, gunId: slot === SLOT_SIDEARM ? gunId : 0,
+        hpBonus: 0, armorBonus: 0, dmgPct: 0, critPct: 0,
+        swingSpdPct: 0, slashReachBonus: 0,
+        blinkRange: 0, blinkCdPct: 0, spdPct: 0, lifesteal: 0, goldPct: 0,
+        score: 5, salvageVal: 4, name: nm,
+      };
+    }
+
+    function addGearToBag(it) {
+      g.gearDropped += 1;
+      if (!it.uid) it.uid = ctx.nextGearUid++;
+      const eq = g.equipped[it.slot];
+      const delta = it.score - (eq ? eq.score : 0);
+      const stats = formatGearDiffParts(it, null);
+      if (g.bag.length < BAG_SIZE) {
+        g.bag.push(it);
+        pushRewardToast({
+          kind: "loot",
+          title: it.name,
+          subtitle: RARITY_NAMES[it.rarity] + " " + SLOT_NAMES[it.slot],
+          stats: stats.length ? stats : ["PWR " + it.score],
+          rarity: it.rarity,
+          isUpgrade: delta > 0,
+          powerDelta: delta,
+          bagItemUid: it.uid,
+          color: RARITY_COLORS[it.rarity] || "#38bdf8",
+        });
+      } else {
+        g.gold += it.salvageVal;
+        g.totalGoldEarned += it.salvageVal;
+        pushRewardToast({
+          kind: "salvage",
+          title: "AUTO-SALVAGED +" + it.salvageVal + "G",
+          subtitle: "BAG FULL (" + it.name + ")",
+          stats: ["+" + it.salvageVal + " GOLD"],
+          rarity: it.rarity,
+          color: "#facc15",
+          life: 3.4,
+        });
+      }
+    }
+
+    function equipBagItemByUid(uid) {
+      if (!uid || !g.bag) return false;
+      const idx = g.bag.findIndex((x) => x && x.uid === uid);
+      if (idx < 0) return false;
+      const ok = equipBagItem(idx);
+      if (ok && g.rewardToasts) {
+        g.rewardToasts = g.rewardToasts.filter((t) => t.bagItemUid !== uid);
+      }
+      return ok;
+    }
+
+    function equipBagItem(bagIdx) {
+      if (bagIdx < 0 || bagIdx >= g.bag.length) return false;
+      const picked = g.bag[bagIdx];
+      if (!picked || !picked.valid) return false;
+      const prev = g.equipped[picked.slot];
+      g.equipped[picked.slot] = picked;
+      if (prev && prev.valid) g.bag[bagIdx] = prev;
+      else {
+        g.bag.splice(bagIdx, 1);
+        if (g.invSel >= g.bag.length && g.invSel > 0) g.invSel -= 1;
+      }
+      g.gearEquipped += 1;
+      recomputeStats(false);
+      onSfx("shopBuy");
+      return true;
+    }
+
+    function salvageBagItem(bagIdx) {
+      if (bagIdx < 0 || bagIdx >= g.bag.length) return 0;
+      const val = g.bag[bagIdx].salvageVal;
+      g.gold += val;
+      g.totalGoldEarned += val;
+      g.gearSalvaged += 1;
+      g.bag.splice(bagIdx, 1);
+      if (g.invSel >= g.bag.length && g.invSel > 0) g.invSel -= 1;
+      onSfx("scrap");
+      return val;
+    }
+
+    /* 2.5D Elevation & Pillar Collision */
+    ctx.recomputeStats = recomputeStats; ctx.getBlinkRange = getBlinkRange; ctx.getBlinkDmg = getBlinkDmg; ctx.BAL = BAL; ctx.getExecMult = getExecMult; ctx.isEnemyExecReady = isEnemyExecReady; ctx.isFlyerAttacking = isFlyerAttacking; ctx.spawnBloodBurst = spawnBloodBurst; ctx.getGoldFindPct = getGoldFindPct; ctx.getExpectedBlinkDmg = getExpectedBlinkDmg; ctx.getBlinkRechargeDur = getBlinkRechargeDur; ctx.getMoveSpeed = getMoveSpeed; ctx.getGlideMult = getGlideMult; ctx.getSidearmDmg = getSidearmDmg; ctx.getHeroKit = getHeroKit; ctx.getSlashDmg = getSlashDmg; ctx.getSlashCooldown = getSlashCooldown; ctx.getSlashReach = getSlashReach; ctx.getDrPct = getDrPct; ctx.forgeCostFor = forgeCostFor; ctx.formatGearDiffParts = formatGearDiffParts; ctx.pushRewardToast = pushRewardToast; ctx.dismissRewardToast = dismissRewardToast; ctx.previewForgeUpgrade = previewForgeUpgrade; ctx.forgeUpgradeEquipped = forgeUpgradeEquipped; ctx.rollGear = rollGear; ctx.makeStarterGear = makeStarterGear; ctx.addGearToBag = addGearToBag; ctx.equipBagItemByUid = equipBagItemByUid; ctx.equipBagItem = equipBagItem; ctx.salvageBagItem = salvageBagItem;
+  };
+});

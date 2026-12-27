@@ -1,0 +1,310 @@
+(function (root) {
+  "use strict";
+  root.BlinkClient = root.BlinkClient || {};
+  root.BlinkClient.attachWorldRendererEntities = function attachWorldRendererEntities(A) {
+    const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
+  function renderWorldEntities(rc) {
+    const { g, L, W, H, wy0, rm, biome, sc, sxScale, syScale, WX, WY, P3, depthItems, getBoxScreenBounds, drawBoxShadow, drawQuadTex, drawFacetedBox3D, drawFacetedGem3D } = rc;
+    const [pex, pey] = P3(g.px, g.py, g.pz);
+    const heroGz = A.engine.groundZAt(rm, g.px, g.py, g.pz);
+    const heroAirH = Math.max(0, g.pz - heroGz);
+    const [shxP, shyP] = P3(g.px, g.py, heroGz);
+    let orderSeq = rc.orderSeq;
+    // Enemies + Flying Creatures (3D altitude, shadows, dive-bomb/dash telegraphs) + Status badges
+    let bossRef = null;
+    for (const e of g.enemies) {
+      if (e.kind >= 7) bossRef = e;
+      const ez = e.isFlying ? (e.z || 0) : 0;
+      const [ex, ey] = P3(e.x, e.y, ez);
+      const [egx, egy] = P3(e.x, e.y, 0);
+      const th = (e.kind === 10 ? 185 : (e.kind >= 7 ? 132 : (e.kind === 1 ? 96 : (e.kind === 5 ? 86 : (e.kind === 4 ? 76 : 64))))) * sc;
+      depthItems.push({
+        kind: "entity", y: e.y, z: ez,
+        sxMin: ex - th * 0.65, sxMax: ex + th * 0.65, syMin: ey - th * 0.80, syMax: Math.max(ey, egy) + th * 0.38, order: orderSeq++,
+        draw: () => {
+          if (e.spawnT > 0) { A.drawGlowOn(A.ctx, ex, ey, e.radius * 2 * sc, "#f43f5e", 0.65); return; }
+          if (e.isFlying) {
+            // Altitude shadow & faint drop line
+            const shScale = Math.max(0.45, 1.0 - ez / 320);
+            A.ctx.save();
+            A.ctx.fillStyle = "rgba(2,6,23,0.42)";
+            A.ctx.beginPath(); A.ctx.ellipse(egx, egy, e.radius * 1.05 * sc * shScale, e.radius * 0.42 * sc * shScale, 0, 0, Math.PI * 2); A.ctx.fill();
+            A.ctx.strokeStyle = e.flyState === "dive_windup" || e.flyState === "diving" ? "rgba(239,68,68,0.52)" : "rgba(103,232,249,0.28)";
+            A.ctx.lineWidth = Math.max(1.2, 1.8 * sc);
+            A.ctx.setLineDash([4 * sc, 5 * sc]);
+            A.ctx.beginPath(); A.ctx.moveTo(egx, egy); A.ctx.lineTo(ex, ey + th * 0.14); A.ctx.stroke();
+            A.ctx.setLineDash([]);
+            A.ctx.restore();
+            // Dive-Bomb crimson impact reticle & beam
+            if (e.flyState === "dive_windup" || e.flyState === "diving") {
+              const [dtx, dty] = P3(e.diveTx, e.diveTy, 0);
+              const dPulse = 0.5 + 0.5 * Math.sin(g.time * 18);
+              const shrink = e.flyState === "dive_windup" ? Math.max(0.35, (e.flyT || 0) / 0.68) : 0.35;
+              A.ctx.save();
+              A.ctx.strokeStyle = "rgba(239,68,68,0.75)";
+              A.ctx.lineWidth = Math.max(2, 3 * sc);
+              A.ctx.beginPath(); A.ctx.moveTo(ex, ey); A.ctx.lineTo(dtx, dty); A.ctx.stroke();
+              A.ctx.fillStyle = `rgba(239,68,68,${0.18 + dPulse * 0.18})`;
+              A.ctx.beginPath(); A.ctx.ellipse(dtx, dty, 74 * sc, 34 * sc, 0, 0, Math.PI * 2); A.ctx.fill();
+              A.ctx.strokeStyle = "#ef4444";
+              A.ctx.lineWidth = Math.max(2, 3 * sc);
+              A.ctx.beginPath(); A.ctx.ellipse(dtx, dty, 74 * sc, 34 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
+              A.ctx.strokeStyle = "#fde047";
+              A.ctx.lineWidth = Math.max(1.5, 2.2 * sc);
+              A.ctx.beginPath(); A.ctx.ellipse(dtx, dty, 74 * sc * shrink, 34 * sc * shrink, 0, 0, Math.PI * 2); A.ctx.stroke();
+              A.ctx.restore();
+            } else if (e.flyState === "dash_windup" || e.flyState === "dashing") {
+              const [ltx, lty] = P3(e.x + (e.cdx || 0) * 320, e.y + (e.cdy || 0) * 320, Math.max(24, e.diveTz || ez));
+              A.ctx.save();
+              A.ctx.strokeStyle = e.flyState === "dashing" ? "#fde047" : "#38bdf8";
+              A.ctx.lineWidth = Math.max(2.5, 3.8 * sc);
+              A.ctx.setLineDash(e.flyState === "dashing" ? [] : [8 * sc, 5 * sc]);
+              A.ctx.beginPath(); A.ctx.moveTo(ex, ey); A.ctx.lineTo(ltx, lty); A.ctx.stroke();
+              A.ctx.setLineDash([]);
+              A.ctx.restore();
+              A.drawGlowOn(A.ctx, ex, ey, (e.radius + 22) * sc, e.flyState === "dashing" ? "#fde047" : "#38bdf8", 0.55);
+            }
+          }
+          if (e.kind === 3 && e.windupT > 0) { A.ctx.strokeStyle = "#f43f5e"; A.ctx.lineWidth = 2.5; A.ctx.beginPath(); A.ctx.moveTo(ex, ey); A.ctx.lineTo(WX(e.x + e.cdx * 560), WY(e.y + e.cdy * 560)); A.ctx.stroke(); }
+          else if (e.kind === 2 && e.windupT > 0) { A.ctx.strokeStyle = "#f97316"; A.ctx.lineWidth = 3; A.ctx.beginPath(); A.ctx.moveTo(ex, ey); A.ctx.lineTo(WX(e.x + e.cdx * 290), WY(e.y + e.cdy * 290)); A.ctx.stroke(); }
+          const spKey = e.kind === 10 && e.bossPhase === 3 ? "boss-mr-data-overclock" : (ENEMY_SPRITES[e.kind] || "enemy-swarmer");
+          const animFi = e.isFlying
+            ? ((e.flyState === "dashing" || e.flyState === "diving") ? 3 : ((e.flyState === "dash_windup" || e.flyState === "dive_windup") ? 2 : Math.floor(g.time * 7.5 + e.uid) % 3))
+            : (Math.floor(g.time * 6) % 4);
+          const flipFoe = e.isFlying ? (Math.cos(e.facingAng) < 0) : false;
+          const execReady = typeof e._execReady === "boolean" ? e._execReady : A.engine.isEnemyExecReady(e);
+          if (execReady) {
+            const pFreq = e.hp < e.maxHp * 0.35 ? 16 : 11;
+            const pulse = 0.5 + 0.5 * Math.sin(g.time * pFreq);
+            A.drawGlowOn(A.ctx, ex, ey, (e.radius + 20 + pulse * 10) * sc, "#ef4444", 0.36 + pulse * 0.28);
+            A.drawRingOn(A.ctx, ex, ey + th * 0.14, (e.radius + 10 + pulse * 6) * sc, "#ef4444", 0.72 + pulse * 0.25, Math.max(2.2, 3.6 * sc));
+          }
+          const foeIdle = A.paperMath ? A.paperMath.computeLivingIdle(g.time, e.uid || 0, { rate: e.isFlying ? 3.2 : 2.6, breatheAmp: e.kind >= 7 ? 0.032 : 0.048, bobAmp: e.isFlying ? 4.5 : 1.6, tiltAmp: e.isFlying ? 0.04 : 0.025 }) : { scaleX: 1, scaleY: 1, bobY: 0, tiltRad: 0 };
+          const foeWantFlip = (typeof e.facingAng === "number" ? Math.cos(e.facingAng) : (e.vx || 0)) < 0 ? -1 : 1;
+          e._faceBlend = typeof e._faceBlend === "number" ? e._faceBlend + (foeWantFlip - e._faceBlend) * 0.22 : foeWantFlip;
+          const foeCard = A.paperMath ? A.paperMath.computeCardFlip(e._faceBlend) : { scaleX: foeWantFlip, edgeDarken: 0 };
+          A.ctx.save(); A.ctx.translate(ex, ey + th * 0.12 + foeIdle.bobY * sc);
+          if (e.isFlying) {
+            const bank = e.flyState === "diving" ? (flipFoe ? -0.45 : 0.45) : (e.flyState === "dashing" ? (flipFoe ? -0.18 : 0.18) : foeIdle.tiltRad);
+            A.ctx.rotate(bank);
+          } else {
+            A.ctx.rotate(foeIdle.tiltRad);
+          }
+          A.ctx.scale(foeIdle.scaleX * (Math.abs(foeCard.scaleX) < 0.99 ? Math.abs(foeCard.scaleX) : 1), foeIdle.scaleY);
+          const enemyPaperOpts = A.paperSpriteRenderer ? { renderer: A.paperSpriteRenderer, paperRim: A.paperRimEnabled, rimPx: e.kind >= 7 ? 4 : 3, rimColor: "#f8f4e8", edgeDarken: foeCard.edgeDarken } : null;
+          if (!A.sprites.drawAnimFrame(A.ctx, spKey, animFi, th, e.hitFlash > 0, foeCard.scaleX < 0, 4, null, enemyPaperOpts)) {
+            const img = A.sprites.get(spKey); if (img) { const s = th / Math.max(1, img.naturalHeight || 1); A.ctx.drawImage(img, -(img.naturalWidth * s) * 0.5, -th * 0.62, img.naturalWidth * s, th); }
+          }
+          if (execReady) {
+            const pFreq = e.hp < e.maxHp * 0.35 ? 16 : 11;
+            const pulse = 0.5 + 0.5 * Math.sin(g.time * pFreq);
+            A.ctx.save();
+            A.ctx.globalAlpha = 0.30 + pulse * 0.52;
+            A.sprites.drawAnimFrame(A.ctx, spKey, animFi, th, false, flipFoe, 4, "#ef4444");
+            A.ctx.restore();
+          }
+          if (e.slowT > 0) {
+            A.ctx.globalCompositeOperation = "lighter";
+            A.ctx.fillStyle = "rgba(103,232,249,0.22)";
+            A.ctx.beginPath(); A.ctx.arc(0, -th * 0.12, e.radius * sc * 0.95, 0, Math.PI * 2); A.ctx.fill();
+          }
+          A.ctx.restore();
+          if (e.isVip && rigAtlas) {
+            const crBob = Math.sin(g.time * 5.2) * 4 * sc;
+            A.ctx.drawImage(rigAtlas, 3 * 128, 6 * 128, 128, 128, ex - 26 * sc, ey - th * 0.78 - 22 * sc + crBob, 52 * sc, 52 * sc);
+          }
+          if (execReady) {
+            const bob = Math.sin(g.time * 13) * 3.5 * sc;
+            const icY = ey - th * 0.64 - (e.isVip ? 34 * sc : 12 * sc) + bob;
+            A.ctx.save();
+            A.ctx.fillStyle = "#ef4444";
+            A.ctx.strokeStyle = "#fef2f2";
+            A.ctx.lineWidth = Math.max(1.5, 2 * sc);
+            A.ctx.beginPath();
+            A.ctx.moveTo(ex, icY + 12 * sc);
+            A.ctx.lineTo(ex - 11 * sc, icY - 4 * sc);
+            A.ctx.lineTo(ex - 4 * sc, icY - 4 * sc);
+            A.ctx.lineTo(ex, icY - 12 * sc);
+            A.ctx.lineTo(ex + 4 * sc, icY - 4 * sc);
+            A.ctx.lineTo(ex + 11 * sc, icY - 4 * sc);
+            A.ctx.closePath();
+            A.ctx.fill();
+            A.ctx.stroke();
+            A.ctx.font = `900 ${Math.max(9, Math.round(12 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+            A.ctx.strokeStyle = "#450a0a";
+            A.ctx.lineWidth = Math.max(2.5, 3.5 * sc);
+            A.ctx.strokeText("KILL!", ex, icY - 20 * sc);
+            A.ctx.fillStyle = "#fef2f2";
+            A.ctx.fillText("KILL!", ex, icY - 20 * sc);
+            A.ctx.restore();
+          } else if (e.dashOnly) {
+            const badgeY = ey - th * 0.62 - 8 * sc;
+            A.ctx.save();
+            A.ctx.fillStyle = "rgba(8,47,73,0.90)";
+            A.ctx.strokeStyle = "#67e8f9";
+            A.ctx.lineWidth = Math.max(1.2, 1.8 * sc);
+            const bwB = 56 * sc, bhB = 16 * sc;
+            A.ctx.fillRect(ex - bwB * 0.5, badgeY - bhB * 0.5, bwB, bhB);
+            A.ctx.strokeRect(ex - bwB * 0.5, badgeY - bhB * 0.5, bwB, bhB);
+            A.ctx.font = `900 ${Math.max(8, Math.round(10 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+            A.ctx.fillStyle = "#e0f2fe";
+            A.ctx.fillText(e.flyState === "dash_windup" || e.flyState === "dashing" || e.flyState === "dive_windup" || e.flyState === "diving" ? "CLASH!" : "⚡ DASH", ex, badgeY + 0.5 * sc);
+            A.ctx.restore();
+          } else if (e.exposedT > 0) {
+            const dmY = ey - th * 0.56 - (e.isVip ? 34 * sc : 10 * sc) + Math.sin(g.time * 9) * 3 * sc;
+            A.ctx.fillStyle = "#facc15";
+            A.ctx.strokeStyle = "#080c16"; A.ctx.lineWidth = 2;
+            A.ctx.beginPath(); A.ctx.moveTo(ex, dmY - 12 * sc); A.ctx.lineTo(ex + 10 * sc, dmY); A.ctx.lineTo(ex, dmY + 12 * sc); A.ctx.lineTo(ex - 10 * sc, dmY); A.ctx.closePath();
+            A.ctx.fill(); A.ctx.stroke();
+          }
+          if (e.shockStacks > 0) {
+            A.drawRingOn(A.ctx, ex, ey, (e.radius + 8) * sc, "#38bdf8", 0.55 + e.shockStacks * 0.1, 2.5 * sc);
+          }
+          if (e.burnStacks > 0) {
+            A.drawGlowOn(A.ctx, ex, ey, (e.radius + 14) * sc, "#facc15", 0.22 + e.burnStacks * 0.06);
+          }
+          if (e.hasShield && e.shieldBrokenT <= 0) {
+            const sxp = ex + Math.cos(e.facingAng) * (e.radius + 14) * sc, syp = ey + Math.sin(e.facingAng) * (e.radius + 14) * sc;
+            A.drawGlowOn(A.ctx, sxp, syp, 24 * sc, "#38bdf8", 0.58);
+            A.drawDiscOn(A.ctx, sxp, syp, 9 * sc, "#67e8f9", 0.94);
+          }
+          if (e.kind < 7 && e.hp < e.maxHp) { const bw = 44 * sc; A.ctx.fillStyle = "#0f172a"; A.ctx.fillRect(ex - bw * 0.5, ey - th * 0.56, bw, 6 * sc); A.ctx.fillStyle = "#f43f5e"; A.ctx.fillRect(ex - bw * 0.5, ey - th * 0.56, bw * (e.hp / e.maxHp), 6 * sc); }
+        },
+      });
+    }
+
+    // Boss Logic Cores
+    for (const c of g.cores) {
+      const cx = WX(c.x), cy = WY(c.y);
+      depthItems.push({
+        kind: "entity", y: c.y, z: 12,
+        sxMin: cx - 32 * sc, sxMax: cx + 32 * sc, syMin: cy - 32 * sc, syMax: cy + 32 * sc, order: orderSeq++,
+        draw: () => {
+          A.drawGlowOn(A.ctx, cx, cy, 42 * sc, "#38bdf8", 0.58);
+          const img = A.sprites.get("prop-logic-core"); if (img) A.ctx.drawImage(img, cx - 26 * sc, cy - 26 * sc, 52 * sc, 52 * sc);
+        },
+      });
+    }
+
+    // Blink Ghosts
+    for (const gh of g.ghosts) {
+      const [ghx, ghy] = P3(gh.x, gh.y, gh.z);
+      depthItems.push({
+        kind: "entity", y: gh.y, z: gh.z,
+        sxMin: ghx - 42 * sc, sxMax: ghx + 42 * sc, syMin: ghy - 64 * sc, syMax: ghy + 32 * sc, order: orderSeq++,
+        draw: () => {
+          A.ctx.save(); A.ctx.globalAlpha = Math.max(0, gh.life / 0.28) * 0.7; A.ctx.translate(ghx, ghy + 12 * sc);
+          A.sprites.drawAnimFrame(A.ctx, HEROES[g.heroIdx].spriteKey, 3, 82 * sc, false, g.pFacing < 0, 4);
+          A.ctx.restore();
+        },
+      });
+    }
+
+    // Articulated 3D PBR Hero Rig (live in combat, occluded properly behind platforms/pillars!)
+    depthItems.push({
+      kind: "entity", y: g.py, z: g.pz,
+      sxMin: pex - 42 * sc, sxMax: pex + 42 * sc, syMin: pey - 68 * sc, syMax: pey + 44 * sc, order: orderSeq++,
+      draw: () => {
+        if (heroGz > 0.5) {
+          const altScale = Math.max(0.42, 1 - heroAirH / 220);
+          A.ctx.fillStyle = `rgba(2,4,10,${(0.50 * altScale).toFixed(2)})`;
+          A.ctx.beginPath(); A.ctx.ellipse(shxP, shyP + 26 * sc, 30 * sc * altScale, 8 * sc * altScale, 0, 0, Math.PI * 2); A.ctx.fill();
+        }
+        if (heroAirH > 12) {
+          A.drawRingOn(A.ctx, shxP, shyP + 26 * sc, 24 * sc, "#fde047", 0.85, Math.max(1.5, 2.2 * sc));
+        }
+        if (g.skyChargeT > 0) {
+          A.drawGlowOn(A.ctx, pex, pey - 10 * sc, 46 * sc, "#67e8f9", 0.36);
+          A.drawRingOn(A.ctx, pex, pey - 6 * sc, (34 + Math.sin(g.time * 12) * 3) * sc, "#fde047", 0.90, Math.max(2, 3 * sc));
+        }
+        A.renderHeroRig(A.ctx, g, pex, pey, sc, g.pFacing, g.gunAim, g.gliding, Math.hypot(g.pvx, g.pvy) > 30, false, shyP + 26 * sc, heroAirH);
+      },
+    });
+
+    // Orbiting 3D Sentinel Turret Drone (Tactician T3)
+    if (g.techs[10] && rigAtlas) {
+      const drWx = g.px + Math.cos(g.time * 2.2) * 78;
+      const drWy = g.py + Math.sin(g.time * 2.2) * 56 - 46;
+      const [tx, ty] = P3(drWx, drWy, g.pz);
+      depthItems.push({
+        kind: "entity", y: drWy, z: g.pz + 18,
+        sxMin: tx - 32 * sc, sxMax: tx + 32 * sc, syMin: ty - 32 * sc, syMax: ty + 32 * sc, order: orderSeq++,
+        draw: () => {
+          A.drawGlowOn(A.ctx, tx, ty, 30 * sc, "#34d399", 0.42);
+          A.ctx.drawImage(rigAtlas, 1 * 128, 6 * 128, 128, 128, tx - 32 * sc, ty - 32 * sc, 64 * sc, 64 * sc);
+        },
+      });
+    }
+
+    // Orbiting Autonomous Monster Companion from Room Duel Hand
+    const activeMonId = g.roomHand.find((cid) => CARDS[cid] && CARDS[cid].type === CARD_MONSTER);
+    if (activeMonId !== undefined && cardAtlas && !rm.cleared) {
+      const monDef = CARDS[activeMonId];
+      const mWx = g.px + Math.cos(g.time * 1.9 + 2.4) * 72;
+      const mWy = g.py + Math.sin(g.time * 1.9 + 2.4) * 52 - 26;
+      const [mx, my] = P3(mWx, mWy, g.pz);
+      depthItems.push({
+        kind: "entity", y: mWy, z: g.pz + 10,
+        sxMin: mx - 30 * sc, sxMax: mx + 30 * sc, syMin: my - 30 * sc, syMax: my + 30 * sc, order: orderSeq++,
+        draw: () => {
+          A.drawGlowOn(A.ctx, mx, my, 32 * sc, CARD_TYPE_COLORS[0], 0.45);
+          A.ctx.drawImage(cardAtlas, monDef.iconCol * 128, monDef.iconRow * 128, 128, 128, mx - 30 * sc, my - 30 * sc, 60 * sc, 60 * sc);
+        },
+      });
+    }
+
+    const sortedDepth = A.content.sortDepthItems ? A.content.sortDepthItems(depthItems) : depthItems;
+    for (let di = 0; di < sortedDepth.length; di += 1) {
+      sortedDepth[di].draw();
+    }
+
+    // Batched projectile pass (zero per-projectile closures or depth-graph overhead)
+    const pr = 7 * sc;
+    for (let pi = 0; pi < g.projs.length; pi += 1) {
+      const p = g.projs[pi];
+      A.ctx.fillStyle = p.color;
+      A.ctx.beginPath();
+      A.ctx.arc(WX(p.x), WY(p.y), pr, 0, Math.PI * 2);
+      A.ctx.fill();
+    }
+    const epr = 9 * sc;
+    for (let ei = 0; ei < g.eprojs.length; ei += 1) {
+      const ep = g.eprojs[ei];
+      A.ctx.fillStyle = ep.color;
+      A.ctx.beginPath();
+      A.ctx.arc(WX(ep.x), WY(ep.y), epr, 0, Math.PI * 2);
+      A.ctx.fill();
+    }
+
+    // Live auto-highlighted Sky-Blink energy tether (shows when you can zip to a Sky-Anchor!)
+    if (!g.blinkAiming && g.hoverSkyAnchorIdx >= 0 && rm.skyAnchors && rm.skyAnchors[g.hoverSkyAnchorIdx]) {
+      const hAnc = rm.skyAnchors[g.hoverSkyAnchorIdx];
+      if (hAnc.cooldown <= 0) {
+        const [htx, hty] = P3(hAnc.x, hAnc.y, hAnc.z);
+        A.ctx.save();
+        A.ctx.strokeStyle = "#67e8f9";
+        A.ctx.globalAlpha = 0.62 + 0.25 * Math.sin(g.time * 10);
+        A.ctx.lineWidth = Math.max(2, 3 * sc);
+        A.ctx.setLineDash([8 * sc, 6 * sc]);
+        A.ctx.beginPath(); A.ctx.moveTo(pex, pey - 10 * sc); A.ctx.lineTo(htx, hty); A.ctx.stroke();
+        A.ctx.setLineDash([]);
+        A.ctx.restore();
+        A.drawRingOn(A.ctx, htx, hty, (hAnc.r + 8) * sc, "#fde047", 0.92, Math.max(2, 3 * sc));
+        A.ctx.fillStyle = "#fde047";
+        A.ctx.fillText("⚡ BLINK ZIP", htx, hty - 46 * sc);
+      }
+    }
+    if (g.skyChargeT > 0) {
+      A.ctx.fillStyle = "#67e8f9";
+      A.ctx.font = `900 ${Math.max(9, Math.round(11 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+      A.ctx.fillText(`SKY-CHARGED ${g.skyChargeT.toFixed(1)}s`, pex, pey - 68 * sc);
+    }
+
+    rc.orderSeq = orderSeq;
+    rc.bossRef = bossRef;
+    rc.pex = typeof pex !== "undefined" ? pex : g.px;
+    rc.pey = typeof pey !== "undefined" ? pey : g.py;
+  }
+    A.renderWorldEntities = renderWorldEntities;
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);

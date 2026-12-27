@@ -131,11 +131,11 @@
     { id: 3, name: "Rail Cutter",       dmg: 28, cd: 1.06, proj: 1, spread: 0,    speed: 1080, range: 820, pierce: 5, price: 72, role: "EMBER EDGE · IGNITES CRIT BURN", color: "#c084fc", bladeEffect: "Ember Edge (Burn)", spriteKey: "weapon-plasma-railgun" },
   ];
 
-  const BLINK_BASE_DMG = [32, 38, 45, 54, 65];
+  const BLINK_BASE_DMG = [32, 37, 43, 50, 58];
 
   const BALANCE_PARAMS = {
-    floorHpBase: 1.24,
-    floorDmgBase: 1.11,
+    floorHpBase: 1.26,
+    floorDmgBase: 1.13,
     execBaseMult: 2.15,
     blinkBaseCd: 1.60,
     roomClearHeal: 0,
@@ -338,18 +338,18 @@
     { floor: 10, shortName: "F10: SANCTUM",     fullName: "FLOOR 10: STEWARD'S SANCTUM",    floorTint: "rgb(110,114,126)", accent: "#facc15", moteColor: "#fef9c3", skyTop: "#0f172a", skyMid: "#334155", skyBot: "#d97706", islandRim: "#f59e0b", gemColor: "#5eead4" },
   ];
 
-  // 10 Big Physical Power-Ups dropped by Floor Bosses & Upper Relay Summits (exact v2.4.1 stat lines preserved)
+  // 10 Big Physical Power-Ups dropped by Floor Bosses & Upper Relay Summits (trimmed for balanced power ramp)
   const FLOOR_POWERUPS = [
-    { id: 0, name: "Capacitor Thrusters", desc: "+15 Blink DMG & +10% SPD",              color: "#38bdf8", blinkCharges: 0, blinkDmg: 15, hp: 0,  armor: 0, gunDmg: 0,  crit: 6,  spd: 14, jump: 0,  glide: 0,    swingSpdPct: 0,  slashReach: 0,  fullHeal: false },
-    { id: 1, name: "Glider Harnesses",    desc: "+22% Glide & +70 Jump Boost",           color: "#c084fc", blinkCharges: 0, blinkDmg: 0,  hp: 15, armor: 0, gunDmg: 0,  crit: 0,  spd: 14, jump: 70, glide: 0.22, swingSpdPct: 0,  slashReach: 0,  fullHeal: false },
-    { id: 2, name: "Thermal Heart-Cell",  desc: "+25 Max HP, +1 Armor & Full Heal",      color: "#34d399", blinkCharges: 0, blinkDmg: 0,  hp: 25, armor: 1, gunDmg: 0,  crit: 0,  spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 0,  slashReach: 0,  fullHeal: true },
-    { id: 3, name: "Optic Overdrive",     desc: "+9 Blade DMG, +8% Swing SPD & +8% Crit", color: "#facc15", blinkCharges: 0, blinkDmg: 0,  hp: 0,  armor: 0, gunDmg: 10, crit: 8,  spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 8,  slashReach: 8,  fullHeal: false },
-    { id: 4, name: "Composite Plate",     desc: "+2 Armor & +18 Max HP",                 color: "#94a3b8", blinkCharges: 0, blinkDmg: 0,  hp: 18, armor: 2, gunDmg: 0,  crit: 0,  spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 0,  slashReach: 0,  fullHeal: false },
-    { id: 5, name: "Servo-Weave Boots",   desc: "+28 Move Speed & +12 Blink DMG",        color: "#22d3ee", blinkCharges: 0, blinkDmg: 12, hp: 0,  armor: 0, gunDmg: 0,  crit: 0,  spd: 28, jump: 35, glide: 0.12, swingSpdPct: 4,  slashReach: 0,  fullHeal: false },
-    { id: 6, name: "Filament Core",       desc: "+18 Blink DMG, +5 Blade DMG & +8% Crit", color: "#f97316", blinkCharges: 0, blinkDmg: 18, hp: 0,  armor: 0, gunDmg: 6,  crit: 8,  spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 0,  slashReach: 6,  fullHeal: false },
-    { id: 7, name: "Relay Wing Charm",    desc: "+1 Blink Charge & +16% Glide",          color: "#e879f9", blinkCharges: 1, blinkDmg: 0,  hp: 0,  armor: 0, gunDmg: 0,  crit: 0,  spd: 12, jump: 30, glide: 0.16, swingSpdPct: 0,  slashReach: 0,  fullHeal: false },
-    { id: 8, name: "Last-Cell Lantern",   desc: "+10 Blade DMG, +12px Reach & +1 Armor", color: "#fb7185", blinkCharges: 0, blinkDmg: 0,  hp: 15, armor: 1, gunDmg: 12, crit: 6,  spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 5,  slashReach: 12, fullHeal: false },
-    { id: 9, name: "Wetware Sovereign",   desc: "+1 Charge, +22 HP & +10 Blade DMG",     color: "#fde047", blinkCharges: 1, blinkDmg: 14, hp: 22, armor: 2, gunDmg: 12, crit: 10, spd: 16, jump: 35, glide: 0.16, swingSpdPct: 8,  slashReach: 10, fullHeal: false },
+    { id: 0, name: "Capacitor Thrusters", desc: "+10 Blink DMG & +8% SPD",                color: "#38bdf8", blinkCharges: 0, blinkDmg: 10, hp: 0,  armor: 0, gunDmg: 0, crit: 4, spd: 10, jump: 0,  glide: 0,    swingSpdPct: 0, slashReach: 0, fullHeal: false },
+    { id: 1, name: "Glider Harnesses",    desc: "+18% Glide & +55 Jump Boost",             color: "#c084fc", blinkCharges: 0, blinkDmg: 0,  hp: 10, armor: 0, gunDmg: 0, crit: 0, spd: 10, jump: 55, glide: 0.18, swingSpdPct: 0, slashReach: 0, fullHeal: false },
+    { id: 2, name: "Thermal Heart-Cell",  desc: "+16 Max HP, +1 Armor & Full Heal",        color: "#34d399", blinkCharges: 0, blinkDmg: 0,  hp: 16, armor: 1, gunDmg: 0, crit: 0, spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 0, slashReach: 0, fullHeal: true },
+    { id: 3, name: "Optic Overdrive",     desc: "+6 Blade DMG, +6% Swing SPD & +5% Crit",  color: "#facc15", blinkCharges: 0, blinkDmg: 0,  hp: 0,  armor: 0, gunDmg: 6, crit: 5, spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 6, slashReach: 6, fullHeal: false },
+    { id: 4, name: "Composite Plate",     desc: "+1 Armor & +12 Max HP",                   color: "#94a3b8", blinkCharges: 0, blinkDmg: 0,  hp: 12, armor: 1, gunDmg: 0, crit: 0, spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 0, slashReach: 0, fullHeal: false },
+    { id: 5, name: "Servo-Weave Boots",   desc: "+20 Move Speed & +8 Blink DMG",           color: "#22d3ee", blinkCharges: 0, blinkDmg: 8,  hp: 0,  armor: 0, gunDmg: 0, crit: 0, spd: 20, jump: 25, glide: 0.10, swingSpdPct: 3, slashReach: 0, fullHeal: false },
+    { id: 6, name: "Filament Core",       desc: "+12 Blink DMG, +4 Blade DMG & +5% Crit",  color: "#f97316", blinkCharges: 0, blinkDmg: 12, hp: 0,  armor: 0, gunDmg: 4, crit: 5, spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 0, slashReach: 4, fullHeal: false },
+    { id: 7, name: "Relay Wing Charm",    desc: "+1 Blink Charge & +12% Glide",            color: "#e879f9", blinkCharges: 1, blinkDmg: 0,  hp: 0,  armor: 0, gunDmg: 0, crit: 0, spd: 8,  jump: 22, glide: 0.12, swingSpdPct: 0, slashReach: 0, fullHeal: false },
+    { id: 8, name: "Last-Cell Lantern",   desc: "+7 Blade DMG, +8px Reach & +1 Armor",     color: "#fb7185", blinkCharges: 0, blinkDmg: 0,  hp: 10, armor: 1, gunDmg: 7, crit: 4, spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 4, slashReach: 8, fullHeal: false },
+    { id: 9, name: "Wetware Sovereign",   desc: "+1 Charge, +14 HP & +7 Blade DMG",        color: "#fde047", blinkCharges: 1, blinkDmg: 9,  hp: 14, armor: 1, gunDmg: 7, crit: 6, spd: 12, jump: 24, glide: 0.12, swingSpdPct: 5, slashReach: 7, fullHeal: false },
   ];
 
   // 11 Self-Contained v6.0 Story Cutscenes (played chronologically across Floors 1-10 + Victory)
