@@ -17,6 +17,9 @@
     BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES,
     COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck,
   } = content;
+  const STORY_CUTSCENE_ORDER = Array.isArray(content.STORY_CUTSCENE_ORDER) && content.STORY_CUTSCENE_ORDER.length > 0
+    ? content.STORY_CUTSCENE_ORDER
+    : [0, 5, 6, 1, 7, 8, 2, 9, 10, 3, 4];
 
   const canvas = document.getElementById("gameCanvas");
   const isAppleWebKit = /iPad|iPhone|iPod/.test(navigator.userAgent || "") ||
@@ -623,7 +626,9 @@
     }
   }
 
+  let suppressScrollIntoView = false;
   function ensureVisible(node) {
+    if (suppressScrollIntoView) return;
     if (node && typeof node.scrollIntoView === "function") {
       try { node.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {}
     }
@@ -893,6 +898,8 @@
   let cachedSkyGrad = null;
   let cachedSkyKey = "";
   let modalClearedPhase = "";
+  let frozenBackdropPhase = "";
+  let invPreviewAccum = 0.05;
   let lastPadJson = "";
   const cachedDirectNormBtns = [];
   for (let _bi = 0; _bi < 16; _bi += 1) cachedDirectNormBtns.push({ pressed: false, touched: false, value: 0 });
@@ -923,6 +930,7 @@
     cachedSkyGrad = null;
     cachedSkyKey = "";
     modalClearedPhase = "";
+    frozenBackdropPhase = "";
   }
 
   function computeLayout(w, h) {
@@ -2970,7 +2978,8 @@
       stopCutsceneVideo();
     }
     if (cutsceneTitle) cutsceneTitle.textContent = cs.title;
-    if (cutsceneSub) cutsceneSub.textContent = g.cutsceneReel ? `REEL ${g.cutsceneId + 1}/${CUTSCENES.length}  |  ${cs.subtitle}` : cs.subtitle;
+    const reelPos = Math.max(0, STORY_CUTSCENE_ORDER.indexOf(g.cutsceneId));
+    if (cutsceneSub) cutsceneSub.textContent = g.cutsceneReel ? `REEL ${reelPos + 1}/${STORY_CUTSCENE_ORDER.length}  |  ${cs.subtitle}` : cs.subtitle;
     if (cutsceneSpeaker) {
       cutsceneSpeaker.textContent = beat.speaker;
       cutsceneSpeaker.className = "bb-cs-speaker " + speakerClassFor(beat.speaker);
@@ -2979,8 +2988,8 @@
     if (cutsceneText) cutsceneText.textContent = beat.text;
     const isLastBeat = g.cutsceneBeat + 1 >= cs.beats.length;
     if (btnCsNext) {
-      if (isLastBeat && g.cutsceneReel && g.cutsceneId + 1 < CUTSCENES.length) {
-        btnCsNext.textContent = `NEXT EP (${g.cutsceneId + 2}/${CUTSCENES.length}) [A]`;
+      if (isLastBeat && g.cutsceneReel && reelPos + 1 < STORY_CUTSCENE_ORDER.length) {
+        btnCsNext.textContent = `NEXT EP (${reelPos + 2}/${STORY_CUTSCENE_ORDER.length}) [A]`;
       } else if (isLastBeat) {
         btnCsNext.textContent = "FINISH [A]";
       } else {
@@ -3100,7 +3109,9 @@
     }
     if (btnLoreWatchCs) {
       const targetCsId = typeof sel.cutsceneId === "number" ? sel.cutsceneId : 5 + (sel.difficultyMin || 0);
-      btnLoreWatchCs.textContent = `WATCH VEO CHRONICLE D${sel.difficultyMin || 0}`;
+      const targetCs = CUTSCENES[targetCsId];
+      const watchLbl = targetCs ? targetCs.title.split(":")[0].trim() : `CHAPTER ${sel.difficultyMin + 1}`;
+      btnLoreWatchCs.textContent = `WATCH ${watchLbl}`;
       btnLoreWatchCs.onclick = () => {
         audio.unlock();
         uiFocus.loreZone = "cutscenes";
@@ -3111,17 +3122,20 @@
     }
     if (loreCutsceneBar) {
       clearEl(loreCutsceneBar);
-      CUTSCENES.forEach((cs, idx) => {
-        const isCsSel = uiFocus.loreZone === "cutscenes" && uiFocus.loreCsSel === idx;
-        const shortTag = cs.category === "lore" ? `D${cs.tier} LORE` : `EP ${idx + 1}`;
+      STORY_CUTSCENE_ORDER.forEach((cid, orderIdx) => {
+        const cs = CUTSCENES[cid];
+        if (!cs) return;
+        const isCsSel = uiFocus.loreZone === "cutscenes" && uiFocus.loreCsSel === cid;
+        const shortTag = orderIdx === STORY_CUTSCENE_ORDER.length - 1 ? "EPILOGUE" : `CH ${orderIdx + 1}`;
         const rawTitle = cs.title.split(": ")[1] || cs.title;
         const cleanTitle = rawTitle.replace(/\s+/g, " ").trim();
         const b = el("button", {
           type: "button",
           className: `bb-lore-cs-btn${isCsSel ? " bb-sel" : ""}`,
           textContent: `${shortTag}: ${cleanTitle}`,
+          "data-cid": String(cid),
         });
-        b.addEventListener("click", () => { audio.unlock(); uiFocus.loreZone = "cutscenes"; uiFocus.loreCsSel = idx; engine.startCutscene(idx, "lore", true); syncPhaseOverlays(); });
+        b.addEventListener("click", () => { audio.unlock(); uiFocus.loreZone = "cutscenes"; uiFocus.loreCsSel = cid; engine.startCutscene(cid, "lore", true); syncPhaseOverlays(); });
         loreCutsceneBar.appendChild(b);
         if (isCsSel) focusTargetEl = b;
       });
@@ -5396,7 +5410,11 @@
           syncLoreDom();
         }
       } else if (uiFocus.loreZone === "cutscenes") {
-        if (lrDir) { uiFocus.loreCsSel = (uiFocus.loreCsSel + lrDir + CUTSCENES.length) % CUTSCENES.length; syncLoreDom(); }
+        if (lrDir) {
+          const curPos = Math.max(0, STORY_CUTSCENE_ORDER.indexOf(uiFocus.loreCsSel));
+          uiFocus.loreCsSel = STORY_CUTSCENE_ORDER[(curPos + lrDir + STORY_CUTSCENE_ORDER.length) % STORY_CUTSCENE_ORDER.length];
+          syncLoreDom();
+        }
         if (navDir < 0) { uiFocus.loreZone = "relics"; g.loreSel = Math.max(0, tierCount - 1); syncLoreDom(); }
         else if (navDir > 0) { uiFocus.loreZone = "close"; syncLoreDom(); }
         if (acceptEdge) { audio.unlock(); engine.startCutscene(uiFocus.loreCsSel, "lore", true); syncPhaseOverlays(); return; }
@@ -6543,23 +6561,199 @@
       }
       if (engine.state.titleIdleT >= AUTO_DEMO_IDLE_SEC) { engine.startDemo(engine.state.demoRunIdx); syncPhaseOverlays(); }
     }
-    accum += dt; let steps = 0;
-    while (accum >= FIXED_DT && steps < 2) { engine.step(FIXED_DT); accum -= FIXED_DT; steps += 1; }
-    if (steps === 2 && accum > FIXED_DT) accum = 0;
-    if (engine.state.phase !== lastPhase) syncPhaseOverlays();
+    const phNow = engine.state.phase;
+    if (phNow === "playing" || engine.state.demoMode) {
+      accum += dt; let steps = 0;
+      while (accum >= FIXED_DT && steps < 2) { engine.step(FIXED_DT); accum -= FIXED_DT; steps += 1; }
+      if (steps === 2 && accum > FIXED_DT) accum = 0;
+      frozenBackdropPhase = "";
+    } else {
+      accum = 0;
+    }
+    if (engine.state.phase !== lastPhase) {
+      if (engine.state.phase === "inventory") invPreviewAccum = 0.05;
+      frozenBackdropPhase = "";
+      syncPhaseOverlays();
+    }
     const curRoomKey = `${engine.state.floorNum}:${engine.state.roomZ}:${engine.state.roomX}:${engine.state.roomY}:${engine.curRoom() ? engine.curRoom().type : -1}`;
     if (curRoomKey !== lastMusicRoomKey) {
       lastMusicRoomKey = curRoomKey;
       if (engine.state.phase === "playing") syncGameMusic();
     }
-    if (engine.state.phase === "inventory") renderInvPreview();
+    if (engine.state.phase === "inventory") {
+      invPreviewAccum += dt;
+      if (invPreviewAccum >= 0.05) {
+        invPreviewAccum = 0;
+        renderInvPreview();
+      }
+    }
     syncRewardToastsDom();
     syncTouchHudAndCoach();
-    try { renderCanvas(); } catch (e) {}
+    const phDraw = engine.state.phase;
+    const isActiveWorld = phDraw === "playing" || engine.state.demoMode;
+    if (isActiveWorld) {
+      try { renderCanvas(); } catch (e) {}
+    } else if (frozenBackdropPhase !== phDraw) {
+      frozenBackdropPhase = phDraw;
+      try { renderCanvas(); } catch (e) {}
+    }
     window.requestAnimationFrame(tick);
   }
 
+  function bindMenuHoverSync() {
+    const isMouseEv = (e) => !e.pointerType || e.pointerType === "mouse";
+    const toggleActive = (list, activeIdx, cls = "bb-sel") => {
+      for (let i = 0; i < list.length; i += 1) {
+        if (list[i]) list[i].classList.toggle(cls, i === activeIdx);
+      }
+    };
+    if (titleOverlay) {
+      titleOverlay.addEventListener("pointerover", (e) => {
+        if (!isMouseEv(e) || engine.state.phase !== "title") return;
+        const btn = e.target.closest(".bb-menu-btn");
+        if (!btn) return;
+        const list = getTitleButtons();
+        const idx = list.indexOf(btn);
+        if (idx >= 0 && engine.state.menuSel !== idx) {
+          engine.state.menuSel = idx;
+          toggleActive(list, idx);
+        }
+      });
+    }
+    if (pauseOverlay) {
+      pauseOverlay.addEventListener("pointerover", (e) => {
+        if (!isMouseEv(e) || engine.state.phase !== "pause") return;
+        const btn = e.target.closest(".bb-menu-btn");
+        if (!btn) return;
+        const list = getPauseButtons();
+        const idx = list.indexOf(btn);
+        if (idx >= 0 && engine.state.menuSel !== idx) {
+          engine.state.menuSel = idx;
+          toggleActive(list, idx);
+        }
+      });
+    }
+    if (endOverlay) {
+      endOverlay.addEventListener("pointerover", (e) => {
+        if (!isMouseEv(e) || (engine.state.phase !== "victory" && engine.state.phase !== "gameover")) return;
+        const dc = e.target.closest(".bb-draft-card");
+        if (dc && endDraftCards) {
+          const cards = Array.from(endDraftCards.querySelectorAll(".bb-draft-card"));
+          const ci = cards.indexOf(dc);
+          if (ci >= 0) {
+            uiFocus.endZone = "draft";
+            uiFocus.draftSel = ci;
+            toggleActive(cards, ci, "bb-draft-sel");
+            toggleActive([btnEndRestart, btnEndRewardAd, btnEndBoss, btnEndTitle].filter(Boolean), -1);
+          }
+          return;
+        }
+        const btn = e.target.closest(".bb-menu-btn");
+        if (!btn) return;
+        const list = [btnEndRestart, btnEndRewardAd, btnEndBoss, btnEndTitle].filter(Boolean);
+        const idx = list.indexOf(btn);
+        if (idx >= 0) {
+          uiFocus.endZone = "buttons";
+          engine.state.menuSel = idx;
+          toggleActive(list, idx);
+        }
+      });
+    }
+    if (shopOverlay) {
+      shopOverlay.addEventListener("pointerover", (e) => {
+        if (!isMouseEv(e) || engine.state.phase !== "shop") return;
+        const card = e.target.closest(".bb-shop-card");
+        if (card) {
+          const cards = Array.from(shopOverlay.querySelectorAll(".bb-shop-card"));
+          const idx = cards.indexOf(card);
+          if (idx >= 0) {
+            engine.state.menuSel = idx;
+            uiFocus.shopLastCard = idx;
+            toggleActive(cards, idx, "bb-shop-sel");
+            if (btnShopClose) btnShopClose.classList.remove("bb-shop-sel");
+          }
+        } else if (e.target.closest("#btnShopClose")) {
+          engine.state.menuSel = 4;
+          toggleActive(Array.from(shopOverlay.querySelectorAll(".bb-shop-card")), -1, "bb-shop-sel");
+          if (btnShopClose) btnShopClose.classList.add("bb-shop-sel");
+        }
+      });
+    }
+    if (forgeOverlay) {
+      forgeOverlay.addEventListener("pointerover", (e) => {
+        if (!isMouseEv(e) || engine.state.phase !== "forge") return;
+        const card = e.target.closest(".bb-shop-card");
+        if (card) {
+          const cards = Array.from(forgeOverlay.querySelectorAll(".bb-shop-card"));
+          const idx = cards.indexOf(card);
+          if (idx >= 0) {
+            engine.state.forgeSel = idx;
+            uiFocus.forgeLastCard = idx;
+            toggleActive(cards, idx, "bb-shop-sel");
+            if (btnForgeClose) btnForgeClose.classList.remove("bb-shop-sel");
+          }
+        } else if (e.target.closest("#btnForgeClose")) {
+          engine.state.forgeSel = 4;
+          toggleActive(Array.from(forgeOverlay.querySelectorAll(".bb-shop-card")), -1, "bb-shop-sel");
+          if (btnForgeClose) btnForgeClose.classList.add("bb-shop-sel");
+        }
+      });
+    }
+    if (cutsceneOverlay) {
+      cutsceneOverlay.addEventListener("pointerover", (e) => {
+        if (!isMouseEv(e) || engine.state.phase !== "cutscene") return;
+        const btns = [btnCsNext, btnCsMute, btnCsSkip];
+        const b = e.target.closest("button");
+        const idx = btns.indexOf(b);
+        if (idx >= 0 && uiFocus.csSel !== idx) {
+          uiFocus.csSel = idx;
+          toggleActive(btns, idx);
+        }
+      });
+    }
+    if (loreOverlay) {
+      loreOverlay.addEventListener("pointerover", (e) => {
+        if (!isMouseEv(e) || engine.state.phase !== "lore") return;
+        const csBtn = e.target.closest(".bb-lore-cs-btn");
+        if (csBtn && loreCutsceneBar) {
+          const cid = Number(csBtn.getAttribute("data-cid"));
+          if (Number.isFinite(cid) && (uiFocus.loreZone !== "cutscenes" || uiFocus.loreCsSel !== cid)) {
+            uiFocus.loreZone = "cutscenes";
+            uiFocus.loreCsSel = cid;
+            Array.from(loreCutsceneBar.querySelectorAll(".bb-lore-cs-btn")).forEach((x) => {
+              x.classList.toggle("bb-sel", x === csBtn);
+            });
+            if (btnLorePlayAll) btnLorePlayAll.classList.remove("bb-sel");
+          }
+          return;
+        }
+        const card = e.target.closest(".bb-lore-card");
+        if (card && loreRelicList) {
+          const cards = Array.from(loreRelicList.querySelectorAll(".bb-lore-card"));
+          const idx = cards.indexOf(card);
+          if (idx >= 0 && (uiFocus.loreZone !== "relics" || engine.state.loreSel !== idx)) {
+            suppressScrollIntoView = true;
+            try {
+              uiFocus.loreZone = "relics";
+              engine.state.loreSel = idx;
+              toggleActive(cards, idx);
+              if (loreCutsceneBar) toggleActive(Array.from(loreCutsceneBar.querySelectorAll(".bb-lore-cs-btn")), -1);
+              if (btnLorePlayAll) btnLorePlayAll.classList.remove("bb-sel");
+            } finally { suppressScrollIntoView = false; }
+          }
+          return;
+        }
+        if (e.target.closest("#btnLorePlayAll") && btnLorePlayAll) {
+          uiFocus.loreZone = "playall";
+          btnLorePlayAll.classList.add("bb-sel");
+          if (loreCutsceneBar) toggleActive(Array.from(loreCutsceneBar.querySelectorAll(".bb-lore-cs-btn")), -1);
+        }
+      });
+    }
+  }
+
   resize();
+  bindMenuHoverSync();
   renderControlsList();
   loadProgression();
   loadSavedDecks();

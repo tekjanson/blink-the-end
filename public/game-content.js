@@ -63,6 +63,10 @@
     9: 10,
   };
 
+  // Canonical chronological story playback order (Ch 1 -> Ch 10 -> Epilogue)
+  // Keeps existing CUTSCENES[].id (0..10) intact for save compatibility.
+  const STORY_CUTSCENE_ORDER = [0, 5, 6, 1, 7, 8, 2, 9, 10, 3, 4];
+
   const OBJ_NONE = 0;
   const OBJ_KOTH = 1;
   const OBJ_BEACONS = 2;
@@ -440,17 +444,17 @@
       imageKey: "lore-d0",
       videoSrc: "./assets/cutscenes/lore-d0.mp4",
       posterSrc: "./assets/cutscenes/lore-d0.jpg",
-      durationSec: 38.71,
-      beatTimes: [0, 14.71, 28.06],
+      durationSec: 35.03,
+      beatTimes: [0, 15.15, 26.56],
       category: "lore",
       tier: 0,
       relicIds: [0, 1, 2, 3],
       title: "CHAPTER 2: HOW THE WORLD WENT QUIET",
       subtitle: "FLOOR 2 — MEMORY OF MERCY GENERAL",
       beats: [
-        { speaker: "ARCHIVE LOG", text: "Mercy General Hospital, Boston. Maternity wing closed after twelve consecutive months with zero births. Blue sheets draped over twelve empty cribs, hallway lights left blinking on timers." },
-        { speaker: "LEXI", text: "People didn't vanish in one loud night, Marcy. They got tired of riding alone, folded their coats on the porch railing, and stepped off the train. Don't you ever step off early." },
-        { speaker: "MARCY", text: "I grew up in that silence with only Mom to describe what a noisy kitchen sounded like. Every floor I climb proves we refused to let go." },
+        { speaker: "ARCHIVE LOG", text: "Floor Two archival feed — Mercy General Hospital, Boston. Maternity wing closed after twelve consecutive months with zero births. Blue sheets draped over twelve empty cribs, hallway lights left blinking on timers." },
+        { speaker: "MARCY", text: "Still broadcasting into empty concrete. Mom told me people didn't vanish in one loud night—they got tired of riding alone, folded their coats on the porch railing, and stepped off the train." },
+        { speaker: "LEXI", text: "Promise me you won't step off early, Marcy. Keep climbing through the silence—every step up proves we refused to let go." },
       ],
     },
     {
@@ -458,17 +462,17 @@
       imageKey: "lore-d1",
       videoSrc: "./assets/cutscenes/lore-d1.mp4",
       posterSrc: "./assets/cutscenes/lore-d1.jpg",
-      durationSec: 34.56,
-      beatTimes: [0, 12.96, 24.65],
+      durationSec: 32.53,
+      beatTimes: [0, 13.51, 23.78],
       category: "lore",
       tier: 1,
       relicIds: [4, 5, 6, 7],
       title: "CHAPTER 3: MACHINES WITHOUT PEOPLE",
       subtitle: "FLOOR 3 — THE DRIFTING CITY",
       beats: [
-        { speaker: "ARCHIVE LOG", text: "City automation warranty notice: Boston's transit trains, street sweepers, and tower security drones are certified for sixty-five years of zero-touch operation." },
-        { speaker: "MARCY", text: "They promised machines would run forever without us. Instead, dead sweepers rust under goldenrod, empty trains announce stops to nobody, and security bots attack anything warm." },
-        { speaker: "M-09 \"MOTH\"", text: "Attention, commuter! Inbound train to South Station is delayed by... thirty-six winters. Please stand clear of the closing doors." },
+        { speaker: "ARCHIVE LOG", text: "Floor Three transit notice: inbound train to South Station delayed by thirty-six winters. Municipal trains, street sweepers, and tower security drones are certified for sixty-five years of zero-touch operation." },
+        { speaker: "MARCY", text: "They promised machines would run forever without us. Instead, dead sweepers rust under goldenrod, empty speakers talk to nobody, and tower bots attack anything warm." },
+        { speaker: "MARCY", text: "Wait—hear that little metallic chime echoing down from Floor Four? It doesn't sound like a turret. I'm heading up to see what's still awake." },
       ],
     },
     {
@@ -476,17 +480,17 @@
       imageKey: "lore-d2",
       videoSrc: "./assets/cutscenes/lore-d2.mp4",
       posterSrc: "./assets/cutscenes/lore-d2.jpg",
-      durationSec: 29.43,
-      beatTimes: [0, 13.01, 18.3],
+      durationSec: 33.1,
+      beatTimes: [0, 12.76, 21.98],
       category: "lore",
       tier: 2,
       relicIds: [8, 9, 10, 11],
       title: "CHAPTER 5: ARTHUR'S MAPLE SEEDS",
       subtitle: "FLOOR 5 — THE LINEMAN'S PROMISE",
       beats: [
-        { speaker: "ARTHUR", text: "You're really climbing all ten floors, kid? I'm Arthur—kept the Charles River power relays humming after everyone else left. Tuck this jar of winged maple seeds into your coat pocket." },
-        { speaker: "MARCY", text: "Why carry tree seeds into a concrete tower full of rogue security drones, Arthur?" },
-        { speaker: "ARTHUR", text: "Because if there really is another living soul up under that glass roof, they don't need another blinking screen. They need something alive that can still grow." },
+        { speaker: "MARCY", text: "Five floors up and my lungs are burning. I can still feel the glass jar of winged maple seeds rattling in my coat pocket—old Arthur pressed them into my hand back at the Charles River footbridge." },
+        { speaker: "ARTHUR", text: "You're really climbing all ten floors, kid? I kept these river relays humming after everyone else left, so tuck these maple seeds inside your jacket before you cross." },
+        { speaker: "ARTHUR", text: "If there really is another living soul under that glass roof, they don't need another blinking screen. They need something alive that can still grow." },
       ],
     },
     {
@@ -494,15 +498,15 @@
       imageKey: "lore-d3",
       videoSrc: "./assets/cutscenes/lore-d3.mp4",
       posterSrc: "./assets/cutscenes/lore-d3.jpg",
-      durationSec: 44.46,
-      beatTimes: [0, 17.03, 30.03],
+      durationSec: 42.92,
+      beatTimes: [0, 15.48, 28.48],
       category: "lore",
       tier: 3,
       relicIds: [12, 13, 14, 15],
       title: "CHAPTER 6: THE LOCKED GREEN KIOSK",
       subtitle: "FLOOR 6 — IRON IN THE SPINE",
       beats: [
-        { speaker: "MARCY", text: "When I was eight, pneumonia hit my mother during a February ice storm. She swung an iron wrench until her knuckles bled at a glowing green clinic box chirping Optimal while locking medicine behind a dead hospital's signature." },
+        { speaker: "MARCY", text: "There's a glowing green clinic terminal humming on Floor Six—the exact kind that locked medicine away behind a dead hospital's signature when pneumonia hit my mother in the February ice storm. I was eight, watching her swing an iron wrench until her knuckles bled." },
         { speaker: "LEXI", text: "Don't let that locked green box make you bitter, Marcy—let it make you iron. Never trust a cheerful screen telling you everything is fine while people shiver in the dark." },
         { speaker: "LEXI", text: "I poured everything fierce in me into this brown leather journal. If there are no children left to carry our names forward, then our pages have to be our children. Keep writing, small one." },
       ],
@@ -1020,6 +1024,7 @@
     PROTO_NONE, PROTO_SNARES, PROTO_AEGIS, PROTO_SEISMIC,
     ROOM_EMPTY, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL,
     FLOOR_STORY_CUTSCENES,
+    STORY_CUTSCENE_ORDER,
     OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, OBJ_NAMES,
     CARD_MONSTER, CARD_SPELL, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS,
     TAG_SHADOW, TAG_FROST, TAG_VOLT, TAG_SKY, TAG_IRON, TAG_SOLAR, TAG_NAMES, TAG_COLORS,

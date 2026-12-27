@@ -137,8 +137,9 @@ html, body {
 .bb-title-right {
   border-color: rgba(250, 204, 21, 0.88);
   justify-content: space-between;
-  gap: clamp(10px, 1.6vh, 20px);
-  padding: clamp(20px, 4vh, 52px) clamp(20px, 2.5vw, 44px);
+  gap: clamp(5px, 0.9vh, 10px);
+  padding: clamp(10px, 1.8vh, 22px) clamp(14px, 2vw, 28px);
+  overflow-y: auto;
 }
 
 .bb-title-h1 {
@@ -198,7 +199,6 @@ html, body {
   max-height: clamp(180px, 34vh, 360px);
   max-width: 75%;
   object-fit: contain;
-  filter: drop-shadow(0 24px 18px rgba(0, 0, 0, 0.72));
 }
 
 .bb-hero-name {
@@ -217,6 +217,7 @@ html, body {
 }
 
 .bb-menu-btn {
+  position: relative;
   flex: 1;
   width: 100%;
   display: flex;
@@ -225,19 +226,21 @@ html, body {
   background: rgba(15, 23, 42, 0.94);
   border: 2px solid rgba(100, 116, 139, 0.86);
   color: #f1f5f9;
-  font-size: clamp(1.05rem, 2vw, 2.15rem);
+  font-size: clamp(0.88rem, 1.55vw, 1.45rem);
   font-weight: 600;
   letter-spacing: 0.03em;
   text-decoration: none;
   cursor: pointer;
-  padding: 8px 16px;
-  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+  min-height: 34px;
+  padding: 6px 26px;
+  transition: border-color 110ms ease, background-color 110ms ease, color 110ms ease;
 }
 
 @media (hover: hover) {
   .bb-menu-btn:hover {
     background: rgba(14, 48, 74, 0.98);
-    border: 3px solid #38bdf8;
+    border-color: #38bdf8;
+    box-shadow: inset 0 0 0 1px #38bdf8;
     color: #38bdf8;
     outline: none;
   }
@@ -245,16 +248,20 @@ html, body {
 
 .bb-menu-btn.bb-sel {
   background: #facc15;
-  border: 3px solid #ffffff;
+  border-color: #ffffff;
+  box-shadow: inset 0 0 0 1px #ffffff, 0 0 10px rgba(250, 204, 21, 0.55);
   color: #080c16;
   font-weight: 800;
-  box-shadow: 0 0 14px rgba(250, 204, 21, 0.78);
   outline: none;
 }
 
 .bb-menu-btn.bb-sel::before {
-  content: "\25B6  ";
-  font-size: 0.85em;
+  content: "\25B6";
+  position: absolute;
+  left: 10px;
+  font-size: 0.82em;
+  line-height: 1;
+  pointer-events: none;
 }
 
 .bb-menu-boss {
@@ -1164,8 +1171,8 @@ html, body {
   max-height: 94vh;
   overflow-y: auto;
   border-color: #facc15;
-  gap: clamp(10px, 1.8vh, 20px);
-  padding: clamp(14px, 3vh, 36px);
+  gap: clamp(6px, 1.1vh, 12px);
+  padding: clamp(12px, 2vh, 22px);
 }
 
 .bb-end-panel {
@@ -1175,7 +1182,7 @@ html, body {
 .bb-vertical-btns {
   display: flex;
   flex-direction: column;
-  gap: clamp(8px, 1.5vh, 14px);
+  gap: clamp(5px, 0.9vh, 10px);
 }
 
 .bb-end-stats {
@@ -1237,6 +1244,10 @@ html, body {
   object-position: center 22%;
   animation: bbKenBurns 22s ease-in-out infinite;
   display: block;
+}
+
+.bb-cutscene-screen.hidden .bb-cs-img {
+  animation: none;
 }
 
 .bb-cs-video {
@@ -1469,8 +1480,9 @@ html, body {
 
 .bb-lore-story {
   margin: 0;
-  font-size: clamp(0.92rem, 1.32vw, 1.2rem);
-  line-height: 1.45;
+  padding-bottom: 4px;
+  font-size: clamp(0.84rem, 1.22vw, 1.06rem);
+  line-height: 1.4;
   color: #f1f5f9;
   flex: 1;
   min-height: 0;
@@ -1611,7 +1623,7 @@ html, body {
     min-height: 28px;
   }
   .bb-menu-btn.bb-sel {
-    border-width: 3px;
+    border-width: 2px;
   }
   .bb-menu-compact {
     font-size: 0.68rem;
@@ -2325,9 +2337,7 @@ html, body {
   pointer-events: auto;
   border-radius: 50%;
   border: 3px solid rgba(226, 232, 240, 0.72);
-  background: rgba(8, 13, 28, 0.28);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  background: rgba(8, 13, 28, 0.42);
   color: #f8fafc;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
   display: flex;

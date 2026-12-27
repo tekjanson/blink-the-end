@@ -67,6 +67,7 @@
       CRATE_GOLD, CRATE_TNT, PROTO_SNARES, PROTO_AEGIS, PROTO_SEISMIC,
       ROOM_EMPTY, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL,
       FLOOR_STORY_CUTSCENES,
+      STORY_CUTSCENE_ORDER,
       OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE,
       SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, GEAR_SLOTS,
       CARD_MONSTER, CARD_SPELL, CARD_TRAP, CARDS, FUSIONS, ENEMY_CARDS, STARTER_DECKS,
@@ -2283,15 +2284,23 @@
       if (g.cutsceneBeat + 1 < cs.beats.length) {
         g.cutsceneBeat += 1;
         onSfx("scrap");
-      } else if (g.cutsceneReel && g.cutsceneId + 1 < CUTSCENES.length) {
-        g.cutsceneId += 1;
-        g.cutsceneBeat = 0;
-        if (!g.cutscenesSeen.includes(g.cutsceneId)) {
-          g.cutscenesSeen.push(g.cutsceneId);
-          g.cutscenesSeen.sort((a, b) => a - b);
-          onCutsceneSeen(g.cutsceneId);
+      } else if (g.cutsceneReel) {
+        const order = Array.isArray(STORY_CUTSCENE_ORDER) && STORY_CUTSCENE_ORDER.length > 0
+          ? STORY_CUTSCENE_ORDER
+          : [0, 5, 6, 1, 7, 8, 2, 9, 10, 3, 4];
+        const pos = order.indexOf(g.cutsceneId);
+        if (pos >= 0 && pos + 1 < order.length) {
+          g.cutsceneId = order[pos + 1];
+          g.cutsceneBeat = 0;
+          if (!g.cutscenesSeen.includes(g.cutsceneId)) {
+            g.cutscenesSeen.push(g.cutsceneId);
+            g.cutscenesSeen.sort((a, b) => a - b);
+            onCutsceneSeen(g.cutsceneId);
+          }
+          onSfx("shrine");
+        } else {
+          finishCutscene();
         }
-        onSfx("shrine");
       } else {
         finishCutscene();
       }
