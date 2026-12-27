@@ -132,6 +132,34 @@ function serveStaticFile(req, res, filePath) {
   return fs.createReadStream(resolved).pipe(res);
 }
 
+const PLAYER_COOKIE_NAME = "bb_player_id";
+const PLAYER_ID_RE = /^[a-z0-9_-]{4,48}$/i;
+
+function parseCookieMap(cookieHeader) {
+  const map = {};
+  for (const part of String(cookieHeader || "").split(";")) {
+    const idx = part.indexOf("=");
+    if (idx <= 0) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) { try { map[k] = decodeURIComponent(v); } catch { map[k] = v; } }
+  }
+  return map;
+}
+
+function resolvePlayerId(req) {
+  const hdr = String((req && req.headers && req.headers["x-bb-player-id"]) || "").trim();
+  if (hdr && PLAYER_ID_RE.test(hdr)) return hdr.toLowerCase();
+  const ck = String(parseCookieMap(req && req.headers && req.headers.cookie)[PLAYER_COOKIE_NAME] || "").trim();
+  if (ck && PLAYER_ID_RE.test(ck)) return ck.toLowerCase();
+  return "default";
+}
+
+function setPlayerCookie(res, pid) {
+  if (!pid || pid === "default") return;
+  res.setHeader("Set-Cookie", `${PLAYER_COOKIE_NAME}=${encodeURIComponent(pid)}; Path=/; Max-Age=31536000; SameSite=Lax`);
+}
+
 function createBlinkTheEndApp(opts = {}) {
   const port = opts.port !== undefined ? opts.port : parseInt(process.env.PORT || "5400", 10) || 5400;
   const host = opts.host || process.env.HOST || "127.0.0.1";
@@ -143,50 +171,70 @@ function createBlinkTheEndApp(opts = {}) {
     try {
       const urlObj = new URL(req.url || "/", `http://${host}:${port}`);
       const p = urlObj.pathname;
+      const playerId = resolvePlayerId(req);
 
+      if (p === "/api/session" && req.method === "GET") {
+        const prof = store.getProfile(playerId);
+        setPlayerCookie(res, playerId);
+        return sendJson(res, 200, { ok: true, playerId, playerName: prof.playerName || "Pilot", isolated: playerId !== "default" });
+      }
+      if (p === "/api/session" && req.method === "POST") {
+        const body = await readJsonBody(req);
+        const activeId = (body && typeof body.playerId === "string" && PLAYER_ID_RE.test(body.playerId.trim()))
+          ? body.playerId.trim().toLowerCase()
+          : playerId;
+        let prof = store.getProfile(activeId);
+        if (body && typeof body.playerName === "string" && body.playerName.trim()) {
+          prof = store.setPlayerName(body.playerName.trim(), activeId);
+        }
+        setPlayerCookie(res, activeId);
+        return sendJson(res, 200, { ok: true, playerId: activeId, playerName: prof.playerName || "Pilot", isolated: activeId !== "default" });
+      }
       if (p === "/api/health" && req.method === "GET") {
         return sendJson(res, 200, {
           ok: true,
           app: "blink-the-end",
           title: "Blink the End",
           version: PKG_VERSION,
-          ...store.getStats(),
+          ...store.getStats(playerId),
         });
       }
       if (p === "/api/progression" && req.method === "GET") {
-        return sendJson(res, 200, { ok: true, progression: store.getProgression() });
+        setPlayerCookie(res, playerId);
+        return sendJson(res, 200, { ok: true, playerId, progression: store.getProgression(playerId) });
       }
       if (p === "/api/progression" && req.method === "POST") {
-        return sendJson(res, 200, { ok: true, progression: store.saveProgression(await readJsonBody(req)) });
+        setPlayerCookie(res, playerId);
+        return sendJson(res, 200, { ok: true, playerId, progression: store.saveProgression(await readJsonBody(req), playerId) });
       }
       if (p === "/api/decks" && req.method === "GET") {
-        return sendJson(res, 200, { ok: true, decks: store.listDecks() });
+        return sendJson(res, 200, { ok: true, decks: store.listDecks(playerId) });
       }
       if (p === "/api/decks" && req.method === "POST") {
-        return sendJson(res, 201, { ok: true, deck: store.saveDeck(await readJsonBody(req)) });
+        return sendJson(res, 201, { ok: true, deck: store.saveDeck(await readJsonBody(req), playerId) });
       }
       if (p.startsWith("/api/decks/") && req.method === "DELETE") {
         const id = decodeURIComponent(p.slice("/api/decks/".length));
-        const deleted = store.deleteDeck(id);
+        const deleted = store.deleteDeck(id, playerId);
         return deleted ? sendJson(res, 200, { ok: true, deleted: id }) : sendJson(res, 404, { ok: false, error: "Not found" });
       }
       if (p === "/api/lore" && req.method === "GET") {
-        return sendJson(res, 200, { ok: true, ...store.getLore() });
+        return sendJson(res, 200, { ok: true, ...store.getLore(playerId) });
       }
       if (p === "/api/lore/unlock" && req.method === "POST") {
         const body = await readJsonBody(req);
-        return sendJson(res, 200, { ok: true, ...store.unlockLore(body && body.relicId) });
+        return sendJson(res, 200, { ok: true, ...store.unlockLore(body && body.relicId, playerId) });
       }
       if (p === "/api/lore/cutscene" && req.method === "POST") {
         const body = await readJsonBody(req);
-        return sendJson(res, 200, { ok: true, ...store.markCutsceneSeen(body && body.cutsceneId) });
+        return sendJson(res, 200, { ok: true, ...store.markCutsceneSeen(body && body.cutsceneId, playerId) });
       }
       if (p === "/api/scores" && req.method === "GET") {
         return sendJson(res, 200, { ok: true, scores: store.listScores(urlObj.searchParams.get("limit") || "50") });
       }
       if (p === "/api/scores" && req.method === "POST") {
         const body = await readJsonBody(req);
-        return sendJson(res, 201, { ok: true, entry: store.addScore(body) });
+        return sendJson(res, 201, { ok: true, entry: store.addScore({ ...body, playerId }, playerId) });
       }
       if (p === "/api/loop-graph" && req.method === "GET") {
         let snap = null;

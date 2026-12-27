@@ -2250,15 +2250,16 @@ html, body {
   color: #fecaca;
 }
 
-/* Pure Mobile Right-Thumb Action Pad (large, translucent glass, forgiving hit-slop) */
+/* Pure Mobile Right-Thumb Action Pad (spacious L-arc, zero accidental Blink taps) */
 .bb-touch-pad {
   position: absolute;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: max(14px, env(safe-area-inset-bottom));
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: 94px 102px;
-  grid-template-rows: 86px 102px;
-  gap: 12px;
+  grid-template-columns: 88px 102px;
+  grid-template-rows: 92px 102px;
+  column-gap: 28px;
+  row-gap: 28px;
   align-items: end;
   justify-items: end;
   z-index: 9;
@@ -2268,8 +2269,8 @@ html, body {
 .bb-touch-pad.bb-touch-no-blink .bb-tbtn-hit {
   grid-column: 2;
   grid-row: 2;
-  width: 106px;
-  height: 106px;
+  width: 102px;
+  height: 102px;
 }
 
 .bb-touch-pad.bb-touch-no-blink .bb-tbtn-jump {
@@ -2305,7 +2306,7 @@ html, body {
 .bb-tbtn::after {
   content: "";
   position: absolute;
-  inset: -14px;
+  inset: -6px;
   border-radius: 50%;
 }
 
@@ -2323,14 +2324,14 @@ html, body {
 
 .bb-tbtn-jump {
   grid-column: 1;
-  grid-row: 1;
+  grid-row: 2;
   width: 82px;
   height: 82px;
   border-color: rgba(52, 211, 153, 0.85);
 }
 
 .bb-tbtn-hit {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 2;
   width: 92px;
   height: 92px;
@@ -2339,9 +2340,9 @@ html, body {
 
 .bb-tbtn-blink {
   grid-column: 2;
-  grid-row: 2;
-  width: 98px;
-  height: 98px;
+  grid-row: 1;
+  width: 90px;
+  height: 90px;
   border-color: rgba(56, 189, 248, 0.90);
   background: rgba(12, 42, 74, 0.34);
 }
@@ -2400,6 +2401,12 @@ html, body {
   border-color: #c084fc;
   background: rgba(88, 28, 135, 0.84);
   color: #f3e8ff;
+}
+
+.bb-player-pill {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  opacity: 0.92;
 }
 
 /* Title Screen Hero Trait & Kit Pills */

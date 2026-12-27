@@ -408,7 +408,7 @@
       g.equipped.reduce((acc, it) => acc + (it ? Math.round((it[key] || 0) * (scaleUpg ? upgMult(it) : 1)) : 0), 0);
     const sumGearArmor = () => {
       const raw = g.equipped.reduce((acc, it) => acc + (it ? (it.armorBonus || 0) + Math.floor((it.upgradeLvl || 0) / 2) : 0), 0);
-      return g.heroIdx === 1 ? Math.round(raw * 1.25) : raw;
+      return (g.heroIdx === 1 && hasHeroTrait()) ? Math.round(raw * 1.25) : raw;
     };
     const TECH_TUNING = content.TECH_TUNING || {
       shadowReachRange: 80,
@@ -493,6 +493,33 @@
     function hasMechanic(id) {
       if (typeof isMechanicUnlocked !== "function") return true;
       return isMechanicUnlocked(getEffectiveUnlockLevel(), id);
+    }
+
+    function hasHeroTrait() {
+      if (g.forceFullComplexity || g.deckMode === "eternal" || g.danger >= 1 || g.demoMode) return true;
+      if (g.progression && g.progression.weeklyResetUnlocks === false) return true;
+      return getEffectiveUnlockLevel() >= 1;
+    }
+
+    function setWeeklyResetUnlocks(enabled) {
+      g.progression.weeklyResetUnlocks = Boolean(enabled);
+      syncComplexityTier();
+      notifyProgression();
+      return g.progression.weeklyResetUnlocks;
+    }
+
+    function resetSeasonLoopNow() {
+      g.progression.seasonRuns = 0;
+      g.progression.seasonGrit = 0;
+      g.progression.seasonBossesSlain = 0;
+      g.progression.seasonDeck = [];
+      g.progression.seasonPool = [];
+      g.progression.highestBossCleared = 0;
+      g.runBossUnlockLevel = 0;
+      if (g.deckMode === "season") g.activeDeck = [];
+      syncComplexityTier();
+      notifyProgression();
+      return clone(g.progression);
     }
 
     function syncComplexityTier() {
@@ -887,7 +914,7 @@
       if (stacks < 3) return 0;
       origin.shockStacks = 0;
       const floorScale = 1 + (g.floorNum - 1) * 0.24;
-      const elemMult = g.heroIdx === 3 ? 1.20 : 1.0;
+      const elemMult = (g.heroIdx === 3 && hasHeroTrait()) ? 1.20 : 1.0;
       const chainDmg = Math.round(34 * stacks * floorScale * getBranchMasteryMult(2) * elemMult);
       spawnRing(origin.x, origin.y, 175, "#38bdf8", 0.34);
       spawnText(origin.x, origin.y - origin.radius - 32, `TESLA CHAIN! ${chainDmg}`, "#67e8f9");
@@ -929,7 +956,7 @@
       origin.burnStacks = 0;
       origin.burnT = 0;
       const floorScale = 1 + (g.floorNum - 1) * 0.25;
-      const elemMult = g.heroIdx === 3 ? 1.20 : 1.0;
+      const elemMult = (g.heroIdx === 3 && hasHeroTrait()) ? 1.20 : 1.0;
       const flareDmg = Math.round(36 * stacks * floorScale * elemMult);
       spawnRing(origin.x, origin.y, 170, "#facc15", 0.38);
       spawnText(origin.x, origin.y - origin.radius - 36, `SOLAR FLARE! ${flareDmg}`, "#facc15");
@@ -1073,7 +1100,7 @@
         });
       }
     };
-    const getGoldFindPct = () => sumGear("goldPct") + (g.heroIdx === 3 ? 15 : 0) + (hasMechanic("apexCharge") ? 15 : 0);
+    const getGoldFindPct = () => sumGear("goldPct") + ((g.heroIdx === 3 && hasHeroTrait()) ? 15 : 0) + (hasMechanic("apexCharge") ? 15 : 0);
     const getExpectedBlinkDmg = (e) => {
       const wasStun = e && e.stunT > 0.46;
       const wasPlunge = (g.airHeight != null ? g.airHeight : Math.max(0, g.pz - (g.groundZ || 0))) >= 34;
@@ -1091,7 +1118,7 @@
     };
     const getBlinkRechargeDur = () => Math.max(0.55, (BAL.blinkBaseCd - (g.blinkLvl - 1) * 0.12) * (1 - sumGearBlinkCdPct() / 100) * (g.techs[2] ? 0.8 : 1) * (hasRoomCard(6) ? 0.75 : 1) * (hasFusion(6) ? 0.85 : 1));
     const getMoveSpeed = () => {
-      const fireBoost = (g.heroIdx === 2 && (g.time - (g.lastShotT || -10)) < 0.7) ? 1.10 : 1.0;
+      const fireBoost = (g.heroIdx === 2 && hasHeroTrait() && (g.time - (g.lastShotT || -10)) < 0.7) ? 1.10 : 1.0;
       return (HEROES[g.heroIdx].speed + (g.bonusSpd || 0)) * (1 + sumGear("spdPct") / 100) * (1 + g.flowStacks * 0.05) * fireBoost;
     };
     const getGlideMult = () => 1.38 * (1 + (g.bonusGlide || 0)) * (g.techs[4] ? 1.25 : 1.0) * (hasRoomCard(9) ? 1.25 : 1.0);
@@ -2755,7 +2782,7 @@
       if (rm.type === ROOM_COMBAT && !rm.cleared && !rm.spawned) {
         rm.spawned = true;
         drawRoomHand();
-        if (g.heroIdx === 0) { g.flowStacks = Math.max(g.flowStacks, 1); g.flowT = Math.max(g.flowT, 5.0); }
+        if (g.heroIdx === 0 && hasHeroTrait()) { g.flowStacks = Math.max(g.flowStacks, 1); g.flowT = Math.max(g.flowT, 5.0); }
         const extra = (hasEnemyCard(4) ? 1 : 0) + (rm.zone || 0);
         spawnCrate(ROOM_W * 0.5, ROOM_H * 0.5, CRATE_TNT, false);
         spawnCrate(ROOM_W * 0.25, ROOM_H * 0.72, CRATE_GOLD, false);
@@ -2780,7 +2807,7 @@
       } else if (rm.type === ROOM_BOSS && !rm.cleared && !rm.spawned) {
         rm.spawned = true;
         drawRoomHand();
-        if (g.heroIdx === 0) { g.flowStacks = Math.max(g.flowStacks, 1); g.flowT = Math.max(g.flowT, 5.0); }
+        if (g.heroIdx === 0 && hasHeroTrait()) { g.flowStacks = Math.max(g.flowStacks, 1); g.flowT = Math.max(g.flowT, 5.0); }
         spawnCrate(ROOM_W * 0.28, ROOM_H * 0.58, CRATE_TNT, true);
         spawnCrate(ROOM_W * 0.72, ROOM_H * 0.58, CRATE_TNT, true);
         if (g.floorNum === MAX_FLOORS) {
@@ -3045,7 +3072,7 @@
       const isHeavyHit = Boolean(fromBlink || isCrit || isPlunge || tag === "BACKSTAB!");
       if (allowChain && e.slowT > 0 && isHeavyHit && (hasFusion(1) || getCryoSourceCount() >= 1)) {
         const strongCryo = Boolean(hasFusion(1) || getCryoSourceCount() >= 2);
-        const elemMult = g.heroIdx === 3 ? 1.20 : 1.0;
+        const elemMult = (g.heroIdx === 3 && hasHeroTrait()) ? 1.20 : 1.0;
         const shMult = (strongCryo ? 1.65 : 1.30) * getBranchMasteryMult(0) * elemMult;
         d *= shMult;
         tag = "CRYO SHATTER!";
@@ -3493,7 +3520,7 @@
             mult *= 1.40;
             g.skyChargeT = 0;
           }
-          if (wasExposed && g.heroIdx === 0 && Math.cos(e.facingAng - Math.atan2(e.y - oy, e.x - ox)) > 0.25) mult *= 1.15;
+          if (wasExposed && g.heroIdx === 0 && hasHeroTrait() && Math.cos(e.facingAng - Math.atan2(e.y - oy, e.x - ox)) > 0.25) mult *= 1.15;
           if (e.shockStacks >= 3) triggerTeslaChain(e);
           if (skyDrop) {
             spawnRing(e.x, e.y, 150, "#67e8f9", 0.36, 0);
@@ -4559,7 +4586,7 @@
             // Distinct sidearm tactical roles: Frost chills, Scatter blasts back, Arc applies STATIC, Rail pierces
             e.exposedT = 4.0;
             if (p.isSummon) g.summonHits += 1;
-            else if (g.heroIdx === 2) {
+            else if (g.heroIdx === 2 && hasHeroTrait()) {
               g.sidearmHitCount = (g.sidearmHitCount || 0) + 1;
               if (g.sidearmHitCount % 3 === 0) e.exposedT = Math.max(e.exposedT, 4.2);
             }
@@ -4820,7 +4847,7 @@
         if (!e.isFlying && (e.x !== bpx || e.y !== bpy) && kbs > 210) sl = true;
         if (sl) {
           e.stunT = 0.55; e.exposedT = 4.0;
-          if (g.heroIdx === 1) {
+          if (g.heroIdx === 1 && hasHeroTrait()) {
             g.roomShieldHp = Math.min(80, (g.roomShieldHp || 0) + 8);
           }
           const domino = hasDominoSynergy();
@@ -4965,7 +4992,7 @@
       drawRoomHand, triggerRoomTrap, hasRoomCard, hasEnemyCard, setDeckCard, selectPreset, saveCustomPreset,
       setProgression, getProgression, setDeckMode, selectEternalDeck, saveEternalDeck, promoteSeasonToEternal,
       generateDraftChoices, pickDraftCard, pickBossDraftCard, recordRoundEnded, syncComplexityTier,
-      hasMechanic, getEffectiveUnlockLevel,
+      hasMechanic, hasHeroTrait, getEffectiveUnlockLevel, setWeeklyResetUnlocks, resetSeasonLoopNow,
       interactRoom, interactPrompt, applyFloorPowerup, setUnlockedLore, unlockNextLoreRelic,
       startCutscene, startCutsceneReel, advanceCutscene, skipCutscene, closeJournalNote, activateHealAltar,
       getBlinkRange, getBlinkDmg, getExecMult, getExpectedBlinkDmg, isEnemyExecReady, getBlinkRechargeDur, getMoveSpeed, getGlideMult, getSidearmDmg, getSlashDmg, getHeroKit, getDrPct, currentGunId,

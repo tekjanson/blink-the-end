@@ -758,6 +758,7 @@
     const s = getSeasonInfo(nowDate);
     return {
       activeMode: "season",
+      weeklyResetUnlocks: true,
       seasonId: s.seasonId,
       seasonName: s.name,
       seasonRuns: 0,
@@ -833,6 +834,7 @@
       : inferredBoss;
     const prog = {
       activeMode: raw.activeMode === "eternal" ? "eternal" : "season",
+      weeklyResetUnlocks: raw.weeklyResetUnlocks !== false,
       seasonId: typeof raw.seasonId === "string" && raw.seasonId.trim() ? raw.seasonId.trim() : base.seasonId,
       seasonName: typeof raw.seasonName === "string" && raw.seasonName.trim() ? raw.seasonName.trim() : base.seasonName,
       seasonRuns: Math.max(0, Math.round(Number(raw.seasonRuns || 0)) || 0),
@@ -855,14 +857,15 @@
     const cur = getSeasonInfo(nowDate);
     if (prog.seasonId === cur.seasonId) {
       prog.seasonName = cur.name;
-      return { progression: prog, rolledOver: false };
+      return { progression: prog, rolledOver: false, resetUnlocks: false };
     }
-    if (prog.seasonRuns > 0 || prog.seasonDeck.length > 0) {
+    if (prog.seasonRuns > 0 || prog.seasonDeck.length > 0 || prog.highestBossCleared > 0) {
       prog.seasonHistory.unshift({
         seasonId: prog.seasonId,
         seasonName: prog.seasonName,
         runs: prog.seasonRuns,
         bossesSlain: prog.seasonBossesSlain || 0,
+        highestBossCleared: prog.highestBossCleared || 0,
         finalDeck: prog.seasonDeck.slice(0, 9),
         poolCount: prog.seasonPool.length,
         archivedAt: (nowDate ? new Date(nowDate) : new Date()).toISOString(),
@@ -876,7 +879,11 @@
     prog.seasonBossesSlain = 0;
     prog.seasonDeck = [];
     prog.seasonPool = [];
-    return { progression: prog, rolledOver: true };
+    const resetUnlocks = prog.weeklyResetUnlocks !== false;
+    if (resetUnlocks) {
+      prog.highestBossCleared = 0;
+    }
+    return { progression: prog, rolledOver: true, resetUnlocks };
   }
 
   function clone(v) {

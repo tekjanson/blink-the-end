@@ -90,6 +90,8 @@
   const btnPauseTouch = document.getElementById("btnPauseTouch");
   const btnStartRun = document.getElementById("btnStartRun");
   const btnCycleMode = document.getElementById("btnCycleMode");
+  const btnToggleWeeklyReset = document.getElementById("btnToggleWeeklyReset");
+  const btnPlayerProfile = document.getElementById("btnPlayerProfile");
   const btnStartBoss = document.getElementById("btnStartBoss");
   const btnStartDemo = document.getElementById("btnStartDemo");
   const btnTitleDeck = document.getElementById("btnTitleDeck");
@@ -140,6 +142,8 @@
   const btnDeckModeSeason = document.getElementById("btnDeckModeSeason");
   const btnDeckModeEternal = document.getElementById("btnDeckModeEternal");
   const deckPresetTabs = document.getElementById("deckPresetTabs");
+  const btnDeckToggleWeeklyReset = document.getElementById("btnDeckToggleWeeklyReset");
+  const btnResetSeasonLoop = document.getElementById("btnResetSeasonLoop");
   const btnDeckPromote = document.getElementById("btnDeckPromote");
   const btnDeckSave = document.getElementById("btnDeckSave");
   const deckSynergyBar = document.getElementById("deckSynergyBar");
@@ -228,12 +232,99 @@
   const btnEndBoss = document.getElementById("btnEndBoss");
   const btnEndTitle = document.getElementById("btnEndTitle");
 
-  const PROG_STORAGE_KEY = "bb.progression.v1";
+  // ── Per-Browser Player Identity (Cookie + localStorage isolation for multi-player online hosting) ──
+  const PLAYER_COOKIE_NAME = "bb_player_id";
+  const PLAYER_ID_STORAGE_KEY = "bb_player_id_v1";
+  const PLAYER_NAME_STORAGE_KEY = "bb_player_name_v1";
+  const PLAYER_ID_RE = /^[a-z0-9_-]{4,48}$/i;
+
+  function readBrowserCookie(name) {
+    try {
+      const raw = document.cookie || "";
+      const parts = raw.split(";");
+      for (let i = 0; i < parts.length; i += 1) {
+        const idx = parts[i].indexOf("=");
+        if (idx <= 0) continue;
+        const k = parts[i].slice(0, idx).trim();
+        if (k === name) return decodeURIComponent(parts[i].slice(idx + 1).trim());
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function writeBrowserCookie(name, value) {
+    try {
+      document.cookie = name + "=" + encodeURIComponent(value) + "; Path=/; Max-Age=31536000; SameSite=Lax";
+    } catch (e) {}
+  }
+
+  function makeBrowserPlayerId() {
+    const hex = [];
+    if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+      const arr = new Uint8Array(8);
+      window.crypto.getRandomValues(arr);
+      for (let i = 0; i < arr.length; i += 1) hex.push(("0" + arr[i].toString(16)).slice(-2));
+      return "p_" + hex.join("");
+    }
+    return "p_" + Math.random().toString(16).slice(2, 10) + Date.now().toString(16).slice(-8);
+  }
+
+  function initBrowserPlayerId() {
+    let id = readBrowserCookie(PLAYER_COOKIE_NAME);
+    if (!id || !PLAYER_ID_RE.test(id)) {
+      try { id = window.localStorage.getItem(PLAYER_ID_STORAGE_KEY) || ""; } catch (e) { id = ""; }
+    }
+    if (!id || !PLAYER_ID_RE.test(id)) {
+      id = makeBrowserPlayerId();
+    }
+    id = id.toLowerCase();
+    writeBrowserCookie(PLAYER_COOKIE_NAME, id);
+    try { window.localStorage.setItem(PLAYER_ID_STORAGE_KEY, id); } catch (e) {}
+    return id;
+  }
+
+  let browserPlayerId = initBrowserPlayerId();
+  let browserPlayerName = "Pilot";
+  try {
+    const savedName = window.localStorage.getItem(PLAYER_NAME_STORAGE_KEY);
+    if (savedName && savedName.trim()) browserPlayerName = savedName.trim().slice(0, 24);
+  } catch (e) {}
+
+  function progStorageKey() {
+    return "bb_prog_v2_" + browserPlayerId;
+  }
+
+  function apiFetch(url, opts) {
+    const options = opts ? Object.assign({}, opts) : {};
+    const headers = Object.assign({}, options.headers || {}, { "X-BB-Player-Id": browserPlayerId });
+    options.headers = headers;
+    if (!options.credentials) options.credentials = "same-origin";
+    return fetch(url, options);
+  }
+
+  function syncPlayerProfileButton() {
+    if (!btnPlayerProfile) return;
+    const shortId = browserPlayerId.length > 8 ? browserPlayerId.slice(-6) : browserPlayerId;
+    btnPlayerProfile.textContent = `PLAYER: ${browserPlayerName} · ${shortId}`;
+  }
+
+  function syncWeeklyResetLabels() {
+    const prog = engine.getProgression();
+    const isFull = prog.weeklyResetUnlocks !== false;
+    if (btnToggleWeeklyReset) {
+      btnToggleWeeklyReset.textContent = isFull
+        ? "Weekly Loop: FULL RESET (Traits+Deck)"
+        : "Weekly Loop: DECK ONLY (Keep Unlocks)";
+    }
+    if (btnDeckToggleWeeklyReset) {
+      btnDeckToggleWeeklyReset.textContent = isFull ? "RESET: FULL LOOP" : "RESET: DECK ONLY";
+    }
+  }
 
   function persistProgression(prog) {
     if (!prog) return;
-    try { window.localStorage.setItem(PROG_STORAGE_KEY, JSON.stringify(prog)); } catch (e) {}
-    fetch("./api/progression", {
+    try { window.localStorage.setItem(progStorageKey(), JSON.stringify(prog)); } catch (e) {}
+    apiFetch("./api/progression", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(prog),
@@ -243,7 +334,7 @@
   function loadProgression() {
     let localProg = null;
     try {
-      const raw = window.localStorage.getItem(PROG_STORAGE_KEY);
+      const raw = window.localStorage.getItem(progStorageKey());
       if (raw) localProg = JSON.parse(raw);
     } catch (e) {}
     if (localProg && typeof localProg === "object") {
@@ -251,7 +342,14 @@
     } else {
       engine.setProgression(content.createDefaultProgression());
     }
-    fetch("./api/progression").then((r) => (r.ok ? r.json() : null)).then((d) => {
+    apiFetch("./api/session").then((r) => (r.ok ? r.json() : null)).then((s) => {
+      if (s && s.playerName) {
+        browserPlayerName = String(s.playerName).slice(0, 24);
+        try { window.localStorage.setItem(PLAYER_NAME_STORAGE_KEY, browserPlayerName); } catch (e) {}
+        syncPlayerProfileButton();
+      }
+    }).catch(() => {});
+    apiFetch("./api/progression").then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (!d || d.offline || !d.progression || typeof d.progression !== "object") return;
       const srv = d.progression;
       const cur = engine.getProgression();
@@ -262,7 +360,7 @@
       if (srvScore >= locScore) {
         const merged = Object.assign({}, srv, { highestBossCleared: mergedBoss });
         engine.setProgression(merged);
-        try { window.localStorage.setItem(PROG_STORAGE_KEY, JSON.stringify(engine.getProgression())); } catch (e) {}
+        try { window.localStorage.setItem(progStorageKey(), JSON.stringify(engine.getProgression())); } catch (e) {}
       } else {
         const merged = Object.assign({}, cur, { highestBossCleared: mergedBoss });
         engine.setProgression(merged);
@@ -278,14 +376,14 @@
     onSfx: (name) => audio.play(name),
     onProgressionChange: (prog) => persistProgression(prog),
     onLoreUnlock: (relicId) => {
-      fetch("./api/lore/unlock", {
+      apiFetch("./api/lore/unlock", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ relicId }),
       }).catch(() => {});
     },
     onCutsceneSeen: (cutsceneId) => {
-      fetch("./api/lore/cutscene", {
+      apiFetch("./api/lore/cutscene", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ cutsceneId }),
@@ -416,11 +514,11 @@
     if (isStandaloneApp) {
       if (btnGameStudio) btnGameStudio.classList.add("hidden");
       if (btnExitPortal) btnExitPortal.classList.add("hidden");
-      return [btnStartRun, btnCycleMode, btnCycleHero, btnCycleDanger, btnTitleDeck, btnTitleLore, btnTitleBook, btnStartBoss, btnStartDemo, btnTitleGraph].filter(Boolean);
+      return [btnStartRun, btnCycleMode, btnToggleWeeklyReset, btnCycleHero, btnCycleDanger, btnTitleDeck, btnPlayerProfile, btnTitleLore, btnTitleBook, btnStartBoss, btnStartDemo, btnTitleGraph].filter(Boolean);
     }
     if (btnGameStudio) btnGameStudio.classList.remove("hidden");
     if (btnExitPortal) btnExitPortal.classList.remove("hidden");
-    return [btnStartRun, btnCycleMode, btnCycleHero, btnCycleDanger, btnTitleDeck, btnTitleLore, btnTitleBook, btnStartBoss, btnStartDemo, btnTitleGraph, btnGameStudio, btnExitPortal].filter(Boolean);
+    return [btnStartRun, btnCycleMode, btnToggleWeeklyReset, btnCycleHero, btnCycleDanger, btnTitleDeck, btnPlayerProfile, btnTitleLore, btnTitleBook, btnStartBoss, btnStartDemo, btnTitleGraph, btnGameStudio, btnExitPortal].filter(Boolean);
   }
 
   // ── The End of Us — Lazy-Loaded Full Novel Reader ──────────────────
@@ -1490,6 +1588,14 @@
     if (btnCycleMode) {
       btnCycleMode.textContent = g.deckMode === "eternal" ? "< Mode: ETERNAL VAULT >" : `< Mode: SEASON ${season.seasonId} >`;
     }
+    if (titleHeroTrait) {
+      const tOk = engine.hasHeroTrait();
+      titleHeroTrait.textContent = tOk
+        ? `${hd.traitName}: ${hd.traitDesc}`
+        : `${hd.traitName} [BASE STATS — BEAT F1 BOSS TO UNLOCK]`;
+    }
+    syncWeeklyResetLabels();
+    syncPlayerProfileButton();
     btnCycleHero.textContent = `< Hero: ${hd.name} >`;
     btnCycleDanger.textContent = `< Danger D${g.danger} (HP ${Math.round(DANGER_HP[g.danger] * 100)}%) >`;
     const titleButtons = getTitleButtons();
@@ -1800,7 +1906,7 @@
   }
 
   function loadSavedDecks() {
-    fetch("./api/decks").then((r) => (r.ok ? r.json() : null)).then((d) => {
+    apiFetch("./api/decks").then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (!d || !Array.isArray(d.decks)) return;
       for (const sd of d.decks) {
         const m = /^custom-([1-4])$/.exec(sd.id || "");
@@ -1817,7 +1923,7 @@
     const g = engine.state;
     const customSlot = g.activePresetIdx >= 4 ? g.activePresetIdx - 4 : 0;
     const pr = engine.saveCustomPreset(customSlot, `Custom ${customSlot + 1} (${HEROES[g.heroIdx].name})`);
-    fetch("./api/decks", {
+    apiFetch("./api/decks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: pr.id, name: pr.name, heroId: pr.heroId, cardIds: pr.cardIds }),
@@ -1834,6 +1940,7 @@
     if (btnDeckModeSeason) btnDeckModeSeason.classList.toggle("bb-preset-active", isSeason);
     if (btnDeckModeEternal) btnDeckModeEternal.classList.toggle("bb-preset-active", !isSeason);
     if (btnDeckPromote) btnDeckPromote.classList.toggle("hidden", !isSeason || prog.seasonDeck.length === 0);
+    syncWeeklyResetLabels();
 
     clearEl(deckPresetTabs);
     if (isSeason) {
@@ -2056,7 +2163,7 @@
     if (lastGraphData) {
       drawLoopGraphCanvas(lastGraphData);
     }
-    fetch("./api/loop-graph").then((r) => (r.ok ? r.json() : null)).then((data) => {
+    apiFetch("./api/loop-graph").then((r) => (r.ok ? r.json() : null)).then((data) => {
       if (!data) return;
       lastGraphData = data;
       graphFunBadge.textContent = `FUN SCORE: ${data.funScore} / 100  (${data.verdict})`;
@@ -2423,7 +2530,7 @@
   }
 
   function loadLoreFromServer() {
-    fetch("./api/lore")
+    apiFetch("./api/lore")
       .then((r) => r.json())
       .then((d) => { if (d && d.ok) engine.setUnlockedLore(d.loreUnlocked, d.cutscenesSeen); })
       .catch(() => {});
@@ -2451,7 +2558,7 @@
     const g = engine.state;
     if (g.scoreSubmitted) return;
     g.scoreSubmitted = true;
-    fetch("./api/scores", {
+    apiFetch("./api/scores", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -5197,18 +5304,23 @@
     if (btnTouchJump) btnTouchJump.classList.remove("bb-tbtn-active");
   }
   function findNearestTouchAction(clientX, clientY, relYRatio) {
-    const candidates = [["hit", btnTouchHit], ["jump", btnTouchJump]];
-    if (engine.hasMechanic("blink")) candidates.push(["blink", btnTouchBlink]);
+    const candidates = [
+      ["hit", btnTouchHit, 14],
+      ["jump", btnTouchJump, 10],
+    ];
+    if (engine.hasMechanic("blink")) candidates.push(["blink", btnTouchBlink, 4]);
     let bestKind = null;
-    let bestDist = 108;
+    let bestEdge = Infinity;
     for (let ci = 0; ci < candidates.length; ci += 1) {
       const kind = candidates[ci][0];
       const b = candidates[ci][1];
+      const maxEdge = candidates[ci][2];
       if (!b || b.classList.contains("hidden")) continue;
       const br = b.getBoundingClientRect();
       if (br.width < 1) continue;
       const d = Math.hypot(clientX - (br.left + br.width * 0.5), clientY - (br.top + br.height * 0.5));
-      if (d < bestDist) { bestDist = d; bestKind = kind; }
+      const edgeDist = d - br.width * 0.5;
+      if (edgeDist <= maxEdge && edgeDist < bestEdge) { bestEdge = edgeDist; bestKind = kind; }
     }
     if (!bestKind && relYRatio >= 0.55) return "hit";
     return bestKind;
@@ -5353,6 +5465,39 @@
 
   btnStartRun.addEventListener("click", () => { audio.unlock(); engine.startRun({ instantBoss: false }); syncPhaseOverlays(); });
   if (btnCycleMode) btnCycleMode.addEventListener("click", () => { audio.unlock(); engine.setDeckMode(engine.state.deckMode === "season" ? "eternal" : "season"); syncTitleDom(); });
+  if (btnToggleWeeklyReset) btnToggleWeeklyReset.addEventListener("click", () => {
+    audio.unlock();
+    const cur = engine.getProgression();
+    engine.setWeeklyResetUnlocks(cur.weeklyResetUnlocks === false);
+    syncTitleDom();
+  });
+  if (btnPlayerProfile) btnPlayerProfile.addEventListener("click", () => {
+    audio.unlock();
+    const raw = window.prompt(
+      "Set player display name, or paste a friend's/saved player code (e.g. p_...) to switch profiles:\nCurrent Save ID: " + browserPlayerId,
+      browserPlayerName
+    );
+    if (raw === null) return;
+    const val = raw.trim();
+    if (!val) return;
+    if (/^p_[a-z0-9_-]{4,40}$/i.test(val)) {
+      browserPlayerId = val.toLowerCase();
+      writeBrowserCookie(PLAYER_COOKIE_NAME, browserPlayerId);
+      try { window.localStorage.setItem(PLAYER_ID_STORAGE_KEY, browserPlayerId); } catch (e) {}
+      loadProgression();
+      loadSavedDecks();
+      syncTitleDom();
+      return;
+    }
+    browserPlayerName = val.slice(0, 24);
+    try { window.localStorage.setItem(PLAYER_NAME_STORAGE_KEY, browserPlayerName); } catch (e) {}
+    syncPlayerProfileButton();
+    apiFetch("./api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ playerName: browserPlayerName }),
+    }).catch(() => {});
+  });
   btnStartBoss.addEventListener("click", () => { audio.unlock(); engine.startRun({ instantBoss: true }); syncPhaseOverlays(); });
   btnStartDemo.addEventListener("click", () => { audio.unlock(); engine.startDemo(engine.state.demoRunIdx); syncPhaseOverlays(); });
   btnTitleDeck.addEventListener("click", () => { audio.unlock(); tryOpenDeck(); });
@@ -5397,6 +5542,19 @@
   if (btnDeckTabPool) btnDeckTabPool.addEventListener("click", () => { uiFocus.deckMobileTab = "pool"; uiFocus.deckZone = "pool"; syncDeckDom(); });
   if (btnDeckModeSeason) btnDeckModeSeason.addEventListener("click", () => { audio.unlock(); engine.setDeckMode("season"); syncDeckDom(); });
   if (btnDeckModeEternal) btnDeckModeEternal.addEventListener("click", () => { audio.unlock(); engine.setDeckMode("eternal"); syncDeckDom(); });
+  if (btnDeckToggleWeeklyReset) btnDeckToggleWeeklyReset.addEventListener("click", () => {
+    audio.unlock();
+    const cur = engine.getProgression();
+    engine.setWeeklyResetUnlocks(cur.weeklyResetUnlocks === false);
+    syncDeckDom();
+    syncTitleDom();
+  });
+  if (btnResetSeasonLoop) btnResetSeasonLoop.addEventListener("click", () => {
+    audio.unlock();
+    engine.resetSeasonLoopNow();
+    syncDeckDom();
+    syncTitleDom();
+  });
   if (btnDeckPromote) btnDeckPromote.addEventListener("click", () => {
     audio.unlock();
     const res = engine.promoteSeasonToEternal();
