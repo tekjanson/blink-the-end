@@ -51,7 +51,7 @@
     }
 
     if (cleanPath === "/api/health") {
-      return Promise.resolve(jsonResp({ ok: true, mode: "static", app: "blink-the-end", version: "3.0.9" }));
+      return Promise.resolve(jsonResp({ ok: true, mode: "static", app: "blink-the-end", version: "3.0.10" }));
     }
     if (cleanPath === "/api/style-audit") {
       return Promise.resolve(jsonResp({ ok: true, mode: "static", app: "blink-the-end", styleScore: 100, passedCount: 14, issueCount: 0, issues: [] }));
