@@ -904,7 +904,7 @@
   const cachedDirectNormBtns = [];
   for (let _bi = 0; _bi < 16; _bi += 1) cachedDirectNormBtns.push({ pressed: false, touched: false, value: 0 });
   const cachedDirectNormAxes = [0, 0, 0, 0];
-  const cachedDirectPad = { id: "PocketPad-Direct", connected: true, buttons: cachedDirectNormBtns, axes: cachedDirectNormAxes };
+  const cachedDirectPad = { id: "PocketPad-Direct", connected: false, buttons: cachedDirectNormBtns, axes: cachedDirectNormAxes };
   let lastShowTouch = null;
   let lastCoachKey = "";
   let lastAnyBleedReady = null;
@@ -1233,6 +1233,20 @@
     };
   }
 
+  function drawRoundedRectPath(c, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w * 0.5, h * 0.5));
+    c.moveTo(x + rad, y);
+    c.lineTo(x + w - rad, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rad);
+    c.lineTo(x + w, y + h - rad);
+    c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    c.lineTo(x + rad, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rad);
+    c.lineTo(x, y + rad);
+    c.quadraticCurveTo(x, y, x + rad, y);
+    c.closePath();
+  }
+
   function drawHeroHeldWeapon(c, g, vg, hero, sc, slashing, aimingBlink, t) {
     const style = (hero.attackKit && hero.attackKit.style) || "twin-crescent";
     const lenScale = 1 + Math.max(0, vg.reachScale - 1) * 0.72 + Math.min(0.24, vg.sidearmUpg * 0.045);
@@ -1272,7 +1286,7 @@
       c.strokeStyle = ink;
       c.lineWidth = lw;
       c.beginPath();
-      c.roundRect(shaftL - 3 * sc, -hh, hw, hh * 2, 2.2 * sc);
+      drawRoundedRectPath(c, shaftL - 3 * sc, -hh, hw, hh * 2, 2.2 * sc);
       c.fill(); c.stroke();
       // Heated/elemental striking face rim
       c.fillStyle = edgeCol;
@@ -1357,7 +1371,7 @@
       c.strokeStyle = ink;
       c.lineWidth = lw;
       c.beginPath();
-      c.roundRect(1 * sc, -(4.8 + tier * 1.1) * sc, 3.2 * sc, (9.6 + tier * 2.2) * sc, 1.4 * sc);
+      drawRoundedRectPath(c, 1 * sc, -(4.8 + tier * 1.1) * sc, 3.2 * sc, (9.6 + tier * 2.2) * sc, 1.4 * sc);
       c.fill(); c.stroke();
       // Tapered steel blade body
       c.fillStyle = "#e2e8f0";
@@ -3453,6 +3467,7 @@
       return;
     }
     modalClearedPhase = "";
+    window.__BB_RENDER_COUNT__ = (window.__BB_RENDER_COUNT__ || 0) + 1;
     ctx.fillStyle = "#080c16"; ctx.fillRect(0, 0, W, H);
 
     const rm = engine.curRoom(), biome = BIOMES[g.floorNum - 1];
@@ -5466,11 +5481,12 @@
       else {
         if (navDir) {
           let sel = Math.max(0, Math.min(count - 1, g.menuSel));
-          if (sel <= 4) {
-            if (navDir < 0) sel = sel === 0 ? Math.max(0, count - 2) : sel - 1;
-            else sel = sel + 1;
+          const subIdx = titleButtons.indexOf(btnTitleLore);
+          if (subIdx < 0 || sel < subIdx) {
+            if (navDir < 0) sel = sel === 0 ? Math.max(0, count - 1) : sel - 1;
+            else sel = sel + 1 >= count ? 0 : sel + 1;
           } else {
-            if (navDir < 0) sel = sel - 2 < 5 ? 4 : sel - 2;
+            if (navDir < 0) sel = sel - 2 < subIdx ? subIdx - 1 : sel - 2;
             else sel = sel + 2 >= count ? 0 : sel + 2;
           }
           g.menuSel = sel;
@@ -5478,28 +5494,28 @@
         }
         if (lrDir) {
           const sel = Math.max(0, Math.min(count - 1, g.menuSel));
-          if (sel === 1) { engine.setDeckMode(g.deckMode === "season" ? "eternal" : "season"); syncTitleDom(); }
-          else if (sel === 2) { g.heroIdx = (g.heroIdx + lrDir + 4) % 4; syncTitleDom(); }
-          else if (sel === 3) { g.danger = (g.danger + lrDir + 6) % 6; syncTitleDom(); }
-          else if (sel >= 5) {
-            const pair = sel % 2 === 1 ? sel + 1 : sel - 1;
-            g.menuSel = pair < count ? pair : sel;
+          const activeBtn = titleButtons[sel];
+          const subIdx = titleButtons.indexOf(btnTitleLore);
+          if (activeBtn === btnCycleMode) { engine.setDeckMode(g.deckMode === "season" ? "eternal" : "season"); syncTitleDom(); }
+          else if (activeBtn === btnToggleWeeklyReset) {
+            const cur = engine.getProgression();
+            engine.setWeeklyResetUnlocks(cur.weeklyResetUnlocks === false);
+            syncTitleDom();
+          }
+          else if (activeBtn === btnCycleHero) { g.heroIdx = (g.heroIdx + lrDir + 4) % 4; syncTitleDom(); }
+          else if (activeBtn === btnCycleDanger) { g.danger = (g.danger + lrDir + 6) % 6; syncTitleDom(); }
+          else if (subIdx >= 0 && sel >= subIdx) {
+            const rel = sel - subIdx;
+            const pairRel = rel % 2 === 0 ? rel + 1 : rel - 1;
+            const target = subIdx + pairRel;
+            g.menuSel = target < count ? target : sel;
             syncTitleDom();
           }
         }
         if (acceptEdge) {
           const sel = Math.max(0, Math.min(count - 1, g.menuSel));
-          if (sel === 0) engine.startRun({ instantBoss: false });
-          else if (sel === 1) { engine.setDeckMode(g.deckMode === "season" ? "eternal" : "season"); syncTitleDom(); }
-          else if (sel === 2) { g.heroIdx = (g.heroIdx + 1) % 4; syncTitleDom(); }
-          else if (sel === 3) { g.danger = (g.danger + 1) % 6; syncTitleDom(); }
-          else if (sel === 4) tryOpenDeck();
-          else if (sel === 5) engine.startRun({ instantBoss: true });
-          else if (sel === 6) engine.startDemo(g.demoRunIdx);
-          else if (sel === 7) engine.setPhase("lore");
-          else if (sel === 8) engine.setPhase("graph");
-          else if (sel === 9) window.location.href = "/game-studio/";
-          else window.location.href = "/";
+          const activeBtn = titleButtons[sel];
+          if (activeBtn && typeof activeBtn.click === "function") activeBtn.click();
         }
       }
     } else if (g.phase === "deck") {
@@ -5918,7 +5934,34 @@
   window.addEventListener("resize", resize);
   window.addEventListener("orientationchange", () => { setTimeout(resize, 120); });
   window.addEventListener("pageshow", () => { resize(); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) resize(); });
+  function resetTransientInputs() {
+    keys.clear();
+    mouse.active = false;
+    touchStick.active = false;
+    touchStick.id = null;
+    touchStick.mx = 0;
+    touchStick.my = 0;
+    touchBlinkHeld = false;
+    touchJumpHeld = false;
+    touchHitHeld = false;
+    Object.keys(rightTouchMap).forEach((k) => { delete rightTouchMap[k]; });
+    if (btnTouchBlink) btnTouchBlink.classList.remove("bb-tbtn-active");
+    if (btnTouchJump) btnTouchJump.classList.remove("bb-tbtn-active");
+    if (btnTouchHit) btnTouchHit.classList.remove("bb-tbtn-active");
+    if (engine && typeof engine.setInput === "function") {
+      engine.setInput({ moveX: 0, moveY: 0, jumpHeld: false, blinkHeld: false, slashReq: false });
+    }
+  }
+  window.addEventListener("blur", resetTransientInputs);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      resetTransientInputs();
+    } else {
+      lastMs = performance.now();
+      accum = 0;
+      resize();
+    }
+  });
   if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
     window.visualViewport.addEventListener("resize", resize);
   }
@@ -6591,11 +6634,22 @@
     syncTouchHudAndCoach();
     const phDraw = engine.state.phase;
     const isActiveWorld = phDraw === "playing" || engine.state.demoMode;
+    const runRender = () => {
+      try {
+        renderCanvas();
+      } catch (e) {
+        if (!Array.isArray(window.__BB_RENDER_ERRORS__)) window.__BB_RENDER_ERRORS__ = [];
+        if (window.__BB_RENDER_ERRORS__.length < 5) {
+          console.error("[BB-RENDER]", e);
+        }
+        window.__BB_RENDER_ERRORS__.push(String((e && e.message) || e));
+      }
+    };
     if (isActiveWorld) {
-      try { renderCanvas(); } catch (e) {}
+      runRender();
     } else if (frozenBackdropPhase !== phDraw) {
       frozenBackdropPhase = phDraw;
-      try { renderCanvas(); } catch (e) {}
+      runRender();
     }
     window.requestAnimationFrame(tick);
   }
@@ -6752,6 +6806,8 @@
     }
   }
 
+  window.__BB_RENDER_ERRORS__ = [];
+  window.__BB_RENDER_COUNT__ = 0;
   resize();
   bindMenuHoverSync();
   renderControlsList();
