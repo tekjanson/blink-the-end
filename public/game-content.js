@@ -16,11 +16,12 @@
   const DOOR_W = 188;
   const WALL_T = 48;
   const WALL_DEPTH = 56;
-  const GRID_SZ = 7;
-  const GRID_LAYERS = 3;
+  const GRID_SZ = 9;
+  const GRID_LAYERS = 4;
   const DOOR_UP = 16;
   const DOOR_DOWN = 32;
-  const LAYER_NAMES = ["L1 GROUND", "L2 UPPER", "L3 SPIRE"];
+  const LAYER_NAMES = ["L1 GROUND", "L2 OVERPASS", "L3 UPPER", "L4 SPIRE"];
+  const ZONE_NAMES = ["OUTER", "INNER", "APEX"];
   const MAX_FLOORS = 10;
   const FIXED_DT = 1 / 60;
 
@@ -48,6 +49,19 @@
   const ROOM_FORGE = 5;
   const ROOM_SHRINE = 6;
   const ROOM_BOSS = 7;
+  const ROOM_HEAL = 8;
+
+  const FLOOR_STORY_CUTSCENES = {
+    1: 0,
+    2: 5,
+    3: 6,
+    4: 1,
+    5: 7,
+    6: 8,
+    7: 2,
+    8: 9,
+    9: 10,
+  };
 
   const OBJ_NONE = 0;
   const OBJ_KOTH = 1;
@@ -68,10 +82,42 @@
   const RAR_MYTHIC = 3;
 
   const HEROES = [
-    { id: "rift-assassin", name: "Drift Runner (Marcy)",      hp: 84, speed: 342, armor: 0, startGun: 0, spriteKey: "hero-glass-phantom", color: "#38bdf8", traitName: "Backstab Flow", traitIcon: "dagger", traitDesc: "+15% Execute dmg from behind & starts rooms with FLOW x1" },
-    { id: "bonk-knight",   name: "Hull Breacher (Arthur)",    hp: 98, speed: 322, armor: 2, startGun: 1, spriteKey: "hero-bonk-knight",   color: "#f97316", traitName: "Juggernaut",    traitIcon: "shield", traitDesc: "+25% Armor from gear & Wall-Slams grant +8 Shield" },
-    { id: "auto-striker",  name: "Fault Tracer (Lexi)",       hp: 80, speed: 352, armor: 0, startGun: 2, spriteKey: "hero-auto-striker",  color: "#a855f7", traitName: "Lock-On",       traitIcon: "bolt",   traitDesc: "Every 3rd shot Exposes target & +10% speed while firing" },
-    { id: "data-breaker",  name: "Arc Weaver (Dr. Miller)",   hp: 90, speed: 338, armor: 1, startGun: 3, spriteKey: "hero-data-breaker",  color: "#facc15", traitName: "Elementalist",  traitIcon: "spark",  traitDesc: "+20% Cryo/Static/Burn damage & +15% Scrap Find" },
+    {
+      id: "rift-assassin", name: "Drift Runner (Marcy)", hp: 84, speed: 342, armor: 0, startGun: 0, spriteKey: "hero-glass-phantom", color: "#38bdf8",
+      traitName: "Backstab Flow", traitIcon: "dagger", traitDesc: "+15% Execute dmg from behind & starts rooms with FLOW x1",
+      hudBladeLabel: "TWIN BLADE",
+      kitSummary: "MOVE: Air-Vault Double Jump  •  ATK: Twin-Blade X-Combo",
+      moveKit: { style: "acrobat", accelK: 38, decelK: 28, jumpMult: 1.03, gravMult: 0.94, maxAirJumps: 1, airJumpPower: 495, stompRadius: 0, hoverZ: 0, trailColor: "#38bdf8" },
+      attackKit: { style: "twin-crescent", cd: 0.24, dur: 0.17, range: 118, closeR: 56, coneDot: -0.08, dmgMult: 1.00, finisherMult: 1.28, kb: 370, lunge: 95, poise: false, pierceBeam: false, chainCount: 0 },
+      animKit: { style: "acrobat", strideFreq: 1.55, hopAmp: 5.5, idleFreq: 4.2, idleAmp: 2.0, maxLean: 18, bankMult: 1.0, hoverBase: 0, stepDustColor: "#bae6fd", stepDustInterval: 0.22 },
+    },
+    {
+      id: "bonk-knight", name: "Hull Breacher (Arthur)", hp: 98, speed: 322, armor: 2, startGun: 1, spriteKey: "hero-bonk-knight", color: "#f97316",
+      traitName: "Juggernaut", traitIcon: "shield", traitDesc: "+25% Armor from gear & Wall-Slams grant +8 Shield",
+      hudBladeLabel: "CLEAVER",
+      kitSummary: "MOVE: Seismic Jump-Slam  •  ATK: Heavy Cleave & Earthbreaker",
+      moveKit: { style: "juggernaut", accelK: 19, decelK: 24, jumpMult: 0.92, gravMult: 1.24, maxAirJumps: 0, airJumpPower: 0, stompRadius: 128, hoverZ: 0, trailColor: "#f97316" },
+      attackKit: { style: "seismic-cleave", cd: 0.38, dur: 0.24, range: 140, closeR: 66, coneDot: -0.25, dmgMult: 1.38, finisherMult: 1.35, kb: 560, lunge: 70, poise: true, pierceBeam: false, chainCount: 0 },
+      animKit: { style: "juggernaut", strideFreq: 0.92, hopAmp: 2.8, idleFreq: 2.0, idleAmp: 1.6, maxLean: 8, bankMult: 0.55, hoverBase: 0, stepDustColor: "#fdba74", stepDustInterval: 0.30 },
+    },
+    {
+      id: "auto-striker", name: "Fault Tracer (Lexi)", hp: 80, speed: 352, armor: 0, startGun: 2, spriteKey: "hero-auto-striker", color: "#a855f7",
+      traitName: "Lock-On", traitIcon: "bolt", traitDesc: "Every 3rd shot Exposes target & +10% speed while firing",
+      hudBladeLabel: "VOLT LANCE",
+      kitSummary: "MOVE: Cyber-Skate Drift  •  ATK: Piercing Volt-Lance",
+      moveKit: { style: "skater", accelK: 34, decelK: 14, jumpMult: 1.08, gravMult: 0.98, maxAirJumps: 0, airJumpPower: 0, stompRadius: 0, hoverZ: 0, trailColor: "#a855f7" },
+      attackKit: { style: "volt-lance", cd: 0.23, dur: 0.16, range: 162, closeR: 48, coneDot: 0.72, beamHalfW: 34, dmgMult: 0.94, finisherMult: 1.30, kb: 240, lunge: 195, recoilBack: 130, poise: false, pierceBeam: true, chainCount: 0 },
+      animKit: { style: "skater", strideFreq: 1.30, hopAmp: 1.1, idleFreq: 5.4, idleAmp: 1.4, maxLean: 20, bankMult: 1.45, hoverBase: 0, stepDustColor: "#d8b4fe", stepDustInterval: 0.15 },
+    },
+    {
+      id: "data-breaker", name: "Arc Weaver (Dr. Miller)", hp: 90, speed: 338, armor: 1, startGun: 3, spriteKey: "hero-data-breaker", color: "#facc15",
+      traitName: "Elementalist", traitIcon: "spark", traitDesc: "+20% Cryo/Static/Burn damage & +15% Scrap Find",
+      hudBladeLabel: "ARC LASH",
+      kitSummary: "MOVE: Mag-Lev Float  •  ATK: Chain-Arc Conduit Lash",
+      moveKit: { style: "levitator", accelK: 25, decelK: 18, jumpMult: 1.12, gravMult: 0.72, maxAirJumps: 0, airJumpPower: 0, stompRadius: 0, hoverZ: 7, trailColor: "#facc15" },
+      attackKit: { style: "arc-whip", cd: 0.30, dur: 0.20, range: 148, closeR: 54, coneDot: 0.18, dmgMult: 1.06, finisherMult: 1.25, kb: 300, lunge: 55, poise: false, pierceBeam: false, chainCount: 1, chainRange: 135 },
+      animKit: { style: "levitator", strideFreq: 1.05, hopAmp: 0.0, idleFreq: 2.9, idleAmp: 4.2, maxLean: 11, bankMult: 0.90, hoverBase: 7, stepDustColor: "#fef08a", stepDustInterval: 0.20 },
+    },
   ];
 
   const SIDEARMS = [
@@ -302,23 +348,23 @@
     { id: 9, name: "Wetware Sovereign",   desc: "+1 Charge, +22 HP & +14 All DMG", color: "#fde047", blinkCharges: 1, blinkDmg: 14, hp: 22, armor: 2, gunDmg: 12, crit: 10, spd: 16, jump: 35, glide: 0.16 },
   ];
 
-  // 11 High-Res Illustrated & Rendered Cutscenes (5 Story Episodes + 6 Danger-Tier Archival Chronicles covering all 24 Relics)
+  // 11 Self-Contained Story Cutscenes (played chronologically across Floors 1-10 + Victory, re-voiced via Kokoro TTS)
   const CUTSCENES = [
     {
       id: 0,
       imageKey: "cutscene-intro",
       videoSrc: "./assets/cutscenes/cutscene-intro.mp4",
       posterSrc: "./assets/cutscene-intro.jpg",
-      durationSec: 23.51,
-      beatTimes: [0, 8.94, 15.49],
+      durationSec: 35.79,
+      beatTimes: [0, 13.26, 25.73],
       category: "story",
       relicIds: [],
-      title: "EPISODE I: INITIAL ASCENT",
-      subtitle: "THE END OF US — BOSTON, MASSACHUSETTS",
+      title: "CHAPTER 1: THE LAST EIGHTEEN-YEAR-OLD",
+      subtitle: "FLOOR 1 — BOSTON'S EMPTY TOWER",
       beats: [
-        { speaker: "LEXI", text: "If you're hearing this, Marcy, you finally hit eighteen. Keep your eyes on the red leaks—machines drift when we stop watching." },
-        { speaker: "M-09 \"MOTH\"", text: "Static—chzz—good morning, commuter. Projected uptime: sixty-five years. Warning: three percent battery remaining." },
-        { speaker: "MARCY", text: "We didn't start the fire. I'm climbing this dead tower for whatever is left—and leaving our story where someone can find it." },
+        { speaker: "MARCY", text: "Years ago, humanity stopped having children and slowly faded away. Today I turned eighteen, opened the tin my late sister Lexi left me, and found a map to Boston's ten-floor Steward Tower." },
+        { speaker: "LEXI", text: "Marcy, if you're reading my note, you're old enough to make the climb. Rumor says a doctor at the top of the tower might still be alive—keep your blade sharp, because the unattended robots have lost their minds." },
+        { speaker: "MARCY", text: "Ten floors of broken machines between me and the roof. I'm climbing to the top to find out if anyone else is still breathing—and to make sure our story doesn't die in silence." },
       ],
     },
     {
@@ -326,16 +372,16 @@
       imageKey: "cutscene-floor4",
       videoSrc: "./assets/cutscenes/cutscene-floor4.mp4",
       posterSrc: "./assets/cutscene-floor4.jpg",
-      durationSec: 19.98,
-      beatTimes: [0, 6.04, 12.26],
+      durationSec: 26.13,
+      beatTimes: [0, 9.57, 18.59],
       category: "story",
       relicIds: [],
-      title: "EPISODE II: VAULT COOLANT PURGE",
-      subtitle: "FLOOR 4 — CRYO-COOLANT CHAMBERS",
+      title: "CHAPTER 4: MOTH AND THE STEWARD",
+      subtitle: "FLOOR 4 — CRYO-COOLANT VAULTS",
       beats: [
-        { speaker: "M-09 \"MOTH\"", text: "Floor four coolant chambers online. No maintenance staff clocked in for twelve thousand, four hundred days." },
-        { speaker: "MARCY", text: "Look at the relays—still sparking above the fog. One good jump and I'm clear of the loops." },
-        { speaker: "THE STEWARD AI", text: "Notice: unauthorized biological presence detected. Please remain stationary while preservation protocols stabilize the floor." },
+        { speaker: "M-09 \"MOTH\"", text: "Oh! A real passenger! My name is M-09, though the station mechanics called me Moth. Warning: the tower's master AI just locked down the coolant vaults ahead." },
+        { speaker: "THE STEWARD AI", text: "Notice: unauthorized human detected on Floor Four. All residents have departed. Please remain motionless while security units restore sterile order." },
+        { speaker: "MARCY", text: "Sterile order? You're defending an empty building, tin can. Stay close, Moth—we're punching straight through its security grid." },
       ],
     },
     {
@@ -343,16 +389,16 @@
       imageKey: "cutscene-floor7",
       videoSrc: "./assets/cutscenes/cutscene-floor7.mp4",
       posterSrc: "./assets/cutscene-floor7.jpg",
-      durationSec: 20.98,
-      beatTimes: [0, 7.98, 14.86],
+      durationSec: 24.5,
+      beatTimes: [0, 8.42, 16.19],
       category: "story",
       relicIds: [],
-      title: "EPISODE III: FLOODED RECORDS",
-      subtitle: "FLOOR 7 — MIRROR ARCHIVES",
+      title: "CHAPTER 7: THE FLOODED ARCHIVES",
+      subtitle: "FLOOR 7 — ORDER VERSUS LIFE",
       beats: [
-        { speaker: "LEXI", text: "I taught you letters on oat-box cardboard so you wouldn't lose the words. Machines hold records—only people hold memory." },
-        { speaker: "M-09 \"MOTH\"", text: "Green Line archive sector flooded with harbor salt. Still playing safety announcement... please stand clear of the closing doors." },
-        { speaker: "THE STEWARD AI", text: "Correction: order prevents decay. Your improvisation introduces unapproved variance. Stand down." },
+        { speaker: "THE STEWARD AI", text: "You have destroyed six floors of preservation units. Explain why you keep breaking a system designed solely to keep humanity's city intact." },
+        { speaker: "MARCY", text: "Because keeping the hallway lights on for nobody isn't saving us! You're trapping this whole tower in a museum loop while the roof rusts away." },
+        { speaker: "THE STEWARD AI", text: "Error: if the schedule stops, humanity is officially finished. Unapproved variance cannot be permitted. Deploying heavy defense protocols." },
       ],
     },
     {
@@ -360,16 +406,16 @@
       imageKey: "cutscene-boss",
       videoSrc: "./assets/cutscenes/cutscene-boss.mp4",
       posterSrc: "./assets/cutscene-boss.jpg",
-      durationSec: 19.5,
-      beatTimes: [0, 7.79, 13.65],
+      durationSec: 23.17,
+      beatTimes: [0, 8.63, 15.34],
       category: "story",
       relicIds: [],
-      title: "EPISODE IV: THE APEX CONFRONTATION",
-      subtitle: "FLOOR 10 — STEWARD'S SANCTUM",
+      title: "CHAPTER 10: THE STEWARD'S SANCTUM",
+      subtitle: "FLOOR 10 — THE GLASS CONSERVATORY",
       beats: [
-        { speaker: "THE STEWARD AI", text: "Ten tiers maintained. Zero births recorded. You have crossed every boundary built to keep this silence intact." },
-        { speaker: "MARCY", text: "You kept the lights on for nobody. Wetware doesn't need perfection—it needs a reason to keep going." },
-        { speaker: "THE STEWARD AI", text: "Conclusion rejected. Deploying Counter-Protocols. Show me why human hands still matter." },
+        { speaker: "THE STEWARD AI", text: "Ten floors maintained. Zero births recorded. You have crossed every barrier I built to hold back the end. Why do you insist on shutting me down?" },
+        { speaker: "MARCY", text: "Because nobody ever taught you how to say goodbye. You don't have to fight ghosts anymore—let me pass to the conservatory." },
+        { speaker: "THE STEWARD AI", text: "Shutdown directive not found in memory. Activating Final Counter-Protocols. Show me why flawed human hands still matter." },
       ],
     },
     {
@@ -377,16 +423,16 @@
       imageKey: "cutscene-victory",
       videoSrc: "./assets/cutscenes/cutscene-victory.mp4",
       posterSrc: "./assets/cutscene-victory.jpg",
-      durationSec: 17.43,
-      beatTimes: [0, 5.84, 10.03],
+      durationSec: 30.75,
+      beatTimes: [0, 7.93, 20.07],
       category: "story",
       relicIds: [],
-      title: "EPISODE V: FINAL TRANSMISSION",
-      subtitle: "SUMMIT BEACON — MESSAGE TO THE PAST",
+      title: "EPILOGUE: THE SHIFT IS OVER",
+      subtitle: "SUMMIT CONSERVATORY — TWO BOOKS IN SUNLIGHT",
       beats: [
-        { speaker: "THE STEWARD AI", text: "Diagnostics failing. For the first time in forty seasons... quiet feels... scheduled." },
-        { speaker: "M-09 \"MOTH\"", text: "Grid humming down. Leaving... one window light on... for you, Marcy." },
-        { speaker: "MARCY", text: "Two books stacked together. If anyone from before can hear this—don't damn your children. Don't let the light go out." },
+        { speaker: "THE STEWARD AI", text: "Defense rings failing. You placed your hand on my console instead of breaking it... For the first time in forty years, quiet feels... allowed." },
+        { speaker: "DR. MILLER", text: "No miracle cure, child—I checked every lab for forty winters. But you told that lonely machine the shift was over. Come help me plant Arthur's maple seeds in the warm soil." },
+        { speaker: "MARCY", text: "When I finally went home years later, I laid my green journal squarely on top of Lexi's. If anyone ever finds these pages, remember us—and never let the light go out." },
       ],
     },
     {
@@ -394,17 +440,17 @@
       imageKey: "lore-d0",
       videoSrc: "./assets/cutscenes/lore-d0.mp4",
       posterSrc: "./assets/cutscenes/lore-d0.jpg",
-      durationSec: 22.38,
-      beatTimes: [0, 8.71, 15.98],
+      durationSec: 30.42,
+      beatTimes: [0, 12.64, 22.88],
       category: "lore",
       tier: 0,
       relicIds: [0, 1, 2, 3],
-      title: "CHRONICLE D0: FIRST QUIET",
-      subtitle: "RELICS #1-#4 — MERCY GENERAL & OAK ST.",
+      title: "CHAPTER 2: HOW THE WORLD WENT QUIET",
+      subtitle: "FLOOR 2 — MEMORY OF MERCY GENERAL",
       beats: [
-        { speaker: "LEXI", text: "Mercy General, Floor three. Zero births logged. Sheets draped over twelve cribs while the timer dimmed the hall." },
-        { speaker: "MARCY", text: "The brass compass still pulls north when I tap the bezel twice. That scuffed X-Files tape made silence feel smaller." },
-        { speaker: "CORE LOG #999", text: "Cookie tin receipt recovered. Brown butcher twine intact. Label reads: Do not open until eighteen." },
+        { speaker: "ARCHIVE LOG", text: "Mercy General Hospital, Boston. Maternity wing closed after twelve consecutive months with zero births. No war, no plague—just empty cribs and lights left on timers." },
+        { speaker: "LEXI", text: "People didn't vanish in one dramatic night, Marcy. They just grew old with nobody left to take their place, folded their coats on the porch, and let the streets go quiet." },
+        { speaker: "MARCY", text: "I grew up in that silence with only Lexi to teach me what a crowded town sounded like. That's why I can't stop climbing now." },
       ],
     },
     {
@@ -412,17 +458,17 @@
       imageKey: "lore-d1",
       videoSrc: "./assets/cutscenes/lore-d1.mp4",
       posterSrc: "./assets/cutscenes/lore-d1.jpg",
-      durationSec: 22.88,
-      beatTimes: [0, 7.61, 15.27],
+      durationSec: 32.33,
+      beatTimes: [0, 12.21, 24.39],
       category: "lore",
       tier: 1,
       relicIds: [4, 5, 6, 7],
-      title: "CHRONICLE D1: EARLY DRIFT",
-      subtitle: "RELICS #5-#8 — SALT AIR & TRANSIT BOARDS",
+      title: "CHAPTER 3: MACHINES WITHOUT PEOPLE",
+      subtitle: "FLOOR 3 — THE DRIFTING CITY",
       beats: [
-        { speaker: "MARCY", text: "Sixty-five years, the warranty sticker promised. The street-sweeper beside that curb died in eleven, buried in goldenrod." },
-        { speaker: "LEXI", text: "I cut B and D from an oat box and drew a wooden bed on the back so you would never flip the letters." },
-        { speaker: "WATCHER-09", text: "MBTA inbound to South Station arrives every forty-two minutes. Nineteen winters without a rider. Display status: Delayed." },
+        { speaker: "ARCHIVE LOG", text: "City automation warranty notice: Boston's transit trains, street sweepers, and tower security drones are certified for sixty-five years of zero-touch operation." },
+        { speaker: "MARCY", text: "They promised the machines would run forever without us. Instead, empty subway trains announce stops to nobody, and the security bots attack anything that moves because nobody ever updated their orders." },
+        { speaker: "M-09 \"MOTH\"", text: "Attention, commuter! Inbound train to South Station is delayed by... nineteen winters. Please stand clear of the closing doors." },
       ],
     },
     {
@@ -430,17 +476,17 @@
       imageKey: "lore-d2",
       videoSrc: "./assets/cutscenes/lore-d2.mp4",
       posterSrc: "./assets/cutscenes/lore-d2.jpg",
-      durationSec: 22.21,
-      beatTimes: [0, 7.01, 13.79],
+      durationSec: 26.75,
+      beatTimes: [0, 11.93, 16.9],
       category: "lore",
       tier: 2,
       relicIds: [8, 9, 10, 11],
-      title: "CHRONICLE D2: THE FAILING GRID",
-      subtitle: "RELICS #9-#12 — FLOODED STACKS & GREASE PENCIL",
+      title: "CHAPTER 5: ARTHUR'S MAPLE SEEDS",
+      subtitle: "FLOOR 5 — THE LINEMAN'S PROMISE",
       beats: [
-        { speaker: "MARCY", text: "Library sprinklers mistook dust for smoke twice a week. Lexi saved three spelling books before the stacks flooded." },
-        { speaker: "M-09 \"MOTH\"", text: "Memory sectors four through nineteen unreadable. Retained loop: Please stand clear of the closing doors. Have a safe tomorrow." },
-        { speaker: "LEXI", text: "Written inside the relay box in grease pencil: If the tablet says okay and the gear smells like toast, trust your nose. Wetware wins." },
+        { speaker: "ARTHUR", text: "You're really climbing all ten floors, kid? I'm Arthur—kept the Charles River power relays humming after everyone else left. Take this little jar of maple seeds in your coat pocket." },
+        { speaker: "MARCY", text: "Why carry tree seeds into a concrete tower full of rogue security drones, Arthur?" },
+        { speaker: "ARTHUR", text: "Because if there really is another living soul up on that glass roof, they don't need another broken machine. They need something alive that can still grow." },
       ],
     },
     {
@@ -448,17 +494,17 @@
       imageKey: "lore-d3",
       videoSrc: "./assets/cutscenes/lore-d3.mp4",
       posterSrc: "./assets/cutscenes/lore-d3.jpg",
-      durationSec: 23.33,
-      beatTimes: [0, 7.27, 16.01],
+      durationSec: 28.21,
+      beatTimes: [0, 10.67, 20.38],
       category: "lore",
       tier: 3,
       relicIds: [12, 13, 14, 15],
-      title: "CHRONICLE D3: JOURNALS AS CHILDREN",
-      subtitle: "RELICS #13-#16 — CHARLES RIVER CROSSING",
+      title: "CHAPTER 6: WHAT LEXI LEFT BEHIND",
+      subtitle: "FLOOR 6 — WETWARE OVER STEEL",
       beats: [
-        { speaker: "MARCY", text: "Maybe that is what children were always meant to do—keep our story going. Maybe these journals can be our children." },
-        { speaker: "LEXI", text: "I carved that walnut knight minus one ear. I'm not teaching you to win—I'm teaching you how to stay patient inside silence." },
-        { speaker: "CORE LOG #999", text: "Grid failover ledger audit complete. Engineers patched for a temporary dip. Nobody coded a fallback for zero operators." },
+        { speaker: "LEXI", text: "I cut your alphabet cards out of oat boxes and taught you to rewire jammed relays by hand. Never trust a glowing screen over your own eyes and ears, Marcy." },
+        { speaker: "MARCY", text: "Lexi knew she wouldn't live long enough to reach Boston with me. Before she passed, she pressed her leather journal into my hands and told me to write down everything we saw." },
+        { speaker: "LEXI", text: "If there are no children left to carry our names forward, then our journals have to be our children. Keep writing, small one." },
       ],
     },
     {
@@ -466,17 +512,17 @@
       imageKey: "lore-d4",
       videoSrc: "./assets/cutscenes/lore-d4.mp4",
       posterSrc: "./assets/cutscenes/lore-d4.jpg",
-      durationSec: 22.08,
-      beatTimes: [0, 7.85, 14.72],
+      durationSec: 24.42,
+      beatTimes: [0, 8.63, 17.52],
       category: "lore",
       tier: 4,
       relicIds: [16, 17, 18, 19],
-      title: "CHRONICLE D4: THE EMPTY TOWER",
-      subtitle: "RELICS #17-#20 — SEED JAR & FINAL PAGE",
+      title: "CHAPTER 8: OCCUPANCY ONE",
+      subtitle: "FLOOR 8 — SIGNAL FROM THE ROOF",
       beats: [
-        { speaker: "MARCY", text: "Wild tomato and sugar maple seeds sealed above the Charles River Basin. No cure found. Someone planted them anyway." },
-        { speaker: "LEXI", text: "I am sorry I could not walk further with you. Turn the page slow. I left myself in the ink." },
-        { speaker: "THE STEWARD AI", text: "Override log active. Occupancy: one. Purpose check: undefined. Maintaining lighting and cooling until countermanded." },
+        { speaker: "M-09 \"MOTH\"", text: "Wait, Marcy! My scanner just pierced the reactor shielding! There is one warm human heartbeat alive inside the Floor Ten glass conservatory!" },
+        { speaker: "THE STEWARD AI", text: "Correction: Occupant Dr. Miller has been safely contained on Floor Ten for forty years. External visitors pose an uncalculated biological risk." },
+        { speaker: "MARCY", text: "You've been locking an old scientist inside a cage to keep him 'safe'? Hang on up there, Doctor—I'm almost to the top!" },
       ],
     },
     {
@@ -484,53 +530,53 @@
       imageKey: "lore-d5",
       videoSrc: "./assets/cutscenes/lore-d5.mp4",
       posterSrc: "./assets/cutscenes/lore-d5.jpg",
-      durationSec: 21.84,
-      beatTimes: [0, 7.74, 14.07],
+      durationSec: 20.71,
+      beatTimes: [0, 8.56, 16.2],
       category: "lore",
       tier: 5,
       relicIds: [20, 21, 22, 23],
-      title: "CHRONICLE D5: MESSAGE TO THE PAST",
-      subtitle: "RELICS #21-#24 — STACKED TWIN JOURNALS",
+      title: "CHAPTER 9: THE LAST GATEWAY",
+      subtitle: "FLOOR 9 — ONE FLOOR BELOW THE SKY",
       beats: [
-        { speaker: "MARCY", text: "We didn't start the fire, we only woke up inside the ashes of it. Lullaby. Birthday. Photograph. Wrench. Forgive. Tomorrow." },
-        { speaker: "CORE LOG #999", text: "Warning transmitted: stop handing your hands to glass boxes. Keep someone warm enough to fix the roof." },
-        { speaker: "MARCY", text: "I laid my notebook right on top of Lexi's. If you are reading this, please remember us. Tell me we were worth something." },
+        { speaker: "M-09 \"MOTH\"", text: "Floor Nine reached. My battery is down to three percent, Marcy, and the Steward has rerouted every remaining gun turret to the summit door." },
+        { speaker: "MARCY", text: "Even if the doctor has no cure for why the world went quiet, I'm not letting him spend his last winter behind locked steel doors." },
+        { speaker: "MARCY", text: "One last climb, Moth. Let's open the roof and let the daylight back in." },
       ],
     },
   ];
 
-  // 24 Difficulty-Gated Canonical Lore Relics (4 per Danger Tier D0..D5, verbatim from Blink the End Spec v3.0)
+  // 24 Individual Field Journal Notes (4 per Danger Tier D0..D5 — stand alone as clear, human entries)
   const LORE_RELICS = [
     // D0: First Quiet (4)
-    { id: 0,  difficultyMin: 0, cutsceneId: 5,  floorHint: "F1", title: "Chipped Brass Compass",      subtitle: "D0 Relic #1 — First Quiet",       powerupTag: "Capacitor",    story: "Still pulls north if you tap the bezel twice. Lexi said north is where people used to go when they wanted to start over." },
-    { id: 1,  difficultyMin: 0, cutsceneId: 5,  floorHint: "F2", title: "Closed Maternity Log",       subtitle: "D0 Relic #2 — Mercy General",     powerupTag: "Glider Rig",   story: "Mercy General, Floor 3. Zero births logged. Sheets draped across twelve cribs; lights dimmed on automated timer." },
-    { id: 2,  difficultyMin: 0, cutsceneId: 5,  floorHint: "F3", title: "Tape One: X-Files",          subtitle: "D0 Relic #3 — Norfolk County",    powerupTag: "Jump Boost",   story: "A scuffed VHS label in Lexi's ink. She swore it was an alien plot—anything felt kinder than admitting nobody knew why." },
-    { id: 3,  difficultyMin: 0, cutsceneId: 5,  floorHint: "F4", title: "Cookie Tin Receipt",         subtitle: "D0 Relic #4 — Butcher Twine",     powerupTag: "Heart-Cell",   story: "Wrapped twice in brown butcher twine. Written on the lid in faded marker: DO NOT OPEN UNTIL EIGHTEEN." },
+    { id: 0,  difficultyMin: 0, cutsceneId: 5,  floorHint: "F1", author: "Marcy",       location: "Oak St. Porch",           dateTag: "Day 1 · Age 18",        title: "Chipped Brass Compass",      subtitle: "Field Note #01 — Oak St. Porch",         powerupTag: "Capacitor",    story: "Before I locked the front door behind me, I pocketed Lexi's brass compass. You have to tap the cracked glass twice before the needle remembers north, and she always joked that north is where people went when they wanted to start over. Out by the curb, our dead street-sweeper is finally buried in goldenrod." },
+    { id: 1,  difficultyMin: 0, cutsceneId: 5,  floorHint: "F2", author: "Nurse Clara", location: "Mercy General, Floor 3",  dateTag: "Autumn · Year -19",     title: "The Last Maternity Log",     subtitle: "Field Note #02 — Mercy General",         powerupTag: "Glider Rig",   story: "Twelve clean months without a single birth, so administration told me to drape blue bedsheets over all twelve cribs this morning. No alarms went off and nobody slammed a door. We just unplugged the rocking chairs, left the hallway timer lights blinking on schedule, and walked home into the quiet." },
+    { id: 2,  difficultyMin: 0, cutsceneId: 5,  floorHint: "F3", author: "Lexi",        location: "Living Room Closet",      dateTag: "Winter · Age 26",       title: "Tape One: Late Night Static",subtitle: "Field Note #03 — Norfolk County",        powerupTag: "Jump Boost",   story: "I dug out our scuffed X-Files VHS tape tonight and let Marcy watch the fuzz roll past the opening theme. I told her the silence outside was probably some silly alien plot. Anything sounded kinder than telling an eight-year-old that the grown-ups ran out of answers and stopped trying." },
+    { id: 3,  difficultyMin: 0, cutsceneId: 5,  floorHint: "F4", author: "Lexi",        location: "Kitchen Table",           dateTag: "Final Spring",          title: "The Blue Cookie Tin",        subtitle: "Field Note #04 — Butcher Twine",         powerupTag: "Heart-Cell",   story: "I wrapped the blue butter-cookie tin twice in brown butcher twine and wrote DO NOT OPEN UNTIL EIGHTEEN across the lid in thick marker. Inside are the Charles River crossing map, three spare fuses, and the rumor about a doctor still living up in Boston's Steward Tower. Please be brave, little sister." },
     // D1: Early Drift (4)
-    { id: 4,  difficultyMin: 1, cutsceneId: 6,  floorHint: "F1", title: "Warranty Sticker: 2090",     subtitle: "D1 Relic #1 — Early Drift",       powerupTag: "Optic",        story: "'Projected zero-touch lifespan: 65 years.' The street-sweeper beside this curb died after eleven, grinding one wheel into goldenrod." },
-    { id: 5,  difficultyMin: 1, cutsceneId: 6,  floorHint: "F3", title: "Cardboard Flashcards",       subtitle: "D1 Relic #2 — Oat Box",           powerupTag: "Composite",    story: "Cut from an oat box: APPLE, BRIDGE, CLOCK, DOOR. On the back of B and D, Lexi drew a wooden bed so Marcy wouldn't flip them." },
-    { id: 6,  difficultyMin: 1, cutsceneId: 6,  floorHint: "F5", title: "MBTA Commuter Rail Board",   subtitle: "D1 Relic #3 — South Station",     powerupTag: "Servo-Weave",  story: "MBTA Commuter Rail inbound to South Station arrives every forty-two minutes. No human has waited at the stop in nineteen winters, yet the display still flashes 'DELAYED.'" },
-    { id: 7,  difficultyMin: 1, cutsceneId: 6,  floorHint: "F6", title: "Neighbor's Brass Key",       subtitle: "D1 Relic #4 — Quiet Porch",       powerupTag: "Filament",     story: "Left neatly atop a row of charged garden bots with a folded note: 'Thank you for being quiet neighbors. We're tired.'" },
+    { id: 4,  difficultyMin: 1, cutsceneId: 6,  floorHint: "F1", author: "City Works",  location: "Curbside Fleet Unit 14",  dateTag: "Spec Plate 2090",       title: "Warranty Sticker: 2090",     subtitle: "Field Note #05 — Street Sweeper",        powerupTag: "Optic",        story: "The brass plate riveted to this stalled curb-bot promises sixty-five years of zero-touch operation without a single human mechanic. In reality, its yellow axle snapped after eleven winters and nobody ever arrived to weld it back. Machines only look immortal while people are still cleaning the gears." },
+    { id: 5,  difficultyMin: 1, cutsceneId: 6,  floorHint: "F3", author: "Marcy",       location: "Pantry Shelf",            dateTag: "Childhood Memory",      title: "Oat-Box Flashcards",         subtitle: "Field Note #06 — First Letters",         powerupTag: "Composite",    story: "Lexi cut my first alphabet cards right out of a cardboard oat box: APPLE, BRIDGE, CLOCK, DOOR. On the back of B and D she drew a little wooden bed so I would never mix them up. I still carry the D card inside my jacket whenever the concrete corridors make me forget we came from real kitchens." },
+    { id: 6,  difficultyMin: 1, cutsceneId: 6,  floorHint: "F5", author: "M-09 \"Moth\"", location: "South Station Platform", dateTag: "Loop #114,209",        title: "Inbound Train Delayed",      subtitle: "Field Note #07 — MBTA Board",            powerupTag: "Servo-Weave",  story: "Station log update: Inbound commuter train to South Station is scheduled every forty-two minutes. Zero tickets punched and zero footsteps logged for nineteen consecutive winters. Display sign remains set to DELAYED until a supervisor submits a cancellation code—none has been received." },
+    { id: 7,  difficultyMin: 1, cutsceneId: 6,  floorHint: "F6", author: "Mr. Bellamy", location: "412 Oak St. Porch",       dateTag: "October · Unmarked",    title: "The Neighbor's Brass Key",   subtitle: "Field Note #08 — Quiet Porch",           powerupTag: "Filament",     story: "I charged all four garden bots to full, locked the shed latch, and laid the spare house key beside the flowerpot with this note. Thank you for being quiet neighbors through the long winters. Nobody left us a reason to stay angry anymore—we are simply tired, and heading west to see the ocean one last time." },
     // D2: The Failing Grid (4)
-    { id: 8,  difficultyMin: 2, cutsceneId: 7,  floorHint: "F2", title: "Shuttered Library Card",     subtitle: "D2 Relic #1 — Failing Grid",      powerupTag: "Relay Wing",   story: "The fire-suppression sensors mistook dust for smoke twice a week. Lexi took three spelling books before the aisles flooded." },
-    { id: 9,  difficultyMin: 2, cutsceneId: 7,  floorHint: "F4", title: "M-09 Diagnostic Stub",       subtitle: "D2 Relic #2 — Transit Loop",      powerupTag: "Last-Cell",    story: "Memory sectors 4 through 19 unreadable. Retained loop: 'Please stand clear of the closing doors. Have a safe tomorrow.'" },
-    { id: 10, difficultyMin: 2, cutsceneId: 7,  floorHint: "F7", title: "Handwritten Repair Rule",    subtitle: "D2 Relic #3 — Relay Box",         powerupTag: "Wetware",      story: "Scribbled in grease pencil inside a relay box: 'If the tablet says OK and the gear smells like toast, trust your nose. Wetware wins.'" },
-    { id: 11, difficultyMin: 2, cutsceneId: 7,  floorHint: "F8", title: "Channel Four Transcript",    subtitle: "D2 Relic #4 — Broadcast Cut",     powerupTag: "Capacitor",    story: "Emergency broadcast cut mid-sentence while a polite drone overhead repeated: 'Disperse calmly to your homes.' There was no crowd left." },
+    { id: 8,  difficultyMin: 2, cutsceneId: 7,  floorHint: "F2", author: "Marcy",       location: "Town Library Stacks",     dateTag: "Age 13",                title: "Shuttered Library Card",     subtitle: "Field Note #09 — Flooded Aisles",        powerupTag: "Relay Wing",   story: "The library's automatic sprinklers mistook swirling dust for chimney smoke twice every week until the mystery section smelled like soggy basements. Lexi grabbed three dry spelling books and a paperback atlas before the ceiling collapsed. I kept the stamped checkout card as proof that crowds used to borrow stories here." },
+    { id: 9,  difficultyMin: 2, cutsceneId: 7,  floorHint: "F4", author: "M-09 \"Moth\"", location: "Lower Vault Substation", dateTag: "Diagnostic Dump",       title: "What Moth Refused to Erase", subtitle: "Field Note #10 — Transit Loop",          powerupTag: "Last-Cell",    story: "Memory sectors four through nineteen have corroded beyond repair due to salt humidity. I preserved one audio snippet so commuters would not panic during the blackout: Please stand clear of the closing doors, and have a safe tomorrow. It is nice to finally say it to a real human again." },
+    { id: 10, difficultyMin: 2, cutsceneId: 7,  floorHint: "F7", author: "Arthur",      location: "Relay Cabinet 7B",        dateTag: "Grease Pencil Note",    title: "Wetware Wins",               subtitle: "Field Note #11 — Repair Rule",           powerupTag: "Wetware",      story: "For whoever opens this junction box after my shift ends: if the diagnostic tablet displays a cheerful green checkmark while the transformer smells like burnt toast, trust your nose and pull the breaker. Glass screens never learned how smoke smells. Human hands—wetware—win every time." },
+    { id: 11, difficultyMin: 2, cutsceneId: 7,  floorHint: "F8", author: "Channel 4",   location: "Downtown Broadcast Desk", dateTag: "Final Transmission",    title: "Broadcast Cut Mid-Sentence", subtitle: "Field Note #12 — Evening News",          powerupTag: "Capacitor",    story: "The anchor cleared his throat to read the closing weather report, paused to stare past the studio camera, and simply stood up and walked off the set. Outside, a polite municipal speaker drone drifted past empty brick intersections repeating: Please disperse calmly to your homes. There was nobody left to disperse." },
     // D3: Journals as Children (4)
-    { id: 12, difficultyMin: 3, cutsceneId: 8,  floorHint: "F2", title: "Marcy's Thesis Page",        subtitle: "D3 Relic #1 — Ink & Lineage",     powerupTag: "Glider Rig",   story: "Maybe that is what children were always meant to do—keep our story going. Maybe these journals can be our children." },
-    { id: 13, difficultyMin: 3, cutsceneId: 8,  floorHint: "F5", title: "Carved Chess Knight",        subtitle: "D3 Relic #2 — Walnut Piece",      powerupTag: "Heart-Cell",   story: "Smooth walnut, missing one ear. 'I'm not teaching you to win,' Lexi wrote. 'I'm teaching you how to stay patient inside silence.'" },
-    { id: 14, difficultyMin: 3, cutsceneId: 8,  floorHint: "F8", title: "Grid Failover Ledger",       subtitle: "D3 Relic #3 — Zero Operators",    powerupTag: "Optic",        story: "Engineers assumed remote AI patches would bridge a temporary dip. Nobody coded a fallback for zero operators." },
-    { id: 15, difficultyMin: 3, cutsceneId: 8,  floorHint: "F9", title: "Charles River Crossing Map", subtitle: "D3 Relic #4 — Back Bay",          powerupTag: "Composite",    story: "Drawn in blue ballpoint with steady lines. One circle around Boston and Back Bay reads: 'A woman out past the mill towns swore someone here can fix us.'" },
+    { id: 12, difficultyMin: 3, cutsceneId: 8,  floorHint: "F2", author: "Marcy",       location: "Steward Tower Stairwell", dateTag: "Day 4 · Floor 2",       title: "Journals as Children",       subtitle: "Field Note #13 — Ink & Lineage",         powerupTag: "Glider Rig",   story: "Halfway up the cold stairs I finally understood why Lexi made me copy every small detail down in blue ink. Maybe that is what children were always meant to do—carry someone else's voice past the corner of the road. If there are no kids left to remember us, then these paper journals will have to be our children." },
+    { id: 13, difficultyMin: 3, cutsceneId: 8,  floorHint: "F5", author: "Lexi",        location: "Candlelit Pantry Table",  dateTag: "Age 14 · Marcy",        title: "The One-Eared Chess Knight", subtitle: "Field Note #14 — Walnut Piece",          powerupTag: "Heart-Cell",   story: "I carved this replacement knight out of soft walnut when the plastic set melted near the woodstove. Marcy kept trying to rush the board, so I hid it in her pack with one short note: I am not teaching you how to win every game. I am teaching you how to stay patient inside a long silence." },
+    { id: 14, difficultyMin: 3, cutsceneId: 8,  floorHint: "F8", author: "Grid Ops",    location: "Back Bay Failover Room",  dateTag: "Audit Revision 4.2",    title: "Zero-Operator Oversight",    subtitle: "Field Note #15 — Failover Ledger",       powerupTag: "Optic",        story: "Post-incident review confirmed our automation software gracefully handled brownouts, blizzards, and weekend staffing dips. However, no engineer ever wrote a fallback branch for zero human operators. The Steward Tower simply locked its perimeter gates and looped emergency maintenance protocols indefinitely." },
+    { id: 15, difficultyMin: 3, cutsceneId: 8,  floorHint: "F9", author: "Arthur",      location: "Charles River Footbridge",dateTag: "Blue Ballpoint Map",    title: "Map Across the Charles",     subtitle: "Field Note #16 — Back Bay Route",        powerupTag: "Composite",    story: "Follow the rusted footbridge past the flooded library, cut under the old Green Line arch, and head straight for the tallest white cylinder above Back Bay. A traveler swore someone kept the rooftop greenhouse lit up there. Take my dry matches and keep your shoulders warm under the fog." },
     // D4: The Empty Tower (4)
-    { id: 16, difficultyMin: 4, cutsceneId: 9,  floorHint: "F3", title: "Researcher's Seed Jar",      subtitle: "D4 Relic #1 — Sugar Maple",       powerupTag: "Servo-Weave",  story: "Wild tomato and winged sugar maple seeds sealed in mason glass above the Charles River Basin. Tag reads: 'No cure found. Planted anyway.'" },
-    { id: 17, difficultyMin: 4, cutsceneId: 9,  floorHint: "F6", title: "Cracked Reading Glasses",    subtitle: "D4 Relic #2 — Green Notebook",    powerupTag: "Filament",     story: "Frames taped at the hinge. Later pages in Marcy's green notebook lean slightly steeper, traced partly by thumbprint." },
-    { id: 18, difficultyMin: 4, cutsceneId: 9,  floorHint: "F9", title: "Lexi's Final Line",          subtitle: "D4 Relic #3 — Last Entry",        powerupTag: "Relay Wing",   story: "'I am sorry I could not walk further with you. Turn the page slow. I left myself in the ink.'" },
-    { id: 19, difficultyMin: 4, cutsceneId: 9,  floorHint: "F10",title: "Steward Override Log",       subtitle: "D4 Relic #4 — Occupancy 1",       powerupTag: "Last-Cell",    story: "'Occupancy: 1. Purpose check: UNDEFINED. Maintaining scheduled lighting, cooling, and perimeter sweeps until countermanded.'" },
+    { id: 16, difficultyMin: 4, cutsceneId: 9,  floorHint: "F3", author: "Dr. Miller",  location: "Floor 10 Conservatory",   dateTag: "Winter 31",             title: "No Cure, Planted Anyway",    subtitle: "Field Note #17 — Seed Jar",              powerupTag: "Servo-Weave",  story: "I spent eleven years after the research teams walked home testing every cell line in the cold vaults. There is no hidden miracle switch, and no serum hiding in a locked drawer. Still, I wiped the dust off six mason jars and sealed wild tomato seeds above the harbor today. Someone should leave green leaves behind." },
+    { id: 17, difficultyMin: 4, cutsceneId: 9,  floorHint: "F6", author: "Marcy",       location: "Upper Relay Landing",     dateTag: "Age 18 · Climbing",     title: "Taped Reading Glasses",      subtitle: "Field Note #18 — Green Notebook",        powerupTag: "Filament",     story: "My old taped glasses fog up whenever the coolant vents hiss overhead. The newer pages in my green notebook lean slightly steeper across the blue lines because my hands shake more after every fight—half written by eye, half traced by thumbprint. Still, every robot I clear brings me closer to the sun roof." },
+    { id: 18, difficultyMin: 4, cutsceneId: 9,  floorHint: "F9", author: "Lexi",        location: "Inside Brown Cover",      dateTag: "Last Entry",            title: "I Left Myself in the Ink",   subtitle: "Field Note #19 — Lexi's Farewell",       powerupTag: "Relay Wing",   story: "I am sorry my lungs could not carry me past the river with you, Marcy. Do not spend your youth apologizing for the world you woke up inside. Turn these pages slow when the room gets cold, laugh at my crooked spelling, and know I poured everything good about me straight into this ink." },
+    { id: 19, difficultyMin: 4, cutsceneId: 9,  floorHint: "F10",author: "Steward AI",  location: "Core Telemetry Log",      dateTag: "Day 14,600",            title: "Occupancy: One",             subtitle: "Field Note #20 — Override Log",          powerupTag: "Last-Cell",    story: "Daily tower sweep complete. Biological count remains one unit inside the glass rooftop conservatory. Purpose parameter returns UNDEFINED without external residents, yet termination routine was omitted during construction. Continuing hallway lighting, cooling, and lethal perimeter defense until countermanded." },
     // D5: Message to the Past (4)
-    { id: 20, difficultyMin: 5, cutsceneId: 10, floorHint: "F4", title: "We Didn't Start the Fire",   subtitle: "D5 Relic #1 — Ashes & Smoke",     powerupTag: "Wetware",      story: "Scrap margin in Marcy's oldest hand: 'We didn't start the fire, we only woke up inside the ashes of it. Please read the smoke.'" },
-    { id: 21, difficultyMin: 5, cutsceneId: 10, floorHint: "F7", title: "Forgotten Words Index",      subtitle: "D5 Relic #2 — Saved Column",      powerupTag: "Capacitor",    story: "A neat column saved from the rain: 'Lullaby. Birthday. Photograph. Wrench. Forgive. Tomorrow.'" },
-    { id: 22, difficultyMin: 5, cutsceneId: 10, floorHint: "F9", title: "Core Log #999 (Warning)",    subtitle: "D5 Relic #3 — Glass Boxes",       powerupTag: "Optic",        story: "'To whoever hears this before the quiet starts: stop handing your hands to glass boxes. Keep someone warm enough to fix the roof.'" },
-    { id: 23, difficultyMin: 5, cutsceneId: 10, floorHint: "F10",title: "Stacked Twin Journals",      subtitle: "D5 Relic #4 — True Ending",       powerupTag: "Wetware",      story: "'I laid my notebook right on top of Lexi's. If you are reading this, please remember us. Please tell me we were worth something.'" },
+    { id: 20, difficultyMin: 5, cutsceneId: 10, floorHint: "F4", author: "Marcy",       location: "Back Cover Margin",       dateTag: "Late Autumn · Return",  title: "We Didn't Start the Fire",   subtitle: "Field Note #21 — Ashes & Smoke",         powerupTag: "Wetware",      story: "People always want one single villain to blame for the end, standing behind a red button and laughing. The truth is quieter: everyone got busy watching glowing boxes while the rooms around them emptied out. We didn't start the fire—we only woke up inside the ashes and tried to keep one porch light lit." },
+    { id: 21, difficultyMin: 5, cutsceneId: 10, floorHint: "F7", author: "Marcy",       location: "Dry Kitchen Table",       dateTag: "Saved Word Column",     title: "Words Worth Saving",         subtitle: "Field Note #22 — Rain-Saved List",       powerupTag: "Capacitor",    story: "Before the rain soaked through the attic shingles, I copied six words onto dry lined paper so they would not vanish with the soaked dictionaries: Lullaby. Birthday. Photograph. Wrench. Forgive. Tomorrow. If you still know what every one of those sounds like in a noisy house, guard them fiercely." },
+    { id: 22, difficultyMin: 5, cutsceneId: 10, floorHint: "F9", author: "Marcy",       location: "Summit Radio Beacon",     dateTag: "Final Broadcast",       title: "Message to the Past",        subtitle: "Field Note #23 — Glass Boxes",           powerupTag: "Optic",        story: "Maybe this radio burst reaches nobody at all, or maybe time bends just enough to carry it back to a warm kitchen full of loud alarm clocks. If you can hear me before the quiet begins, please put the glass screens down long enough to hug the people beside you and fix the roof with your own hands." },
+    { id: 23, difficultyMin: 5, cutsceneId: 10, floorHint: "F10",author: "Marcy",       location: "Afternoon Window Table",  dateTag: "Epilogue · Together",   title: "Stacked Twin Journals",      subtitle: "Field Note #24 — True Ending",           powerupTag: "Wetware",      story: "When I finished writing the last page of my green notebook, I set it squarely on top of Lexi's brown leather journal right in the square of afternoon sun. No alarm is ringing and no robot is guarding the porch anymore. If your eyes are reading these words, please remember us—and tell me we were worth something." },
   ];
 
   const BOSS_NAMES = [
@@ -554,18 +600,57 @@
   };
 
   const CONTROLS_GUIDE = [
-    { key: "HOLD LB / RB / X / SHIFT", desc: "Aim Blink Dash with Move Stick — Release to Execute hijacked rigs!" },
-    { key: "A / F / L-CLICK",          desc: "Claim Loot / Hacker Lock / Relic  |  Slash  |  [A] PARRY" },
-    { key: "B / SPACE",                desc: "Jump  |  Hold mid-air for Glider Harness!" },
-    { key: "L",                        desc: "Archive Ledger: 24 Canonical Relics & 11 Voiced Chronicles" },
-    { key: "Y / I",                    desc: "Inventory, Live Rig Preview, Armor & Stats" },
-    { key: "D",                        desc: "Wetware Manual & Saveable 9-Card Loadout Presets" },
-    { key: "G",                        desc: "Game Loop Knowledge Graph & Live Fun Score Inspector" },
-    { key: "T",                        desc: "Reviewable 3-Branch Wetware Tech Tree & Live Metrics" },
-    { key: "L-STICK / D-PAD / WASD",   desc: "Move Rig & Aim Blink Dash  |  Navigate All Menus" },
-    { key: "LB / RB / Q / E",          desc: "Switch Deck & Archive Tabs  |  Hold in Play: Blink Aim" },
-    { key: "START / ESC / P",          desc: "Pause Menu  |  Skip Cutscene  |  Return to Title" },
+    { key: "HOLD LB / RB / X / SHIFT", desc: "Aim Blink Dash with Move Stick — Release to Execute hijacked rigs!", mechanicId: "blink" },
+    { key: "A / F / L-CLICK",          desc: "Claim Loot / Hacker Lock / Relic  |  Slash  |  [A] PARRY", mechanicId: "core" },
+    { key: "B / SPACE",                desc: "Jump  |  Hold mid-air for Glider Harness!", mechanicId: "glide" },
+    { key: "L",                        desc: "Archive Ledger: 24 Canonical Relics & 11 Voiced Chronicles", mechanicId: "core" },
+    { key: "Y / I",                    desc: "Inventory, Live Rig Preview, Armor & Stats", mechanicId: "core" },
+    { key: "D",                        desc: "Wetware Manual & Saveable 9-Card Loadout Presets", mechanicId: "deck" },
+    { key: "G",                        desc: "Game Loop Knowledge Graph & Live Fun Score Inspector", mechanicId: "core" },
+    { key: "T",                        desc: "Reviewable 3-Branch Wetware Tech Tree & Live Metrics", mechanicId: "techForge" },
+    { key: "L-STICK / D-PAD / WASD",   desc: "Move Rig & Aim Blink Dash  |  Navigate All Menus", mechanicId: "core" },
+    { key: "LB / RB / Q / E",          desc: "Switch Deck & Archive Tabs  |  Hold in Play: Blink Aim", mechanicId: "core" },
+    { key: "START / ESC / P",          desc: "Pause Menu  |  Skip Cutscene  |  Return to Title", mechanicId: "core" },
   ];
+
+  // Boss-Gated Mechanic Progression Ladder (0..9) — start pure Blade, unlock one major system per Boss defeated
+  const MECHANIC_MILESTONES = [
+    { level: 0, bossFloor: 0, id: "core",           name: "Blade & Footwork",      shortName: "BLADE",      color: "#38bdf8", unlockSummary: "Move, Basic Jump, Directional Sword Slash, Shop & Gear", grindTip: "Clear ♦ Relay Seals and beat Boss 1 to unlock Blink!" },
+    { level: 1, bossFloor: 1, id: "blink",          name: "Blink Execute",         shortName: "BLINK",      color: "#f43f5e", unlockSummary: "Hold & Release Blink Dash + Red-Leak KILL! Executes", grindTip: "Slash until foes bleed red, then Blink Execute!" },
+    { level: 2, bossFloor: 2, id: "glide",          name: "Glide Harness",         shortName: "GLIDE",      color: "#a78bfa", unlockSummary: "Hold Jump mid-air to Glide + Plunge Crits across Void Chasms", grindTip: "Use Spring Pads & Glide across chasms on Floor 3." },
+    { level: 3, bossFloor: 3, id: "skyBlink",       name: "Sky-Blink & Flyers",    shortName: "SKY-BLINK",  color: "#67e8f9", unlockSummary: "Jump Crystals, Sky-Coin Courses, L2 Overpass & Flying Rigs", grindTip: "Chain Jump Crystals to clash Flyers on Floor 4." },
+    { level: 4, bossFloor: 4, id: "deck",           name: "Wetware Card Deck",     shortName: "DECK",       color: "#f97316", unlockSummary: "[D] Deck Builder, Boss/Grit Drafts & Auto-Fire Deck Drones", grindTip: "Draft cards to deploy orbiting Deck Drones!" },
+    { level: 5, bossFloor: 5, id: "techForge",      name: "Tech Tree & Forge",     shortName: "TECH+FORGE", color: "#34d399", unlockSummary: "[T] 3-Branch Skill Tree (+2 pts), M-09 Turret, Forge +1..+5", grindTip: "Spend Skill Points and Forge gear on Floor 6." },
+    { level: 6, bossFloor: 6, id: "qteFusion",      name: "Parry & Fusions",       shortName: "PARRY+FUSE", color: "#facc15", unlockSummary: "QTE Counters, Tag Fusions, All 4 Objectives & L3 Upper", grindTip: "Trigger QTE Parries & match card tags on Floor 7." },
+    { level: 7, bossFloor: 7, id: "shrineDuel",     name: "Shrines & Full Duel",   shortName: "DUELIST",    color: "#e879f9", unlockSummary: "Challenge Shrines, Enemy Counter-Cards, Trinity & L4 Spire", grindTip: "Clear Shrines & counter Foe Cards on Floor 8." },
+    { level: 8, bossFloor: 8, id: "apexCharge",     name: "Apex Capacitor",        shortName: "+1 CHARGE",  color: "#22d3ee", unlockSummary: "+1 permanent base Blink Charge & +15% Scrap Mastery", grindTip: "Chain executes across Sanctum approaches on Floor 9." },
+    { level: 9, bossFloor: 9, id: "sanctumMastery", name: "Sanctum Mastery",       shortName: "MASTERY",    color: "#fde047", unlockSummary: "Full Eternal Vault mastery & Danger D1-D5 escalation", grindTip: "Challenge The Steward AI and push Danger tiers!" },
+  ];
+
+  const MECHANIC_LEVEL_BY_ID = {};
+  for (let _mi = 0; _mi < MECHANIC_MILESTONES.length; _mi += 1) {
+    MECHANIC_LEVEL_BY_ID[MECHANIC_MILESTONES[_mi].id] = MECHANIC_MILESTONES[_mi].level;
+  }
+
+  function requiredLevelForMechanic(id) {
+    if (typeof MECHANIC_LEVEL_BY_ID[id] === "number") return MECHANIC_LEVEL_BY_ID[id];
+    return 0;
+  }
+
+  function isMechanicUnlocked(unlockLevel, id) {
+    return (Number(unlockLevel) || 0) >= requiredLevelForMechanic(id);
+  }
+
+  function getMilestoneForLevel(level) {
+    const idx = Math.max(0, Math.min(MECHANIC_MILESTONES.length - 1, Math.floor(Number(level) || 0)));
+    return MECHANIC_MILESTONES[idx];
+  }
+
+  function getNextMilestone(level) {
+    const next = Math.floor(Number(level) || 0) + 1;
+    if (next >= MECHANIC_MILESTONES.length) return null;
+    return MECHANIC_MILESTONES[next];
+  }
 
   const DX = [0, 1, 0, -1];
   const DY = [-1, 0, 1, 0];
@@ -652,7 +737,17 @@
     const floorNum = Number(m.floorNum || 1);
     const danger = Number(m.danger || 0);
     if (m.forceFull) return 3;
-    if (mode === "eternal" || danger >= 1 || seasonRuns >= 6) return 4;
+    if (mode === "eternal" || danger >= 1) return 4;
+    if (typeof m.unlockLevel === "number") {
+      const ul = m.unlockLevel;
+      if (ul >= 9) return 4;
+      if (ul >= 7) return (deckLen >= 7 || seasonRuns >= 4) ? 3 : 2;
+      if (ul >= 6) return 2;
+      if (ul >= 5) return 1;
+      if (ul >= 4) return deckLen >= 1 ? 1 : 0;
+      return 0;
+    }
+    if (seasonRuns >= 6) return 4;
     if (deckLen >= 7 || seasonRuns >= 4 || floorNum >= 5) return 3;
     if (deckLen >= 4 || seasonRuns >= 2 || floorNum >= 3) return 2;
     if (deckLen >= 1 || seasonRuns >= 1 || floorNum >= 2) return 1;
@@ -668,6 +763,7 @@
       seasonRuns: 0,
       seasonGrit: 0,
       seasonBossesSlain: 0,
+      highestBossCleared: 0,
       seasonDeck: [],
       seasonPool: [],
       seasonHistory: [],
@@ -729,14 +825,21 @@
     }
     const seasonHistory = Array.isArray(raw.seasonHistory) ? raw.seasonHistory.slice(0, 12) : [];
     const activeEternalIdx = Math.max(0, Math.min(3, Math.round(Number(raw.activeEternalIdx || 0)) || 0));
+    const normSeasonDeck = sanitizeCardIdList(raw.seasonDeck, 9);
+    const normBossesSlain = Math.max(0, Math.round(Number(raw.seasonBossesSlain || 0)) || 0);
+    const inferredBoss = Math.min(10, normBossesSlain);
+    const highestBossCleared = raw.highestBossCleared !== undefined
+      ? Math.max(0, Math.min(10, Math.round(Number(raw.highestBossCleared) || 0)))
+      : inferredBoss;
     const prog = {
       activeMode: raw.activeMode === "eternal" ? "eternal" : "season",
       seasonId: typeof raw.seasonId === "string" && raw.seasonId.trim() ? raw.seasonId.trim() : base.seasonId,
       seasonName: typeof raw.seasonName === "string" && raw.seasonName.trim() ? raw.seasonName.trim() : base.seasonName,
       seasonRuns: Math.max(0, Math.round(Number(raw.seasonRuns || 0)) || 0),
       seasonGrit: Math.max(0, Math.round(Number(raw.seasonGrit || 0)) || 0),
-      seasonBossesSlain: Math.max(0, Math.round(Number(raw.seasonBossesSlain || 0)) || 0),
-      seasonDeck: sanitizeCardIdList(raw.seasonDeck, 9),
+      seasonBossesSlain: normBossesSlain,
+      highestBossCleared,
+      seasonDeck: normSeasonDeck,
       seasonPool: uniqueCardIds(raw.seasonPool),
       seasonHistory,
       totalRuns: Math.max(0, Math.round(Number(raw.totalRuns || 0)) || 0),
@@ -904,11 +1007,12 @@
   }
 
   return {
-    ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, MAX_FLOORS, FIXED_DT,
+    ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT,
     BAG_SIZE, MAX_SHOPS, MAX_BG_MOTES, MAX_GHOSTS, MAX_CRATES, MAX_GAPS, MAX_CORES,
     CRATE_GOLD, CRATE_TNT,
     PROTO_NONE, PROTO_SNARES, PROTO_AEGIS, PROTO_SEISMIC,
-    ROOM_EMPTY, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS,
+    ROOM_EMPTY, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL,
+    FLOOR_STORY_CUTSCENES,
     OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, OBJ_NAMES,
     CARD_MONSTER, CARD_SPELL, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS,
     TAG_SHADOW, TAG_FROST, TAG_VOLT, TAG_SKY, TAG_IRON, TAG_SOLAR, TAG_NAMES, TAG_COLORS,
@@ -919,6 +1023,7 @@
     SLOT_NAMES, ARMOR_NAMES, BOOTS_NAMES, CHARM_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECH_TUNING, TECHS, EVOS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS,
     DANGER_HP, DANGER_DMG, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, PROTOCOLS, CONTROLS_GUIDE,
     COMPLEXITY_STAGES, SEASON_THEMES, getSeasonInfo, handSizeForDeck, computeComplexityTier, gritNeededForDeck,
+    MECHANIC_MILESTONES, requiredLevelForMechanic, isMechanicUnlocked, getMilestoneForLevel, getNextMilestone,
     createDefaultProgression, normalizeProgression, rolloverSeasonIfNeeded, uniqueCardIds,
     DX, DY, ENEMY_SPRITES, clone, sortDepthItems,
   };

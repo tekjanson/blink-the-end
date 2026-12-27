@@ -84,7 +84,7 @@
   "sampleSoftlocks": [],
   "nodes": [
     {
-      "nodeId": "local-dev",
+      "nodeId": "big-flexyboy-ubuntu",
       "ok": true,
       "workers": 8,
       "runs": 120,

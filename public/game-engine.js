@@ -46,7 +46,8 @@
       ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, MAX_FLOORS,
       BAG_SIZE, MAX_SHOPS, MAX_BG_MOTES, MAX_GHOSTS,
       CRATE_GOLD, CRATE_TNT, PROTO_SNARES, PROTO_AEGIS, PROTO_SEISMIC,
-      ROOM_EMPTY, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS,
+      ROOM_EMPTY, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL,
+      FLOOR_STORY_CUTSCENES,
       OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE,
       SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, GEAR_SLOTS,
       CARD_MONSTER, CARD_SPELL, CARD_TRAP, CARDS, FUSIONS, ENEMY_CARDS, STARTER_DECKS,
@@ -55,6 +56,7 @@
       ARMOR_NAMES, BOOTS_NAMES, CHARM_NAMES, TECHS,
       DANGER_HP, DANGER_DMG, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, DX, DY,
       getSeasonInfo, handSizeForDeck, computeComplexityTier, gritNeededForDeck,
+      isMechanicUnlocked, getMilestoneForLevel, getNextMilestone,
       createDefaultProgression, rolloverSeasonIfNeeded, uniqueCardIds, clone,
     } = content;
 
@@ -111,6 +113,8 @@
       cutsceneAfterPhase: "playing",
       cutsceneReturnLore: false,
       cutsceneReel: false,
+      activeJournalNote: null,
+      healAltarsUsed: 0,
       floorPowerups: [],
       bonusBlinkCharges: 0,
       bonusBlinkDmg: 0,
@@ -133,6 +137,15 @@
       progression: createDefaultProgression(),
       deckMode: "season",
       complexityTier: 0,
+      unlockLevel: 0,
+      runBossUnlockLevel: 0,
+      recentUnlock: null,
+      pendingBossUnlockDraft: false,
+      instantBossMode: false,
+      floorSealsRequired: 0,
+      floorSealsBroken: 0,
+      floorActiveLayers: 1,
+      maxFloorDepth: 0,
       forceFullComplexity: false,
       pendingDraft: [],
       draftsRemaining: 0,
@@ -252,8 +265,21 @@
       coyoteT: 0,
       jumpBufT: 0,
       slashT: 0,
+      slashDur: 0.18,
       slashCd: 0,
       slashAng: 0,
+      slashDir: 1,
+      slashCombo: 0,
+      slashComboT: 0,
+      slashStyle: "twin-crescent",
+      slashFinisher: false,
+      slashArcChain: [],
+      airJumpsLeft: 0,
+      spinT: 0,
+      lungeStretch: 0,
+      afterimageT: 0,
+      stompCd: 0,
+      elemCycle: 0,
       hp: 115,
       maxHp: 115,
       armor: 1,
@@ -332,7 +358,8 @@
 
     const emptyRoom = (layer) => ({
       exists: false, layer: layer || 0, type: ROOM_EMPTY, cleared: false, visited: false, spawned: false,
-      rewardTaken: false, shrineActive: false, doors: 0, wavesLeft: 0,
+      rewardTaken: false, shrineActive: false, healStandT: 0, doors: 0, wavesLeft: 0,
+      depth: 0, zone: 0, hasSeal: false, sealBroken: false, isEliteRoom: false,
       objType: OBJ_NONE, objProg: 0, objMax: 100, objDone: false,
       kothX: ROOM_W * 0.5, kothY: ROOM_H * 0.5, kothR: 150, kothShifted: false,
       beacons: [],
@@ -458,13 +485,25 @@
       return true;
     }
 
+    function getEffectiveUnlockLevel() {
+      if (g.forceFullComplexity || g.deckMode === "eternal" || g.danger >= 1 || g.demoMode) return 9;
+      return clamp(Math.max(g.progression.highestBossCleared || 0, g.runBossUnlockLevel || 0), 0, 9);
+    }
+
+    function hasMechanic(id) {
+      if (typeof isMechanicUnlocked !== "function") return true;
+      return isMechanicUnlocked(getEffectiveUnlockLevel(), id);
+    }
+
     function syncComplexityTier() {
+      g.unlockLevel = getEffectiveUnlockLevel();
       g.complexityTier = computeComplexityTier({
         mode: g.deckMode,
         seasonRuns: g.progression.seasonRuns,
         deckLen: g.activeDeck.length,
         floorNum: g.floorNum,
         danger: g.danger,
+        unlockLevel: g.unlockLevel,
         forceFull: g.forceFullComplexity,
       });
       return g.complexityTier;
@@ -626,6 +665,18 @@
       return true;
     }
 
+    function pickBossDraftCard(cardId) {
+      const ok = pickDraftCard(cardId);
+      if (!ok) return false;
+      g.pendingBossUnlockDraft = false;
+      g.pendingDraft = [];
+      g.draftsRemaining = 0;
+      g.draftPicked = false;
+      setPhase("playing");
+      setBanner("DECK READY! CARD ADDED FOR FLOOR " + String(Math.min(MAX_FLOORS, g.floorNum + 1)) + "!", 2.8);
+      return true;
+    }
+
     function recordRoundEnded(won) {
       if (g.demoMode || g.roundRecorded) return false;
       g.roundRecorded = true;
@@ -639,6 +690,20 @@
       };
       if (g.deckMode === "season") {
         g.progression.seasonRuns += 1;
+        if (!hasMechanic("deck")) {
+          g.draftsRemaining = 0;
+          g.pendingDraft = [];
+          g.draftPicked = false;
+          const nextMs = typeof getNextMilestone === "function" ? getNextMilestone(getEffectiveUnlockLevel()) : null;
+          if (nextMs) {
+            g.lastRunRewardText = "NEXT UNLOCK: BEAT FLOOR " + String(nextMs.bossFloor) + " BOSS → " + nextMs.name.toUpperCase() + "!";
+          } else {
+            g.lastRunRewardText = won ? "ASCENT COMPLETE!" : "PUSH DEEPER TO UNLOCK NEW MECHANICS!";
+          }
+          syncComplexityTier();
+          notifyProgression();
+          return true;
+        }
         const bossDrafts = Math.min(ec.maxDraftsPerRun, (g.bossesDefeatedRun || 0) * ec.bossDraftReward);
         const meaningfulRun = g.roomsCleared >= ec.minRoomsForGrit || g.kills >= ec.minKillsForGrit;
         const need = typeof gritNeededForDeck === "function"
@@ -722,7 +787,7 @@
 
     function drawRoomHand() {
       const deck = g.activeDeck.slice(0, 9);
-      const handLimit = handSizeForDeck(deck);
+      const handLimit = hasMechanic("deck") ? handSizeForDeck(deck) : 0;
       if (handLimit <= 0) {
         g.roomHand = [];
         g.roomFusion = -1;
@@ -766,16 +831,16 @@
         typesSeen.add(def.type);
       }
       g.roomFusion = -1;
-      if (hand.length >= 2) {
+      if (hand.length >= 2 && hasMechanic("qteFusion")) {
         for (let tg = 0; tg < 6; tg += 1) {
           if (tagCnt[tg] >= 2) { g.roomFusion = tg; break; }
         }
-        if (g.roomFusion < 0 && typesSeen.size >= 3) g.roomFusion = 6;
+        if (g.roomFusion < 0 && typesSeen.size >= 3 && hasMechanic("shrineDuel")) g.roomFusion = 6;
       }
 
-      // Opponent Duel Cards scale smoothly with complexity tier!
+      // Opponent Duel Cards unlock at Full Duelist (Floor 6 Boss)!
       const ePool = [0, 1, 2, 3, 4, 5];
-      const eNeed = g.complexityTier <= 1 ? 0 : (g.complexityTier >= 3 && g.floorNum >= 4 ? 2 : 1);
+      const eNeed = !hasMechanic("shrineDuel") ? 0 : (g.floorNum >= 4 ? 2 : 1);
       const eHand = [];
       for (let k = 0; k < eNeed; k += 1) {
         const pi = randInt(ePool.length);
@@ -976,7 +1041,7 @@
       const bonus = (g.techs[0] ? (TECH_TUNING.shadowReachExecPct / 100) : 0) + (hasRoomCard(11) ? 0.22 : 0) + (hasFusion(0) ? 0.35 : 0) + flowBonus;
       return BAL.execBaseMult * (1 + bonus);
     };
-    const isEnemyExecReady = (e) => Boolean(e && e.hp > 0 && e.spawnT <= 0 && e.hp <= getExpectedBlinkDmg(e));
+    const isEnemyExecReady = (e) => hasMechanic("blink") && Boolean(e && e.hp > 0 && e.spawnT <= 0 && e.hp <= getExpectedBlinkDmg(e));
     const isFlyerAttacking = (e) => Boolean(e && e.isFlying && (e.flyState === "dash_windup" || e.flyState === "dashing" || e.flyState === "dive_windup" || e.flyState === "diving"));
     const spawnBloodBurst = (x, y, count, speed, baseZ = 0) => {
       const colors = ["#dc2626", "#ef4444", "#991b1b", "#f43f5e"];
@@ -1008,7 +1073,7 @@
         });
       }
     };
-    const getGoldFindPct = () => sumGear("goldPct") + (g.heroIdx === 3 ? 15 : 0);
+    const getGoldFindPct = () => sumGear("goldPct") + (g.heroIdx === 3 ? 15 : 0) + (hasMechanic("apexCharge") ? 15 : 0);
     const getExpectedBlinkDmg = (e) => {
       const wasStun = e && e.stunT > 0.46;
       const wasPlunge = (g.airHeight != null ? g.airHeight : Math.max(0, g.pz - (g.groundZ || 0))) >= 34;
@@ -1035,7 +1100,13 @@
       const eq = g.equipped[SLOT_SIDEARM];
       return (sd.dmg + (g.bonusGunDmg || 0)) * (1 + ((eq && eq.rarity) || 0) * 0.25) * upgMult(eq) * (1 + sumGear("dmgPct", true) / 100) * (g.techs[8] ? 1.35 : 1) * (hasRoomCard(8) ? 1.30 : 1) * (hasFusion(2) ? 1.25 : 1) * (hasFusion(6) ? 1.15 : 1) * getBranchMasteryMult(2);
     };
-    const getSlashDmg = () => (g.techs[6] ? 34 : 22) * (1 + sumGear("dmgPct", true) / 100) * (hasFusion(6) ? 1.15 : 1) * (g.techs[6] ? getBranchMasteryMult(1) : 1.0);
+    const getHeroKit = () => HEROES[g.heroIdx] || HEROES[0];
+    const getSlashDmg = () => {
+      const eq = g.equipped[SLOT_SIDEARM];
+      const hk = getHeroKit();
+      const kitMult = (hk && hk.attackKit && typeof hk.attackKit.dmgMult === "number") ? hk.attackKit.dmgMult : 1.0;
+      return (g.techs[6] ? 34 : 24) * kitMult * (1 + ((eq && eq.rarity) || 0) * 0.16) * upgMult(eq) * (1 + sumGear("dmgPct", true) / 100) * (hasFusion(6) ? 1.15 : 1) * (g.techs[6] ? getBranchMasteryMult(1) : 1.0);
+    };
     const getDrPct = () => Math.round((1 - 100 / (100 + g.armor * 9)) * 100);
     const forgeCostFor = (it) => (!it || !it.valid || it.upgradeLvl >= 5 ? 0 : 35 + it.upgradeLvl * 25);
 
@@ -1253,15 +1324,17 @@
         vis[sz - 1][sy][sx] = true;
         q.push({ x: sx, y: sy, z: sz - 1, first: 5 });
       }
-      let fbBoss = -1, fbAny = -1;
+      let fbBoss = -1, fbSeal = -1, fbAny = -1;
+      const needSeals = (g.floorSealsBroken || 0) < (g.floorSealsRequired || 0);
       while (q.length > 0) {
         const { x, y, z, first } = q.shift();
         const rm = grid3d[z][y][x];
         if (rm.type === ROOM_BOSS && rm.cleared && g.floorNum < MAX_FLOORS) return first;
         if (!wantPortalOnly) {
-          if (rm.type === ROOM_BOSS && !rm.cleared) { if (fbBoss < 0) fbBoss = first; }
-          if (rm.type === ROOM_TREASURE && !rm.rewardTaken) return first;
-          if (rm.type === ROOM_COMBAT && !rm.cleared) return first;
+          if (needSeals && rm.hasSeal && !rm.sealBroken) { if (fbSeal < 0) fbSeal = first; }
+          if (rm.type === ROOM_BOSS && !rm.cleared && !needSeals) { if (fbBoss < 0) fbBoss = first; }
+          if (!needSeals && rm.type === ROOM_TREASURE && !rm.rewardTaken) return first;
+          if (!needSeals && rm.type === ROOM_COMBAT && !rm.cleared) return first;
           if (!rm.visited && fbAny < 0) fbAny = first;
         }
         for (let d = 0; d < 4; d += 1) {
@@ -1280,6 +1353,7 @@
           q.push({ x, y, z: z - 1, first });
         }
       }
+      if (fbSeal >= 0) return fbSeal;
       return fbBoss >= 0 ? fbBoss : fbAny;
     }
 
@@ -1587,6 +1661,114 @@
         }
       };
 
+      const allowGlide = hasMechanic("glide");
+      const allowSky = hasMechanic("skyBlink");
+
+      if (!allowGlide) {
+        // Level 0 (Floor 1 Core Grind): clean open arena, 1-2 low hoppable ledges, zero gaps/crystals/coins
+        if (rm.type === ROOM_START) {
+          rm.layoutArchetype = "CORE_COURTYARD";
+          rm.plats.push(makePlat(Math.round(ROOM_W * 0.5 - 140), Math.round(rf(220, 265)), 280, 128, 56));
+          addRandomPillars(2, true);
+        } else if (rm.type === ROOM_TREASURE) {
+          rm.layoutArchetype = "CORE_VAULT";
+          rm.plats.push(makePlat(Math.round(ROOM_W * 0.5 - 150), Math.round(rf(215, 255)), 300, 124, 60));
+          rm.pads.push(makePad(Math.round(ROOM_W * 0.5 - 210), 275, 0, 36, 540));
+          addRandomPillars(2, true);
+        } else if (rm.type === ROOM_BOSS) {
+          rm.layoutArchetype = "CORE_BOSS";
+          rm.plats.push(makePlat(260, 250, 270, 165, 58));
+          rm.plats.push(makePlat(ROOM_W - 530, 250, 270, 165, 58));
+          addRandomPillars(2, true);
+        } else if (rm.type === ROOM_COMBAT || rm.type === ROOM_SHRINE) {
+          rm.layoutArchetype = "CORE_ARENA";
+          const pCnt = chance(0.5) ? 1 : 2;
+          for (let pi = 0; pi < pCnt; pi += 1) {
+            const w = Math.round(rf(230, 280)), h = Math.round(rf(125, 155));
+            const px = pi === 0 ? Math.round(rf(240, 420)) : Math.round(ROOM_W - rf(520, 680));
+            const py = Math.round(pi === 0 ? rf(230, 330) : (ROOM_H - rf(380, 460)));
+            const bx = clampBox(px, py, w, h);
+            if (!blockedByDoorOrCenter(bx.x, bx.y, bx.w, bx.h, true) && !overlapsBoxes(bx.x, bx.y, bx.w, bx.h, solidBoxes(), 60)) {
+              rm.plats.push(makePlat(bx.x, bx.y, bx.w, bx.h, Math.round(rf(54, 64))));
+            }
+          }
+          addRandomPillars(2 + ri(2), true);
+        }
+        return;
+      }
+
+      if (allowGlide && !allowSky) {
+        // Level 1 (Floor 2 Glide Grind): elevated gliding platforms, spring pads, coin arcs, void chasms, NO crystals yet
+        const buildGlideCourse = (arch, tiers) => {
+          const zL = [60, 122, 176];
+          const tOut = [];
+          const flipX = chance(0.5);
+          const pts = arch === "SOUTH_TERRACE"
+            ? [[360, ROOM_H - 290], [880, ROOM_H - 295], [1420, ROOM_H - 290]]
+            : [[360, 270], [880, 260], [1420, 265]];
+          const ord = flipX ? pts.map(([px, py]) => [ROOM_W - px, py]) : pts;
+          for (let i = 0; i < Math.min(tiers || 3, ord.length); i += 1) {
+            const isSolid = i === 0;
+            const w = Math.round(isSolid ? 255 : 230);
+            const h = Math.round(isSolid ? 140 : 118);
+            const bx = clampBox(ord[i][0] - w * 0.5, ord[i][1] - h * 0.5, w, h);
+            const extra = { floating: !isSolid, thick: 26, label: isSolid ? "" : (i === 1 ? "GLIDE BRIDGE" : "GLIDE DECK") };
+            if (!isSolid && i === 1) {
+              extra.moveAxis = "x"; extra.moveAmp = 42; extra.moveSpeed = 1.25; extra.movePhase = 0;
+            }
+            const pl = makePlat(bx.x, bx.y, bx.w, bx.h, zL[i], extra);
+            rm.plats.push(pl); tOut.push(pl);
+          }
+          const p0 = tOut[0];
+          const padX = (p0.x + p0.w * 0.5) < ROOM_W * 0.5 ? Math.max(MIN_X + 10, p0.x - 52) : Math.min(MAX_X - 10, p0.x + p0.w + 52);
+          rm.pads.push(makePad(Math.round(padX), Math.round(p0.y + p0.h * 0.5), 0, 38, 680));
+          for (let i = 0; i < tOut.length - 1; i += 1) {
+            const a = tOut[i], b = tOut[i + 1];
+            addCoinArc(rm, a.x + a.w * 0.5, a.y + a.h * 0.5, a.z + 14, b.x + b.w * 0.5, b.y + b.h * 0.5, b.z + 14, 3, 52);
+          }
+          return tOut;
+        };
+        if (rm.type === ROOM_START) {
+          rm.layoutArchetype = "GLIDE_START";
+          buildGlideCourse("NORTH_ARC", 3);
+          addRandomPillars(2, true);
+        } else if (rm.type === ROOM_TREASURE) {
+          rm.layoutArchetype = "GLIDE_TREASURE";
+          const gt = buildGlideCourse(pick(["NORTH_ARC", "SOUTH_TERRACE"]), 3);
+          const p0 = gt[0];
+          rm.pads.push(makePad(Math.round(p0.x + p0.w - 42), Math.round(p0.y + p0.h * 0.5), p0.z, 34, 650));
+          addRandomPillars(2, true);
+        } else if (rm.type === ROOM_BOSS) {
+          rm.layoutArchetype = "GLIDE_BOSS";
+          rm.plats.push(makePlat(240, 225, 290, 180, 62));
+          rm.plats.push(makePlat(ROOM_W - 530, 225, 290, 180, 62));
+          rm.plats.push(makePlat(240, ROOM_H - 365, 290, 165, 60));
+          rm.plats.push(makePlat(ROOM_W - 530, ROOM_H - 365, 290, 165, 60));
+          rm.plats.push(makePlat(Math.round(ROOM_W * 0.5 - 240), 205, 480, 110, 138, { floating: true, thick: 26, label: "GLIDE BRIDGE" }));
+          rm.pads = [
+            makePad(175, 315, 0, 38, 690),
+            makePad(ROOM_W - 175, 315, 0, 38, 690),
+            makePad(175, ROOM_H - 275, 0, 38, 690),
+            makePad(ROOM_W - 175, ROOM_H - 275, 0, 38, 690),
+          ];
+          addRandomPillars(2, true);
+        } else if (rm.type === ROOM_COMBAT || rm.type === ROOM_SHRINE) {
+          const arch = pick(["NORTH_ARC", "SOUTH_TERRACE"]);
+          rm.layoutArchetype = "GLIDE_" + arch;
+          buildGlideCourse(arch, 3);
+          for (const side of [-1, 1]) {
+            const gw = Math.round(rf(122, 150)), gh = Math.round(rf(200, 250));
+            const gx = side < 0 ? Math.round(rf(420, 520)) : Math.round(ROOM_W - rf(560, 660));
+            const gy = Math.round(rf(395, 455));
+            if (!blockedByDoorOrCenter(gx, gy, gw, gh, true) && !overlapsBoxes(gx, gy, gw, gh, solidBoxes(), 36)) {
+              rm.gaps.push({ x: gx, y: gy, w: gw, h: gh });
+            }
+          }
+          addRandomPillars(2 + ri(2), true);
+        }
+        return;
+      }
+
       if (rm.type === ROOM_START) {
         const arch = pick(["NORTH_ARC", "DIAGONAL_NW_SE", "DIAGONAL_NE_SW"]);
         rm.layoutArchetype = arch;
@@ -1605,6 +1787,21 @@
         // Two randomized lower combat-practice Jump Crystals flanking open floor (never blocking neutral South ray at x=900)
         addAnchorSafe(rf(500, 680), rf(680, 770), Math.round(rf(112, 128)), 1020, 640, 124, 210);
         addAnchorSafe(rf(1300, 1520), rf(680, 770), Math.round(rf(112, 128)), 1020, 640, 124, 210);
+        applyStairs();
+        return;
+      }
+
+      if (rm.type === ROOM_HEAL) {
+        rm.layoutArchetype = "SANCTUARY_ALTAR";
+        rm.plats = [];
+        rm.gaps = [];
+        rm.pads = [];
+        rm.skyAnchors = [];
+        rm.skyCoins = [];
+        rm.pillars = [
+          { x: 520, y: ROOM_H * 0.5, r: 36, h: 120, color: "#10b981" },
+          { x: ROOM_W - 520, y: ROOM_H * 0.5, r: 36, h: 120, color: "#10b981" },
+        ];
         applyStairs();
         return;
       }
@@ -1779,7 +1976,7 @@
     }
 
     function syncBlinkCaps() {
-      g.blinkMaxCharges = (g.blinkLvl >= 5 ? 4 : (g.blinkLvl >= 3 ? 3 : 2)) + (g.techs[2] ? 1 : 0) + (hasRoomCard(6) ? 1 : 0) + (g.bonusBlinkCharges || 0);
+      g.blinkMaxCharges = (g.blinkLvl >= 5 ? 4 : (g.blinkLvl >= 3 ? 3 : 2)) + (g.techs[2] ? 1 : 0) + (hasRoomCard(6) ? 1 : 0) + (hasMechanic("apexCharge") ? 1 : 0) + (g.bonusBlinkCharges || 0);
       if (g.blinkCharges > g.blinkMaxCharges) g.blinkCharges = g.blinkMaxCharges;
     }
 
@@ -1905,7 +2102,41 @@
       if (rm.type === ROOM_FORGE && Math.hypot(g.px - ROOM_W * 0.5, g.py - ROOM_H * 0.5) < 130) {
         return { text: "[A] OPEN FORGE ANVIL", x: ROOM_W * 0.5, y: ROOM_H * 0.5, z: 18, kind: "forge" };
       }
+      if (rm.type === ROOM_HEAL && !rm.rewardTaken && Math.hypot(g.px - ROOM_W * 0.5, g.py - ROOM_H * 0.5) < 135) {
+        const healText = g.hp < g.maxHp ? "[A] RESTORE HEALTH (+55% HP)" : "[A] SANCTUARY BLESSING (+15 SHIELD)";
+        return { text: healText, x: ROOM_W * 0.5, y: ROOM_H * 0.5, z: 24, kind: "heal" };
+      }
       return null;
+    }
+
+    function closeJournalNote() {
+      g.activeJournalNote = null;
+      if (g.phase === "journalNote") setPhase("playing");
+    }
+
+    function activateHealAltar(rm) {
+      if (!rm || rm.type !== ROOM_HEAL || rm.rewardTaken) return false;
+      rm.rewardTaken = true;
+      rm.healStandT = 0;
+      g.healAltarsUsed = (g.healAltarsUsed || 0) + 1;
+      g.execStumbleT = 0;
+      const missing = Math.max(0, g.maxHp - g.hp);
+      if (missing > 0.5) {
+        const gain = Math.min(missing, Math.max(18, Math.round(g.maxHp * 0.55)));
+        g.hp = Math.min(g.maxHp, g.hp + gain);
+        spawnRing(ROOM_W * 0.5, ROOM_H * 0.5, 170, "#10b981", 0.48, 0);
+        spawnParts(ROOM_W * 0.5, ROOM_H * 0.5, "#6ee7b7", 18, 170, 20);
+        spawnText(ROOM_W * 0.5, ROOM_H * 0.5, "+" + String(Math.round(gain)) + " HP!", "#6ee7b7", 54);
+        setBanner("SANCTUARY PILLAR: +" + String(Math.round(gain)) + " HP RESTORED!", 2.8);
+      } else {
+        g.roomShieldHp = Math.min(80, (g.roomShieldHp || 0) + 15);
+        spawnRing(ROOM_W * 0.5, ROOM_H * 0.5, 170, "#38bdf8", 0.48, 0);
+        spawnParts(ROOM_W * 0.5, ROOM_H * 0.5, "#7dd3fc", 16, 160, 20);
+        spawnText(ROOM_W * 0.5, ROOM_H * 0.5, "+15 SHIELD!", "#7dd3fc", 54);
+        setBanner("SANCTUARY PILLAR: FULL HP -> +15 SHIELD!", 2.8);
+      }
+      onSfx("levelUp");
+      return true;
     }
 
     function interactRoom() {
@@ -1914,23 +2145,40 @@
       if (rm.bossDrop && rm.bossDrop.active && !rm.bossDrop.claimed && Math.hypot(g.px - rm.bossDrop.x, g.py - rm.bossDrop.y) < 120) {
         rm.bossDrop.claimed = true;
         g.bossDropsClaimed += 1;
-        g.skillPts += 1;
+        if (hasMechanic("techForge")) g.skillPts += 1;
         addGearToBag(rollGear(-1, g.floorNum, RAR_EPIC));
         const pw = applyFloorPowerup(rm.bossDrop.powerupId);
         spawnRing(rm.bossDrop.x, rm.bossDrop.y, 180, "#facc15", 0.45);
         spawnParts(rm.bossDrop.x, rm.bossDrop.y, "#facc15", 22, 240);
-        setBanner(`CLAIMED ${pw ? pw.name.toUpperCase() : "RELIC"}! +1 TECH PT [T]`, 3.0);
+        if (g.pendingBossUnlockDraft && g.deckMode === "season" && g.progression.seasonDeck.length === 0) {
+          g.pendingDraft = generateDraftChoices(3);
+          g.draftsRemaining = 1;
+          g.draftPicked = false;
+          setPhase("bossDraft");
+          onSfx("levelUp");
+          return true;
+        }
+        setBanner(`CLAIMED ${pw ? pw.name.toUpperCase() : "RELIC"}!${hasMechanic("techForge") ? " +1 TECH PT [T]" : ""}`, 3.0);
         onSfx("levelUp");
         return true;
       }
       if (rm.portal && rm.portal.active && Math.hypot(g.px - rm.portal.x, g.py - rm.portal.y) < 128 && g.portalCd <= 0) {
+        if (g.pendingBossUnlockDraft && g.deckMode === "season" && g.progression.seasonDeck.length === 0) {
+          g.pendingDraft = generateDraftChoices(3);
+          g.draftsRemaining = 1;
+          g.draftPicked = false;
+          setPhase("bossDraft");
+          onSfx("levelUp");
+          return true;
+        }
         g.portalCd = 0.6;
         g.floorsDescended += 1;
         const nf = Math.min(MAX_FLOORS, g.floorNum + 1);
         generateFloor(nf, (g.runSeed + nf * 101) >>> 0);
         onSfx("shrine");
-        if (!g.demoMode && !opts.skipCutscenes && (nf === 4 || nf === 7)) {
-          startCutscene(nf === 4 ? 1 : 2, "playing", false);
+        const floorCs = FLOOR_STORY_CUTSCENES ? FLOOR_STORY_CUTSCENES[nf] : undefined;
+        if (!g.demoMode && !opts.skipCutscenes && typeof floorCs === "number" && !g.cutscenesSeen.includes(floorCs)) {
+          startCutscene(floorCs, "playing", false);
         } else {
           setBanner(BIOMES[nf - 1].fullName, 2.5);
         }
@@ -1939,11 +2187,11 @@
       if (rm.type === ROOM_TREASURE && !rm.rewardTaken && Math.hypot(g.px - ROOM_W * 0.5, g.py - ROOM_H * 0.5) < 120) {
         rm.rewardTaken = true;
         g.treasuresClaimed += 1;
-        g.skillPts += 1;
+        if (hasMechanic("techForge")) g.skillPts += 1;
         addGearToBag(rollGear(-1, g.floorNum, RAR_RARE));
         const pw = applyFloorPowerup((g.floorNum + 2) % FLOOR_POWERUPS.length);
         spawnRing(ROOM_W * 0.5, ROOM_H * 0.5, 160, "#facc15", 0.42);
-        setBanner(`RELIC CLAIMED: ${pw ? pw.name.toUpperCase() : "GEAR"}! [T] TECH`, 2.6);
+        setBanner(`RELIC CLAIMED: ${pw ? pw.name.toUpperCase() : "GEAR"}!${hasMechanic("techForge") ? " [T] TECH" : ""}`, 2.6);
         onSfx("levelUp");
         return true;
       }
@@ -1952,7 +2200,12 @@
         const res = unlockNextLoreRelic();
         spawnRing(rm.lorePuzzle.x, rm.lorePuzzle.y, 175, "#facc15", 0.48);
         spawnParts(rm.lorePuzzle.x, rm.lorePuzzle.y, "#fde047", 24, 240);
-        setBanner(`${res.isNew ? "NEW LORE" : "LORE BONUS"}: ${res.relic.title.toUpperCase()}! [L] CODEX`, 3.4);
+        g.activeJournalNote = { relic: res.relic, isNew: res.isNew, powerup: res.powerup, floorNum: g.floorNum };
+        if (!g.demoMode && !opts.skipCutscenes) {
+          setPhase("journalNote");
+        } else {
+          setBanner(`${res.isNew ? "NEW NOTE" : "JOURNAL NOTE"}: ${res.relic.title.toUpperCase()}! [L] CODEX`, 3.4);
+        }
         onSfx("victory");
         return true;
       }
@@ -1976,6 +2229,9 @@
         g.forgeSel = 0;
         setPhase("forge");
         return true;
+      }
+      if (rm.type === ROOM_HEAL && !rm.rewardTaken && Math.hypot(g.px - ROOM_W * 0.5, g.py - ROOM_H * 0.5) < 135) {
+        return activateHealAltar(rm);
       }
       return false;
     }
@@ -2107,7 +2363,7 @@
     }
 
     function tryTriggerQte(e, btn) {
-      if (g.complexityTier < 2) return false;
+      if (!hasMechanic("qteFusion")) return false;
       if (g.qte.active || g.invuln > 0) return false;
       g.qte = { active: true, btn, timer: 0.5, srcUid: e ? e.uid : 0 };
       onSfx("crit");
@@ -2125,7 +2381,13 @@
       g.floorShopRolled = false;
       g.bossDefeatedFloor = false;
       g.breathUsedFloor = false;
+      g.floorSealsRequired = 0;
+      g.floorSealsBroken = 0;
+      g.maxFloorDepth = 0;
       initBgMotes();
+
+      const activeLayers = !hasMechanic("skyBlink") ? 1 : (!hasMechanic("qteFusion") ? 2 : (!hasMechanic("shrineDuel") ? 3 : GRID_LAYERS));
+      g.floorActiveLayers = activeLayers;
 
       const sx = Math.floor(GRID_SZ / 2), sy = Math.floor(GRID_SZ / 2);
       const cells = [];
@@ -2141,33 +2403,48 @@
       startRm.cleared = true;
       startRm.visited = true;
 
-      // Guaranteed Upper Room above Start Room so the Start Sky-Course staircase works immediately on Room 1!
-      const upperStart = addCell(sx, sy, 1, ROOM_COMBAT);
-      startRm.doors |= DOOR_UP;
-      upperStart.doors |= DOOR_DOWN;
-
-      const target = Math.min(22, 13 + floorNum);
-      let tries = 0;
-      const layerCounts = [1, 1, 0];
-      let upDownLinks01 = 1;
+      const layerCounts = [1, 0, 0, 0];
+      let upDownLinks01 = 0;
       let upDownLinks12 = 0;
+      let upDownLinks23 = 0;
 
-      while (cells.length < target && tries < 900) {
+      // Guaranteed Upper Room above Start Room once Sky-Blink (L2 Overpass) is unlocked
+      if (activeLayers >= 2) {
+        const upperStart = addCell(sx, sy, 1, ROOM_COMBAT);
+        startRm.doors |= DOOR_UP;
+        upperStart.doors |= DOOR_DOWN;
+        layerCounts[1] = 1;
+        upDownLinks01 = 1;
+      }
+
+      const target = Math.min(32, 15 + floorNum * 2);
+      let tries = 0;
+
+      while (cells.length < target && tries < 1400) {
         tries += 1;
         const pick = cells[randInt(cells.length)];
-        const wantVert = rand() < (upDownLinks12 < 1 && pick.z === 1 ? 0.55 : (upDownLinks01 < 2 && pick.z === 0 ? 0.35 : 0.24));
+        const wantVert = activeLayers >= 2 && rand() < (
+          (activeLayers >= 4 && upDownLinks23 < 1 && pick.z === 2) ? 0.55 :
+          (activeLayers >= 3 && upDownLinks12 < 1 && pick.z === 1) ? 0.55 :
+          (upDownLinks01 < 2 && pick.z === 0) ? 0.32 : 0.20
+        );
         if (wantVert) {
-          const dz = pick.z === 0 ? 1 : (pick.z === GRID_LAYERS - 1 ? -1 : (layerCounts[2] < 2 ? 1 : (rand() < 0.5 ? 1 : -1)));
+          let dz = 1;
+          if (pick.z === 0) dz = 1;
+          else if (pick.z >= activeLayers - 1) dz = -1;
+          else dz = (pick.z + 1 < activeLayers && layerCounts[pick.z + 1] < 2) ? 1 : (rand() < 0.5 ? 1 : -1);
           const nz = pick.z + dz;
-          if (nz < 0 || nz >= GRID_LAYERS) continue;
+          if (nz < 0 || nz >= activeLayers) continue;
           const dst = g.rooms3d[nz][pick.y][pick.x];
           if (dst.exists) continue;
           if (dz > 0) { g.rooms3d[pick.z][pick.y][pick.x].doors |= DOOR_UP; dst.doors |= DOOR_DOWN; }
           else { g.rooms3d[pick.z][pick.y][pick.x].doors |= DOOR_DOWN; dst.doors |= DOOR_UP; }
           addCell(pick.x, pick.y, nz, ROOM_COMBAT);
           layerCounts[nz] += 1;
-          if (Math.min(pick.z, nz) === 0) upDownLinks01 += 1;
-          else upDownLinks12 += 1;
+          const loZ = Math.min(pick.z, nz);
+          if (loZ === 0) upDownLinks01 += 1;
+          else if (loZ === 1) upDownLinks12 += 1;
+          else upDownLinks23 += 1;
           continue;
         }
         const d = randInt(4);
@@ -2179,39 +2456,71 @@
         layerCounts[pick.z] += 1;
       }
 
-      // Guarantee at least 2 Sky-Spire (L2) rooms linked from L1
-      while (layerCounts[2] < 2) {
-        const l1 = cells.filter((c) => c.z === 1);
-        if (l1.length === 0) break;
-        let linked = false;
-        for (let k = l1.length - 1; k >= 0; k -= 1) {
-          const c = l1[k];
-          if (!g.rooms3d[2][c.y][c.x].exists) {
-            g.rooms3d[1][c.y][c.x].doors |= DOOR_UP;
-            const nrm = addCell(c.x, c.y, 2, ROOM_COMBAT);
-            nrm.doors |= DOOR_DOWN;
-            layerCounts[2] += 1;
-            linked = true;
-            break;
+      // Guarantee populated upper layers up to activeLayers
+      for (let reqZ = 2; reqZ < activeLayers; reqZ += 1) {
+        while (layerCounts[reqZ] < 2) {
+          const below = cells.filter((c) => c.z === reqZ - 1);
+          if (below.length === 0) break;
+          let linked = false;
+          for (let k = below.length - 1; k >= 0; k -= 1) {
+            const c = below[k];
+            if (!g.rooms3d[reqZ][c.y][c.x].exists) {
+              g.rooms3d[reqZ - 1][c.y][c.x].doors |= DOOR_UP;
+              const nrm = addCell(c.x, c.y, reqZ, ROOM_COMBAT);
+              nrm.doors |= DOOR_DOWN;
+              layerCounts[reqZ] += 1;
+              linked = true;
+              break;
+            }
           }
+          if (!linked) break;
         }
-        if (!linked) break;
       }
 
-      // Place Boss on the farthest room on the highest populated layer (preferring Sky-Spire L2!)
+      // Compute exact BFS shortest-path depth from Start & classify Depth Zones (OUTER / INNER / APEX)
+      const depthVis = Array.from({ length: GRID_LAYERS }, () => Array.from({ length: GRID_SZ }, () => new Array(GRID_SZ).fill(-1)));
+      const bq = [{ x: sx, y: sy, z: 0, depth: 0 }];
+      depthVis[0][sy][sx] = 0;
+      let maxD = 0;
+      while (bq.length > 0) {
+        const cur = bq.shift();
+        const rmB = g.rooms3d[cur.z][cur.y][cur.x];
+        rmB.depth = cur.depth;
+        rmB.zone = cur.depth <= 2 ? 0 : (cur.depth <= 4 ? 1 : 2);
+        if (cur.depth > maxD) maxD = cur.depth;
+        for (let d = 0; d < 4; d += 1) {
+          if (!(rmB.doors & (1 << d))) continue;
+          const nx = cur.x + DX[d], ny = cur.y + DY[d];
+          if (nx < 0 || nx >= GRID_SZ || ny < 0 || ny >= GRID_SZ || !g.rooms3d[cur.z][ny][nx].exists || depthVis[cur.z][ny][nx] >= 0) continue;
+          depthVis[cur.z][ny][nx] = cur.depth + 1;
+          bq.push({ x: nx, y: ny, z: cur.z, depth: cur.depth + 1 });
+        }
+        if ((rmB.doors & DOOR_UP) && cur.z + 1 < activeLayers && g.rooms3d[cur.z + 1][cur.y][cur.x].exists && depthVis[cur.z + 1][cur.y][cur.x] < 0) {
+          depthVis[cur.z + 1][cur.y][cur.x] = cur.depth + 1;
+          bq.push({ x: cur.x, y: cur.y, z: cur.z + 1, depth: cur.depth + 1 });
+        }
+        if ((rmB.doors & DOOR_DOWN) && cur.z - 1 >= 0 && g.rooms3d[cur.z - 1][cur.y][cur.x].exists && depthVis[cur.z - 1][cur.y][cur.x] < 0) {
+          depthVis[cur.z - 1][cur.y][cur.x] = cur.depth + 1;
+          bq.push({ x: cur.x, y: cur.y, z: cur.z - 1, depth: cur.depth + 1 });
+        }
+      }
+      g.maxFloorDepth = maxD;
+
+      // Place Boss on the farthest room on the highest populated layer
       let bossCell = cells[cells.length - 1];
       let maxScore = -1;
       for (let i = 1; i < cells.length; i += 1) {
         const c = cells[i];
+        const rmC = g.rooms3d[c.z][c.y][c.x];
         const dist = Math.abs(c.x - sx) + Math.abs(c.y - sy);
-        const score = c.z * 100 + dist;
+        const score = c.z * 100 + rmC.depth * 10 + dist;
         if (score > maxScore) { maxScore = score; bossCell = c; }
       }
       g.rooms3d[bossCell.z][bossCell.y][bossCell.x].type = ROOM_BOSS;
 
-      const specialRooms = g.complexityTier === 0
-        ? [ROOM_TREASURE, ROOM_SHOP, ROOM_TREASURE]
-        : (g.complexityTier === 1 ? [ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_TREASURE] : [ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_TREASURE]);
+      const specialRooms = [ROOM_TREASURE, ROOM_SHOP, ROOM_TREASURE];
+      if (hasMechanic("techForge")) specialRooms.push(ROOM_FORGE);
+      if (hasMechanic("shrineDuel")) specialRooms.push(ROOM_SHRINE);
       for (const rt of specialRooms) {
         for (let i = cells.length - 1; i >= 1; i -= 1) {
           const c = cells[i];
@@ -2224,6 +2533,59 @@
         }
       }
 
+      // Place Relay Seals in distinct deep combat rooms to gate the Boss chamber
+      const sealsTarget = g.instantBossMode ? 0 : (floorNum <= 2 ? 2 : (activeLayers >= 3 ? 3 : 2));
+      const combatCands = cells
+        .filter((c) => {
+          const rmC = g.rooms3d[c.z][c.y][c.x];
+          return rmC.type === ROOM_COMBAT && !(c.x === sx && c.y === sy && c.z === 1);
+        })
+        .sort((a, b) => {
+          const ra = g.rooms3d[a.z][a.y][a.x], rb = g.rooms3d[b.z][b.y][b.x];
+          return rb.depth - ra.depth;
+        });
+      const sealPicked = [];
+      for (let i = 0; i < combatCands.length && sealPicked.length < sealsTarget; i += 1) {
+        const cand = combatCands[i];
+        const farEnough = sealPicked.every((sp) => (sp.z !== cand.z) || (Math.abs(sp.x - cand.x) + Math.abs(sp.y - cand.y) >= 2));
+        if (farEnough || i >= combatCands.length - (sealsTarget - sealPicked.length)) {
+          g.rooms3d[cand.z][cand.y][cand.x].hasSeal = true;
+          g.rooms3d[cand.z][cand.y][cand.x].sealBroken = false;
+          sealPicked.push(cand);
+        }
+      }
+      g.floorSealsRequired = sealPicked.length;
+      g.floorSealsBroken = 0;
+
+      // Guarantee 1 Mid-Floor Elite Guardian room in the Inner/Apex sector
+      const eliteCand = combatCands.find((c) => {
+        const rmC = g.rooms3d[c.z][c.y][c.x];
+        return !rmC.hasSeal && rmC.depth >= 3;
+      }) || combatCands.find((c) => !g.rooms3d[c.z][c.y][c.x].hasSeal) || combatCands[0];
+      if (eliteCand) {
+        g.rooms3d[eliteCand.z][eliteCand.y][eliteCand.x].isEliteRoom = true;
+      }
+
+      // Randomly generate a Healing Sanctuary Pillar room (~55% of floors) using a standalone hash so combat RNG never shifts
+      const healHash = ((Math.imul((seed || 0) ^ (floorNum * 0x9e3779b1), 0x45d9f3b)) >>> 0) % 100;
+      if (!g.instantBossMode && healHash < 55) {
+        const healCands = cells.filter((c) => {
+          const rmH = g.rooms3d[c.z][c.y][c.x];
+          return rmH.type === ROOM_COMBAT && !rmH.hasSeal && !rmH.isEliteRoom && !(c.x === sx && c.y === sy && c.z === 1);
+        });
+        const preferred = healCands.filter((c) => g.rooms3d[c.z][c.y][c.x].depth >= 2);
+        const pool = preferred.length > 0 ? preferred : healCands;
+        if (pool.length > 0) {
+          const pickIdx = ((Math.imul((seed || 0) ^ (floorNum * 0x85ebca6b), 0xc2b2ae35)) >>> 0) % pool.length;
+          const hc = pool[pickIdx];
+          const hrm = g.rooms3d[hc.z][hc.y][hc.x];
+          hrm.type = ROOM_HEAL;
+          hrm.cleared = true;
+          hrm.rewardTaken = false;
+          hrm.healStandT = 0;
+        }
+      }
+
       let variant = 0, objSeq = 0;
       for (let z = 0; z < GRID_LAYERS; z += 1) {
         for (let y = 0; y < GRID_SZ; y += 1) {
@@ -2233,9 +2595,9 @@
             rm.layer = z;
             decorateRoom3d(rm, floorNum, variant++);
             if (rm.type === ROOM_COMBAT) {
-              if (g.complexityTier === 0) {
+              if (!hasMechanic("techForge")) {
                 rm.objType = OBJ_NONE;
-              } else if (g.complexityTier === 1) {
+              } else if (!hasMechanic("qteFusion")) {
                 rm.objType = (objSeq % 2 === 0) ? OBJ_NONE : OBJ_VIP;
               } else {
                 rm.objType = (objSeq % 4) + 1;
@@ -2258,8 +2620,8 @@
               } else {
                 rm.objMax = 1; rm.objProg = 0;
               }
-              if (floorNum >= 5) rm.wavesLeft = 2;
-              else if (floorNum >= 2) rm.wavesLeft = 1;
+              if (floorNum >= 5 || (floorNum >= 3 && rm.zone >= 2)) rm.wavesLeft = 2;
+              else if (floorNum >= 2 || rm.zone >= 2) rm.wavesLeft = 1;
             }
           }
         }
@@ -2347,8 +2709,8 @@
         const [sx, sy] = spawnPos(false);
         spawnEnemy(k, sx, sy);
       }
-      // Aerial wingman escort: dash-only flying creatures accompany combat waves!
-      if (cnt >= 4) {
+      // Aerial wingman escort: dash-only flying creatures unlock after Floor 2 Boss (Sky-Blink)
+      if (hasMechanic("skyBlink") && cnt >= 4) {
         const [fx1, fy1] = spawnPos(true);
         spawnEnemy(4, fx1, fy1);
         if (g.floorNum >= 2 && cnt >= 5) {
@@ -2394,18 +2756,24 @@
         rm.spawned = true;
         drawRoomHand();
         if (g.heroIdx === 0) { g.flowStacks = Math.max(g.flowStacks, 1); g.flowT = Math.max(g.flowT, 5.0); }
-        const extra = hasEnemyCard(4) ? 1 : 0;
+        const extra = (hasEnemyCard(4) ? 1 : 0) + (rm.zone || 0);
         spawnCrate(ROOM_W * 0.5, ROOM_H * 0.5, CRATE_TNT, false);
         spawnCrate(ROOM_W * 0.25, ROOM_H * 0.72, CRATE_GOLD, false);
         spawnCrate(ROOM_W * 0.75, ROOM_H * 0.28, CRATE_GOLD, false);
-        if (rm.objType === OBJ_VIP) {
+        if (rm.isEliteRoom) {
+          const eg = spawnEnemy(1, ROOM_W * 0.5, ROOM_H * 0.34);
+          if (eg) { eg.isElite = true; eg.maxHp *= 1.45; eg.hp = eg.maxHp; eg.gold = 8; }
+          spawnWaveEnemies(Math.min(6, 3 + Math.min(2, g.floorNum - 1)) + Math.min(1, rm.zone || 0));
+          setBanner("★ ELITE GUARDIAN ROOM! DEFEAT FOR RARE+ GEAR!", 2.8);
+        } else if (rm.objType === OBJ_VIP) {
           const vip = spawnEnemy(1, ROOM_W * 0.5, ROOM_H * 0.36);
           if (vip) { vip.isVip = true; vip.maxHp *= 1.55; vip.hp = vip.maxHp; vip.gold = 6; }
           spawnWaveEnemies(3 + Math.min(4, g.floorNum) + extra);
           setBanner("OBJECTIVE: ELIMINATE HVT CAPTAIN!", 2.4);
         } else {
-          spawnWaveEnemies(Math.min(7, 3 + g.floorNum) + extra);
-          if (rm.objType === OBJ_KOTH) setBanner("OBJECTIVE: HOLD THE HILL TO 100%!", 2.4);
+          spawnWaveEnemies(Math.min(8, 3 + g.floorNum + extra));
+          if (rm.hasSeal && !rm.sealBroken) setBanner("♦ RELAY SEAL ROOM! CLEAR TO UNSEAL BOSS", 2.4);
+          else if (rm.objType === OBJ_KOTH) setBanner("OBJECTIVE: HOLD THE HILL TO 100%!", 2.4);
           else if (rm.objType === OBJ_BEACONS) setBanner("OBJECTIVE: ACTIVATE ALL 3 BEACONS!", 2.4);
           else if (rm.objType === OBJ_SURVIVE) setBanner("OBJECTIVE: SURVIVE 14s (EXECUTES CUT TIME)!", 2.4);
         }
@@ -2433,6 +2801,7 @@
       else if (rm.type === ROOM_SHOP) setBanner("MERCHANT - PRESS [A] TO SHOP", 2.2);
       else if (rm.type === ROOM_FORGE) setBanner("FORGE ANVIL - PRESS [A] TO UPGRADE GEAR", 2.2);
       else if (rm.type === ROOM_SHRINE && !rm.rewardTaken) setBanner("CHALLENGE SHRINE - STEP TO START AMBUSH!", 2.2);
+      else if (rm.type === ROOM_HEAL) setBanner(!rm.rewardTaken ? "SANCTUARY ALTAR - STAND BY PILLAR OR PRESS [A] TO HEAL" : "SANCTUARY ALTAR - DEPLETED", 2.4);
     }
 
     function rollShopSlots() {
@@ -2512,11 +2881,15 @@
       g.pendingDraft = [];
       g.draftsRemaining = 0;
       g.bossesDefeatedRun = 0;
+      g.runBossUnlockLevel = 0;
+      g.recentUnlock = null;
+      g.pendingBossUnlockDraft = false;
+      g.instantBossMode = instantBoss;
       g.execStumbleT = 0;
       g.draftPicked = false;
       g.roundRecorded = false;
       g.lastRunRewardText = "";
-      if (typeof runOpts.presetIdx === "number" || instantBoss || runOpts.demoLaunch) {
+      if (typeof runOpts.presetIdx === "number" || instantBoss || runOpts.demoLaunch || runOpts.unlockAll) {
         if (typeof runOpts.presetIdx === "number") selectPreset(runOpts.presetIdx);
         else g.activeDeck = (g.savedPresets[g.activePresetIdx] || STARTER_DECKS[0]).cardIds.slice(0, 9);
         g.presetIdUsed = (g.savedPresets[g.activePresetIdx] || STARTER_DECKS[0]).id;
@@ -2550,7 +2923,12 @@
       g.pFacing = 1; g.faceBlend = 1; g.bodyLean = 0; g.squashY = 1; g.capeLagX = 0; g.capeLagY = 0;
       g.gliding = false; g.jumpHeld = false; g.jumpReq = false;
       g.blinkHeld = false; g.prevBlinkHeld = false; g.blinkAiming = false; g.blinkExecReq = false;
-      g.slashReq = false; g.slashT = 0; g.slashCd = 0; g.gunCd = 0; g.gunMuzzleT = 0; g.gunRecoil = 0;
+      g.slashReq = false; g.slashT = 0; g.slashDur = (h.attackKit && h.attackKit.dur) || 0.18; g.slashCd = 0; g.slashDir = 1;
+      g.slashCombo = 0; g.slashComboT = 0; g.slashStyle = (h.attackKit && h.attackKit.style) || "twin-crescent";
+      g.slashFinisher = false; g.slashArcChain = [];
+      g.airJumpsLeft = (h.moveKit && h.moveKit.maxAirJumps) || 0;
+      g.spinT = 0; g.lungeStretch = 0; g.afterimageT = 0; g.stompCd = 0; g.elemCycle = 0;
+      g.gunCd = 0; g.gunMuzzleT = 0; g.gunRecoil = 0;
       g.habitBlinks = 0; g.habitRanged = 0; g.habitGrounded = 0;
       g.blinkLvl = instantBoss ? 4 : 1; g.blinkXp = 0; g.blinkXpNext = 8 + g.blinkLvl * 8;
       syncBlinkCaps(); g.blinkCharges = g.blinkMaxCharges; g.blinkRechargeT = 0; g.blinkFlashT = 0;
@@ -2566,6 +2944,8 @@
       g.floorPowerups = [];
       g.bonusBlinkCharges = 0; g.bonusBlinkDmg = 0; g.bonusHp = 0; g.bonusArmor = 0;
       g.bonusGunDmg = 0; g.bonusCrit = 0; g.bonusSpd = 0; g.bonusJump = 0; g.bonusGlide = 0;
+      g.activeJournalNote = null;
+      g.healAltarsUsed = 0;
       g.loreCollectedRun = 0; g.bossDropsClaimed = 0;
       g.skyCoursesCleared = 0; g.stepDustT = 0; g.stairsTraversed = 0;
       g.groundZ = 0; g.airHeight = 0; g.onGround = true; g.camZ = 0; g.blinkSnapAnchorIdx = -1; g.hoverSkyAnchorIdx = -1; g.blinkTz = 0; g.skyChargeT = 0; g.skyGlideGraceT = 0;
@@ -2763,17 +3143,51 @@
           g.bossDefeatedFloor = true; rmBoss.cleared = true; g.eprojs = []; g.shocks = [];
           g.bossesDefeatedRun = (g.bossesDefeatedRun || 0) + 1;
           if (g.progression) g.progression.seasonBossesSlain = (g.progression.seasonBossesSlain || 0) + 1;
+          let unlockTxt = "";
+          if (!g.demoMode && g.progression) {
+            const prevCleared = g.progression.highestBossCleared || 0;
+            if (g.floorNum > prevCleared) {
+              g.progression.highestBossCleared = Math.min(10, g.floorNum);
+              g.runBossUnlockLevel = Math.max(g.runBossUnlockLevel || 0, g.floorNum);
+              syncComplexityTier();
+              const ms = getMilestoneForLevel(Math.min(9, g.floorNum));
+              if (ms) {
+                g.recentUnlock = {
+                  level: ms.level, id: ms.id, name: ms.name,
+                  unlockSummary: ms.unlockSummary, grindTip: ms.grindTip, timer: 6.5,
+                };
+                unlockTxt = "UNLOCKED: " + ms.name.toUpperCase() + "! ";
+              }
+              if (g.floorNum === 4 && g.deckMode === "season" && g.progression.seasonDeck.length === 0) {
+                g.pendingBossUnlockDraft = true;
+              }
+              if (g.floorNum === 5) {
+                g.skillPts += 2;
+              }
+              notifyProgression();
+            }
+          }
           rmBoss.bossDrop = { active: true, claimed: false, x: ROOM_W * 0.38, y: ROOM_H * 0.5, powerupId: (g.floorNum - 1) % FLOOR_POWERUPS.length };
           if (g.floorNum < MAX_FLOORS) {
             rmBoss.portal = { active: true, x: ROOM_W * 0.62, y: ROOM_H * 0.5, targetFloor: g.floorNum + 1 };
           }
           spawnRing(rmBoss.bossDrop.x, rmBoss.bossDrop.y, 130, "#facc15", 0.48);
-          setBanner(g.deckMode === "season" ? "BOSS SLAIN! +1 SEASON CARD DRAFT EARNED! WALK TO PEDESTAL [A]" : "BOSS DEFEATED! WALK TO PEDESTAL [A] FOR LOOT & PORTAL!", 4.2);
+          if (unlockTxt) {
+            setBanner("BOSS SLAIN! " + unlockTxt + "CLAIM PEDESTAL [A]", 4.8);
+          } else {
+            setBanner((g.deckMode === "season" && hasMechanic("deck")) ? "BOSS SLAIN! +1 SEASON CARD DRAFT EARNED! WALK TO PEDESTAL [A]" : "BOSS DEFEATED! WALK TO PEDESTAL [A] FOR LOOT & PORTAL!", 4.2);
+          }
           onSfx("levelUp");
         } else if (e.kind === 10) {
           g.strategistDefeated = true; curRoom().cleared = true; g.cores = []; g.eprojs = []; g.shocks = [];
           g.bossesDefeatedRun = (g.bossesDefeatedRun || 0) + 1;
-          if (g.progression) g.progression.seasonBossesSlain = (g.progression.seasonBossesSlain || 0) + 1;
+          if (g.progression) {
+            g.progression.seasonBossesSlain = (g.progression.seasonBossesSlain || 0) + 1;
+            if (!g.demoMode && (g.progression.highestBossCleared || 0) < 10) {
+              g.progression.highestBossCleared = 10;
+              g.runBossUnlockLevel = 9;
+            }
+          }
           g.menuSel = 0;
           recordRoundEnded(true);
           if (!g.demoMode && !opts.skipCutscenes) {
@@ -2898,25 +3312,44 @@
       rm.cleared = true; rm.objDone = true; rm.wavesLeft = 0;
       g.roomsCleared += 1; g.gold += 6; g.totalGoldEarned += 6;
       if (rm.type === ROOM_COMBAT) g.hp = Math.min(g.maxHp, g.hp + BAL.roomClearHeal);
-      if (g.roomsCleared % 2 === 0) g.skillPts += 1;
+      if (hasMechanic("techForge") && g.roomsCleared % 2 === 0) g.skillPts += 1;
       g.enemies = []; g.eprojs = []; g.shocks = [];
       for (const pk of g.pickups) { if (pk.kind === 0) { g.gold += pk.val; g.totalGoldEarned += pk.val; } else g.hp = Math.min(g.maxHp, g.hp + pk.val); }
       g.pickups = [];
-      if (objType === OBJ_KOTH) { g.kothClears += 1; setBanner("HILL CAPTURED! +6G  DOORS OPEN", 2.2); }
+      let sealBanner = "";
+      if (rm.hasSeal && !rm.sealBroken) {
+        rm.sealBroken = true;
+        g.floorSealsBroken = (g.floorSealsBroken || 0) + 1;
+        g.gold += 15; g.totalGoldEarned += 15;
+        addGearToBag(rollGear(-1, g.floorNum, g.floorNum >= 2 ? RAR_RARE : RAR_COMMON));
+        sealBanner = g.floorSealsBroken >= g.floorSealsRequired
+          ? "★ ALL RELAY SEALS SHATTERED! BOSS CHAMBER UNSEALED!"
+          : ("♦ RELAY SEAL " + String(g.floorSealsBroken) + "/" + String(g.floorSealsRequired) + " SHATTERED! +15G");
+        onSfx("levelUp");
+      }
+      if (rm.isEliteRoom) {
+        g.gold += 18; g.totalGoldEarned += 18;
+        const minRar = (g.floorNum >= 4 || hasMechanic("vaultOverclock")) ? RAR_EPIC : RAR_RARE;
+        addGearToBag(rollGear(-1, g.floorNum, minRar));
+        if (!sealBanner) sealBanner = "★ ELITE GUARDIAN SLAIN! +18G + " + RARITY_NAMES[minRar] + " GEAR!";
+      }
+      if (sealBanner) setBanner(sealBanner, 3.0);
+      else if (objType === OBJ_KOTH) { g.kothClears += 1; setBanner("HILL CAPTURED! +6G  DOORS OPEN", 2.2); }
       else if (objType === OBJ_BEACONS) { g.beaconClears += 1; setBanner("ALL BEACONS ONLINE! +6G  DOORS OPEN", 2.2); }
       else if (objType === OBJ_VIP) { g.vipClears += 1; setBanner("HVT ELIMINATED! +6G  DOORS OPEN", 2.2); }
       else if (objType === OBJ_SURVIVE) { g.surviveClears += 1; setBanner("VAULT BREACHED! +6G  DOORS OPEN", 2.2); }
       else if (rm.type === ROOM_SHRINE) {
-        rm.rewardTaken = true; g.shrinesCleared += 1; g.skillPts += 1; g.gold += 8; g.totalGoldEarned += 8;
+        rm.rewardTaken = true; g.shrinesCleared += 1; if (hasMechanic("techForge")) g.skillPts += 1; g.gold += 8; g.totalGoldEarned += 8;
         addGearToBag(rollGear(-1, g.floorNum, RAR_EPIC));
-        setBanner("SHRINE CONQUERED! +1 TECH PT + EPIC!", 2.4);
+        setBanner("SHRINE CONQUERED!" + (hasMechanic("techForge") ? " +1 TECH PT +" : " +") + " EPIC!", 2.4);
       } else setBanner("ROOM CLEARED! +6G  DOORS OPEN", 1.8);
-      if (randInt(100) < 18 && rm.type !== ROOM_SHRINE) addGearToBag(rollGear(-1, g.floorNum, RAR_COMMON));
-      spawnRing(g.px, g.py, 260, "#facc15", 0.45);
+      if (randInt(100) < 18 && rm.type !== ROOM_SHRINE && !rm.isEliteRoom) addGearToBag(rollGear(-1, g.floorNum, RAR_COMMON));
+      spawnRing(g.px, g.py, 260, sealBanner ? "#22d3ee" : "#facc15", 0.45);
       onSfx("shrine");
     }
 
     function executeBlink(freeBlink = false) {
+      if (!hasMechanic("blink")) return false;
       const qteTriggered = g.qte.active;
       const isFree = Boolean(freeBlink || qteTriggered);
       if (!isFree && g.blinkCharges <= 0) return false;
@@ -3462,6 +3895,10 @@
       }
       if (g.phase !== "playing") { g.time += rawDt; return; }
       if (g.bannerT > 0) g.bannerT = Math.max(0, g.bannerT - rawDt);
+      if (g.recentUnlock && g.recentUnlock.timer > 0) {
+        g.recentUnlock.timer -= rawDt;
+        if (g.recentUnlock.timer <= 0) g.recentUnlock = null;
+      }
       if (g.hitstop > 0) { g.hitstop -= rawDt; return; }
 
       const timeScale = g.blinkAiming ? (g.blinkLvl >= 4 ? 0.15 : 0.25) : (g.qte.active ? 0.52 : 1);
@@ -3488,28 +3925,175 @@
         if (g.blinkRechargeT <= 0) { g.blinkCharges += 1; g.blinkRechargeT = g.blinkCharges < g.blinkMaxCharges ? getBlinkRechargeDur() : 0; }
       }
       if (g.qte.active) { g.qte.timer -= rawDt; if (g.qte.timer <= 0) g.qte.active = false; }
-      g.blinkAiming = g.blinkHeld && (g.blinkCharges > 0 || g.qte.active);
+      g.blinkAiming = hasMechanic("blink") && g.blinkHeld && (g.blinkCharges > 0 || g.qte.active);
       if (g.blinkAiming) updateBlinkTarget();
-      if (g.blinkExecReq) { g.blinkExecReq = false; executeBlink(false); }
+      if (g.blinkExecReq) { g.blinkExecReq = false; if (hasMechanic("blink")) executeBlink(false); }
       g.skyChargeT = Math.max(0, (g.skyChargeT || 0) - rawDt);
       g.skyGlideGraceT = Math.max(0, (g.skyGlideGraceT || 0) - rawDt);
 
       g.slashCd = Math.max(0, g.slashCd - rawDt);
+      g.slashComboT = Math.max(0, (g.slashComboT || 0) - rawDt);
+      if (g.slashComboT <= 0) g.slashCombo = 0;
+      g.spinT = Math.max(0, (g.spinT || 0) - rawDt);
+      g.lungeStretch = (g.lungeStretch || 0) * Math.max(0, 1 - rawDt * 11);
+      g.afterimageT = Math.max(0, (g.afterimageT || 0) - rawDt);
+      g.stompCd = Math.max(0, (g.stompCd || 0) - rawDt);
+
       if (g.slashReq && g.slashCd <= 0) {
-        g.slashReq = false; g.slashT = 0.18; g.slashCd = 0.36;
-        g.slashAng = g.aimActive ? Math.atan2(g.aimY, g.aimX) : g.pAngle; onSfx("bonk");
+        const hk = getHeroKit();
+        const ak = (hk && hk.attackKit) || {};
+        const atkStyle = ak.style || "twin-crescent";
+        const stepIdx = g.slashComboT > 0 ? ((g.slashCombo + 1) % 3) : 0;
+        g.slashCombo = stepIdx;
+        g.slashComboT = 1.15;
+        const isFinisher = stepIdx === 2;
+        g.slashFinisher = isFinisher;
+        g.slashReq = false;
+        g.slashDur = (ak.dur || 0.18) * (isFinisher ? 1.18 : 1.0);
+        g.slashT = g.slashDur;
+        g.slashCd = ak.cd || 0.26;
+        g.slashStyle = atkStyle;
+        g.slashArcChain = [];
+        g.slashDir = -(g.slashDir || 1);
+        g.slashAng = g.aimActive ? Math.atan2(g.aimY, g.aimX) : g.pAngle;
+        const sfCos = Math.cos(g.slashAng), sfSin = Math.sin(g.slashAng);
+        onSfx("bonk");
+
+        // Per-hero movement impulse & body squash/stretch on attack
+        const mvDot = g.moveX * sfCos + g.moveY * sfSin;
+        if (atkStyle === "volt-lance" && mvDot < -0.25) {
+          const rb = ak.recoilBack || 130;
+          g.pvx -= sfCos * rb;
+          g.pvy -= sfSin * rb;
+          g.lungeStretch = 0.28;
+        } else if ((ak.lunge || 0) > 0) {
+          let hasCloseFoeAhead = false;
+          for (let li = 0; li < g.enemies.length; li += 1) {
+            const le = g.enemies[li];
+            if (!le || le.hp <= 0 || le.spawnT > 0) continue;
+            const ldx = le.x - g.px, ldy = le.y - g.py, ldist = Math.hypot(ldx, ldy);
+            if (ldist < 92 + le.radius && (ldist < 0.01 || (ldx * sfCos + ldy * sfSin) / ldist >= 0)) {
+              hasCloseFoeAhead = true;
+              break;
+            }
+          }
+          if (!hasCloseFoeAhead) {
+            g.pvx += sfCos * ak.lunge;
+            g.pvy += sfSin * ak.lunge;
+          }
+          g.lungeStretch = atkStyle === "volt-lance" ? 0.34 : (atkStyle === "seismic-cleave" ? -0.22 : 0.14);
+        }
+        if (atkStyle === "seismic-cleave") {
+          g.squashY = isFinisher ? 0.72 : 0.84;
+          g.shake = Math.max(g.shake, isFinisher ? 7 : 3);
+          if (isFinisher) {
+            spawnRing(g.px + sfCos * 64, g.py + sfSin * 64, 152, "#f97316", 0.34, g.pz);
+          }
+        } else if (atkStyle === "twin-crescent" && isFinisher) {
+          spawnRing(g.px + sfCos * 42, g.py + sfSin * 42, 84, "#38bdf8", 0.22, g.pz);
+        }
+
         const airHSlash = g.airHeight != null ? g.airHeight : Math.max(0, g.pz - (g.groundZ || 0));
         const isPlunge = airHSlash >= 34;
         const skySlashBoost = (isPlunge && g.skyChargeT > 0) ? 1.40 : 1.0;
         if (skySlashBoost > 1) g.skyChargeT = 0;
-        const sdmg = getSlashDmg() * skySlashBoost;
-        for (const e of [...g.enemies]) if (e.hp > 0 && e.spawnT <= 0 && Math.hypot(e.x - g.px, e.y - g.py) < 114 + e.radius) {
-          if (!e.dashOnly) e.exposedT = 4.0;
-          damageEnemy(e, sdmg, 380, Math.atan2(e.y - g.py, e.x - g.px), skySlashBoost > 1 ? "SKY-DROP!" : "EXPOSED!", false, g.px, g.py, isPlunge);
+        const finMult = isFinisher ? (ak.finisherMult || 1.25) : 1.0;
+        const sdmg = getSlashDmg() * skySlashBoost * finMult;
+        const slashWpnId = currentGunId();
+        const closeR = ak.closeR != null ? ak.closeR : 56;
+        const reach = (ak.range || 118) + (ak.pierceBeam ? (isFinisher ? 30 : 0) : (isFinisher ? 18 : 0));
+        const coneDot = ak.coneDot != null ? ak.coneDot : -0.08;
+        const beamHalfW = ak.beamHalfW || 34;
+        const hitEnemies = [];
+
+        for (const e of [...g.enemies]) {
+          if (e.hp <= 0 || e.spawnT > 0) continue;
+          const sdx = e.x - g.px, sdy = e.y - g.py, sdist = Math.hypot(sdx, sdy);
+          let isHit = false;
+          if (ak.pierceBeam) {
+            const proj = sdx * sfCos + sdy * sfSin;
+            const perp = Math.abs(-sdx * sfSin + sdy * sfCos);
+            isHit = (sdist < closeR + e.radius) || (proj >= -10 && proj <= reach + e.radius && perp <= beamHalfW + e.radius);
+          } else {
+            const sdot = sdist > 0.01 ? (sdx * sfCos + sdy * sfSin) / sdist : 1;
+            isHit = (sdist < closeR + e.radius) || (sdist < reach + e.radius && sdot >= coneDot);
+          }
+          if (isHit) {
+            hitEnemies.push(e);
+            if (!e.dashOnly) e.exposedT = 4.0;
+            let sKb = ak.kb || 380;
+            if (slashWpnId === 0 || hasRoomCard(7)) e.slowT = Math.max(e.slowT, 2.0);
+            else if (slashWpnId === 1) sKb += 120;
+            else if (slashWpnId === 2) {
+              if (e.hasShield) e.shieldBrokenT = 2.6;
+              applyStaticStack(e, 1, true);
+            } else if (slashWpnId === 3 && randInt(100) < 35) {
+              applyBurnStack(e, 1);
+            }
+            if (atkStyle === "seismic-cleave" && isFinisher) {
+              e.stunT = Math.max(e.stunT, 0.45);
+            } else if (atkStyle === "volt-lance") {
+              g.lastShotT = g.time;
+              if (isFinisher) {
+                applyStaticStack(e, 1, true);
+                e.exposedT = 4.0;
+              }
+            } else if (atkStyle === "arc-whip" && isFinisher) {
+              if (g.elemCycle === 0) e.slowT = Math.max(e.slowT, 2.2);
+              else if (g.elemCycle === 1) applyStaticStack(e, 1, true);
+              else applyBurnStack(e, 1);
+            }
+            let slashLbl = skySlashBoost > 1 ? "SKY-DROP!" : (hasMechanic("blink") ? "EXPOSED!" : null);
+            if (!slashLbl && isFinisher) {
+              if (atkStyle === "twin-crescent") slashLbl = "X-SLASH!";
+              else if (atkStyle === "seismic-cleave") slashLbl = "BREAKER!";
+              else if (atkStyle === "volt-lance") slashLbl = "LOCK-ON!";
+              else if (atkStyle === "arc-whip") slashLbl = "ARC SURGE!";
+            }
+            damageEnemy(e, sdmg, sKb, Math.atan2(sdy, sdx), slashLbl, false, g.px, g.py, isPlunge);
+          }
         }
-        for (const c of [...g.crates]) if (Math.hypot(c.x - g.px, c.y - g.py) < 98) hitCrate(c);
+        if (atkStyle === "arc-whip" && isFinisher) {
+          g.elemCycle = (g.elemCycle + 1) % 3;
+        }
+        if (atkStyle === "arc-whip" && hitEnemies.length > 0 && (ak.chainCount || 0) > 0) {
+          const maxChains = (ak.chainCount || 1) + (isFinisher ? 1 : 0);
+          const chainRange = ak.chainRange || 135;
+          const primary = hitEnemies[0];
+          const chained = new Set(hitEnemies);
+          let curSrc = primary;
+          for (let ci = 0; ci < maxChains; ci += 1) {
+            let bestN = null;
+            let bestD = chainRange;
+            for (const o of g.enemies) {
+              if (!o || o.hp <= 0 || o.spawnT > 0 || chained.has(o)) continue;
+              const od = Math.hypot(o.x - curSrc.x, o.y - curSrc.y);
+              if (od <= bestD) { bestD = od; bestN = o; }
+            }
+            if (!bestN) break;
+            chained.add(bestN);
+            g.slashArcChain.push({ x1: curSrc.x, y1: curSrc.y, x2: bestN.x, y2: bestN.y, z: Math.max(g.pz || 0, bestN.z || 0) });
+            applyStaticStack(bestN, 1, true);
+            damageEnemy(bestN, sdmg * 0.55, 160, Math.atan2(bestN.y - curSrc.y, bestN.x - curSrc.x), "CHAIN!", false, curSrc.x, curSrc.y, false, false);
+            curSrc = bestN;
+          }
+        }
+
+        const cReach = Math.max(104, reach - 12);
+        for (const c of [...g.crates]) {
+          const cdx = c.x - g.px, cdy = c.y - g.py, cdist = Math.hypot(cdx, cdy);
+          if (ak.pierceBeam) {
+            const cproj = cdx * sfCos + cdy * sfSin;
+            const cperp = Math.abs(-cdx * sfSin + cdy * sfCos);
+            if (cdist < 54 || (cproj >= -10 && cproj <= cReach && cperp <= beamHalfW + 18)) hitCrate(c);
+          } else {
+            const cdot = cdist > 0.01 ? (cdx * sfCos + cdy * sfSin) / cdist : 1;
+            if (cdist < 54 || (cdist < cReach && cdot >= coneDot)) hitCrate(c);
+          }
+        }
       }
       g.slashReq = false; g.slashT = Math.max(0, g.slashT - rawDt);
+      if (g.slashT <= 0 && g.slashArcChain && g.slashArcChain.length > 0) g.slashArcChain = [];
 
       const rm = curRoom();
       // Safety watchdog: never allow an uncleared combat room with zero spawned enemies
@@ -3586,10 +4170,31 @@
         g.pz += supPlat.dz || 0;
       }
 
+      const hkMove = getHeroKit();
+      const mk = (hkMove && hkMove.moveKit) || {};
+      const ank = (hkMove && hkMove.animKit) || {};
       const gz = groundZAt(rm, g.px, g.py, g.pz);
-      if (g.pz <= gz + 1) g.coyoteT = 0.12; else g.coyoteT = Math.max(0, g.coyoteT - rawDt);
+      if (g.pz <= gz + 1) {
+        g.coyoteT = 0.12;
+        g.airJumpsLeft = mk.maxAirJumps || 0;
+      } else {
+        g.coyoteT = Math.max(0, g.coyoteT - rawDt);
+      }
       if (g.jumpReq) { g.jumpBufT = 0.14; g.jumpReq = false; } else g.jumpBufT = Math.max(0, g.jumpBufT - rawDt);
-      if (g.jumpBufT > 0 && g.coyoteT > 0) { g.pvz = ((g.techs[4] ? 635 : 540) + (g.bonusJump || 0)) * (hasEnemyCard(5) ? 0.86 : 1.0); g.pz = gz + 1.5; g.coyoteT = 0; g.jumpBufT = 0; g.squashY = 1.22; g.jumps += 1; onSfx("dash"); }
+      if (g.jumpBufT > 0 && g.coyoteT > 0) {
+        const jMult = mk.jumpMult || 1.0;
+        g.pvz = ((g.techs[4] ? 635 : 540) + (g.bonusJump || 0)) * jMult * (hasEnemyCard(5) ? 0.86 : 1.0);
+        g.pz = gz + 1.5; g.coyoteT = 0; g.jumpBufT = 0; g.squashY = 1.22; g.jumps += 1; onSfx("dash");
+      } else if (g.jumpBufT > 0 && (g.airJumpsLeft || 0) > 0 && g.pz > gz + 4) {
+        g.airJumpsLeft -= 1;
+        g.jumpBufT = 0;
+        g.pvz = (mk.airJumpPower || 495) * (hasEnemyCard(5) ? 0.86 : 1.0);
+        g.spinT = 0.34;
+        g.squashY = 1.28;
+        g.jumps += 1;
+        spawnRing(g.px, g.py, 58, mk.trailColor || "#38bdf8", 0.26, g.pz);
+        onSfx("dash");
+      }
       if (rm.pads) {
         for (let pi = 0; pi < rm.pads.length; pi += 1) {
           const pd = rm.pads[pi];
@@ -3597,6 +4202,7 @@
           if (Math.hypot(g.px - pd.x, g.py - pd.y) < pd.r && Math.abs(g.pz - pdZ) < 26 && g.pvz <= 40) {
             g.pvz = pd.power || 690;
             g.pz = pdZ + 8;
+            g.airJumpsLeft = mk.maxAirJumps || 0;
             pd.bounceT = 0.28;
             g.squashY = 1.32;
             g.jumps += 1;
@@ -3605,17 +4211,32 @@
           }
         }
       }
-      g.gliding = g.pz > gz + 6 && g.pvz < 0 && g.jumpHeld;
+      g.gliding = hasMechanic("glide") && g.pz > gz + 6 && g.pvz < 0 && g.jumpHeld;
       if (g.pz > gz || g.pvz > 0) {
         const prevZ = g.pz;
         if (g.pz > g.maxAirZ) g.maxAirZ = g.pz;
         const gravScale = g.skyGlideGraceT > 0 ? 0.48 : 1.0;
-        g.pvz -= (g.gliding ? 150 : 1140) * gravScale * rawDt;
+        const gravMult = mk.gravMult || 1.0;
+        g.pvz -= (g.gliding ? 150 : 1140 * gravMult) * gravScale * rawDt;
         if (g.gliding && g.pvz < -62) g.pvz = -62;
         g.pz += g.pvz * rawDt;
         const ngz = groundZAt(rm, g.px, g.py, g.pvz <= 0 ? prevZ : g.pz);
         if (g.pz <= ngz && g.pvz <= 0) {
           const dropH = Math.max(0, g.maxAirZ - ngz);
+          if ((mk.stompRadius || 0) > 0 && dropH >= 24 && (g.stompCd || 0) <= 0) {
+            g.stompCd = 0.45;
+            g.squashY = 0.66;
+            g.shake = Math.max(g.shake, 6);
+            spawnRing(g.px, g.py, mk.stompRadius, "#f97316", 0.32, ngz);
+            spawnParts(g.px, g.py, "#fdba74", 7, 130, ngz);
+            const stompDmg = Math.round(getSlashDmg() * 0.62);
+            for (const e of g.enemies.slice()) {
+              if (e && e.hp > 0 && e.spawnT <= 0 && Math.hypot(e.x - g.px, e.y - g.py) < mk.stompRadius + e.radius) {
+                if (!e.dashOnly) e.exposedT = 4.0;
+                damageEnemy(e, stompDmg, 460, Math.atan2(e.y - g.py, e.x - g.px), "STOMP!", false, g.px, g.py, true);
+              }
+            }
+          }
           if (g.techs[5] && dropH >= 45) {
             const mDmg = Math.round(30 * (1 + (g.floorNum - 1) * 0.22) * getBranchMasteryMult(1));
             spawnRing(g.px, g.py, 160, "#f97316", 0.36, ngz); g.shake = 8;
@@ -3662,6 +4283,7 @@
             g.skyGlideGraceT = Math.max(g.skyGlideGraceT || 0, 0.40);
             g.skyChargeT = Math.max(g.skyChargeT || 0, 3.5);
             g.blinkCharges = Math.min(g.blinkMaxCharges, g.blinkCharges + 1);
+            g.airJumpsLeft = mk.maxAirJumps || 0;
             g.groundCampT = 0;
             g.crystalBounces = (g.crystalBounces || 0) + 1;
             anc.cooldown = 0.95;
@@ -3682,25 +4304,32 @@
       const spd = getMoveSpeed() * (g.gliding ? getGlideMult() : 1) * (g.blinkAiming ? 0.35 : 1) * (g.execStumbleT > 0 ? 0.55 : 1);
       const mag = Math.hypot(g.moveX, g.moveY);
       const nx = mag > 1 ? g.moveX / mag : g.moveX, ny = mag > 1 ? g.moveY / mag : g.moveY;
-      const accelK = mag < 0.05 ? 32 : 30;
+      const accelK = mag < 0.05 ? (mk.decelK || 32) : (mk.accelK || 30);
       g.pvx += (nx * spd - g.pvx) * Math.min(1, rawDt * accelK);
       g.pvy += (ny * spd - g.pvy) * Math.min(1, rawDt * accelK);
       const vmag = Math.hypot(g.pvx, g.pvy);
       if (mag > 0.15) { g.pAngle = Math.atan2(ny, nx); if (Math.abs(nx) > 0.12) g.pFacing = nx < 0 ? -1 : 1; }
       if (vmag > 18) g.walkPhase += rawDt * (7.5 + (vmag / Math.max(1, spd)) * 7.5);
-      // Subtle Paper Mario run-step dust puffs on ground or elevated platforms
-      if (g.onGround && vmag > 120) {
+      // Per-hero locomotion trails (dust / skate sparks / levitation motes / acrobat afterimages)
+      const isLevitator = ank.style === "levitator";
+      if (g.onGround && (vmag > 120 || (isLevitator && vmag > 28))) {
         g.stepDustT = (g.stepDustT || 0) - rawDt;
         if (g.stepDustT <= 0) {
-          g.stepDustT = 0.24;
-          spawnParts(g.px - g.pFacing * 10, g.py + 8, "#e2e8f0", 1, 32, g.groundZ);
+          g.stepDustT = ank.stepDustInterval || 0.24;
+          spawnParts(g.px - g.pFacing * 10, g.py + 8, ank.stepDustColor || "#e2e8f0", 1, isLevitator ? 22 : 32, g.groundZ);
         }
       } else {
         g.stepDustT = 0.08;
       }
+      if (mk.style === "acrobat" && vmag > 275 && (g.afterimageT || 0) <= 0) {
+        g.afterimageT = 0.14;
+        spawnGhost(g.px, g.py, g.pz, mk.trailColor || "#38bdf8");
+      }
       // Expressive fluid motion springs: smooth turn, banking lean, squash/stretch, cape lag
       g.faceBlend += (g.pFacing - g.faceBlend) * Math.min(1, rawDt * 14);
-      const targetLean = clamp((g.pvx / Math.max(1, spd)) * 13 * g.pFacing + (g.gliding ? 8 : 0) + (g.blinkAiming ? 6 : 0), -16, 16);
+      const maxLean = ank.maxLean != null ? ank.maxLean : 16;
+      const bankMult = ank.bankMult != null ? ank.bankMult : 1.0;
+      const targetLean = clamp((g.pvx / Math.max(1, spd)) * 13 * bankMult * g.pFacing + (g.gliding ? 8 : 0) + (g.blinkAiming ? 6 : 0), -maxLean, maxLean);
       g.bodyLean += (targetLean - g.bodyLean) * Math.min(1, rawDt * 12);
       g.squashY += (1 - g.squashY) * Math.min(1, rawDt * 12);
       g.capeLagX += (-g.pvx * 0.045 - g.capeLagX) * Math.min(1, rawDt * 8);
@@ -3767,22 +4396,50 @@
       const inS = rm.cleared && (rm.doors & 4) && Math.abs(g.px - ROOM_W * 0.5) < dh - 8;
       const inW = rm.cleared && (rm.doors & 8) && Math.abs(g.py - ROOM_H * 0.5) < dh - 8;
       if (rm.cleared && g.portalCd <= 0) {
+        const blockBossSeal = (dstRm, pushX, pushY) => {
+          if (dstRm && dstRm.type === ROOM_BOSS && (g.floorSealsBroken || 0) < (g.floorSealsRequired || 0)) {
+            const rem = g.floorSealsRequired - g.floorSealsBroken;
+            g.px = clamp(pushX, WALL_T + 36, ROOM_W - WALL_T - 36);
+            g.py = clamp(pushY, WALL_T + 36, ROOM_H - WALL_T - 36);
+            g.pvx = 0; g.pvy = 0; g.portalCd = 0.6;
+            setBanner("BOSS SEALED! CLEAR " + String(rem) + " MORE ♦ SEAL ROOM" + (rem === 1 ? "" : "S") + "!", 2.4);
+            onSfx("hurt");
+            return true;
+          }
+          return false;
+        };
         if (rm.stairUp && Math.hypot(g.px - rm.stairUp.x, g.py - rm.stairUp.y) < 58 && Math.abs(g.pz - rm.stairUp.z) < 42) {
+          const dstUp = g.rooms3d[rm.stairUp.targetZ] && g.rooms3d[rm.stairUp.targetZ][g.roomY] && g.rooms3d[rm.stairUp.targetZ][g.roomY][g.roomX];
+          if (blockBossSeal(dstUp, rm.stairUp.x - 86, rm.stairUp.y)) return;
           g.portalCd = 0.55; g.doorsTraversed += 1; g.stairsTraversed = (g.stairsTraversed || 0) + 1;
           enterRoom(g.roomX, g.roomY, 4, rm.stairUp.targetZ);
           onSfx("shrine");
           return;
         }
         if (rm.stairDown && Math.hypot(g.px - rm.stairDown.x, g.py - rm.stairDown.y) < 54 && g.pz < 28) {
+          const dstDn = g.rooms3d[rm.stairDown.targetZ] && g.rooms3d[rm.stairDown.targetZ][g.roomY] && g.rooms3d[rm.stairDown.targetZ][g.roomY][g.roomX];
+          if (blockBossSeal(dstDn, rm.stairDown.x + 86, rm.stairDown.y)) return;
           g.portalCd = 0.55; g.doorsTraversed += 1; g.stairsTraversed = (g.stairsTraversed || 0) + 1;
           enterRoom(g.roomX, g.roomY, 5, rm.stairDown.targetZ);
           onSfx("shrine");
           return;
         }
-        if (inN && g.py <= WALL_T + 34) { g.portalCd = 0.35; g.doorsTraversed += 1; enterRoom(g.roomX, g.roomY - 1, 0); return; }
-        if (inE && g.px >= ROOM_W - WALL_T - 34) { g.portalCd = 0.35; g.doorsTraversed += 1; enterRoom(g.roomX + 1, g.roomY, 1); return; }
-        if (inS && g.py >= ROOM_H - WALL_T - 34) { g.portalCd = 0.35; g.doorsTraversed += 1; enterRoom(g.roomX, g.roomY + 1, 2); return; }
-        if (inW && g.px <= WALL_T + 34) { g.portalCd = 0.35; g.doorsTraversed += 1; enterRoom(g.roomX - 1, g.roomY, 3); return; }
+        if (inN && g.py <= WALL_T + 34) {
+          if (blockBossSeal(g.rooms[g.roomY - 1] && g.rooms[g.roomY - 1][g.roomX], g.px, WALL_T + 68)) return;
+          g.portalCd = 0.35; g.doorsTraversed += 1; enterRoom(g.roomX, g.roomY - 1, 0); return;
+        }
+        if (inE && g.px >= ROOM_W - WALL_T - 34) {
+          if (blockBossSeal(g.rooms[g.roomY] && g.rooms[g.roomY][g.roomX + 1], ROOM_W - WALL_T - 68, g.py)) return;
+          g.portalCd = 0.35; g.doorsTraversed += 1; enterRoom(g.roomX + 1, g.roomY, 1); return;
+        }
+        if (inS && g.py >= ROOM_H - WALL_T - 34) {
+          if (blockBossSeal(g.rooms[g.roomY + 1] && g.rooms[g.roomY + 1][g.roomX], g.px, ROOM_H - WALL_T - 68)) return;
+          g.portalCd = 0.35; g.doorsTraversed += 1; enterRoom(g.roomX, g.roomY + 1, 2); return;
+        }
+        if (inW && g.px <= WALL_T + 34) {
+          if (blockBossSeal(g.rooms[g.roomY] && g.rooms[g.roomY][g.roomX - 1], WALL_T + 68, g.py)) return;
+          g.portalCd = 0.35; g.doorsTraversed += 1; enterRoom(g.roomX - 1, g.roomY, 3); return;
+        }
       }
       g.px = clamp(g.px, inW ? WALL_T + 8 : WALL_T + 26, inE ? ROOM_W - WALL_T - 8 : ROOM_W - WALL_T - 26);
       g.py = clamp(g.py, inN ? WALL_T + 8 : WALL_T + 26, inS ? ROOM_H - WALL_T - 8 : ROOM_H - WALL_T - 26);
@@ -3793,9 +4450,17 @@
         drawRoomHand();
         spawnWaveEnemies(4); setBanner("SHRINE AMBUSH! CLEAR FOR EPIC LOOT!", 2.2); onSfx("bossAlert");
       }
+      if (rm.type === ROOM_HEAL && !rm.rewardTaken) {
+        if (cdC < 82) {
+          rm.healStandT = (rm.healStandT || 0) + rawDt;
+          if (rm.healStandT >= 0.85) activateHealAltar(rm);
+        } else {
+          rm.healStandT = Math.max(0, (rm.healStandT || 0) - rawDt * 2);
+        }
+      }
 
       const sd = SIDEARMS[currentGunId()];
-      g.gunCd -= dt; g.gunMuzzleT = Math.max(0, g.gunMuzzleT - rawDt);
+      g.gunMuzzleT = Math.max(0, g.gunMuzzleT - rawDt);
       let bestD = sd.range * sd.range, tx = 0, ty = 0, found = false;
       let flyBestD = sd.range * sd.range, ftx = 0, fty = 0, flyFound = false;
       for (const c of g.cores) { const d2 = (c.x - g.px) ** 2 + (c.y - g.py) ** 2; if (d2 * 0.65 < bestD) { bestD = d2 * 0.65; tx = c.x; ty = c.y; found = true; } }
@@ -3811,14 +4476,7 @@
       if (!found && flyFound) { tx = ftx; ty = fty; found = true; }
       const taim = (g.controlMode === 1 && g.aimActive) ? Math.atan2(g.aimY, g.aimX) : (found ? Math.atan2(ty - g.py, tx - g.px) : g.pAngle);
       g.gunAim = taim;
-      if (g.gunCd <= 0 && found && !g.blinkAiming) {
-        g.gunCd = sd.cd; g.gunMuzzleT = 0.08; g.gunRecoil = 1; g.habitRanged += 1; g.lastShotT = g.time;
-        const dmg = getSidearmDmg(); onSfx(sd.id === 1 ? "shotgun" : (sd.id === 3 ? "railgun" : "shoot"));
-        for (let p = 0; p < sd.proj; p += 1) {
-          const a = taim + (sd.proj === 1 ? 0 : (p / (sd.proj - 1) - 0.5) * sd.spread);
-          if (g.projs.length < 140) g.projs.push({ x: g.px + Math.cos(a) * 26, y: g.py + Math.sin(a) * 16, vx: Math.cos(a) * sd.speed, vy: Math.sin(a) * sd.speed, r: 6, life: 0.9, dmg: Math.floor(dmg), pierce: sd.pierce + (g.techs[8] ? 1 : 0) + (hasRoomCard(8) ? 1 : 0) + (hasFusion(2) ? 1 : 0), hitUid: 0, gunId: sd.id, color: sd.color });
-        }
-      }
+      // Passive hero-body auto-fire removed: auto-fire turrets come exclusively from Deck Monster Drones & M-09 Tether!
 
       // Autonomous Monster Companion (drawn from Player Deck each combat/shrine/boss room!)
       const activeMonster = g.roomHand.find((cid) => CARDS[cid] && CARDS[cid].type === CARD_MONSTER);
@@ -4306,10 +4964,11 @@
       openShop, buyShopSlot, canUnlockTech, unlockTech, respecTechs, getRespecCost, previewTechStats, applyEvo, gainBlinkXp, completeRoomObjective,
       drawRoomHand, triggerRoomTrap, hasRoomCard, hasEnemyCard, setDeckCard, selectPreset, saveCustomPreset,
       setProgression, getProgression, setDeckMode, selectEternalDeck, saveEternalDeck, promoteSeasonToEternal,
-      generateDraftChoices, pickDraftCard, recordRoundEnded, syncComplexityTier,
+      generateDraftChoices, pickDraftCard, pickBossDraftCard, recordRoundEnded, syncComplexityTier,
+      hasMechanic, getEffectiveUnlockLevel,
       interactRoom, interactPrompt, applyFloorPowerup, setUnlockedLore, unlockNextLoreRelic,
-      startCutscene, startCutsceneReel, advanceCutscene, skipCutscene,
-      getBlinkRange, getBlinkDmg, getExecMult, getExpectedBlinkDmg, isEnemyExecReady, getBlinkRechargeDur, getMoveSpeed, getGlideMult, getSidearmDmg, getSlashDmg, getDrPct, currentGunId,
+      startCutscene, startCutsceneReel, advanceCutscene, skipCutscene, closeJournalNote, activateHealAltar,
+      getBlinkRange, getBlinkDmg, getExecMult, getExpectedBlinkDmg, isEnemyExecReady, getBlinkRechargeDur, getMoveSpeed, getGlideMult, getSidearmDmg, getSlashDmg, getHeroKit, getDrPct, currentGunId,
       getBranchCount, getBranchMasteryMult, getActiveHybridCombos, hasHybridCombo, getActiveSynergies,
       getPowerSummary: () => ({
         floorNum: g.floorNum,

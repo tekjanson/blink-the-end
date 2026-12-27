@@ -22,13 +22,19 @@ A 2D action roguelite + wetware deck duel set across a quiet, overgrown autumn B
 
 You can also read it right inside the game via **READ NOVEL `[N]`** on the title screen or inside **Lore & Story**, with saved bookmarks, part filters, and adjustable text size.
 
-## What's Inside
+## What's Inside (v3.0.9)
 
-- **10-Floor Procedural 3D-Layered Dungeons:** Unique jump puzzles, sky-blinks, flying dive-bombers, and staircase rooms every run.
-- **Weekly Seasons & Eternal Decks:** Build fresh 9-card seasonal decks each week or keep long-term Eternal builds.
-- **Balanced Risk-Reward Combat:** Multi-hit early encounters, lethal Execute-Ready indicators, Stumble punishment on bad dashes, and deep synergy curves — verified by a 28-check deterministic balance simulator.
-- **11 Voiced Story Cutscenes:** 33 beat-matched scenes across 6 distinct character voices and 4 broadcast-ducked music beds.
-- **Full Lore Archive:** Read all 24 relics or binge the entire 11-episode story reel from the title menu.
+- **Boss-Gated Progression (Starts Pure Blade):** Floor 1 starts clean with pure Blade & Footwork — beat Boss 1 for **Blink Execute**, Boss 2 for **Glide Harness**, Boss 3 for **Sky-Blink & Flyers**, Boss 4 for the **Wetware Card Deck**, and Boss 5 for the **Tech Tree & Forge**. Auto-fire turrets come strictly from Deck Drones / M-09 Turret (no fake floating charm orb).
+- **4 Distinct Playable Hero Kits & Animations:**
+  - **Drift Runner (Marcy):** Air-Vault double-jump (360° flip) & Twin-Blade X-Combo
+  - **Hull Breacher (Arthur):** Seismic Jump-Slam & Heavy Cleave Earthbreaker
+  - **Fault Tracer (Lexi):** Cyber-Skate drift & piercing Volt-Lance
+  - **Arc Weaver (Dr. Miller):** Mag-Lev float & chain-lightning Arc Lash
+- **9×9×4 Extended Floors & Healing Sanctuary Rooms:** Multi-zone floors gated by Relay Seals and an Elite Guardian, plus random **Sanctuary Altar** rooms with a glowing Restoration Pillar (`+55%` missing HP or `+15` Shield at full HP).
+- **11 Self-Contained Voiced Story Cutscenes:** Chronological Chapters 1–10 + Epilogue spanning Floors 1–10, freshly re-voiced with 7 distinct neural voices over ducked BGM and beat-synced subtitles (`0.00s` drift).
+- **24 Individual Field Journal Notes:** Pickup entries open an in-level parchment reader popup with author, location, and date bylines, plus full archive browsing (`[L]`).
+- **Mobile Touch & Tactical Map Overhaul:** Large translucent right-thumb buttons with `14px` hit-slop, smart nearest-button fallback, Floor 1 thumb-centered HIT, hold-to-slash, bounding-box auto-fit minimap, and tap-to-expand Tactical Floor Map with legend.
+- **Automated Style & Balance Auditing:** Built-in 29-check deterministic balance simulator (`/api/balance`), 14-rule style audit (`/api/style-audit`), and game-loop knowledge graph (`/api/loop-graph`).
 
 ## Controls
 

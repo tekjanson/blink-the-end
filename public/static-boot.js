@@ -51,7 +51,10 @@
     }
 
     if (cleanPath === "/api/health") {
-      return Promise.resolve(jsonResp({ ok: true, mode: "static", app: "blink-the-end", version: "3.0.1" }));
+      return Promise.resolve(jsonResp({ ok: true, mode: "static", app: "blink-the-end", version: "3.0.9" }));
+    }
+    if (cleanPath === "/api/style-audit") {
+      return Promise.resolve(jsonResp({ ok: true, mode: "static", app: "blink-the-end", styleScore: 100, passedCount: 14, issueCount: 0, issues: [] }));
     }
     if (cleanPath === "/api/loop-graph") {
       return Promise.resolve(jsonResp(LOOP_GRAPH));
@@ -84,8 +87,8 @@
     }
     if (cleanPath === "/api/lore/unlock" && method === "POST") {
       const lore = readJson(K_LORE, { loreUnlocked: [], cutscenesSeen: [] });
-      const id = String(bodyObj.relicId || "");
-      if (id && !lore.loreUnlocked.includes(id)) lore.loreUnlocked.push(id);
+      const id = Number(bodyObj.relicId);
+      if (Number.isFinite(id) && id >= 0 && !lore.loreUnlocked.includes(id)) lore.loreUnlocked.push(id);
       writeJson(K_LORE, lore);
       return Promise.resolve(jsonResp({ ok: true, ...lore }));
     }

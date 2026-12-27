@@ -8,6 +8,7 @@ const path = require("path");
 const { createStore } = require("./lib/store");
 const loopGraphMod = require("./lib/loop-graph");
 const balanceMod = require("./lib/balance-model");
+const styleAuditMod = require("./lib/style-audit");
 
 const PUBLIC_DIR = path.join(__dirname, "public");
 const PKG_VERSION = (() => {
@@ -198,6 +199,9 @@ function createBlinkTheEndApp(opts = {}) {
       if (p === "/api/balance" && req.method === "GET") {
         if (!cachedBalance) cachedBalance = balanceMod.evaluateBalance();
         return sendJson(res, 200, cachedBalance);
+      }
+      if (p === "/api/style-audit" && req.method === "GET") {
+        return sendJson(res, 200, styleAuditMod.runStyleAudit({ skipDeployCheck: true, skipBalanceSim: true }));
       }
 
       if (req.method === "GET" || req.method === "HEAD") {

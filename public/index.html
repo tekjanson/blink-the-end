@@ -7,7 +7,8 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d97706'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='900' fill='%23080c16'%3EBE%3C/text%3E%3C/svg%3E" />
   <title>Blink the End — A Companion to The End of Us</title>
   <link rel="stylesheet" href="./shared-ui/tokens.css" />
-  <link rel="stylesheet" href="./styles.css?v=3.0.2" />
+  <link rel="stylesheet" href="./shared-ui/motion.css" />
+  <link rel="stylesheet" href="./styles.css?v=3.0.9" />
 </head>
 <body class="bb-body">
   <main class="bb-stage" aria-label="Blink the End — Boston, Massachusetts">
@@ -57,9 +58,11 @@
           </div>
           <div class="bb-hero-meta">
             <p id="titleHeroName" class="bb-hero-name">Drift Runner (Marcy)</p>
-            <p id="titleHeroStats" class="bb-hero-stats">HP 95  |  SPD 342  |  ARMOR 0</p>
+            <p id="titleHeroStats" class="bb-hero-stats">HP 84  |  SPD 342  |  ARMOR 0</p>
+            <p id="titleHeroKit" class="bb-hero-kit">MOVE: Air-Vault Double Jump &bull; ATK: Twin-Blade X-Combo</p>
             <p id="titleHeroTrait" class="bb-hero-trait">Backstab Flow: +15% Execute dmg from behind &amp; starts with FLOW x1</p>
-            <p id="titleSeasonBadge" class="bb-season-badge">SEASON 2026-W52  |  STAGE 0  |  0/9 CARDS</p>
+            <p id="titleSeasonBadge" class="bb-season-badge">RANK 0/9 BLADE  |  BEAT F1 BOSS &rarr; BLINK EXECUTE</p>
+            <div id="titleProgStrip" class="bb-prog-strip" aria-label="Boss Unlock Progression"></div>
           </div>
         </div>
         <div class="bb-panel bb-title-right">
@@ -75,7 +78,7 @@
             <button id="btnStartDemo" type="button" class="bb-menu-btn bb-menu-demo bb-menu-compact" aria-label="Watch Live Demo">DEMO [V]</button>
             <button id="btnTitleGraph" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Game Loop Knowledge Graph">GRAPH [G]</button>
             <a id="btnGameStudio" class="bb-menu-btn bb-menu-link bb-menu-lore bb-menu-compact" href="https://github.com/tekjanson/blink-the-end" target="_blank" rel="noopener noreferrer" aria-label="View Source on GitHub">GITHUB REPO</a>
-            <a id="btnExitPortal" class="bb-menu-btn bb-menu-link bb-menu-compact" href="https://swiftirons.com/" aria-label="Back to Swift Irons">SWIFT IRONS</a>
+            <a id="btnExitPortal" class="bb-menu-btn bb-menu-link bb-menu-compact" href="https://swiftirons.com/" aria-label="Exit to Swift Irons">SWIFT IRONS</a>
           </div>
         </div>
       </div>
@@ -256,38 +259,50 @@
       </div>
     </section>
 
-    <!-- Complete Lore Archive: All 24 Lore Relics & 11 Veo Cutscenes (L) -->
+    <!-- In-Level Found Field Journal Note Reader -->
+    <section id="journalNoteOverlay" class="bb-screen bb-modal-screen bb-journal-screen hidden" aria-label="Found Field Journal Note">
+      <div class="bb-panel bb-journal-card">
+        <p id="journalNoteMeta" class="bb-journal-meta">FIELD NOTE FOUND</p>
+        <h2 id="journalNoteTitle" class="bb-journal-title">Journal Entry</h2>
+        <p id="journalNoteByline" class="bb-journal-byline"></p>
+        <p id="journalNoteBody" class="bb-journal-body"></p>
+        <p id="journalNoteReward" class="bb-journal-reward"></p>
+        <button id="btnJournalClose" type="button" class="bb-mini-btn bb-mini-gold bb-sel" aria-label="Stash Journal Note and Continue">STASH IN JOURNAL [A / ENTER]</button>
+      </div>
+    </section>
+
+    <!-- Complete Lore Archive: All 24 Journal Notes & 11 Story Chapters (L) -->
     <section id="loreOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Complete Game Lore and Story Cutscenes">
       <div class="bb-lore-topbar">
-        <span id="loreHeader" class="bb-inv-header bb-lore-title">COMPLETE LORE ARCHIVE  |  24 RELICS  |  11 VEO EPISODES</span>
+        <span id="loreHeader" class="bb-inv-header bb-lore-title">FIELD JOURNAL  |  24 NOTES  |  11 STORY CHAPTERS</span>
         <div class="bb-lore-topbar-actions">
-          <button id="btnLorePlayAll" type="button" class="bb-mini-btn bb-mini-gold bb-lore-playall" aria-label="Watch All 11 Story and Lore Cutscenes">PLAY FULL STORY (11)</button>
+          <button id="btnLorePlayAll" type="button" class="bb-mini-btn bb-mini-gold bb-lore-playall" aria-label="Watch All 11 Story Chapters">PLAY FULL STORY (11)</button>
           <button id="btnLoreReadBook" type="button" class="bb-mini-btn bb-lore-book-btn" aria-label="Read The End of Us Novel">READ NOVEL</button>
           <div id="loreDiffTabs" class="bb-preset-tabs"></div>
         </div>
       </div>
       <div id="loreMobileTabs" class="bb-mobile-tabs" role="tablist" aria-label="Lore Archive Sections">
-        <button id="btnLoreTabRelics" type="button" class="bb-mtab bb-mtab-active" role="tab" aria-selected="true">ALL LORE (24)</button>
-        <button id="btnLoreTabDetails" type="button" class="bb-mtab" role="tab" aria-selected="false">STORY &amp; VIDEOS (11)</button>
+        <button id="btnLoreTabRelics" type="button" class="bb-mtab bb-mtab-active" role="tab" aria-selected="true">JOURNAL NOTES (24)</button>
+        <button id="btnLoreTabDetails" type="button" class="bb-mtab" role="tab" aria-selected="false">STORY CHAPTERS (11)</button>
       </div>
       <div class="bb-lore-grid bb-lore-tab-relics">
         <div class="bb-panel bb-lore-left">
-          <p id="loreListHeader" class="bb-bag-header">COMPLETE LORE ARCHIVE (24 ENTRIES)</p>
+          <p id="loreListHeader" class="bb-bag-header">FIELD JOURNAL NOTES (24 ENTRIES)</p>
           <div id="loreRelicList" class="bb-lore-list"></div>
         </div>
         <div class="bb-panel bb-lore-right">
-          <p id="loreDetailMeta" class="bb-lore-meta">D0 CHRONICLE</p>
-          <h2 id="loreDetailTitle" class="bb-lore-detail-title">Lore Archive</h2>
-          <p id="loreDetailStory" class="bb-lore-story">Select any entry to inspect its full chronicle or press PLAY FULL STORY to watch all 11 Veo-rendered cutscenes back-to-back.</p>
+          <p id="loreDetailMeta" class="bb-lore-meta">FIELD NOTE</p>
+          <h2 id="loreDetailTitle" class="bb-lore-detail-title">Field Journal</h2>
+          <p id="loreDetailStory" class="bb-lore-story">Select any journal note to read its full entry, or press PLAY FULL STORY to watch all 11 voiced story chapters back-to-back.</p>
           <p id="loreDetailBonus" class="bb-lore-bonus"></p>
-          <button id="btnLoreWatchCs" type="button" class="bb-mini-btn bb-mini-gold" aria-label="Watch Veo Lore Chronicle">WATCH VEO CHRONICLE</button>
+          <button id="btnLoreWatchCs" type="button" class="bb-mini-btn bb-mini-gold" aria-label="Watch Story Chapter">WATCH STORY CHAPTER</button>
           <div class="bb-lore-cs-section">
-            <p class="bb-bag-header">STORY &amp; LORE CHRONICLES (11 VEO EPISODES)</p>
+            <p class="bb-bag-header">VOICED STORY CHAPTERS (11 EPISODES)</p>
             <div id="loreCutsceneBar" class="bb-lore-cs-bar"></div>
           </div>
         </div>
       </div>
-      <button id="btnLoreClose" type="button" class="bb-shop-close bb-lore-close" aria-label="Close Lore Archive">CLOSE LORE [L / B]</button>
+      <button id="btnLoreClose" type="button" class="bb-shop-close bb-lore-close" aria-label="Close Lore Archive">CLOSE JOURNAL [L / B]</button>
     </section>
 
     <!-- The End of Us — Full Companion Novel Reader (N) -->
@@ -352,11 +367,21 @@
       </div>
     </section>
 
+    <!-- In-Run Starter Card Draft Modal (Unlocks when beating Floor 3 Boss) -->
+    <section id="bossDraftOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Starter Card Draft">
+      <div class="bb-panel bb-center-panel bb-end-panel">
+        <h2 class="bb-ctrl-title bb-gold-text">WETWARE DECK UNLOCKED!</h2>
+        <p id="bossDraftHeader" class="bb-draft-header">PICK YOUR FIRST CARD FOR FLOOR 4 [L/R + A]</p>
+        <div id="bossDraftCards" class="bb-draft-cards"></div>
+      </div>
+    </section>
+
     <!-- Victory / Game Over Screen -->
     <section id="endOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Run Complete">
       <div class="bb-panel bb-center-panel bb-end-panel">
         <h2 id="endTitle" class="bb-ctrl-title bb-gold-text">THE STEWARD AI SILENCED!</h2>
         <p id="endStats" class="bb-end-stats">Floor 1  |  Score 0  |  Backstabs 0</p>
+        <div id="endProgStrip" class="bb-prog-strip" aria-label="Boss Unlock Progression"></div>
         <div id="endDraftWrap" class="bb-draft-wrap hidden">
           <p id="endDraftHeader" class="bb-draft-header">DRAFT 1 CARD FOR YOUR WEEKLY SEASON DECK</p>
           <div id="endDraftCards" class="bb-draft-cards"></div>
@@ -372,12 +397,12 @@
     <div id="srBanner" class="bb-sr-only" aria-live="polite"></div>
   </main>
 
-  <script src="./static-boot.js?v=3.0.2"></script>
+  <script src="./static-boot.js?v=3.0.9"></script>
   <script src="./shared-ui/dom.js"></script>
   <script src="./game-content.js"></script>
   <script src="./audio-engine.js"></script>
   <script src="./sprite-atlas.js"></script>
   <script src="./game-engine.js"></script>
-  <script src="./app.js?v=3.0.2"></script>
+  <script src="./app.js?v=3.0.9"></script>
 </body>
 </html>
