@@ -138,6 +138,7 @@
       if (!hud) return;
       const ph = A.engine && A.engine.state ? A.engine.state.phase : "title";
       const hideInCutscene = ph === "cutscene" && !state.listening;
+      hud.classList.toggle("bb-vhud-menu", ph !== "playing");
       hud.classList.toggle("hidden", hideInCutscene || state.open);
     }
 
