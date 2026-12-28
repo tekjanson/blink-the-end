@@ -43,6 +43,10 @@
       }
       return;
     }
+    if (A.feedbackState && A.feedbackState.open) {
+      if (backEdge || pauseEdge) A.closeFeedbackModal();
+      return;
+    }
     if (g.phaseLockMs > 0) return;
     if (g.demoMode) {
       if (navDir || lrDir || acceptEdge || backEdge || invEdge || ctrlEdge || xEdge || pauseEdge || lbEdge || rbEdge || techEdge || deckEdge || graphEdge || demoEdge || loreEdge) {

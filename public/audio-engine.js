@@ -14,6 +14,13 @@
     off: 0.0,
   };
 
+  var AUDIO_SNR_SPEC = {
+    speechTargetDbfs: -16.5,
+    bgmDuckedDbfs: -35.0,
+    minSnrMarginDb: 17.0,
+    maxSnrMarginDb: 18.5,
+  };
+
   var MUSIC_LEVEL_ORDER = ["normal", "soft", "off"];
   var MUSIC_PREF_KEY = "bb.musicLevel.v1";
 
@@ -522,5 +529,11 @@
     };
   }
 
-  root.ArenaForgeAudio = { createAudioEngine: createAudioEngine, MUSIC_TRACKS: MUSIC_TRACKS };
+  root.ArenaForgeAudio = {
+    createAudioEngine: createAudioEngine,
+    MUSIC_TRACKS: MUSIC_TRACKS,
+    MUSIC_LEVEL_GAIN: MUSIC_LEVEL_GAIN,
+    MUSIC_LEVEL_ORDER: MUSIC_LEVEL_ORDER,
+    AUDIO_SNR_SPEC: AUDIO_SNR_SPEC,
+  };
 })(typeof globalThis !== "undefined" ? globalThis : this);

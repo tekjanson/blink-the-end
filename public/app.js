@@ -47,6 +47,8 @@
   BC.attachInputGamepad(A);
   BC.attachInputEvents(A);
   BC.attachUiBindings(A);
+  BC.attachWaymarkAuth(A);
+  BC.attachVoiceFeedback(A);
 
   // Main animation tick (always ticks phaseLockMs so menus & cutscenes stay responsive!)
   A.tick = function tick(now) {
@@ -125,7 +127,7 @@
       if (A.engine.state.titleIdleT >= A.AUTO_DEMO_IDLE_SEC) { A.engine.startDemo(A.engine.state.demoRunIdx); A.syncPhaseOverlays(); }
     }
     const phNow = A.engine.state.phase;
-    if (phNow === "playing" || A.engine.state.demoMode) {
+    if ((phNow === "playing" || A.engine.state.demoMode) && !(A.feedbackState && A.feedbackState.open)) {
       A.accum += dt; let steps = 0;
       while (A.accum >= FIXED_DT && steps < 2) { A.engine.step(FIXED_DT); A.accum -= FIXED_DT; steps += 1; }
       if (steps === 2 && A.accum > FIXED_DT) A.accum = 0;
@@ -179,6 +181,7 @@
   A.loadSavedDecks();
   A.loadLoreFromServer();
   A.syncPhaseOverlays();
+  if (A.waymark && typeof A.waymark.init === "function") A.waymark.init();
   window.__AF_DEBUG__ = {
     engine: A.engine,
     director: A.engine.director,
@@ -192,6 +195,10 @@
     openLore: () => { A.engine.setPhase("lore"); A.syncPhaseOverlays(); },
     openBook: () => { A.openBookOverlay(); },
     closeBook: () => { A.closeBookOverlay(); },
+    openFeedback: () => { if (A.openFeedbackModal) A.openFeedbackModal(); },
+    closeFeedback: () => { if (A.closeFeedbackModal) A.closeFeedbackModal(); },
+    toggleVoiceMic: () => (A.toggleVoiceBugMic ? A.toggleVoiceBugMic() : false),
+    waymark: A.waymark,
     startLoreReel: () => { A.engine.startCutsceneReel(0, true); A.syncPhaseOverlays(); },
     openCutscene: (id = 0) => { A.engine.startCutscene(id, "title", false); A.syncPhaseOverlays(); },
     openGraph: () => { A.engine.setPhase("graph"); A.syncPhaseOverlays(); },

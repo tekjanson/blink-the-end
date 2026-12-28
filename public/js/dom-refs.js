@@ -120,6 +120,7 @@
   A.btnTitleLore = document.getElementById("btnTitleLore");
   A.btnTitleBook = document.getElementById("btnTitleBook");
   A.btnTitleGraph = document.getElementById("btnTitleGraph");
+  A.btnTitleFeedback = document.getElementById("btnTitleFeedback");
   A.btnCycleHero = document.getElementById("btnCycleHero");
   A.btnCycleDanger = document.getElementById("btnCycleDanger");
   A.btnGameStudio = document.getElementById("btnGameStudio");
@@ -203,6 +204,7 @@
   A.btnPauseTech = document.getElementById("btnPauseTech");
   A.btnPauseInv = document.getElementById("btnPauseInv");
   A.btnPauseCtrl = document.getElementById("btnPauseCtrl");
+  A.btnPauseFeedback = document.getElementById("btnPauseFeedback");
   A.btnPauseRestart = document.getElementById("btnPauseRestart");
   A.btnPauseTitle = document.getElementById("btnPauseTitle");
 

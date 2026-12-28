@@ -422,11 +422,11 @@
     if (A.isStandaloneApp) {
       if (A.btnGameStudio) A.btnGameStudio.classList.add("hidden");
       if (A.btnExitPortal) A.btnExitPortal.classList.add("hidden");
-      return [A.btnStartRun, A.btnCycleMode, A.btnCycleHero, A.btnCycleDanger, A.btnToggleWeeklyReset, A.btnTitleCtrl, A.btnTitleDeck, A.btnTitleLore, A.btnTitleResetWeek, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnPlayerProfile].filter(Boolean);
+      return [A.btnStartRun, A.btnCycleMode, A.btnCycleHero, A.btnCycleDanger, A.btnToggleWeeklyReset, A.btnTitleCtrl, A.btnTitleDeck, A.btnTitleLore, A.btnTitleResetWeek, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnTitleFeedback, A.btnPlayerProfile].filter(Boolean);
     }
     if (A.btnGameStudio) A.btnGameStudio.classList.remove("hidden");
     if (A.btnExitPortal) A.btnExitPortal.classList.remove("hidden");
-    return [A.btnStartRun, A.btnCycleMode, A.btnCycleHero, A.btnCycleDanger, A.btnToggleWeeklyReset, A.btnTitleCtrl, A.btnTitleDeck, A.btnTitleLore, A.btnTitleResetWeek, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnPlayerProfile, A.btnGameStudio, A.btnExitPortal].filter(Boolean);
+    return [A.btnStartRun, A.btnCycleMode, A.btnCycleHero, A.btnCycleDanger, A.btnToggleWeeklyReset, A.btnTitleCtrl, A.btnTitleDeck, A.btnTitleLore, A.btnTitleResetWeek, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnTitleFeedback, A.btnPlayerProfile, A.btnGameStudio, A.btnExitPortal].filter(Boolean);
   }
 
   // ── The End of Us — Lazy-Loaded Full Novel Reader ──────────────────

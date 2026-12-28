@@ -62,6 +62,25 @@
     A.syncGameMusic();
     const k = e.key.toLowerCase();
     const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+    const inTextField = tag === "input" || tag === "textarea" || tag === "select";
+    if (A.feedbackState && A.feedbackState.open) {
+      if (k === "escape" && !e.repeat) {
+        e.preventDefault();
+        A.closeFeedbackModal();
+      }
+      return;
+    }
+    if (inTextField) return;
+    if ((k === "f8" || (k === "b" && !e.ctrlKey && !e.metaKey && !e.altKey)) && !e.repeat && !A.rebindState.active) {
+      e.preventDefault();
+      if (A.toggleVoiceBugMic) A.toggleVoiceBugMic();
+      return;
+    }
+    if (k === "f9" && !e.repeat && !A.rebindState.active) {
+      e.preventDefault();
+      if (A.openFeedbackModal) A.openFeedbackModal();
+      return;
+    }
     if (A.rebindState.active && A.rebindState.mode === "kb" && A.engine.state.phase === "controls") {
       e.preventDefault();
       if (e.repeat) return;
@@ -121,6 +140,7 @@
     A.handleNav(k === "arrowup" ? -1 : (k === "arrowdown" ? 1 : 0), k === "arrowleft" ? -1 : (k === "arrowright" ? 1 : 0), k === "enter" || k === "f", k === " ", k === "y" || k === "i", k === "h" || k === "tab", k === "x", k === "escape" || k === "p", k === "shift" || k === "e" || k === "x", false, k === "t", k === "d", k === "g", k === "v", k === "l", lbKey, rbKey, false);
   });
   window.addEventListener("keyup", (e) => {
+    if (A.feedbackState && A.feedbackState.open) return;
     const k = e.key.toLowerCase(); A.keys.delete(k);
     if (A.isKbActionKey("blink", k) && A.engine.state.phase === "playing") A.handleNav(0, 0, false, false, false, false, false, false, false, true);
   });

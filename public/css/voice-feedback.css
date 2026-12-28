@@ -1,0 +1,389 @@
+/* === Waymark Google Auth & Play-and-Talk Voice Bug Logger === */
+
+@keyframes bbMicPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+  50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+
+.bb-voice-hud {
+  position: absolute;
+  top: calc(var(--bb-hud-bottom, 50px) + 8px);
+  right: max(8px, var(--bb-sar, 0px));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 9;
+}
+
+.bb-voice-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(8, 13, 28, 0.88);
+  border: 1.5px solid rgba(148, 163, 184, 0.55);
+  color: #f8fafc;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bb-voice-pill:hover,
+.bb-voice-pill:focus-visible {
+  border-color: #facc15;
+  outline: none;
+}
+
+.bb-voice-pill.bb-mic-live,
+.bb-mob-pill.bb-mic-live,
+.bb-mini-btn.bb-mic-live {
+  background: rgba(153, 27, 27, 0.94);
+  border-color: #f87171;
+  color: #ffffff;
+  animation: bbMicPulse 1.4s ease-in-out infinite;
+}
+
+.bb-auth-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f59e0b;
+  flex: 0 0 auto;
+}
+
+.bb-auth-dot.bb-auth-ok {
+  background: #22c55e;
+}
+
+.bb-auth-dot.bb-auth-off {
+  background: #f59e0b;
+}
+
+.bb-voice-badge {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #080c16;
+  font-size: 0.62rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bb-voice-caption {
+  position: absolute;
+  top: calc(var(--bb-hud-bottom, 50px) + 46px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(76vw, 520px);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(8, 13, 28, 0.88);
+  border: 1px solid rgba(248, 113, 113, 0.72);
+  color: #f8fafc;
+  font-size: 0.72rem;
+  font-weight: 700;
+  pointer-events: none;
+  z-index: 9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bb-voice-caption.bb-cap-final {
+  border-color: #22c55e;
+  color: #bbf7d0;
+}
+
+.bb-voice-toasts {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 40;
+  max-width: min(92vw, 460px);
+  pointer-events: none;
+}
+
+.bb-vtoast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(10, 16, 32, 0.95);
+  border: 1.5px solid #38bdf8;
+  color: #f8fafc;
+  font-size: 0.74rem;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+}
+
+.bb-vtoast-ok {
+  border-color: #22c55e;
+}
+
+.bb-vtoast-warn {
+  border-color: #f59e0b;
+}
+
+.bb-vtoast-txt {
+  flex: 1 1 auto;
+}
+
+.bb-vtoast-undo {
+  background: #facc15;
+  color: #080c16;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.66rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+/* Modal */
+.bb-fb-panel {
+  width: min(94vw, 680px);
+  max-height: 90vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.bb-fb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bb-fb-title {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  color: #facc15;
+}
+
+.bb-fb-auth {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.bb-fb-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bb-fb-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.bb-fb-user-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.74rem;
+  color: #cbd5e1;
+}
+
+.bb-fb-user-meta strong {
+  color: #f8fafc;
+  font-size: 0.82rem;
+}
+
+.bb-fb-auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bb-fb-link {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.bb-fb-warn {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(120, 53, 15, 0.45);
+  border: 1px solid #f59e0b;
+  color: #fef3c7;
+  font-size: 0.72rem;
+}
+
+.bb-fb-warn-link {
+  color: #facc15;
+  font-weight: 800;
+}
+
+.bb-fb-voice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bb-fb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bb-fb-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+}
+
+.bb-fb-textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(8, 13, 28, 0.92);
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 0.84rem;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.bb-fb-textarea:focus {
+  border-color: #38bdf8;
+  outline: none;
+}
+
+.bb-fb-selects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.bb-fb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bb-fb-select {
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: rgba(8, 13, 28, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  color: #f8fafc;
+  font-size: 0.74rem;
+}
+
+.bb-fb-form-msg {
+  min-height: 16px;
+  margin: 0;
+  font-size: 0.72rem;
+  color: #86efac;
+}
+
+.bb-fb-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.bb-fb-empty {
+  margin: 4px 0;
+  font-size: 0.74rem;
+  color: #94a3b8;
+}
+
+.bb-fb-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+
+.bb-fb-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bb-fb-item-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.bb-fb-st {
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.bb-fb-st-ok {
+  background: rgba(34, 197, 94, 0.22);
+  color: #86efac;
+}
+
+.bb-fb-st-q {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fcd34d;
+}
+
+.bb-fb-st-undo {
+  background: rgba(148, 163, 184, 0.2);
+  color: #94a3b8;
+}
+
+.bb-fb-pri {
+  color: #fca5a5;
+}
+
+.bb-fb-lbl {
+  color: #7dd3fc;
+}
+
+.bb-fb-item-title {
+  margin: 3px 0 0;
+  font-size: 0.75rem;
+  color: #f1f5f9;
+  word-break: break-word;
+}
+
+.bb-fb-undo-btn {
+  flex: 0 0 auto;
+}

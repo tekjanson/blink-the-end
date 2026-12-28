@@ -31,6 +31,10 @@
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Blink the End uses the microphone for optional hands-free play-and-talk voice bug reporting.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Blink the End transcribes your optional voice bug reports directly to your Waymark workboard.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchScreen</key>

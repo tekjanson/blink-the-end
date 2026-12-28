@@ -11,19 +11,20 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d97706'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='900' fill='%23080c16'%3EBE%3C/text%3E%3C/svg%3E" />
   <title>Blink the End — A Companion to The End of Us</title>
-  <link rel="stylesheet" href="./shared-ui/tokens.css" />
-  <link rel="stylesheet" href="./shared-ui/motion.css" />
-  <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./css/controls-guide.css" />
-  <link rel="stylesheet" href="./css/modals-rpg.css" />
-  <link rel="stylesheet" href="./css/loop-graph.css" />
-  <link rel="stylesheet" href="./css/story-novel.css" />
-  <link rel="stylesheet" href="./css/responsive-handheld.css" />
-  <link rel="stylesheet" href="./css/responsive-mobile.css" />
-  <link rel="stylesheet" href="./css/hud-touch.css" />
-  <link rel="stylesheet" href="./css/rpg-details.css" />
-  <link rel="stylesheet" href="./css/novel-journal.css" />
-  <link rel="stylesheet" href="./css/responsive-extras.css" />
+  <link rel="stylesheet" href="./shared-ui/tokens.css?v=3.0.26" />
+  <link rel="stylesheet" href="./shared-ui/motion.css?v=3.0.26" />
+  <link rel="stylesheet" href="./styles.css?v=3.0.26" />
+  <link rel="stylesheet" href="./css/controls-guide.css?v=3.0.26" />
+  <link rel="stylesheet" href="./css/modals-rpg.css?v=3.0.26" />
+  <link rel="stylesheet" href="./css/loop-graph.css?v=3.0.26" />
+  <link rel="stylesheet" href="./css/story-novel.css?v=3.0.26" />
+  <link rel="stylesheet" href="./css/responsive-handheld.css?v=3.0.26" />
+  <link rel="stylesheet" href="./css/responsive-mobile.css?v=3.0.26" />
+  <link rel="stylesheet" href="./css/hud-touch.css?v=3.0.26" />
+  <link rel="stylesheet" href="./css/rpg-details.css?v=3.0.26" />
+  <link rel="stylesheet" href="./css/novel-journal.css?v=3.0.26" />
+  <link rel="stylesheet" href="./css/responsive-extras.css?v=3.0.26" />
+  <link rel="stylesheet" href="./css/voice-feedback.css?v=3.0.26" />
 </head>
 <body class="bb-body">
   <main class="bb-stage" aria-label="Blink the End — Boston, Massachusetts">
@@ -36,6 +37,7 @@
       <button id="btnMobInv" type="button" class="bb-mob-pill" aria-label="Open Gear and Stats">&#128737;</button>
       <button id="btnMobDeck" type="button" class="bb-mob-pill" aria-label="Open Deck">&#127183;</button>
       <button id="btnMobGuide" type="button" class="bb-mob-pill" aria-label="How to Play">?</button>
+      <button id="btnMobBug" type="button" class="bb-mob-pill" aria-label="Toggle Voice Bug Mic" aria-pressed="false">&#127908;</button>
     </nav>
 
     <!-- Contextual Self-Serve Coach Tip (Tap to collapse to bubble, × or Pause to turn off) -->
@@ -109,6 +111,7 @@
             <button id="btnStartBoss" type="button" class="bb-menu-btn bb-menu-boss bb-menu-compact" aria-label="Challenge The Steward AI">BOSS DUEL</button>
             <button id="btnStartDemo" type="button" class="bb-menu-btn bb-menu-demo bb-menu-compact" aria-label="Watch Live Demo">DEMO [V]</button>
             <button id="btnTitleGraph" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Game Loop Knowledge Graph">GRAPH [G]</button>
+            <button id="btnTitleFeedback" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Waymark Bug Logger and Voice Mic">BUGS / WAYMARK</button>
             <button id="btnPlayerProfile" type="button" class="bb-menu-btn bb-menu-compact bb-player-pill" aria-label="Player Profile and Browser Save ID">PLAYER: Pilot</button>
             <a id="btnGameStudio" class="bb-menu-btn bb-menu-link bb-menu-lore bb-menu-compact" href="/game-studio/" aria-label="Open Pocket Cloud Game Studio">STUDIO</a>
             <a id="btnExitPortal" class="bb-menu-btn bb-menu-link bb-menu-compact" href="/" aria-label="Exit to Pocket Cloud">EXIT</a>
@@ -434,6 +437,7 @@
           <button id="btnPauseTips" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Cycle Tutorial Tips Mode">TIPS: ON</button>
           <button id="btnPausePaperRim" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Toggle Paper-Cut Rim Outlines">RIM: ON</button>
           <button id="btnPauseAds" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Toggle Ads On or Off">ADS: OFF</button>
+          <button id="btnPauseFeedback" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Waymark Bug Logger and Voice Mic">BUGS / WAYMARK</button>
         </div>
         <div class="bb-pause-grid">
           <button id="btnPauseRestart" type="button" class="bb-menu-btn bb-menu-boss bb-menu-compact" aria-label="Restart Run">RESTART</button>
@@ -470,55 +474,123 @@
       </div>
     </section>
 
+    <div id="voiceBugHud" class="bb-voice-hud" aria-label="Voice Bug Logger Controls">
+      <button id="btnVoiceMic" type="button" class="bb-voice-pill" aria-label="Toggle Play-and-Talk Voice Bug Mic" aria-pressed="false">MIC</button>
+      <button id="btnFeedbackOpen" type="button" class="bb-voice-pill" aria-label="Open Waymark Bug Logger and Google Sign-In">
+        <span id="feedbackAuthDot" class="bb-auth-dot bb-auth-off" aria-hidden="true"></span>
+        <span>BUGS</span>
+        <span id="feedbackQueueBadge" class="bb-voice-badge hidden" aria-label="Queued bug reports">0</span>
+      </button>
+    </div>
+    <div id="voiceCaptionBar" class="bb-voice-caption hidden" aria-live="polite">
+      <span id="voiceCaptionText"></span>
+    </div>
+    <div id="voiceToastHost" class="bb-voice-toasts" aria-live="polite"></div>
+
+    <!-- Waymark Google Auth & Voice Bug Logger Modal (F9) -->
+    <section id="feedbackOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Waymark Bug Logger and Google Sign-In">
+      <div class="bb-panel bb-center-panel bb-fb-panel">
+        <div class="bb-fb-header">
+          <h2 class="bb-fb-title">BUGS &amp; WAYMARK FEEDBACK</h2>
+          <button id="btnFeedbackClose" type="button" class="bb-mini-btn" aria-label="Close Bug Logger">CLOSE [ESC]</button>
+        </div>
+        <div id="feedbackAuthBox" class="bb-fb-auth"></div>
+        <div id="feedbackVoiceWarn" class="bb-fb-warn hidden" role="alert"></div>
+        <div class="bb-fb-voice-row">
+          <button id="btnFeedbackMic" type="button" class="bb-mini-btn" aria-label="Toggle Voice Bug Microphone">START VOICE MIC [B]</button>
+          <button id="btnFeedbackVoiceMode" type="button" class="bb-mini-btn" aria-label="Toggle Play and Talk vs Wake Word mode">MODE: PLAY &amp; TALK</button>
+          <button id="btnFeedbackDuck" type="button" class="bb-mini-btn" aria-label="Toggle Music Ducking While Listening">DUCK MUSIC: ON</button>
+          <button id="btnFeedbackSync" type="button" class="bb-mini-btn bb-mini-gold hidden" aria-label="Sync queued bugs to Waymark">SYNC QUEUED</button>
+        </div>
+        <div class="bb-fb-form">
+          <label for="feedbackInput" class="bb-fb-label">LOG A BUG OR POLISH IDEA (AUTO-CAPTURES FLOOR, HERO, HP, FPS)</label>
+          <textarea id="feedbackInput" class="bb-fb-textarea" aria-label="Bug or feedback description" placeholder="Describe what happened, or turn on MIC [B] and just talk while you play..."></textarea>
+          <div class="bb-fb-selects">
+            <div class="bb-fb-field">
+              <label for="feedbackPriority" class="bb-fb-label">PRIORITY</label>
+              <select id="feedbackPriority" class="bb-fb-select" aria-label="Bug priority">
+                <option value="auto">Auto</option>
+                <option value="P0">P0 (Crash/Blocker)</option>
+                <option value="P1">P1 (High Bug)</option>
+                <option value="P2">P2 (Medium)</option>
+                <option value="P3">P3 (Idea/Low)</option>
+              </select>
+            </div>
+            <div class="bb-fb-field">
+              <label for="feedbackCategory" class="bb-fb-label">CATEGORY</label>
+              <select id="feedbackCategory" class="bb-fb-select" aria-label="Bug category">
+                <option value="auto">Auto-detect</option>
+                <option value="bug">bug</option>
+                <option value="ui">ui</option>
+                <option value="mobile">mobile</option>
+                <option value="balance">balance</option>
+                <option value="controls">controls</option>
+                <option value="animation">animation</option>
+                <option value="audio">audio</option>
+                <option value="gameplay">gameplay</option>
+                <option value="idea">idea</option>
+              </select>
+            </div>
+            <button id="btnFeedbackSubmit" type="button" class="bb-mini-btn bb-mini-gold" aria-label="Log bug to Waymark sheet">LOG TO WAYMARK</button>
+          </div>
+          <p id="feedbackFormMsg" class="bb-fb-form-msg" aria-live="polite"></p>
+        </div>
+        <p class="bb-fb-label">SESSION LOG (SAY &ldquo;UNDO LAST&rdquo; TO REVERT)</p>
+        <div id="feedbackRecentList" class="bb-fb-recent"></div>
+      </div>
+    </section>
+
     <div id="rewardToastStack" class="bb-toast-stack" aria-live="polite"></div>
     <div id="srBanner" class="bb-sr-only" aria-live="polite"></div>
   </main>
 
-  <script src="./shared-ui/dom.js"></script>
-  <script src="./ad-manager.js"></script>
-  <script src="./paper-motion/motion-math.js"></script>
-  <script src="./paper-motion/paper-sprite.js"></script>
-  <script src="./paper-motion/director.js"></script>
-  <script src="./static-boot.js?v=3.0.25"></script>
-  <script src="./game-content.js"></script>
-  <script src="./audio-engine.js"></script>
-  <script src="./sprite-atlas.js"></script>
-  <script src="./engine/initial-state.js"></script>
-  <script src="./engine/progression-deck.js"></script>
-  <script src="./engine/combat-status.js"></script>
-  <script src="./engine/stats-gear.js"></script>
-  <script src="./engine/room-collision.js"></script>
-  <script src="./engine/room-layout.js"></script>
-  <script src="./engine/vfx-interact.js"></script>
-  <script src="./engine/floor-gen.js"></script>
-  <script src="./engine/run-init.js"></script>
-  <script src="./engine/combat-damage.js"></script>
-  <script src="./engine/combat-blink.js"></script>
-  <script src="./engine/demo-director.js"></script>
-  <script src="./engine/step-player.js"></script>
-  <script src="./engine/step-motion.js"></script>
-  <script src="./engine/step-world.js"></script>
-  <script src="./game-engine.js"></script>
-  <script src="./js/dom-refs.js"></script>
-  <script src="./js/profile-storage.js"></script>
-  <script src="./js/book-reader.js"></script>
-  <script src="./js/layout-primitives.js"></script>
-  <script src="./js/controls-config.js"></script>
-  <script src="./js/hero-weapon-vfx.js"></script>
-  <script src="./js/hero-rig-renderer.js"></script>
-  <script src="./js/ui-rpg-modals.js"></script>
-  <script src="./js/ui-graph.js"></script>
-  <script src="./js/ui-story.js"></script>
-  <script src="./js/ui-menus.js"></script>
-  <script src="./js/world-renderer-bg.js"></script>
-  <script src="./js/world-renderer-platforms.js"></script>
-  <script src="./js/world-renderer-entities.js"></script>
-  <script src="./js/hud-top.js"></script>
-  <script src="./js/hud-map.js"></script>
-  <script src="./js/input-nav.js"></script>
-  <script src="./js/input-gamepad.js"></script>
-  <script src="./js/input-events.js"></script>
-  <script src="./js/ui-bindings.js"></script>
-  <script src="./app.js"></script>
+  <script src="./shared-ui/dom.js?v=3.0.26"></script>
+  <script src="./ad-manager.js?v=3.0.26"></script>
+  <script src="./paper-motion/motion-math.js?v=3.0.26"></script>
+  <script src="./paper-motion/paper-sprite.js?v=3.0.26"></script>
+  <script src="./paper-motion/director.js?v=3.0.26"></script>
+  <script src="./static-boot.js?v=3.0.26"></script>
+  <script src="./game-content.js?v=3.0.26"></script>
+  <script src="./audio-engine.js?v=3.0.26"></script>
+  <script src="./sprite-atlas.js?v=3.0.26"></script>
+  <script src="./engine/initial-state.js?v=3.0.26"></script>
+  <script src="./engine/progression-deck.js?v=3.0.26"></script>
+  <script src="./engine/combat-status.js?v=3.0.26"></script>
+  <script src="./engine/stats-gear.js?v=3.0.26"></script>
+  <script src="./engine/room-collision.js?v=3.0.26"></script>
+  <script src="./engine/room-layout.js?v=3.0.26"></script>
+  <script src="./engine/vfx-interact.js?v=3.0.26"></script>
+  <script src="./engine/floor-gen.js?v=3.0.26"></script>
+  <script src="./engine/run-init.js?v=3.0.26"></script>
+  <script src="./engine/combat-damage.js?v=3.0.26"></script>
+  <script src="./engine/combat-blink.js?v=3.0.26"></script>
+  <script src="./engine/demo-director.js?v=3.0.26"></script>
+  <script src="./engine/step-player.js?v=3.0.26"></script>
+  <script src="./engine/step-motion.js?v=3.0.26"></script>
+  <script src="./engine/step-world.js?v=3.0.26"></script>
+  <script src="./game-engine.js?v=3.0.26"></script>
+  <script src="./js/dom-refs.js?v=3.0.26"></script>
+  <script src="./js/profile-storage.js?v=3.0.26"></script>
+  <script src="./js/book-reader.js?v=3.0.26"></script>
+  <script src="./js/layout-primitives.js?v=3.0.26"></script>
+  <script src="./js/controls-config.js?v=3.0.26"></script>
+  <script src="./js/hero-weapon-vfx.js?v=3.0.26"></script>
+  <script src="./js/hero-rig-renderer.js?v=3.0.26"></script>
+  <script src="./js/ui-rpg-modals.js?v=3.0.26"></script>
+  <script src="./js/ui-graph.js?v=3.0.26"></script>
+  <script src="./js/ui-story.js?v=3.0.26"></script>
+  <script src="./js/ui-menus.js?v=3.0.26"></script>
+  <script src="./js/world-renderer-bg.js?v=3.0.26"></script>
+  <script src="./js/world-renderer-platforms.js?v=3.0.26"></script>
+  <script src="./js/world-renderer-entities.js?v=3.0.26"></script>
+  <script src="./js/hud-top.js?v=3.0.26"></script>
+  <script src="./js/hud-map.js?v=3.0.26"></script>
+  <script src="./js/input-nav.js?v=3.0.26"></script>
+  <script src="./js/input-gamepad.js?v=3.0.26"></script>
+  <script src="./js/input-events.js?v=3.0.26"></script>
+  <script src="./js/ui-bindings.js?v=3.0.26"></script>
+  <script src="./js/waymark-auth.js?v=3.0.26"></script>
+  <script src="./js/voice-feedback.js?v=3.0.26"></script>
+  <script src="./app.js?v=3.0.26"></script>
 </body>
 </html>
