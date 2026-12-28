@@ -28,13 +28,19 @@
     const SpeechRec = root.SpeechRecognition || root.webkitSpeechRecognition || null;
     const prefs = readVoicePrefs();
 
+    function getNativeVoice() {
+      const v = root.PocketVoice;
+      if (!v || typeof v.isSupported !== "function" || typeof v.start !== "function") return null;
+      try { return v.isSupported() ? v : null; } catch { return null; }
+    }
+
     const state = {
       open: false,
       prevPhase: "",
       listening: false,
       starting: false,
-      supported: Boolean(SpeechRec),
-      secure: Boolean(root.isSecureContext),
+      supported: Boolean(getNativeVoice() || SpeechRec),
+      secure: Boolean(getNativeVoice() || root.isSecureContext),
       permError: "",
       lastLogged: null,
       restartTimer: null,
@@ -74,7 +80,7 @@
     function getVersion() {
       return (A.content && A.content.GAME_VERSION) ||
         (root.__BLINK_STATIC_VERSION__) ||
-        "3.0.26";
+        "3.0.28";
     }
 
     function captureGameSnapshot() {
@@ -371,6 +377,44 @@
       }, state.restartBackoff);
     }
 
+    function handleFinalTranscript(transcript) {
+      const parsed = helpers.parseVoiceUtterance(transcript, { wakeWordOnly: prefs.wakeWordOnly });
+      if (parsed.action === "undo") {
+        setCaption("Undoing last bug…", true);
+        if (state.lastLogged) undoBug(state.lastLogged.id, state.lastLogged.updatedRange);
+        else showToast("Nothing to undo yet.", { kind: "warn" });
+      } else if (parsed.action === "cancel") {
+        setCaption("", false);
+        showToast("Cancelled.", { kind: "ok", durationMs: 2000 });
+      } else if (parsed.action === "log") {
+        setCaption(`✓ ${parsed.text}`, true);
+        submitBug({ text: parsed.text, source: "voice" });
+        setTimeout(() => { if (!state.listening) setCaption("", false); }, 1800);
+      }
+    }
+
+    root.__POCKET_VOICE_EVENT__ = function (kind, text) {
+      if (kind === "partial") {
+        if (text && String(text).trim()) setCaption(String(text).trim(), false);
+      } else if (kind === "final") {
+        handleFinalTranscript(String(text || ""));
+      } else if (kind === "error") {
+        if (text === "not-allowed") {
+          state.permError = "Microphone permission blocked — allow mic access in Android app settings.";
+          state.listening = false;
+          setCaption("", false);
+          syncVoiceUi();
+          showToast(state.permError, { kind: "warn" });
+        } else if (text === "not-supported") {
+          state.supported = false;
+          state.listening = false;
+          setCaption("", false);
+          syncVoiceUi();
+          showToast("Voice recognition unavailable on this device.", { kind: "warn" });
+        }
+      }
+    };
+
     function startRecognitionInstance() {
       if (!SpeechRec || !state.listening) return;
       try {
@@ -388,19 +432,7 @@
             const r = ev.results[i];
             const transcript = r && r[0] && r[0].transcript ? String(r[0].transcript) : "";
             if (r.isFinal) {
-              const parsed = helpers.parseVoiceUtterance(transcript, { wakeWordOnly: prefs.wakeWordOnly });
-              if (parsed.action === "undo") {
-                setCaption("Undoing last bug…", true);
-                if (state.lastLogged) undoBug(state.lastLogged.id, state.lastLogged.updatedRange);
-                else showToast("Nothing to undo yet.", { kind: "warn" });
-              } else if (parsed.action === "cancel") {
-                setCaption("", false);
-                showToast("Cancelled.", { kind: "ok", durationMs: 2000 });
-              } else if (parsed.action === "log") {
-                setCaption(`✓ ${parsed.text}`, true);
-                submitBug({ text: parsed.text, source: "voice" });
-                setTimeout(() => { if (!state.listening) setCaption("", false); }, 1800);
-              }
+              handleFinalTranscript(transcript);
             } else {
               interim += transcript;
             }
@@ -436,12 +468,13 @@
     }
 
     function startListening() {
-      if (!state.secure) {
+      const nv = getNativeVoice();
+      if (!nv && !state.secure) {
         openFeedbackModal();
         showToast("Voice mic requires HTTPS.", { kind: "warn" });
         return false;
       }
-      if (!state.supported) {
+      if (!nv && !state.supported) {
         openFeedbackModal();
         showToast("Voice recognition not supported here — type your bug!", { kind: "warn" });
         return false;
@@ -451,7 +484,11 @@
       state.restartBackoff = 300;
       syncVoiceUi();
       setCaption(prefs.wakeWordOnly ? "Listening… say \"Bug …\"" : "Listening… just talk to log bugs", false);
-      startRecognitionInstance();
+      if (nv) {
+        try { nv.start(); } catch { stopListening(); return false; }
+      } else {
+        startRecognitionInstance();
+      }
       return true;
     }
 
@@ -460,6 +497,10 @@
       if (state.restartTimer) {
         clearTimeout(state.restartTimer);
         state.restartTimer = null;
+      }
+      const nv = getNativeVoice();
+      if (nv && typeof nv.stop === "function") {
+        try { nv.stop(); } catch { /* ignore */ }
       }
       if (state.recognition) {
         try { state.recognition.stop(); } catch { /* ignore */ }

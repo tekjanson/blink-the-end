@@ -4,6 +4,7 @@
   const DEFAULT_BUG_SHEET_ID = "1PheyJMYOnCxNjmOZn56nnnAuHj3eAqYQNLve7HMMr3M";
   const DEFAULT_BUG_SHEET_TAB = "Sheet1";
   const WAYMARK_PUBLIC_ORIGIN = "https://swiftirons.com";
+  const MOBILE_REFRESH_URL = `${WAYMARK_PUBLIC_ORIGIN}/waymark/auth/mobile-refresh`;
   const WAYMARK_BOARD_URL = `${WAYMARK_PUBLIC_ORIGIN}/waymark/#/sheet/${DEFAULT_BUG_SHEET_ID}`;
   const SHEETS_API_BASE = "https://sheets.googleapis.com/v4/spreadsheets";
   const USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
@@ -175,6 +176,40 @@
       return Boolean(root.location && root.location.origin === WAYMARK_PUBLIC_ORIGIN);
     }
 
+    function getNativeWaymark() {
+      const b = root.PocketWaymark;
+      return b && typeof b.startLogin === "function" && typeof b.getBlob === "function" ? b : null;
+    }
+
+    async function refreshMobileBlob(blobOverride) {
+      const native = getNativeWaymark();
+      if (!native) return false;
+      const blob = typeof blobOverride === "string" ? blobOverride : (native.getBlob() || "");
+      if (!blob) return false;
+      try {
+        const res = await fetch(MOBILE_REFRESH_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ blob }),
+        });
+        if (!res.ok) {
+          if (res.status === 401 && typeof native.clearBlob === "function") native.clearBlob();
+          accessToken = null;
+          tokenExpiry = 0;
+          return false;
+        }
+        const data = await res.json();
+        if (!data || !data.access_token) return false;
+        accessToken = data.access_token;
+        tokenExpiry = Date.now() + (Number(data.expires_in) || 3600) * 1000 - 60000;
+        if (data.blob && typeof native.setBlob === "function") native.setBlob(data.blob);
+        lastError = "";
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
     function getQueue() {
       return readJsonList(QUEUE_KEY);
     }
@@ -244,6 +279,12 @@
         notify();
         return accessToken;
       }
+      const mok = await refreshMobileBlob();
+      if (mok && accessToken) {
+        if (!currentUser) currentUser = await fetchUserInfo(accessToken);
+        notify();
+        return accessToken;
+      }
       return null;
     }
 
@@ -257,7 +298,28 @@
       } catch { /* ignore */ }
     }
 
+    async function handleNativeBlob(blob) {
+      const ok = await refreshMobileBlob(blob);
+      if (ok && accessToken) {
+        currentUser = await fetchUserInfo(accessToken);
+        lastError = "";
+        flushQueue().catch(() => {});
+        notify();
+        return { ok: true, user: currentUser };
+      }
+      lastError = "Google Waymark sign-in failed to exchange session.";
+      notify();
+      return { ok: false, error: lastError };
+    }
+
     async function init() {
+      root.__POCKET_WAYMARK_BLOB__ = (blob) => {
+        handleNativeBlob(blob).catch(() => {});
+      };
+      root.__POCKET_WAYMARK_ERROR__ = (msg) => {
+        lastError = msg || "Google Waymark sign-in failed or was cancelled.";
+        notify();
+      };
       const h = root.location && root.location.hash;
       if (h === "#waymark_auth_error") {
         lastError = "Google Waymark sign-in was cancelled or failed.";
@@ -276,6 +338,38 @@
 
     function login() {
       lastError = "";
+      const native = getNativeWaymark();
+      if (native) {
+        return new Promise((resolve) => {
+          let settled = false;
+          const finish = (r) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(r);
+          };
+          const timer = setTimeout(() => {
+            lastError = "Sign-in timed out.";
+            notify();
+            finish({ ok: false, error: lastError });
+          }, 180000);
+          root.__POCKET_WAYMARK_BLOB__ = (blob) => {
+            handleNativeBlob(blob).then(finish);
+          };
+          root.__POCKET_WAYMARK_ERROR__ = (msg) => {
+            lastError = msg || "Google Waymark sign-in failed or was cancelled.";
+            notify();
+            finish({ ok: false, error: lastError });
+          };
+          try {
+            native.startLogin();
+          } catch {
+            lastError = "Could not launch browser sign-in.";
+            notify();
+            finish({ ok: false, error: lastError });
+          }
+        });
+      }
       if (isSameOriginWaymark()) {
         const ret = (root.location && root.location.pathname) || "/blink-the-end/";
         root.location.href = `/waymark/auth/login?returnTo=${encodeURIComponent(ret)}`;
@@ -342,6 +436,10 @@
       tokenExpiry = 0;
       currentUser = null;
       lastError = "";
+      const native = getNativeWaymark();
+      if (native && typeof native.clearBlob === "function") {
+        try { native.clearBlob(); } catch { /* ignore */ }
+      }
       if (isSameOriginWaymark()) {
         try {
           await fetch("/waymark/auth/logout", { method: "POST", credentials: "include" });

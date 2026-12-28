@@ -1,12 +1,19 @@
 package tekjanson.blink_the_end;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -28,6 +35,8 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -49,15 +58,25 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import org.json.JSONObject;
 
 public class MainActivity extends AppCompatActivity {
     private static final String APP_HOST = "blinktheend.local";
     private static final String START_URL = "https://" + APP_HOST + "/index.html";
     private static final String PREFS_NAME = "blink_the_end_prefs";
     private static final String PREF_ADS_ENABLED = "ads_enabled";
+    private static final String PREF_WAYMARK_BLOB = "waymark_blob";
+    private static final String WAYMARK_LOGIN_URL = "https://swiftirons.com/waymark/auth/login?app=blink";
+    private static final int REQ_RECORD_AUDIO = 9401;
+
+    private SpeechRecognizer speechRecognizer;
+    private boolean voiceListening = false;
+    private boolean pendingVoiceStart = false;
+    private long voiceRestartDelayMs = 400L;
 
     private WebView webView;
     private FrameLayout rootLayout;
@@ -109,6 +128,8 @@ public class MainActivity extends AppCompatActivity {
 
         webView.addJavascriptInterface(new PocketPadBridge(this), "PocketPad");
         webView.addJavascriptInterface(new PocketAdsBridge(this), "PocketAds");
+        webView.addJavascriptInterface(new PocketWaymarkBridge(this), "PocketWaymark");
+        webView.addJavascriptInterface(new PocketVoiceBridge(this), "PocketVoice");
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
@@ -156,6 +177,182 @@ public class MainActivity extends AppCompatActivity {
             ensureAdsInitialized();
         }
         webView.loadUrl(START_URL);
+        handleAuthIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleAuthIntent(intent);
+    }
+
+    private void handleAuthIntent(Intent intent) {
+        if (intent == null) return;
+        Uri data = intent.getData();
+        if (data == null || !"blinktheend".equals(data.getScheme())) return;
+        String host = data.getHost() != null ? data.getHost() : "";
+        if ("auth_success".equals(host)) {
+            String blob = data.getQueryParameter("blob");
+            if (blob != null && !blob.isEmpty()) {
+                setWaymarkBlobNative(blob);
+                String q = JSONObject.quote(blob);
+                dispatchJsAfterLoad("if(typeof window.__POCKET_WAYMARK_BLOB__==='function'){window.__POCKET_WAYMARK_BLOB__(" + q + ");}");
+            }
+        } else if ("auth_error".equals(host)) {
+            String q = JSONObject.quote("Google Waymark sign-in failed or was cancelled.");
+            dispatchJsAfterLoad("if(typeof window.__POCKET_WAYMARK_ERROR__==='function'){window.__POCKET_WAYMARK_ERROR__(" + q + ");}");
+        }
+    }
+
+    private void dispatchJsAfterLoad(String js) {
+        if (webView == null) return;
+        webView.postDelayed(() -> {
+            if (webView != null) webView.evaluateJavascript(js, null);
+        }, 350L);
+    }
+
+    void startWaymarkLoginNative() {
+        runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(WAYMARK_LOGIN_URL));
+                startActivity(i);
+            } catch (Exception e) {
+                String q = JSONObject.quote("Could not open browser for Google sign-in.");
+                if (webView != null) {
+                    webView.post(() -> webView.evaluateJavascript(
+                            "if(typeof window.__POCKET_WAYMARK_ERROR__==='function'){window.__POCKET_WAYMARK_ERROR__(" + q + ");}",
+                            null
+                    ));
+                }
+            }
+        });
+    }
+
+    String getWaymarkBlobNative() {
+        return getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(PREF_WAYMARK_BLOB, "");
+    }
+
+    void setWaymarkBlobNative(String blob) {
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString(PREF_WAYMARK_BLOB, blob != null ? blob : "").apply();
+    }
+
+    void clearWaymarkBlobNative() {
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().remove(PREF_WAYMARK_BLOB).apply();
+    }
+
+    private void emitVoiceEvent(String kind, String text) {
+        if (webView == null) return;
+        String js = "if(typeof window.__POCKET_VOICE_EVENT__==='function'){window.__POCKET_VOICE_EVENT__("
+                + JSONObject.quote(kind) + "," + JSONObject.quote(text != null ? text : "") + ");}";
+        webView.post(() -> {
+            if (webView != null) webView.evaluateJavascript(js, null);
+        });
+    }
+
+    void startVoiceNative() {
+        runOnUiThread(() -> {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                pendingVoiceStart = true;
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, REQ_RECORD_AUDIO);
+                return;
+            }
+            if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+                emitVoiceEvent("error", "not-supported");
+                return;
+            }
+            voiceListening = true;
+            voiceRestartDelayMs = 400L;
+            startRecognizerSession();
+        });
+    }
+
+    void stopVoiceNative() {
+        runOnUiThread(() -> {
+            voiceListening = false;
+            pendingVoiceStart = false;
+            destroyRecognizer();
+        });
+    }
+
+    private void destroyRecognizer() {
+        if (speechRecognizer != null) {
+            try { speechRecognizer.stopListening(); } catch (Exception ignored) {}
+            try { speechRecognizer.cancel(); } catch (Exception ignored) {}
+            try { speechRecognizer.destroy(); } catch (Exception ignored) {}
+            speechRecognizer = null;
+        }
+    }
+
+    private void startRecognizerSession() {
+        if (!voiceListening) return;
+        destroyRecognizer();
+        try {
+            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle params) { voiceRestartDelayMs = 400L; }
+                @Override public void onBeginningOfSpeech() {}
+                @Override public void onRmsChanged(float rmsdB) {}
+                @Override public void onBufferReceived(byte[] buffer) {}
+                @Override public void onEndOfSpeech() {}
+                @Override public void onEvent(int eventType, Bundle params) {}
+
+                @Override
+                public void onPartialResults(Bundle partialResults) {
+                    ArrayList<String> list = partialResults != null ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                    if (list != null && !list.isEmpty()) emitVoiceEvent("partial", list.get(0));
+                }
+
+                @Override
+                public void onResults(Bundle results) {
+                    ArrayList<String> list = results != null ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                    if (list != null && !list.isEmpty()) emitVoiceEvent("final", list.get(0));
+                    if (voiceListening && webView != null) {
+                        webView.postDelayed(() -> startRecognizerSession(), 250L);
+                    }
+                }
+
+                @Override
+                public void onError(int error) {
+                    if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                        voiceListening = false;
+                        emitVoiceEvent("error", "not-allowed");
+                        return;
+                    }
+                    if (voiceListening && webView != null) {
+                        long d = voiceRestartDelayMs;
+                        voiceRestartDelayMs = Math.min(1200L, voiceRestartDelayMs + 200L);
+                        webView.postDelayed(() -> startRecognizerSession(), d);
+                    }
+                }
+            });
+            Intent ri = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            ri.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            ri.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            ri.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            ri.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag());
+            speechRecognizer.startListening(ri);
+        } catch (Exception e) {
+            if (voiceListening && webView != null) {
+                webView.postDelayed(() -> startRecognizerSession(), 800L);
+            }
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_RECORD_AUDIO) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted && pendingVoiceStart) {
+                pendingVoiceStart = false;
+                startVoiceNative();
+            } else {
+                pendingVoiceStart = false;
+                voiceListening = false;
+                emitVoiceEvent("error", "not-allowed");
+            }
+        }
     }
 
     private void applyImmersiveMode() {
@@ -483,6 +680,23 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface public void showRewarded() { a.showRewardedNative(); }
     }
 
+    private static final class PocketWaymarkBridge {
+        private final MainActivity a;
+        PocketWaymarkBridge(MainActivity a) { this.a = a; }
+        @JavascriptInterface public void startLogin() { a.startWaymarkLoginNative(); }
+        @JavascriptInterface public String getBlob() { return a.getWaymarkBlobNative(); }
+        @JavascriptInterface public void setBlob(String blob) { a.setWaymarkBlobNative(blob); }
+        @JavascriptInterface public void clearBlob() { a.clearWaymarkBlobNative(); }
+    }
+
+    private static final class PocketVoiceBridge {
+        private final MainActivity a;
+        PocketVoiceBridge(MainActivity a) { this.a = a; }
+        @JavascriptInterface public boolean isSupported() { return SpeechRecognizer.isRecognitionAvailable(a); }
+        @JavascriptInterface public void start() { a.startVoiceNative(); }
+        @JavascriptInterface public void stop() { a.stopVoiceNative(); }
+    }
+
     private static final class OfflineAssetClient extends WebViewClient {
         private final AssetManager assets;
         OfflineAssetClient(AssetManager assets) { this.assets = assets; }
@@ -575,6 +789,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        voiceListening = false;
+        destroyRecognizer();
         if (bannerView != null) bannerView.destroy();
         if (webView != null) webView.destroy();
         super.onDestroy();
