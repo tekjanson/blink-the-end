@@ -187,19 +187,27 @@
       const blob = typeof blobOverride === "string" ? blobOverride : (native.getBlob() || "");
       if (!blob) return false;
       try {
-        const res = await fetch(MOBILE_REFRESH_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ blob }),
-        });
-        if (!res.ok) {
-          if (res.status === 401 && typeof native.clearBlob === "function") native.clearBlob();
+        let data = null;
+        let status = 0;
+        if (typeof native.refreshBlob === "function") {
+          const out = await native.refreshBlob(blob);
+          status = (out && out.status) || 0;
+          data = out && out.ok ? out : null;
+        } else {
+          const res = await fetch(MOBILE_REFRESH_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ blob }),
+          });
+          status = res.status;
+          data = res.ok ? await res.json() : null;
+        }
+        if (!data || !data.access_token) {
+          if (status === 401 && typeof native.clearBlob === "function") native.clearBlob();
           accessToken = null;
           tokenExpiry = 0;
           return false;
         }
-        const data = await res.json();
-        if (!data || !data.access_token) return false;
         accessToken = data.access_token;
         tokenExpiry = Date.now() + (Number(data.expires_in) || 3600) * 1000 - 60000;
         if (data.blob && typeof native.setBlob === "function") native.setBlob(data.blob);

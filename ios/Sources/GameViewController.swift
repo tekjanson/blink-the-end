@@ -19,8 +19,12 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         let contentController = WKUserContentController()
         contentController.add(bridges, name: NativeBridges.hapticsHandlerName)
         contentController.add(bridges, name: NativeBridges.adsHandlerName)
+        contentController.add(bridges, name: NativeBridges.waymarkHandlerName)
         contentController.addUserScript(
-            NativeBridges.bootstrapUserScript(adsEnabled: NativeBridges.isAdsEnabled)
+            NativeBridges.bootstrapUserScript(
+                adsEnabled: NativeBridges.isAdsEnabled,
+                waymarkBlob: NativeBridges.waymarkBlob
+            )
         )
 
         let config = WKWebViewConfiguration()
@@ -143,6 +147,24 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
             completionHandler(alert.textFields?.first?.text)
         })
         present(alert, animated: true, completion: nil)
+    }
+
+    func handleOpenURL(_ url: URL) -> Bool {
+        return bridges.handleWaymarkCallbackURL(url)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        createWebViewWith configuration: WKWebViewConfiguration,
+        for navigationAction: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        if let url = navigationAction.request.url,
+           let scheme = url.scheme?.lowercased(),
+           (scheme == "http" || scheme == "https") {
+            UIApplication.shared.open(url, options: [:], completionHandler: nil)
+        }
+        return nil
     }
 
     private func dispatchResize() {
