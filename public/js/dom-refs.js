@@ -54,6 +54,8 @@
   A.titleHeroTrait = document.getElementById("titleHeroTrait");
   A.titleSeasonBadge = document.getElementById("titleSeasonBadge");
   A.titleProgStrip = document.getElementById("titleProgStrip");
+  A.titleVersionBadge = document.getElementById("titleVersionBadge");
+  A.pauseVersionBadge = document.getElementById("pauseVersionBadge");
 
   A.mobileTopBar = document.getElementById("mobileTopBar");
   A.btnMobPause = document.getElementById("btnMobPause");

@@ -2,10 +2,10 @@
 @media (max-width: 640px) and (orientation: portrait), (max-width: 520px) {
   .bb-screen {
     padding:
-      max(10px, env(safe-area-inset-top))
-      max(10px, env(safe-area-inset-right))
-      max(10px, env(safe-area-inset-bottom))
-      max(10px, env(safe-area-inset-left));
+      max(10px, env(safe-area-inset-top, 0px))
+      max(10px, env(safe-area-inset-right, 0px))
+      max(10px, env(safe-area-inset-bottom, 0px))
+      max(10px, env(safe-area-inset-left, 0px));
   }
   .bb-title-grid {
     grid-template-columns: 1fr;
@@ -27,11 +27,12 @@
     font-size: 0.76rem;
   }
   .bb-hero-img {
-    max-height: 132px;
+    max-height: 100%;
+    max-width: 100%;
   }
   .bb-hero-glow {
-    width: 132px;
-    height: 132px;
+    width: 78px;
+    height: 78px;
   }
   .bb-hero-name {
     font-size: 1.08rem;

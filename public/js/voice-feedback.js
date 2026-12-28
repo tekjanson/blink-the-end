@@ -28,10 +28,10 @@
     const SpeechRec = root.SpeechRecognition || root.webkitSpeechRecognition || null;
     const prefs = readVoicePrefs();
 
+    const VN = root.BlinkVoiceNative;
+    // Android app: never gate the native mic on isSupported() — the bridge always prompts for RECORD_AUDIO
     function getNativeVoice() {
-      const v = root.PocketVoice;
-      if (!v || typeof v.isSupported !== "function" || typeof v.start !== "function") return null;
-      try { return v.isSupported() ? v : null; } catch { return null; }
+      return VN ? VN.getBridge(root) : null;
     }
 
     const state = {
@@ -42,6 +42,7 @@
       supported: Boolean(getNativeVoice() || SpeechRec),
       secure: Boolean(getNativeVoice() || root.isSecureContext),
       permError: "",
+      permBlocked: false,
       lastLogged: null,
       restartTimer: null,
       restartBackoff: 300,
@@ -80,7 +81,7 @@
     function getVersion() {
       return (A.content && A.content.GAME_VERSION) ||
         (root.__BLINK_STATIC_VERSION__) ||
-        "3.0.28";
+        "3.0.29";
     }
 
     function captureGameSnapshot() {
@@ -134,6 +135,10 @@
         });
         row.appendChild(undoBtn);
       }
+      const nvs = options.settings ? getNativeVoice() : null;
+      if (nvs && VN.canOpenSettings(nvs)) {
+        row.appendChild(VN.buildSettingsButton(A.el, nvs, () => row.remove()));
+      }
       toastHost.appendChild(row);
       setTimeout(() => {
         if (row.parentNode) row.remove();
@@ -143,9 +148,10 @@
     function updateHudVisibility() {
       if (!hud) return;
       const ph = A.engine && A.engine.state ? A.engine.state.phase : "title";
-      const hideInCutscene = ph === "cutscene" && !state.listening;
+      // Hide floating pills outside active gameplay unless actively listening (prevents covering modal CLOSE/action buttons)
+      const hideOnMenu = ph !== "playing" && !state.listening;
       hud.classList.toggle("bb-vhud-menu", ph !== "playing");
-      hud.classList.toggle("hidden", hideInCutscene || state.open);
+      hud.classList.toggle("hidden", hideOnMenu || state.open);
     }
 
     function syncAuthUi() {
@@ -276,7 +282,9 @@
             linkUrl = "https://swiftirons.com/blink-the-end/";
           }
         } else if (!state.supported) {
-          warn = "Speech recognition is unavailable in this browser. Type below instead (works in Chrome, Edge, Safari).";
+          warn = getNativeVoice()
+            ? "No speech recognizer on this device — type your bug below instead."
+            : "Speech recognition is unavailable in this browser. Type below instead (works in Chrome, Edge, Safari).";
         } else if (state.permError) {
           warn = state.permError;
         }
@@ -286,6 +294,8 @@
           if (linkUrl) {
             voiceWarn.appendChild(A.el("a", { href: linkUrl, className: "bb-fb-warn-link", textContent: "Open HTTPS version" }));
           }
+          const nvw = state.permError ? getNativeVoice() : null;
+          if (nvw && VN.canOpenSettings(nvw)) voiceWarn.appendChild(VN.buildSettingsButton(A.el, nvw));
         }
       }
       if (A.audio && typeof A.audio.setMusicDuck === "function") {
@@ -398,22 +408,36 @@
         if (text && String(text).trim()) setCaption(String(text).trim(), false);
       } else if (kind === "final") {
         handleFinalTranscript(String(text || ""));
-      } else if (kind === "error") {
-        if (text === "not-allowed") {
-          state.permError = "Microphone permission blocked — allow mic access in Android app settings.";
-          state.listening = false;
-          setCaption("", false);
-          syncVoiceUi();
-          showToast(state.permError, { kind: "warn" });
-        } else if (text === "not-supported") {
-          state.supported = false;
-          state.listening = false;
-          setCaption("", false);
-          syncVoiceUi();
-          showToast("Voice recognition unavailable on this device.", { kind: "warn" });
-        }
+      } else {
+        applyNativeEvent(VN ? VN.describeEvent(kind, text) : null);
       }
     };
+
+    function applyNativeEvent(ev) {
+      if (!ev) return;
+      if (ev.type === "permission-state") {
+        if (ev.granted && state.permError) {
+          state.permError = "";
+          state.permBlocked = false;
+          showToast("Microphone allowed — tap MIC and talk!", { kind: "ok" });
+        } else if (ev.blocked) {
+          state.permBlocked = true;
+        }
+        syncVoiceUi();
+        return;
+      }
+      if (ev.clearError) { state.permError = ""; state.permBlocked = false; state.supported = true; }
+      if (ev.unsupported) state.supported = false;
+      if (ev.blocked) state.permBlocked = true;
+      if (ev.permError) state.permError = ev.permError;
+      if (ev.listening === false) { state.listening = false; setCaption("", false); }
+      if (ev.caption) setCaption(ev.caption, false);
+      syncVoiceUi();
+      if (ev.unsupported && !state.open) openFeedbackModal();
+      if (ev.message && !ev.silent) {
+        showToast(ev.message, { kind: ev.toastKind, settings: ev.offerSettings, durationMs: ev.offerSettings ? 12000 : 0 });
+      }
+    }
 
     function startRecognitionInstance() {
       if (!SpeechRec || !state.listening) return;
@@ -485,7 +509,14 @@
       syncVoiceUi();
       setCaption(prefs.wakeWordOnly ? "Listening… say \"Bug …\"" : "Listening… just talk to log bugs", false);
       if (nv) {
-        try { nv.start(); } catch { stopListening(); return false; }
+        if (VN.permissionState(nv) !== "granted") setCaption("Allow microphone access to talk…", false);
+        try {
+          nv.start();
+        } catch {
+          stopListening();
+          showToast("Could not start the microphone — tap MIC to retry.", { kind: "warn", settings: true });
+          return false;
+        }
       } else {
         startRecognitionInstance();
       }

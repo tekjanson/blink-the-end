@@ -84,7 +84,11 @@
         });
       }
     };
-    const getGoldFindPct = () => ctx.sumGear("goldPct") + ((g.heroIdx === 3 && ctx.hasHeroTrait()) ? 15 : 0) + (ctx.hasMechanic("apexCharge") ? 15 : 0);
+    const getGoldFindPct = () => {
+      const ec = BAL.economy || {};
+      const raw = ctx.sumGear("goldPct") + ((g.heroIdx === 3 && ctx.hasHeroTrait()) ? 15 : 0) + (ctx.hasMechanic("apexCharge") ? (ec.apexGoldPct != null ? ec.apexGoldPct : 15) : 0);
+      return Math.min(ec.goldFindCap || 999, raw);
+    };
     const getExpectedBlinkDmg = (e) => {
       const wasStun = e && e.stunT > 0.46;
       const wasPlunge = (g.airHeight != null ? g.airHeight : Math.max(0, g.pz - (g.groundZ || 0))) >= 34;
@@ -293,7 +297,7 @@
         hpBonus: 0, armorBonus: 0, dmgPct: 0, critPct: 0,
         swingSpdPct: 0, slashReachBonus: 0,
         blinkRange: 0, blinkCdPct: 0, spdPct: 0, lifesteal: 0, goldPct: 0,
-        score: 0, salvageVal: 4 + rar * 3, name: "",
+        score: 0, salvageVal: ((BAL.economy && BAL.economy.salvageBase) || 4) + rar * ((BAL.economy && BAL.economy.salvagePerRarity) || 3), name: "",
       };
       if (sl === SLOT_SIDEARM) {
         it.gunId = randInt(4);
@@ -316,7 +320,8 @@
         it.critPct = rar === 0 ? 2 : 5 * mult;
         it.dmgPct = rollDmg();
         it.lifesteal = rar >= 1 ? 2 * rar : 0;
-        it.goldPct = rar >= 2 ? 8 * rar : 4;
+        const cgp = (BAL.economy && BAL.economy.charmGoldPct) || [4, 4, 16, 24];
+        it.goldPct = cgp[rar];
         it.name = CHARM_NAMES[rar];
       }
       it.score = Math.round(

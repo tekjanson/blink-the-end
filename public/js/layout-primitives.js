@@ -67,18 +67,33 @@
     return 0;
   }
 
+  // iOS Dynamic Island / notch: resolve env(safe-area-inset-*) through a real padding probe
+  // (WebKit may return custom properties holding env() unresolved), then fall back to --bb-sa* vars.
+  function readSafeInsets() {
+    const probe = document.getElementById("bbSafeProbe");
+    let pt = 0, pr = 0, pb = 0, pl = 0;
+    if (probe) {
+      try {
+        const cs = window.getComputedStyle(probe);
+        const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? Math.min(90, Math.round(n)) : 0; };
+        pt = num(cs.paddingTop); pr = num(cs.paddingRight); pb = num(cs.paddingBottom); pl = num(cs.paddingLeft);
+      } catch (e) {}
+    }
+    return {
+      top: Math.max(pt, readSafeInsetPx("--bb-sat")),
+      right: Math.max(pr, readSafeInsetPx("--bb-sar")),
+      bottom: Math.max(pb, readSafeInsetPx("--bb-sab")),
+      left: Math.max(pl, readSafeInsetPx("--bb-sal")),
+    };
+  }
+
   function resize() {
     const vv = window.visualViewport;
     const rawW = (vv && vv.width) ? vv.width : (window.innerWidth || document.documentElement.clientWidth || 640);
     const rawH = (vv && vv.height) ? vv.height : (window.innerHeight || document.documentElement.clientHeight || 480);
     A.viewW = Math.max(320, Math.floor(rawW));
     A.viewH = Math.max(240, Math.floor(rawH));
-    A.safeInsets = {
-      top: readSafeInsetPx("--bb-sat"),
-      right: readSafeInsetPx("--bb-sar"),
-      bottom: readSafeInsetPx("--bb-sab"),
-      left: readSafeInsetPx("--bb-sal"),
-    };
+    A.safeInsets = readSafeInsets();
     // Smart DPR cap: 1x only on low-res handheld apps (e.g. Retroid 640x480), crisp Retina <=2x elsewhere
     const isLowResHandheld = A.isStandaloneApp && A.viewW <= 680 && A.viewH <= 500;
     A.dpr = isLowResHandheld ? 1 : Math.min(2, window.devicePixelRatio || 1);
@@ -86,7 +101,12 @@
     A.canvas.height = Math.round(A.viewH * A.dpr);
     A.canvas.style.width = `${A.viewW}px`;
     A.canvas.style.height = `${A.viewH}px`;
-    if (A.ctx) A.ctx.setTransform(A.dpr, 0, 0, A.dpr, 0, 0);
+    if (A.ctx) {
+      A.ctx.setTransform(A.dpr, 0, 0, A.dpr, 0, 0);
+      // Resizing resets 2D state: restore high-quality smoothing so enlarged sprites never shimmer
+      A.ctx.imageSmoothingEnabled = true;
+      A.ctx.imageSmoothingQuality = "high";
+    }
     A.cachedLayout = null;
     A.cachedSkyGrad = null;
     A.cachedSkyKey = "";
@@ -96,18 +116,29 @@
 
   function computeLayout(w, h) {
     const safeTop = A.safeInsets ? A.safeInsets.top : 0;
-    const safeSide = A.safeInsets ? Math.max(A.safeInsets.left, A.safeInsets.right) : 0;
-    if (A.cachedLayout && A.cachedLayout.w === w && A.cachedLayout.h === h && A.cachedLayout.safeTop === safeTop && A.cachedLayout.safeSide === safeSide) return A.cachedLayout;
+    const safeLeft = A.safeInsets ? A.safeInsets.left : 0;
+    const safeRight = A.safeInsets ? A.safeInsets.right : 0;
+    const safeSide = Math.max(safeLeft, safeRight);
+    const safeBottom = A.safeInsets ? A.safeInsets.bottom : 0;
+    if (A.cachedLayout && A.cachedLayout.w === w && A.cachedLayout.h === h && A.cachedLayout.safeTop === safeTop && A.cachedLayout.safeLeft === safeLeft && A.cachedLayout.safeRight === safeRight && A.cachedLayout.safeBottom === safeBottom) return A.cachedLayout;
     const sc = Math.min(w / 1280, h / 720);
     const compact = w < 760 || h < 520;
-    const padX = Math.max(4, Math.round(w * 0.01)) + safeSide;
+    const basePadX = Math.max(4, Math.round(w * 0.01));
+    const padLeft = basePadX + safeLeft;
+    const padRight = basePadX + safeRight;
+    const padX = Math.max(padLeft, padRight);
     const padY = Math.max(4, Math.round(h * 0.01)) + safeTop;
-    const hudH = Math.max(32, Math.round(50 * sc));
+    // Bottom-anchored canvas HUD (card hand, dialogue, director bars) clears the home indicator
+    const padB = Math.max(4, Math.round(h * 0.01)) + safeBottom;
+    // Portrait phones get a 2x2 labelled HUD so every gauge has room for a readable caption
+    const hudRows = (h > w * 1.2 && w < 700) ? 2 : 1;
+    const rowH = Math.max(compact ? 42 : 34, Math.round(54 * sc));
+    const hudH = hudRows === 2 ? rowH * 2 - 2 : rowH;
     const fXs = Math.max(10, Math.round(16 * sc));
     const fSm = Math.max(12, Math.round(20 * sc));
     const fMd = Math.max(15, Math.round(25 * sc));
     A.cachedLayout = {
-      w, h, safeTop, safeSide, sc, compact, padX, padY, hudH, fXs, fSm, fMd,
+      w, h, safeTop, safeLeft, safeRight, safeSide, safeBottom, sc, compact, padX, padLeft, padRight, padY, padB, hudRows, hudH, fXs, fSm, fMd,
       fontXs: `700 ${fXs}px ui-sans-serif, system-ui, sans-serif`,
       fontSm: `700 ${fSm}px ui-sans-serif, system-ui, sans-serif`,
       fontMd: `700 ${Math.min(fMd, Math.max(12, Math.round(w * 0.032)))}px ui-sans-serif, system-ui, sans-serif`,
@@ -115,7 +146,11 @@
       fontKill: `900 ${Math.max(9, Math.round(12 * sc))}px ui-sans-serif, system-ui, sans-serif`,
     };
     try {
-      document.documentElement.style.setProperty("--bb-hud-bottom", (padY + hudH) + "px");
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty("--bb-hud-bottom", (padY + hudH) + "px");
+      rootStyle.setProperty("--bb-hud-left", padLeft + "px");
+      rootStyle.setProperty("--bb-hud-right", padRight + "px");
+      rootStyle.setProperty("--bb-hud-pad-b", padB + "px");
     } catch (e) {}
     return A.cachedLayout;
   }

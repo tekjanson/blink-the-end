@@ -151,6 +151,7 @@
         }
       }
 
+      const PC = (ctx.BAL && ctx.BAL.pacing) || {};
       for (const e of g.enemies.slice()) {
         if (!e || e.hp <= 0) continue;
         if (e.spawnT > 0) { e.spawnT = Math.max(0, e.spawnT - dt); continue; }
@@ -213,11 +214,11 @@
           if (e.shockT <= 0) { ctx.spawnShockwave(e.x, e.y, 380, 190, Math.floor(14 * DANGER_DMG[g.danger]), "#f87171"); ctx.tryTriggerQte(e, 1); e.shockT = 3.55; }
         } else if (e.kind === 1) {
           e.vx = enx * e.speed; e.vy = eny * e.speed; e.shockT -= dt;
-          if (e.shockT <= 0 && d < 360) { ctx.spawnShockwave(e.x, e.y, 310, 195, Math.floor(14 * DANGER_DMG[g.danger]), "#f97316"); e.shockT = 2.95; }
+          if (e.shockT <= 0 && d < 360) { ctx.spawnShockwave(e.x, e.y, 310, 195, Math.floor((PC.bruteShockDmg || 14) * DANGER_DMG[g.danger]), "#f97316"); e.shockT = PC.bruteShockCd || 2.95; }
         } else if (e.kind === 2) {
           if (e.chargeT > 0) { e.chargeT -= dt; e.vx = e.cdx * 410; e.vy = e.cdy * 410; }
           else if (e.windupT > 0) { e.windupT -= dt; e.vx = 0; e.vy = 0; if (e.windupT <= 0) e.chargeT = 0.45; }
-          else { e.vx = enx * e.speed; e.vy = eny * e.speed; e.attackT -= dt; if (e.attackT <= 0 && d < 440) { e.cdx = enx; e.cdy = eny; e.windupT = 0.62; e.attackT = 2.45; ctx.spawnRing(e.x, e.y, e.radius * 2.4, "#f97316", 0.52); if (d < 290) ctx.tryTriggerQte(e, 0); } }
+          else { e.vx = enx * e.speed; e.vy = eny * e.speed; e.attackT -= dt; if (e.attackT <= 0 && d < 440) { e.cdx = enx; e.cdy = eny; e.windupT = PC.chargerWindup || 0.62; e.attackT = PC.chargerCd || 2.45; ctx.spawnRing(e.x, e.y, e.radius * 2.4, "#f97316", 0.52); if (d < 290) ctx.tryTriggerQte(e, 0); } }
         } else if (e.kind === 3) {
           if (e.windupT > 0) {
             e.windupT -= dt; e.vx = 0; e.vy = 0;
@@ -227,12 +228,12 @@
               for (let fi = 0; fi < fan; fi += 1) {
                 const off = (fi - (fan - 1) * 0.5) * 0.22;
                 const a = baseA + off;
-                if (g.eprojs.length < 220) g.eprojs.push({ x: e.x, y: e.y, vx: Math.cos(a) * 410, vy: Math.sin(a) * 410, r: 8, life: 2.8, dmg: Math.floor(14 * DANGER_DMG[g.danger]), color: "#ec4899" });
+                if (g.eprojs.length < 220) g.eprojs.push({ x: e.x, y: e.y, vx: Math.cos(a) * 410, vy: Math.sin(a) * 410, r: 8, life: 2.8, dmg: Math.floor((PC.sniperBoltDmg || 14) * DANGER_DMG[g.danger]), color: "#ec4899" });
               }
             }
           } else {
             const m = d < 260 ? -0.6 : (d > 420 ? 0.7 : 0); e.vx = enx * e.speed * m; e.vy = eny * e.speed * m; e.attackT -= dt;
-            if (e.attackT <= 0 && d < 620) { e.cdx = enx; e.cdy = eny; e.windupT = 0.68; e.attackT = 2.45; ctx.spawnRing(e.x, e.y, e.radius * 2.1, "#ec4899", 0.45); if (g.blinkCharges > 0 || g.qte.active) ctx.tryTriggerQte(e, 2); }
+            if (e.attackT <= 0 && d < 620) { e.cdx = enx; e.cdy = eny; e.windupT = PC.sniperWindup || 0.68; e.attackT = PC.sniperCd || 2.45; ctx.spawnRing(e.x, e.y, e.radius * 2.1, "#ec4899", 0.45); if (g.blinkCharges > 0 || g.qte.active) ctx.tryTriggerQte(e, 2); }
           }
         } else if (e.isFlying) {
           e.deflectTxtCd = Math.max(0, (e.deflectTxtCd || 0) - rawDt);
@@ -346,9 +347,20 @@
             }
             e.attackT = 2.4;
           }
+        } else if (e.kind === 0 && PC.swarmerLunge) {
+          // Swarmer nip: short telegraphed lunge so Floor 1 packs actually pressure the player
+          const sl = PC.swarmerLunge;
+          if (e.chargeT > 0) { e.chargeT -= dt; e.vx = e.cdx * sl.speed; e.vy = e.cdy * sl.speed; }
+          else if (e.windupT > 0) { e.windupT -= dt; e.vx = -enx * 30; e.vy = -eny * 30; if (e.windupT <= 0) e.chargeT = sl.dur; }
+          else {
+            e.vx = enx * e.speed; e.vy = eny * e.speed; e.attackT -= dt;
+            if (e.attackT <= 0 && d < sl.range && d > e.radius + 24) { e.cdx = enx; e.cdy = eny; e.windupT = sl.windup; e.attackT = sl.cd; ctx.spawnRing(e.x, e.y, e.radius * 2.0, "#f43f5e", sl.windup); }
+          }
         } else { e.vx = enx * e.speed; e.vy = eny * e.speed; }
 
         if (e.slowT > 0) { e.vx *= 0.6; e.vy *= 0.6; }
+        // Wall-unstick steering: ground foes blocked head-on by a platform wall sidestep around it instead of idling
+        if (!e.isFlying && (e.unstickT || 0) > 0) { e.unstickT -= dt; const od = e.orbitDir || 1; const tvx = -e.vy * od, tvy = e.vx * od; e.vx = tvx; e.vy = tvy; }
         const kbs = Math.hypot(e.kbX, e.kbY);
         e.x += (e.vx + e.kbX) * dt; e.y += (e.vy + e.kbY) * dt;
         const dec = Math.pow(0.06, dt); e.kbX *= dec; e.kbY *= dec;
@@ -363,6 +375,11 @@
           ctx.resolvePlatformWalls(rm, e, 0, e.radius);
         }
         if (!e.isFlying && (e.x !== bpx || e.y !== bpy) && kbs > 210) sl = true;
+        if (!e.isFlying && kbs < 60) {
+          const want = Math.hypot(e.vx, e.vy) * dt;
+          if (want > 0.5 && Math.hypot(e.x - bpx, e.y - bpy) > want * 0.6) { e.stuckT = (e.stuckT || 0) + dt; if (e.stuckT > 0.3) { e.unstickT = 0.7; e.stuckT = 0; } }
+          else e.stuckT = Math.max(0, (e.stuckT || 0) - dt);
+        }
         if (sl) {
           e.stunT = 0.55; e.exposedT = 4.0;
           if (g.heroIdx === 1 && ctx.hasHeroTrait()) {

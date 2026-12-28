@@ -214,7 +214,11 @@
   align-items: center;
   justify-content: center;
   background: rgba(4, 7, 16, 0.84);
-  padding: 16px;
+  padding:
+    max(16px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
 }
 .bb-journal-card {
   width: 100%;

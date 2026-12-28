@@ -5,10 +5,13 @@
     const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
   function renderWorldEntities(rc) {
     const { g, L, W, H, wy0, rm, biome, sc, sxScale, syScale, WX, WY, P3, depthItems, getBoxScreenBounds, drawBoxShadow, drawQuadTex, drawFacetedBox3D, drawFacetedGem3D } = rc;
-    const [pex, pey] = P3(g.px, g.py, g.pz);
-    const heroGz = A.engine.groundZAt(rm, g.px, g.py, g.pz);
-    const heroAirH = Math.max(0, g.pz - heroGz);
-    const [shxP, shyP] = P3(g.px, g.py, heroGz);
+    const rpx = typeof rc.renderPx === "number" ? rc.renderPx : g.px;
+    const rpy = typeof rc.renderPy === "number" ? rc.renderPy : g.py;
+    const rpz = typeof rc.renderPz === "number" ? rc.renderPz : g.pz;
+    const [pex, pey] = P3(rpx, rpy, rpz);
+    const heroGz = A.engine.groundZAt(rm, rpx, rpy, rpz);
+    const heroAirH = Math.max(0, rpz - heroGz);
+    const [shxP, shyP] = P3(rpx, rpy, heroGz);
     let orderSeq = rc.orderSeq;
     // Enemies + Flying Creatures (3D altitude, shadows, dive-bomb/dash telegraphs) + Status badges
     let bossRef = null;

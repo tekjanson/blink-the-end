@@ -4,7 +4,12 @@
   root.BlinkClient.attachInputEvents = function attachInputEvents(A) {
     const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
   window.addEventListener("resize", A.resize);
-  window.addEventListener("orientationchange", () => { setTimeout(A.resize, 120); });
+  window.addEventListener("orientationchange", () => { setTimeout(A.resize, 120); setTimeout(A.resize, 450); }); // iOS updates env(safe-area-inset-*) late on rotation
+  try {
+    if (window.screen && window.screen.orientation && typeof window.screen.orientation.addEventListener === "function") {
+      window.screen.orientation.addEventListener("change", () => { setTimeout(A.resize, 120); setTimeout(A.resize, 450); });
+    }
+  } catch (e) {}
   window.addEventListener("pageshow", () => { A.resize(); });
   function resetTransientInputs() {
     A.keys.clear();

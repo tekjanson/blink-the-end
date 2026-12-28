@@ -17,7 +17,8 @@
     const dir = flip ? -1 : 1;
     const ak = hero.animKit || { style: "acrobat", strideFreq: 1.35, hopAmp: 4.5, idleFreq: 3.4, idleAmp: 2.4, maxLean: 16, hoverBase: 0 };
     const akStyle = ak.style || "acrobat";
-    const t = g.time;
+    // Sub-step render time: idle bob / hover sample between fixed 60Hz sim ticks (smooth on 90-120Hz screens)
+    const t = g.time + (c === A.ctx && g.phase === "playing" ? (A.renderLerpT || 0) : 0);
     const slashing = g.slashT > 0;
     const aimingBlink = g.blinkAiming;
     const airH = airHeight != null ? Math.max(0, airHeight) : Math.max(0, g.pz - (g.groundZ || 0));
@@ -166,18 +167,26 @@
     }
 
     // 3. Unique 4-frame animated hero sprite sheet with Paper Mario 2D card-flip turn
+    // Sheet layout is [0 idle, 1 run-A, 2 run-B, 3 action]. Idle HOLDS frame 0 (breathing comes from the
+    // smooth idleBob) and runs stride 1<->2 only — never popping between idle/run/attack silhouettes,
+    // which differ ~7-20% in height and read as heavy jitter once the sprite is enlarged.
     let animFrame = 0;
     if (slashing || aimingBlink) animFrame = 3;
     else if (isAirborne) animFrame = 2;
-    else if (moving) animFrame = Math.floor(g.walkPhase * 1.35) % 4;
-    else animFrame = Math.floor(t * 2.2) % 2;
+    else if (moving) animFrame = 1 + (Math.floor(g.walkPhase * 1.35) % 2);
 
     const fb = faceBlendOverride != null ? faceBlendOverride : (typeof g.faceBlend === "number" ? g.faceBlend : dir);
-    const flipScaleX = Math.abs(fb) < 0.14 ? (fb < 0 ? -0.14 : 0.14) : fb;
+    const cardFlip = A.paperMath && A.paperMath.computeCardFlip ? A.paperMath.computeCardFlip(fb) : { scaleX: Math.abs(fb) < 0.14 ? (fb < 0 ? -0.14 : 0.14) : fb, edgeDarken: 0 };
+    const flipScaleX = cardFlip.scaleX;
     const targetH = 92 * sc;
     c.save();
-    c.translate(baseX, baseY + 12 * sc);
+    // Consistent sub-pixel positioning: snap to at least a half-pixel grid so idle breathing stays
+    // silky on 1x DPR displays while keeping identical bilinear sampling phase when enlarged.
+    const snapRes = Math.max(2, (c === A.ctx ? A.dpr : 2) || 2);
+    c.translate(Math.round(baseX * snapRes) / snapRes, Math.round((baseY + 12 * sc) * snapRes) / snapRes);
     c.rotate((dir * leanDeg * Math.PI) / 180 + spinRot);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
     c.scale((flipScaleX / Math.sqrt(Math.max(0.75, syStretch))) * lungeX, syStretch);
 
     // 3a. Folded Glide Harness aero-fins mounted on back (unfolds into wings when gliding!)
@@ -203,7 +212,7 @@
       c.restore();
     }
 
-    const drewAnim = A.sprites.drawAnimFrame(c, hero.spriteKey, animFrame, targetH, flash, false, 4, null, A.paperSpriteRenderer ? { renderer: A.paperSpriteRenderer, paperRim: A.paperRimEnabled, rimPx: 3, rimColor: "#f8f4e8" } : null);
+    const drewAnim = A.sprites.drawAnimFrame(c, hero.spriteKey, animFrame, targetH, flash, false, 4, null, A.paperSpriteRenderer ? { renderer: A.paperSpriteRenderer, paperRim: A.paperRimEnabled, rimPx: 3, rimColor: "#f8f4e8", edgeDarken: cardFlip.edgeDarken || 0 } : null);
     if (!drewAnim) {
       const staticImg = A.sprites.get(hero.spriteKey);
       if (staticImg) {
@@ -310,16 +319,35 @@
     }
   }
 
+  // HiDPI inventory paperdoll: backing store tracks CSS size x DPR (no blurry CSS upscale), drawing
+  // stays in a fixed 220x170 logical space, uniformly scaled & centered (no stretch, no wobble).
+  const PW = 220, PH = 170;
+  function fitPreviewBacking() {
+    const cv = A.previewCanvas;
+    const cssW = cv.clientWidth || PW, cssH = cv.clientHeight || PH;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const bw = Math.max(1, Math.round(cssW * dpr)), bh = Math.max(1, Math.round(cssH * dpr));
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+    A.pCtx.setTransform(1, 0, 0, 1, 0, 0);
+    A.pCtx.fillStyle = "#060a16";
+    A.pCtx.fillRect(0, 0, bw, bh);
+    const s = Math.min(bw / PW, bh / PH);
+    A.pCtx.setTransform(s, 0, 0, s, Math.round((bw - PW * s) * 0.5), Math.round((bh - PH * s) * 0.5));
+    A.pCtx.imageSmoothingEnabled = true;
+    A.pCtx.imageSmoothingQuality = "high";
+  }
+
   function renderInvPreview() {
     if (!A.pCtx) return;
+    fitPreviewBacking();
     const hero = HEROES[A.engine.state.heroIdx] || HEROES[0];
     const heroColor = hero.color || "#38bdf8";
     const vg = A.getHeroVisualGrowth(A.engine.state);
     A.pCtx.fillStyle = "#060a16";
-    A.pCtx.fillRect(0, 0, A.previewCanvas.width, A.previewCanvas.height);
+    A.pCtx.fillRect(0, 0, PW, PH);
     const arm = A.engine.state.equipped[SLOT_ARMOR];
     const rarColor = RARITY_COLORS[(arm && arm.rarity) || 0];
-    A.drawGlowOn(A.pCtx, A.previewCanvas.width * 0.5, A.previewCanvas.height * 0.56, 82, heroColor, 0.32);
+    A.drawGlowOn(A.pCtx, PW * 0.5, PH * 0.56, 82, heroColor, 0.32);
     // Live swing reach "Boundary of Growth" arc preview on armory pedestal
     if (vg.reachScale > 1.03 || vg.sidearmRar >= 1 || vg.sidearmUpg >= 1) {
       const baseR = 46;
@@ -330,27 +358,27 @@
       A.pCtx.lineWidth = 1.2;
       A.pCtx.globalAlpha = 0.34;
       A.pCtx.beginPath();
-      A.pCtx.arc(A.previewCanvas.width * 0.5, A.previewCanvas.height * 0.54, baseR, -0.95, 0.85);
+      A.pCtx.arc(PW * 0.5, PH * 0.54, baseR, -0.95, 0.85);
       A.pCtx.stroke();
       A.pCtx.setLineDash([]);
       A.pCtx.strokeStyle = vg.edgeColor;
       A.pCtx.lineWidth = 2.4;
       A.pCtx.globalAlpha = 0.72;
       A.pCtx.beginPath();
-      A.pCtx.arc(A.previewCanvas.width * 0.5, A.previewCanvas.height * 0.54, growR, -0.98, 0.88);
+      A.pCtx.arc(PW * 0.5, PH * 0.54, growR, -0.98, 0.88);
       A.pCtx.stroke();
       A.pCtx.restore();
     }
     // Lit armory pedestal ellipse tinted by active hero (+ armor rarity outer ring)
     A.pCtx.strokeStyle = heroColor;
     A.pCtx.lineWidth = 2.5;
-    A.pCtx.beginPath(); A.pCtx.ellipse(A.previewCanvas.width * 0.5, A.previewCanvas.height * 0.84, 56, 13, 0, 0, Math.PI * 2); A.pCtx.stroke();
+    A.pCtx.beginPath(); A.pCtx.ellipse(PW * 0.5, PH * 0.84, 56, 13, 0, 0, Math.PI * 2); A.pCtx.stroke();
     if (arm && arm.rarity > 0) {
       A.pCtx.strokeStyle = rarColor;
       A.pCtx.lineWidth = 1.5;
-      A.pCtx.beginPath(); A.pCtx.ellipse(A.previewCanvas.width * 0.5, A.previewCanvas.height * 0.84, 62, 16, 0, 0, Math.PI * 2); A.pCtx.stroke();
+      A.pCtx.beginPath(); A.pCtx.ellipse(PW * 0.5, PH * 0.84, 62, 16, 0, 0, Math.PI * 2); A.pCtx.stroke();
     }
-    renderHeroRig(A.pCtx, A.engine.state, A.previewCanvas.width * 0.5, A.previewCanvas.height * 0.54, 1.32, 1, 0, false, false, true, A.previewCanvas.height * 0.84, 0, 1);
+    renderHeroRig(A.pCtx, A.engine.state, PW * 0.5, PH * 0.54, 1.32, 1, 0, false, false, true, PH * 0.84, 0, 1);
   }
 
     A.renderHeroRig = renderHeroRig;

@@ -8,10 +8,13 @@
 }
 
 .bb-shop-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
+  gap: 4px;
   padding: clamp(16px, 3vh, 36px) 16px;
   background: rgba(12, 18, 34, 0.95);
   border: 3px solid #38bdf8;
@@ -31,6 +34,12 @@
 }
 
 .bb-shop-icon {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  overflow: hidden;
+  max-width: 100%;
+  width: 100%;
   height: clamp(80px, 16vh, 170px);
   display: flex;
   align-items: center;
@@ -57,16 +66,25 @@
 }
 
 .bb-shop-name {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
   font-size: clamp(1.1rem, 2vw, 2rem);
   font-weight: 700;
 }
 
 .bb-shop-sub {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
   font-size: clamp(0.85rem, 1.3vw, 1.35rem);
   font-weight: 600;
 }
 
 .bb-shop-price {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
   font-size: clamp(1.2rem, 2.2vw, 2.25rem);
   font-weight: 800;
   color: #facc15;
@@ -132,12 +150,20 @@
 }
 
 .bb-shop-icon-canvas {
-  width: clamp(124px, 16vh, 184px);
-  height: clamp(124px, 16vh, 184px);
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1 / 1;
+  display: block;
+  object-fit: contain;
   image-rendering: auto;
 }
 
 .bb-shop-delta {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
   font-size: clamp(0.82rem, 1.2vw, 1.2rem);
   font-weight: 700;
 }
@@ -341,10 +367,12 @@
 }
 
 .bb-card-tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
+  gap: 2px;
   padding: 6px 5px;
   background: rgba(15, 23, 42, 0.94);
   border: 2px solid rgba(100, 116, 139, 0.72);
@@ -361,18 +389,34 @@
 .bb-card-tile.bb-card-sel { border-width: 4px; border-color: #facc15; background: rgba(44, 34, 10, 0.96); }
 
 .bb-card-art-canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  object-fit: contain;
   width: clamp(54px, 7.6vh, 88px);
   height: clamp(54px, 7.6vh, 88px);
+  max-width: 100%;
+  max-height: 46%;
   flex-shrink: 0;
 }
 
 .bb-card-name {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: clamp(0.68rem, 0.9vw, 0.86rem);
   font-weight: 800;
   line-height: 1.1;
 }
 
 .bb-card-tag {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: clamp(0.58rem, 0.75vw, 0.72rem);
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -380,6 +424,11 @@
 }
 
 .bb-card-desc {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: clamp(0.56rem, 0.72vw, 0.68rem);
   color: #cbd5e1;
   line-height: 1.1;

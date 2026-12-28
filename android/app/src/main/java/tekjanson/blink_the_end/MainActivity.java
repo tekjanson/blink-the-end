@@ -2,6 +2,8 @@ package tekjanson.blink_the_end;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -11,6 +13,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -25,6 +28,7 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -33,6 +37,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
@@ -71,12 +77,19 @@ public class MainActivity extends AppCompatActivity {
     private static final String PREF_ADS_ENABLED = "ads_enabled";
     private static final String PREF_WAYMARK_BLOB = "waymark_blob";
     private static final String WAYMARK_LOGIN_URL = "https://swiftirons.com/waymark/auth/login?app=blink";
+    private static final String PREF_MIC_ASKED = "mic_permission_asked";
     private static final int REQ_RECORD_AUDIO = 9401;
+    private static final int REQ_WEB_AUDIO = 9402;
 
     private SpeechRecognizer speechRecognizer;
     private boolean voiceListening = false;
     private boolean pendingVoiceStart = false;
     private long voiceRestartDelayMs = 400L;
+    private boolean recognizerReady = false;
+    private int recognizerClientErrors = 0;
+    private boolean intentRecognitionActive = false;
+    private PermissionRequest pendingWebPermission;
+    private ActivityResultLauncher<Intent> speechIntentLauncher;
 
     private WebView webView;
     private FrameLayout rootLayout;
@@ -108,6 +121,22 @@ public class MainActivity extends AppCompatActivity {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         adsEnabled = prefs.getBoolean(PREF_ADS_ENABLED, BuildConfig.ADS_ENABLED_DEFAULT);
 
+        // One-shot system speech dialog fallback (RecognizerIntent) for devices without a
+        // continuous SpeechRecognizer service (AOSP handhelds, Retroid, de-Googled ROMs).
+        speechIntentLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    intentRecognitionActive = false;
+                    Intent data = result.getData();
+                    if (result.getResultCode() == Activity.RESULT_OK && data != null) {
+                        ArrayList<String> list = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                        if (list != null && !list.isEmpty()) emitVoiceEvent("final", list.get(0));
+                    }
+                    voiceListening = false;
+                    emitVoiceEvent("idle", "intent-done");
+                }
+        );
+
         rootLayout = new FrameLayout(this);
         rootLayout.setBackgroundColor(Color.parseColor("#080c16"));
 
@@ -134,6 +163,17 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
                 return super.onConsoleMessage(consoleMessage);
+            }
+
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                handleWebPermissionRequest(request);
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingWebPermission == request) pendingWebPermission = null;
+                super.onPermissionRequestCanceled(request);
             }
         });
         webView.setWebViewClient(new OfflineAssetClient(getAssets()));
@@ -250,21 +290,129 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    void startVoiceNative() {
+    boolean hasMicPermission() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean micPermissionAsked() {
+        return getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getBoolean(PREF_MIC_ASKED, false);
+    }
+
+    /** "granted" | "prompt" (Android will show the dialog) | "blocked" (permanently denied → Settings). */
+    String getMicPermissionState() {
+        if (hasMicPermission()) return "granted";
+        if (micPermissionAsked() && !ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.RECORD_AUDIO)) {
+            return "blocked";
+        }
+        return "prompt";
+    }
+
+    private void requestMicPermission(int requestCode) {
+        // Always ask Android — if it is permanently denied the result returns instantly as
+        // denied and we surface "blocked" so the web UI can offer OPEN APP SETTINGS.
+        ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, requestCode);
+    }
+
+    void requestMicPermissionNative() {
         runOnUiThread(() -> {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                pendingVoiceStart = true;
-                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, REQ_RECORD_AUDIO);
+            if (hasMicPermission()) {
+                emitVoiceEvent("permission", "granted");
                 return;
             }
-            if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-                emitVoiceEvent("error", "not-supported");
+            requestMicPermission(REQ_RECORD_AUDIO);
+        });
+    }
+
+    void openAppSettingsNative() {
+        runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception e) {
+                try {
+                    Intent s = new Intent(Settings.ACTION_SETTINGS);
+                    s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(s);
+                } catch (Exception ignored) {
+                    emitVoiceEvent("error", "settings-unavailable");
+                }
+            }
+        });
+    }
+
+    private void handleWebPermissionRequest(PermissionRequest request) {
+        if (request == null) return;
+        boolean wantsAudio = false;
+        for (String r : request.getResources()) {
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) wantsAudio = true;
+        }
+        Uri origin = request.getOrigin();
+        boolean trusted = origin != null && APP_HOST.equals(origin.getHost());
+        if (!wantsAudio || !trusted) {
+            request.deny();
+            return;
+        }
+        if (hasMicPermission()) {
+            request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            return;
+        }
+        if (pendingWebPermission != null && pendingWebPermission != request) {
+            try { pendingWebPermission.deny(); } catch (Exception ignored) {}
+        }
+        pendingWebPermission = request;
+        requestMicPermission(REQ_WEB_AUDIO);
+    }
+
+    void startVoiceNative() {
+        runOnUiThread(() -> {
+            if (!hasMicPermission()) {
+                pendingVoiceStart = true;
+                requestMicPermission(REQ_RECORD_AUDIO);
                 return;
             }
             voiceListening = true;
             voiceRestartDelayMs = 400L;
+            recognizerReady = false;
+            recognizerClientErrors = 0;
+            if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+                startIntentRecognition("no-service");
+                return;
+            }
             startRecognizerSession();
         });
+    }
+
+    private Intent buildRecognizerIntent(boolean continuous) {
+        Intent ri = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        ri.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        ri.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, continuous);
+        ri.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        ri.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag());
+        if (!continuous) ri.putExtra(RecognizerIntent.EXTRA_PROMPT, "Describe the bug or idea");
+        return ri;
+    }
+
+    /** Fallback: one-shot system speech dialog when continuous SpeechRecognizer is unavailable/failing. */
+    private void startIntentRecognition(String reason) {
+        voiceListening = false;
+        destroyRecognizer();
+        if (intentRecognitionActive) return;
+        if (speechIntentLauncher == null) {
+            emitVoiceEvent("error", "not-supported");
+            return;
+        }
+        try {
+            intentRecognitionActive = true;
+            emitVoiceEvent("fallback", reason);
+            speechIntentLauncher.launch(buildRecognizerIntent(false));
+        } catch (ActivityNotFoundException e) {
+            intentRecognitionActive = false;
+            emitVoiceEvent("error", "not-supported");
+        } catch (Exception e) {
+            intentRecognitionActive = false;
+            emitVoiceEvent("error", "not-supported");
+        }
     }
 
     void stopVoiceNative() {
@@ -290,7 +438,12 @@ public class MainActivity extends AppCompatActivity {
         try {
             speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
             speechRecognizer.setRecognitionListener(new RecognitionListener() {
-                @Override public void onReadyForSpeech(Bundle params) { voiceRestartDelayMs = 400L; }
+                @Override public void onReadyForSpeech(Bundle params) {
+                    voiceRestartDelayMs = 400L;
+                    recognizerClientErrors = 0;
+                    if (!recognizerReady) emitVoiceEvent("ready", "continuous");
+                    recognizerReady = true;
+                }
                 @Override public void onBeginningOfSpeech() {}
                 @Override public void onRmsChanged(float rmsdB) {}
                 @Override public void onBufferReceived(byte[] buffer) {}
@@ -314,10 +467,29 @@ public class MainActivity extends AppCompatActivity {
 
                 @Override
                 public void onError(int error) {
+                    if (!voiceListening) return;
                     if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                        voiceListening = false;
-                        emitVoiceEvent("error", "not-allowed");
+                        if (!hasMicPermission()) {
+                            voiceListening = false;
+                            destroyRecognizer();
+                            pendingVoiceStart = true;
+                            requestMicPermission(REQ_RECORD_AUDIO);
+                        } else {
+                            // App has mic, but the recognition service itself does not → system dialog
+                            startIntentRecognition("service-permission");
+                        }
                         return;
+                    }
+                    if (error == SpeechRecognizer.ERROR_AUDIO || error == SpeechRecognizer.ERROR_SERVER_DISCONNECTED) {
+                        startIntentRecognition(error == SpeechRecognizer.ERROR_AUDIO ? "audio" : "no-service");
+                        return;
+                    }
+                    if (error == SpeechRecognizer.ERROR_CLIENT && !recognizerReady) {
+                        recognizerClientErrors += 1;
+                        if (recognizerClientErrors >= 2) {
+                            startIntentRecognition("client");
+                            return;
+                        }
                     }
                     if (voiceListening && webView != null) {
                         long d = voiceRestartDelayMs;
@@ -326,31 +498,37 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
             });
-            Intent ri = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            ri.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            ri.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-            ri.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-            ri.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag());
-            speechRecognizer.startListening(ri);
+            speechRecognizer.startListening(buildRecognizerIntent(true));
         } catch (Exception e) {
-            if (voiceListening && webView != null) {
-                webView.postDelayed(() -> startRecognizerSession(), 800L);
-            }
+            // No usable recognition service binding → fall back to the system speech dialog
+            startIntentRecognition("no-service");
         }
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_RECORD_AUDIO && requestCode != REQ_WEB_AUDIO) return;
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putBoolean(PREF_MIC_ASKED, true).apply();
+        boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        String status = granted ? "granted" : ("blocked".equals(getMicPermissionState()) ? "blocked" : "denied");
+        if (requestCode == REQ_WEB_AUDIO && pendingWebPermission != null) {
+            PermissionRequest req = pendingWebPermission;
+            pendingWebPermission = null;
+            try {
+                if (granted) req.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                else req.deny();
+            } catch (Exception ignored) {}
+        }
+        emitVoiceEvent("permission", status);
         if (requestCode == REQ_RECORD_AUDIO) {
-            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            if (granted && pendingVoiceStart) {
-                pendingVoiceStart = false;
+            boolean resume = pendingVoiceStart;
+            pendingVoiceStart = false;
+            if (granted && resume) {
                 startVoiceNative();
-            } else {
-                pendingVoiceStart = false;
+            } else if (!granted) {
                 voiceListening = false;
-                emitVoiceEvent("error", "not-allowed");
+                emitVoiceEvent("error", "blocked".equals(status) ? "blocked" : "not-allowed");
             }
         }
     }
@@ -692,7 +870,14 @@ public class MainActivity extends AppCompatActivity {
     private static final class PocketVoiceBridge {
         private final MainActivity a;
         PocketVoiceBridge(MainActivity a) { this.a = a; }
-        @JavascriptInterface public boolean isSupported() { return SpeechRecognizer.isRecognitionAvailable(a); }
+        // Always true: the native mic flow can ALWAYS prompt for RECORD_AUDIO and falls back to the
+        // RecognizerIntent dialog when no continuous SpeechRecognizer service exists (AOSP handhelds).
+        @JavascriptInterface public boolean isSupported() { return true; }
+        @JavascriptInterface public boolean isRecognitionAvailable() { return SpeechRecognizer.isRecognitionAvailable(a); }
+        @JavascriptInterface public boolean hasPermission() { return a.hasMicPermission(); }
+        @JavascriptInterface public String getPermissionState() { return a.getMicPermissionState(); }
+        @JavascriptInterface public void requestPermission() { a.requestMicPermissionNative(); }
+        @JavascriptInterface public void openAppSettings() { a.openAppSettingsNative(); }
         @JavascriptInterface public void start() { a.startVoiceNative(); }
         @JavascriptInterface public void stop() { a.stopVoiceNative(); }
     }
@@ -785,6 +970,8 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         if (webView != null) webView.onResume();
         if (bannerView != null) bannerView.resume();
+        // Returning from App Settings / permission dialog → let the web UI refresh mic state silently
+        emitVoiceEvent("permission-state", getMicPermissionState());
     }
 
     @Override

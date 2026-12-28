@@ -6,7 +6,11 @@
   function renderHudMap(rc) {
     const { g, L, W, H, wy0, rm, biome, dirSnap, bossRef, hudSc, sc, vh, CAM_ZOOM, sxScale, syScale, WX, WY, P3 } = rc;
     const px = L.padX != null ? L.padX : Math.round(12 * hudSc);
+    const padL = L.padLeft != null ? L.padLeft : px;
+    const padR = L.padRight != null ? L.padRight : px;
+    const innerW = W - padL - padR;
     const py = L.padY != null ? L.padY : Math.round(10 * hudSc);
+    const pb = L.padB != null ? L.padB : py; // bottom safe-area (home indicator), never the top inset
     // High-Contrast Auto-Fit Multi-Layer Minimap (bounding-box scaled + tap-to-expand Tactical Map)
     function drawRoundTile(c, x, y, w, h, r) {
       const rr = Math.min(r, w * 0.5, h * 0.5);
@@ -277,16 +281,36 @@
     }
 
     if (g.phase === "playing") {
-      const mmW = Math.round(Math.max(126, Math.min(228 * sc, W * 0.26, vh * 0.44)));
-      const mmHdr = Math.max(18, Math.round(22 * sc));
-      const mmH = Math.round(Math.max(114, Math.min(vh * 0.44, mmW * 0.92 + mmHdr)));
-      const mmX = W - px - mmW, mmY = py + L.hudH + 6;
+      const touchActive = A.isTouchUiActive && A.isTouchUiActive() && !g.demoMode;
+      const portraitNarrow = W <= 440 && H > W;
+      const shortTouchLand = touchActive && H <= 480 && W > H;
+      const mmMaxW = portraitNarrow ? Math.min(130, Math.round(W * 0.34)) : Math.min(228 * sc, W * 0.26, vh * 0.44);
+      const mmW = Math.round(Math.max(108, mmMaxW));
+      const mmHdr = Math.max(17, Math.round(22 * sc));
+      let mmH = Math.round(Math.max(100, Math.min(vh * 0.44, mmW * 0.92 + mmHdr)));
+      if (shortTouchLand) {
+        const padEl = document.getElementById("mobileTouchPad");
+        const padH = padEl && !padEl.classList.contains("hidden") ? (padEl.getBoundingClientRect().height || 184) : 184;
+        const maxAbovePad = Math.max(88, Math.round(H - pb - padH - 22 - (py + L.hudH + 6)));
+        mmH = Math.min(mmH, maxAbovePad);
+      }
+      const mmX = W - padR - mmW, mmY = py + L.hudH + 6;
+      const mmBottom = Math.round(mmY + mmH);
+      if (A.lastMmCssW !== mmW || A.lastMmCssBottom !== mmBottom) {
+        A.lastMmCssW = mmW;
+        A.lastMmCssBottom = mmBottom;
+        try {
+          const rs = document.documentElement.style;
+          rs.setProperty("--bb-mm-w", mmW + "px");
+          rs.setProperty("--bb-mm-bottom", mmBottom + "px");
+        } catch (e) {}
+      }
       A.lastMinimapRect.x = mmX; A.lastMinimapRect.y = mmY; A.lastMinimapRect.w = mmW; A.lastMinimapRect.h = mmH;
       drawFloorMapGrid(A.ctx, g, mmX, mmY, mmW, mmH, mmHdr, false);
     }
 
     if (bossRef && g.phase === "playing") {
-      const bw = Math.min(W - px * 2 - 110, Math.max(180, W * 0.44)), bx = (W - bw) * 0.5, by = py + L.hudH + 8;
+      const bw = Math.min(innerW - 110, Math.max(180, W * 0.44)), bx = padL + (innerW - bw) * 0.5, by = py + L.hudH + 8;
       const bh = Math.max(12, Math.round(20 * sc));
       A.ctx.fillStyle = "#0f172a"; A.ctx.fillRect(bx, by, bw, bh);
       A.ctx.fillStyle = bossRef.kind === 10 && bossRef.bossPhase === 3 ? "#facc15" : "#ec4899";
@@ -341,22 +365,22 @@
 
     // Trap Sprung Flash Banner
     if (g.trapFlashT > 0 && g.phase === "playing") {
-      const tw = Math.min(W - px * 2 - 16, Math.max(220, 460 * sc)), th = Math.max(24, Math.round(38 * sc));
-      const tx = (W - tw) * 0.5, ty = py + L.hudH + Math.max(66, Math.round(122 * sc));
+      const tw = Math.min(innerW - 16, Math.max(220, 460 * sc)), th = Math.max(24, Math.round(38 * sc));
+      const tx = padL + (innerW - tw) * 0.5, ty = py + L.hudH + Math.max(66, Math.round(122 * sc));
       A.ctx.fillStyle = "rgba(44,12,58,0.92)"; A.ctx.fillRect(tx, ty, tw, th);
       A.ctx.strokeStyle = "#e879f9"; A.ctx.lineWidth = 2; A.ctx.strokeRect(tx, ty, tw, th);
       A.ctx.textAlign = "center"; A.ctx.fillStyle = "#f5d0fe"; A.ctx.font = hFont;
-      A.ctx.fillText(g.trapFlashText, W * 0.5, ty + th * 0.52);
+      A.ctx.fillText(g.trapFlashText, padL + innerW * 0.5, ty + th * 0.52);
     }
 
     // Compact Bottom-Left Active Hand HUD (only when roomHand has cards; strictly bounded inside W!)
     if (g.phase === "playing" && g.roomHand.length > 0 && !rm.cleared) {
       const gap = Math.max(4, Math.round(6 * sc));
       const maxTotalCards = Math.max(1, g.roomHand.length + g.enemyHand.length);
-      const cw = Math.max(76, Math.min(136 * sc, Math.floor((W - px * 2 - 24 - gap * (maxTotalCards + 1)) / Math.max(3, maxTotalCards))));
+      const cw = Math.max(76, Math.min(136 * sc, Math.floor((innerW - 24 - gap * (maxTotalCards + 1)) / Math.max(3, maxTotalCards))));
       const ch = Math.max(42, Math.round(cw * 0.56));
       const artSz = Math.max(28, ch - 12);
-      const hx = px + 4, hy = H - py - ch - 4;
+      const hx = padL + 4, hy = H - pb - ch - 4;
       g.roomHand.forEach((cid, i) => {
         const cd = CARDS[cid]; if (!cd) return;
         const cx = hx + i * (cw + gap);
@@ -383,8 +407,8 @@
       }
       // Enemy Duel Card pills bottom-right
       if (g.enemyHand.length > 0) {
-        const ew = Math.min(cw + 12, Math.floor((W - px * 2 - 20) * 0.42 / g.enemyHand.length));
-        const ex0 = W - px - 4 - g.enemyHand.length * (ew + gap) + gap;
+        const ew = Math.min(cw + 12, Math.floor((innerW - 20) * 0.42 / g.enemyHand.length));
+        const ex0 = W - padR - 4 - g.enemyHand.length * (ew + gap) + gap;
         g.enemyHand.forEach((eid, i) => {
           const ec = ENEMY_CARDS[eid]; if (!ec) return;
           const ex = ex0 + i * (ew + gap);
@@ -403,9 +427,9 @@
 
     // Non-blocking 2.2s Room-Entry Duel Draw Reveal Strip (strictly bounded inside W!)
     if (g.phase === "playing" && g.duelBannerT > 0 && g.roomHand.length > 0) {
-      const sw = Math.min(W - px * 2 - 16, Math.max(280, 740 * sc));
+      const sw = Math.min(innerW - 16, Math.max(280, 740 * sc));
       const sh = Math.max(76, Math.round(118 * sc));
-      const sx = (W - sw) * 0.5, sy = Math.max(py + L.hudH + 10, H - py - sh - Math.max(58, Math.round(112 * sc)));
+      const sx = padL + (innerW - sw) * 0.5, sy = Math.max(py + L.hudH + 10, H - pb - sh - Math.max(58, Math.round(112 * sc)));
       const slotCount = g.roomHand.length + g.enemyHand.length + (g.enemyHand.length > 0 ? 1 : 0);
       const artSz = Math.max(36, Math.min(Math.round(sh * 0.56), Math.floor((sw - 28) / Math.max(2, slotCount) - 8)));
       const stepX = (sw - 24) / Math.max(1, slotCount);
@@ -440,8 +464,8 @@
 
     // Bottom-Center Live Demo Pill (strictly bounded inside W!)
     if (g.demoMode && g.phase === "playing") {
-      const dw = Math.min(W - px * 2 - 16, Math.max(220, 490 * sc)), dh = Math.max(22, Math.round(32 * sc));
-      const dx = (W - dw) * 0.5, dy = H - py - dh - 4;
+      const dw = Math.min(innerW - 16, Math.max(220, 490 * sc)), dh = Math.max(22, Math.round(32 * sc));
+      const dx = padL + (innerW - dw) * 0.5, dy = H - pb - dh - 4;
       A.ctx.fillStyle = "rgba(6,18,22,0.92)"; A.ctx.fillRect(dx, dy, dw, dh);
       A.ctx.strokeStyle = "#34d399"; A.ctx.lineWidth = 1.5; A.ctx.strokeRect(dx, dy, dw, dh);
       A.ctx.textAlign = "center"; A.ctx.fillStyle = "#34d399"; A.ctx.font = `800 ${Math.max(9, Math.round(13 * sc))}px ui-sans-serif, system-ui, sans-serif`;
@@ -454,10 +478,10 @@
       A.ctx.fillStyle = "rgba(2,6,14,0.58)";
       A.ctx.fillRect(0, 0, W, H);
       A.ctx.restore();
-      const ew = Math.min(W - 28, 480);
-      const eh = Math.min(H - 64, 430);
-      const ex = Math.round((W - ew) * 0.5);
-      const ey = Math.round((H - eh) * 0.5);
+      const ew = Math.min(innerW - 16, 480);
+      const eh = Math.min(H - py - pb - 24, 430);
+      const ex = Math.round(padL + (innerW - ew) * 0.5);
+      const ey = Math.round(py + (H - py - pb - eh) * 0.5);
       A.lastExpandedMapRect.x = ex; A.lastExpandedMapRect.y = ey; A.lastExpandedMapRect.w = ew; A.lastExpandedMapRect.h = eh;
       drawFloorMapGrid(A.ctx, g, ex, ey, ew, eh, 32, true);
     }

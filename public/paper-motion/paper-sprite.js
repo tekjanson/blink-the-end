@@ -14,6 +14,13 @@
     [0.707, 0.707], [-0.707, 0.707], [0.707, -0.707], [-0.707, -0.707],
   ];
 
+  // 16 radial directions (every 22.5 deg) eliminate polygonal corner notches on enlarged die-cut rims
+  const SIXTEEN_DIRS = [];
+  for (let _di = 0; _di < 16; _di += 1) {
+    const _da = (_di / 16) * Math.PI * 2;
+    SIXTEEN_DIRS.push([Math.cos(_da), Math.sin(_da)]);
+  }
+
   function createPaperSpriteRenderer(opts) {
     const cfg = opts && typeof opts === "object" ? opts : {};
     const maxCache = typeof cfg.maxCache === "number" && cfg.maxCache > 8 ? cfg.maxCache : 96;
@@ -42,19 +49,29 @@
       return cache.size;
     }
 
-    function getDieCutCanvas(cacheKey, img, sx, sy, sw, sh, rimPx, rimColor) {
+    // Quantize the on-screen magnification into sqrt(2) buckets (1, 1.41, 2, 2.83) so an enlarged sprite
+    // is stamped ONCE at near-native device resolution: crisp die-cut rim, identical sampling every frame.
+    function scaleBucket(devScale) {
+      const r = typeof devScale === "number" && devScale > 0 ? devScale : 1;
+      if (r <= 1.0) return 1;
+      const q = Math.pow(2, Math.ceil(Math.log2(r) * 2) / 2);
+      return Math.min(2.83, Math.round(q * 100) / 100);
+    }
+
+    function getDieCutCanvas(cacheKey, img, sx, sy, sw, sh, rimPx, rimColor, cacheScale) {
       if (!canUseDom() || !img || sw <= 0 || sh <= 0) return null;
-      const pad = Math.max(1, Math.min(8, Math.round(typeof rimPx === "number" ? rimPx : defaultRimPx)));
+      const q = scaleBucket(cacheScale);
+      const pad = Math.max(1, Math.min(24, Math.round((typeof rimPx === "number" ? rimPx : defaultRimPx) * q)));
       const col = rimColor || defaultRimColor;
-      const key = String(cacheKey || "sp") + "::r" + pad + "::" + col;
+      const key = String(cacheKey || "sp") + "::r" + pad + "::q" + q + "::" + col;
       if (cache.has(key)) {
         const hit = cache.get(key);
         touchCache(key, hit);
         return hit;
       }
 
-      const dw = Math.max(1, Math.round(sw));
-      const dh = Math.max(1, Math.round(sh));
+      const dw = Math.max(1, Math.round(sw * q));
+      const dh = Math.max(1, Math.round(sh * q));
       const cw = dw + pad * 2;
       const ch = dh + pad * 2;
 
@@ -63,6 +80,8 @@
       sil.height = dh;
       const scx = sil.getContext("2d");
       if (!scx) return null;
+      scx.imageSmoothingEnabled = true;
+      scx.imageSmoothingQuality = "high";
       scx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
       scx.globalCompositeOperation = "source-in";
       scx.fillStyle = col;
@@ -73,17 +92,20 @@
       out.height = ch;
       const ocx = out.getContext("2d");
       if (!ocx) return null;
+      ocx.imageSmoothingEnabled = true;
+      ocx.imageSmoothingQuality = "high";
 
-      // Crisp die-cut paper silhouette halo via 8-direction stamp
-      for (let i = 0; i < EIGHT_DIRS.length; i += 1) {
-        const dir = EIGHT_DIRS[i];
+      // Crisp die-cut paper silhouette halo (16-dir when enlarged so outline stays round & smooth)
+      const dirs = pad > 4 ? SIXTEEN_DIRS : EIGHT_DIRS;
+      for (let i = 0; i < dirs.length; i += 1) {
+        const dir = dirs[i];
         ocx.drawImage(sil, pad + dir[0] * pad, pad + dir[1] * pad);
       }
       // Slight inner ink separation keeps cream border crisp on bright highlights
       ocx.globalCompositeOperation = "source-over";
       ocx.drawImage(img, sx, sy, sw, sh, pad, pad, dw, dh);
 
-      const entry = { canvas: out, pad: pad, width: cw, height: ch, srcW: dw, srcH: dh };
+      const entry = { canvas: out, pad: pad, width: cw, height: ch, srcW: dw, srcH: dh, scale: q };
       touchCache(key, entry);
       return entry;
     }
@@ -123,8 +145,16 @@
       ctx.translate(dx, dy);
       if (rot) ctx.rotate(rot);
       ctx.scale(scaleX, scaleY);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
 
       if (useRim && canUseDom() && o.cacheKey) {
+        // Vertical device magnification (ignores the card-flip X squash so flips never re-stamp)
+        let devScale = dh / Math.max(1, sh);
+        if (typeof ctx.getTransform === "function") {
+          const m = ctx.getTransform();
+          devScale *= Math.hypot(m.c, m.d) || 1;
+        }
         const stamped = getDieCutCanvas(
           o.cacheKey,
           img,
@@ -133,7 +163,8 @@
           sw,
           sh,
           o.rimPx,
-          o.rimColor
+          o.rimColor,
+          devScale
         );
         if (stamped && stamped.canvas) {
           const padRatioX = dw / Math.max(1, stamped.srcW);
@@ -142,10 +173,12 @@
           const padH = stamped.pad * padRatioY;
           const rw = dw + padW * 2;
           const rh = dh + padH * 2;
+          // Align the inner sprite pixels (offset by padW/padH) with the unrimmed anchor so
+          // toggling paperRim, hit-flash frames, or scale buckets never pops the sprite position.
           ctx.drawImage(
             stamped.canvas,
-            -rw * anchorX,
-            -rh * anchorY,
+            -dw * anchorX - padW,
+            -dh * anchorY - padH,
             rw,
             rh
           );
@@ -165,6 +198,7 @@
 
     return {
       getDieCutCanvas: getDieCutCanvas,
+      scaleBucket: scaleBucket,
       drawContactShadow: drawContactShadow,
       drawPaperActor: drawPaperActor,
       clearCache: clearCache,

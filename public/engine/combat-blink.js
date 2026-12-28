@@ -13,8 +13,10 @@
     const { randInt } = ctx;
     function completeRoomObjective(rm, objType) {
       if (!rm || rm.cleared) return;
+      const EC = ctx.BAL.economy || {};
+      const clearG = EC.roomClearGold != null ? EC.roomClearGold : 6;
       rm.cleared = true; rm.objDone = true; rm.wavesLeft = 0;
-      g.roomsCleared += 1; g.gold += 6; g.totalGoldEarned += 6;
+      g.roomsCleared += 1; g.gold += clearG; g.totalGoldEarned += clearG;
       if (rm.type === ROOM_COMBAT) g.hp = Math.min(g.maxHp, g.hp + ctx.BAL.roomClearHeal);
       if (ctx.hasMechanic("techForge") && g.roomsCleared % 2 === 0) g.skillPts += 1;
       g.enemies = []; g.eprojs = []; g.shocks = [];
@@ -29,30 +31,32 @@
       if (rm.hasSeal && !rm.sealBroken) {
         rm.sealBroken = true;
         g.floorSealsBroken = (g.floorSealsBroken || 0) + 1;
-        g.gold += 10; g.totalGoldEarned += 10;
+        const sealG = EC.sealGold != null ? EC.sealGold : 10;
+        g.gold += sealG; g.totalGoldEarned += sealG;
         ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, g.floorNum >= 4 ? RAR_RARE : RAR_COMMON));
         sealBanner = g.floorSealsBroken >= g.floorSealsRequired
           ? "★ ALL RELAY SEALS SHATTERED! BOSS CHAMBER UNSEALED!"
-          : ("♦ RELAY SEAL " + String(g.floorSealsBroken) + "/" + String(g.floorSealsRequired) + " SHATTERED! +10G");
+          : ("♦ RELAY SEAL " + String(g.floorSealsBroken) + "/" + String(g.floorSealsRequired) + " SHATTERED! +" + sealG + "G");
         onSfx("levelUp");
       }
       if (rm.isEliteRoom) {
-        g.gold += 12; g.totalGoldEarned += 12;
+        const eliteG = EC.eliteGold != null ? EC.eliteGold : 12;
+        g.gold += eliteG; g.totalGoldEarned += eliteG;
         const minRar = g.floorNum >= 5 ? RAR_EPIC : (g.floorNum >= 2 ? RAR_RARE : RAR_COMMON);
         ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, minRar));
-        if (!sealBanner) sealBanner = "★ ELITE GUARDIAN SLAIN! +12G + " + RARITY_NAMES[minRar] + " GEAR!";
+        if (!sealBanner) sealBanner = "★ ELITE GUARDIAN SLAIN! +" + eliteG + "G + " + RARITY_NAMES[minRar] + " GEAR!";
       }
       if (sealBanner) ctx.setBanner(sealBanner, 3.0);
-      else if (objType === OBJ_KOTH) { g.kothClears += 1; ctx.setBanner("HILL CAPTURED! +6G  DOORS OPEN", 2.2); }
-      else if (objType === OBJ_BEACONS) { g.beaconClears += 1; ctx.setBanner("ALL BEACONS ONLINE! +6G  DOORS OPEN", 2.2); }
-      else if (objType === OBJ_VIP) { g.vipClears += 1; ctx.setBanner("HVT ELIMINATED! +6G  DOORS OPEN", 2.2); }
-      else if (objType === OBJ_SURVIVE) { g.surviveClears += 1; ctx.setBanner("VAULT BREACHED! +6G  DOORS OPEN", 2.2); }
+      else if (objType === OBJ_KOTH) { g.kothClears += 1; ctx.setBanner("HILL CAPTURED! +" + clearG + "G  DOORS OPEN", 2.2); }
+      else if (objType === OBJ_BEACONS) { g.beaconClears += 1; ctx.setBanner("ALL BEACONS ONLINE! +" + clearG + "G  DOORS OPEN", 2.2); }
+      else if (objType === OBJ_VIP) { g.vipClears += 1; ctx.setBanner("HVT ELIMINATED! +" + clearG + "G  DOORS OPEN", 2.2); }
+      else if (objType === OBJ_SURVIVE) { g.surviveClears += 1; ctx.setBanner("VAULT BREACHED! +" + clearG + "G  DOORS OPEN", 2.2); }
       else if (rm.type === ROOM_SHRINE) {
-        rm.rewardTaken = true; g.shrinesCleared += 1; if (ctx.hasMechanic("techForge")) g.skillPts += 1; g.gold += 8; g.totalGoldEarned += 8;
+        rm.rewardTaken = true; g.shrinesCleared += 1; if (ctx.hasMechanic("techForge")) g.skillPts += 1; const shrineG = EC.shrineGold != null ? EC.shrineGold : 8; g.gold += shrineG; g.totalGoldEarned += shrineG;
         const shrineMinRar = g.floorNum >= 4 ? RAR_EPIC : RAR_RARE;
         ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, shrineMinRar));
         ctx.setBanner("SHRINE CONQUERED!" + (ctx.hasMechanic("techForge") ? " +1 TECH PT +" : " +") + " " + RARITY_NAMES[shrineMinRar] + "!", 2.4);
-      } else ctx.setBanner("ROOM CLEARED! +6G  DOORS OPEN", 1.8);
+      } else ctx.setBanner("ROOM CLEARED! +" + clearG + "G  DOORS OPEN", 1.8);
       if (randInt(100) < 18 && rm.type !== ROOM_SHRINE && !rm.isEliteRoom) ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, RAR_COMMON));
       ctx.spawnRing(g.px, g.py, 260, sealBanner ? "#22d3ee" : "#facc15", 0.45);
       onSfx("shrine");

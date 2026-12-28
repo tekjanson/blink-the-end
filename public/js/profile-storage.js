@@ -112,6 +112,12 @@
     } else {
       A.engine.setProgression(A.content.createDefaultProgression());
     }
+    apiFetch("./api/health").then((r) => (r.ok ? r.json() : null)).then((h) => {
+      if (h && h.version) {
+        A.liveVersion = String(h.version);
+        if (A.syncVersionBadges) A.syncVersionBadges();
+      }
+    }).catch(() => {});
     apiFetch("./api/session").then((r) => (r.ok ? r.json() : null)).then((s) => {
       if (s && s.playerName) {
         A.browserPlayerName = String(s.playerName).slice(0, 24);

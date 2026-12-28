@@ -7,7 +7,15 @@
     return [A.btnPauseResume, A.btnPauseDeck, A.btnPauseLore, A.btnPauseGraph, A.btnPauseTech, A.btnPauseInv, A.btnPauseCtrl, A.btnPauseMusic, A.btnPauseTouch, A.btnPauseTips, A.btnPausePaperRim, A.btnPauseAds, A.btnPauseFeedback, A.btnPauseRestart, A.btnPauseTitle].filter(Boolean);
   }
 
+  function syncVersionBadges() {
+    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.29";
+    const label = "v" + String(ver).replace(/^v/i, "");
+    if (A.titleVersionBadge) A.titleVersionBadge.textContent = label;
+    if (A.pauseVersionBadge) A.pauseVersionBadge.textContent = label;
+  }
+
   function syncPauseDom() {
+    syncVersionBadges();
     A.syncPauseMusicLabel();
     A.syncPauseTouchLabel();
     if (A.syncPauseTipsLabel) A.syncPauseTipsLabel();
@@ -237,9 +245,11 @@
     A.syncGameMusic();
     A.audio.setBeatIntensity(ph === "playing" ? (A.engine.curRoom().type === ROOM_BOSS ? "boss" : "wave") : "idle");
     A.lastPhase = ph;
+    syncVersionBadges();
     if (A.syncVoiceBugHud) A.syncVoiceBugHud();
   }
 
+    A.syncVersionBadges = syncVersionBadges;
     A.getPauseButtons = getPauseButtons;
     A.syncPauseDom = syncPauseDom;
     A.submitScoreIfNeeded = submitScoreIfNeeded;

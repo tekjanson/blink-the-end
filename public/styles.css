@@ -154,6 +154,16 @@ html, body {
   justify-content: space-between;
   align-items: center;
   text-align: center;
+  gap: clamp(4px, 0.9vh, 10px);
+  overflow: hidden;
+}
+
+.bb-title-head,
+.bb-hero-meta {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  width: 100%;
 }
 
 .bb-title-right {
@@ -183,20 +193,51 @@ html, body {
   color: #facc15;
 }
 
+.bb-title-row,
+.bb-pause-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bb-version-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  background: rgba(14, 48, 74, 0.85);
+  color: #bae6fd;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
 .bb-hero-showcase {
   position: relative;
-  flex: 1;
+  z-index: 1;
+  flex: 1 1 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 0;
+  min-height: 68px;
   width: 100%;
+  overflow: hidden;
+  padding: 4px;
 }
 
 .bb-hero-glow {
   position: absolute;
-  width: clamp(180px, 22vw, 360px);
-  height: clamp(180px, 22vw, 360px);
+  z-index: 0;
+  width: min(84%, 240px);
+  height: min(84%, 240px);
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1 / 1;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(56, 189, 248, 0.36), rgba(56, 189, 248, 0) 70%);
   pointer-events: none;
@@ -220,8 +261,12 @@ html, body {
 
 .bb-hero-img {
   position: relative;
-  max-height: clamp(180px, 34vh, 360px);
-  max-width: 75%;
+  z-index: 1;
+  display: block;
+  width: auto;
+  height: auto;
+  max-height: 100%;
+  max-width: min(82%, 100%);
   object-fit: contain;
 }
 
@@ -347,12 +392,18 @@ html, body {
   align-items: center;
 }
 
+.bb-inv-top > * {
+  min-width: 0;
+}
+
 .bb-preview-canvas {
   width: clamp(150px, 13vw, 220px);
   height: clamp(118px, 16vh, 170px);
   background: rgba(6, 10, 22, 0.96);
   border: 2px solid #38bdf8;
   display: block;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
 .bb-forge-title {
@@ -370,6 +421,7 @@ html, body {
   gap: clamp(4px, 0.7vh, 10px);
   font-size: clamp(0.85rem, 1.3vw, 1.32rem);
   font-weight: 600;
+  min-width: 0;
 }
 
 .bb-stat-line {

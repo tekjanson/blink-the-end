@@ -108,6 +108,8 @@
       c.height = img.naturalHeight;
       const cx = c.getContext("2d");
       if (!cx) return null;
+      cx.imageSmoothingEnabled = true;
+      cx.imageSmoothingQuality = "high";
       cx.drawImage(img, 0, 0);
       cx.globalCompositeOperation = "source-in";
       cx.fillStyle = color;
@@ -465,6 +467,8 @@
       const dw = cellW * scale;
       const dh = ih * scale;
       ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       if (flipX) ctx.scale(-1, 1);
       if (paperOpts && paperOpts.renderer && paperOpts.paperRim && !flash && !tintColor) {
         paperOpts.renderer.drawPaperActor(ctx, img, sx, 0, cellW, ih, {

@@ -18,14 +18,19 @@
     const k = typeof stiffness === "number" && stiffness > 0 ? stiffness : 260;
     const d = typeof damping === "number" && damping >= 0 ? damping : 16;
     const h = clamp(typeof dt === "number" ? dt : 0, 0, 0.05);
-    const val = typeof s.value === "number" ? s.value : target;
-    const vel = typeof s.velocity === "number" ? s.velocity : 0;
+    let val = typeof s.value === "number" ? s.value : target;
+    let vel = typeof s.velocity === "number" ? s.velocity : 0;
     if (h <= 0) return { value: val, velocity: vel };
-    const accel = (target - val) * k - vel * d;
-    const nextVel = vel + accel * h;
-    const nextVal = val + nextVel * h;
-    s.value = nextVal;
-    s.velocity = nextVel;
+    // Substep into 2 half-steps on frame drops (>1/59s) so spring squash/stretch never oscillates/jitters
+    const subSteps = h > (1 / 59) ? 2 : 1;
+    const sh = h / subSteps;
+    for (let i = 0; i < subSteps; i += 1) {
+      const accel = (target - val) * k - vel * d;
+      vel = vel + accel * sh;
+      val = val + vel * sh;
+    }
+    s.value = val;
+    s.velocity = vel;
     return s;
   }
 

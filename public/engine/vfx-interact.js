@@ -112,11 +112,12 @@
       g.loreCollectedRun += 1;
       g.bonusMaxHp = (g.bonusMaxHp || 0) + 5;
       ctx.recomputeStats(true);
-      g.gold += 8;
-      g.totalGoldEarned += 8;
+      const loreG = (ctx.BAL.economy && ctx.BAL.economy.loreGold != null) ? ctx.BAL.economy.loreGold : 8;
+      g.gold += loreG;
+      g.totalGoldEarned += loreG;
       gainBladeXp(2);
       gainBlinkXp(1);
-      const insight = { name: "Field Insight", desc: "+5 Max HP, +8G & Mastery XP" };
+      const insight = { name: "Field Insight", desc: "+5 Max HP, +" + loreG + "G & Mastery XP" };
       return { relic: pick, isNew, powerup: insight };
     }
 
@@ -299,11 +300,12 @@
       if (rm.type === ROOM_TREASURE && !rm.rewardTaken && Math.hypot(g.px - ROOM_W * 0.5, g.py - ROOM_H * 0.5) < 120) {
         rm.rewardTaken = true;
         g.treasuresClaimed += 1;
-        g.gold += 12;
-        g.totalGoldEarned += 12;
+        const chestG = (ctx.BAL.economy && ctx.BAL.economy.treasureGold != null) ? ctx.BAL.economy.treasureGold : 12;
+        g.gold += chestG;
+        g.totalGoldEarned += chestG;
         ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, g.floorNum >= 3 ? RAR_RARE : RAR_COMMON));
         spawnRing(ROOM_W * 0.5, ROOM_H * 0.5, 160, "#facc15", 0.42);
-        ctx.setBanner("TREASURE CHEST: +12G + GEAR!", 2.4);
+        ctx.setBanner("TREASURE CHEST: +" + chestG + "G + GEAR!", 2.4);
         onSfx("levelUp");
         return true;
       }

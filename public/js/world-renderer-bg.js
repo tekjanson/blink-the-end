@@ -81,8 +81,22 @@
     const worldScale = Math.max(W / ROOM_W, vh / ROOM_H, Math.min(W / VIEW_W, vh / VIEW_H)) * CAM_ZOOM;
     const sxScale = worldScale, syScale = worldScale;
     const effViewW = W / worldScale, effViewH = vh / worldScale;
-    const focusX = (dirSnap && dirSnap.active && typeof dirSnap.camX === "number") ? dirSnap.camX : g.px;
-    const focusY = (dirSnap && dirSnap.active && typeof dirSnap.camY === "number") ? dirSnap.camY : g.py;
+    // Interpolate hero & camera between fixed 60Hz sim ticks to eliminate judder when zoomed in
+    let renderPx = g.px, renderPy = g.py, renderPz = g.pz;
+    const roomKeyNow = g.floorNum + ":" + g.roomZ + ":" + g.roomX + ":" + g.roomY;
+    if (A.prevHeroPos && A.prevHeroPos.roomKey === roomKeyNow && typeof A.renderLerpAlpha === "number") {
+      const dxH = g.px - A.prevHeroPos.x;
+      const dyH = g.py - A.prevHeroPos.y;
+      const dzH = g.pz - A.prevHeroPos.z;
+      if (Math.hypot(dxH, dyH) < 120 && Math.abs(dzH) < 120) {
+        const la = A.renderLerpAlpha;
+        renderPx = A.prevHeroPos.x + dxH * la;
+        renderPy = A.prevHeroPos.y + dyH * la;
+        renderPz = A.prevHeroPos.z + dzH * la;
+      }
+    }
+    const focusX = (dirSnap && dirSnap.active && typeof dirSnap.camX === "number") ? dirSnap.camX : renderPx;
+    const focusY = (dirSnap && dirSnap.active && typeof dirSnap.camY === "number") ? dirSnap.camY : renderPy;
     const rCamX = Math.max(0, Math.min(Math.max(0, ROOM_W - effViewW), focusX - effViewW * 0.5));
     const rCamY = Math.max(0, Math.min(Math.max(0, ROOM_H - effViewH), focusY - effViewH * 0.5));
     const camLiftPx = (g.camZ || 0) * 0.72 * syScale;
@@ -492,7 +506,8 @@
     rc.WX = WX; rc.WY = WY; rc.P3 = P3; rc.depthItems = depthItems; rc.orderSeq = orderSeq;
     rc.getBoxScreenBounds = getBoxScreenBounds; rc.drawBoxShadow = drawBoxShadow;
     rc.drawQuadTex = drawQuadTex; rc.drawFacetedBox3D = drawFacetedBox3D; rc.drawFacetedGem3D = drawFacetedGem3D;
-    rc.bossRef = null; rc.pex = g.px; rc.pey = g.py;
+    rc.bossRef = null; rc.pex = renderPx; rc.pey = renderPy;
+    rc.renderPx = renderPx; rc.renderPy = renderPy; rc.renderPz = renderPz;
   }
     A.drawLivingBg = drawLivingBg;
     A.renderWorldBg = renderWorldBg;

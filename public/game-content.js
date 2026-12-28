@@ -9,6 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
+  const GAME_VERSION = "3.0.29";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;
@@ -92,7 +93,7 @@
       hudBladeLabel: "TWIN BLADE",
       kitSummary: "MOVE: Air-Vault Double Jump  •  ATK: Twin-Blade X-Combo",
       moveKit: { style: "acrobat", accelK: 38, decelK: 28, jumpMult: 1.03, gravMult: 0.94, maxAirJumps: 1, airJumpPower: 495, stompRadius: 0, hoverZ: 0, trailColor: "#38bdf8" },
-      attackKit: { style: "twin-crescent", cd: 0.27, dur: 0.17, range: 118, closeR: 56, coneDot: -0.08, dmgMult: 0.98, finisherMult: 1.24, kb: 370, lunge: 95, poise: false, pierceBeam: false, chainCount: 0 },
+      attackKit: { style: "twin-crescent", cd: 0.30, dur: 0.17, range: 118, closeR: 56, coneDot: -0.08, dmgMult: 0.98, finisherMult: 1.24, kb: 370, lunge: 95, poise: false, pierceBeam: false, chainCount: 0 },
       animKit: { style: "acrobat", strideFreq: 1.55, hopAmp: 5.5, idleFreq: 4.2, idleAmp: 2.0, maxLean: 18, bankMult: 1.0, hoverBase: 0, stepDustColor: "#bae6fd", stepDustInterval: 0.22 },
     },
     {
@@ -101,7 +102,7 @@
       hudBladeLabel: "CLEAVER",
       kitSummary: "MOVE: Seismic Jump-Slam  •  ATK: Heavy Cleave & Earthbreaker",
       moveKit: { style: "juggernaut", accelK: 19, decelK: 24, jumpMult: 0.92, gravMult: 1.24, maxAirJumps: 0, airJumpPower: 0, stompRadius: 128, hoverZ: 0, trailColor: "#f97316" },
-      attackKit: { style: "seismic-cleave", cd: 0.40, dur: 0.24, range: 140, closeR: 66, coneDot: -0.25, dmgMult: 1.40, finisherMult: 1.32, kb: 560, lunge: 70, poise: true, pierceBeam: false, chainCount: 0 },
+      attackKit: { style: "seismic-cleave", cd: 0.44, dur: 0.24, range: 140, closeR: 66, coneDot: -0.25, dmgMult: 1.40, finisherMult: 1.32, kb: 560, lunge: 70, poise: true, pierceBeam: false, chainCount: 0 },
       animKit: { style: "juggernaut", strideFreq: 0.92, hopAmp: 2.8, idleFreq: 2.0, idleAmp: 1.6, maxLean: 8, bankMult: 0.55, hoverBase: 0, stepDustColor: "#fdba74", stepDustInterval: 0.30 },
     },
     {
@@ -110,7 +111,7 @@
       hudBladeLabel: "VOLT LANCE",
       kitSummary: "MOVE: Cyber-Skate Drift  •  ATK: Piercing Volt-Lance",
       moveKit: { style: "skater", accelK: 34, decelK: 14, jumpMult: 1.08, gravMult: 0.98, maxAirJumps: 0, airJumpPower: 0, stompRadius: 0, hoverZ: 0, trailColor: "#a855f7" },
-      attackKit: { style: "volt-lance", cd: 0.27, dur: 0.16, range: 158, closeR: 48, coneDot: 0.72, beamHalfW: 34, dmgMult: 0.96, finisherMult: 1.26, kb: 240, lunge: 195, recoilBack: 130, poise: false, pierceBeam: true, chainCount: 0 },
+      attackKit: { style: "volt-lance", cd: 0.30, dur: 0.16, range: 158, closeR: 48, coneDot: 0.72, beamHalfW: 34, dmgMult: 0.96, finisherMult: 1.26, kb: 240, lunge: 195, recoilBack: 130, poise: false, pierceBeam: true, chainCount: 0 },
       animKit: { style: "skater", strideFreq: 1.30, hopAmp: 1.1, idleFreq: 5.4, idleAmp: 1.4, maxLean: 20, bankMult: 1.45, hoverBase: 0, stepDustColor: "#d8b4fe", stepDustInterval: 0.15 },
     },
     {
@@ -119,7 +120,7 @@
       hudBladeLabel: "ARC LASH",
       kitSummary: "MOVE: Mag-Lev Float  •  ATK: Chain-Arc Conduit Lash",
       moveKit: { style: "levitator", accelK: 25, decelK: 18, jumpMult: 1.12, gravMult: 0.72, maxAirJumps: 0, airJumpPower: 0, stompRadius: 0, hoverZ: 7, trailColor: "#facc15" },
-      attackKit: { style: "arc-whip", cd: 0.29, dur: 0.20, range: 148, closeR: 54, coneDot: 0.18, dmgMult: 1.05, finisherMult: 1.26, kb: 300, lunge: 55, poise: false, pierceBeam: false, chainCount: 1, chainRange: 135 },
+      attackKit: { style: "arc-whip", cd: 0.32, dur: 0.20, range: 148, closeR: 54, coneDot: 0.18, dmgMult: 1.05, finisherMult: 1.26, kb: 300, lunge: 55, poise: false, pierceBeam: false, chainCount: 1, chainRange: 135 },
       animKit: { style: "levitator", strideFreq: 1.05, hopAmp: 0.0, idleFreq: 2.9, idleAmp: 4.2, maxLean: 11, bankMult: 0.90, hoverBase: 7, stepDustColor: "#fef08a", stepDustInterval: 0.20 },
     },
   ];
@@ -164,6 +165,40 @@
       minKillsForGrit: 3,
       bossDraftReward: 1,
       maxDraftsPerRun: 2,
+    },
+    // Combat pacing (Bounty Row 1): denser, brisker Floor 1 (more melee swarmers that lunge, faster enemy cadence,
+    // slightly slower hero swings, lighter chip hits) + smoothed Floor 1 -> 2 ramp (F2 reinforcements only beyond zone 0).
+    pacing: {
+      waveCountByFloor: [5, 5, 6, 7, 8, 8, 8, 8, 8, 8],
+      maxWaveCount: 8,
+      reinforceMinZoneByFloor: [2, 1, 0],
+      chargerWindup: 0.58, chargerCd: 2.15,
+      sniperWindup: 0.62, sniperCd: 2.20,
+      bruteShockCd: 2.60,
+      bruteShockDmg: 12,
+      sniperBoltDmg: 12,
+      swarmerLunge: { range: 132, windup: 0.42, dur: 0.20, speed: 390, cd: 1.90 },
+    },
+    // Gold economy (Bounty Row 2): ~1-2 merchant purchases per floor, never a full buy-out.
+    economy: {
+      startGold: 10,
+      roomClearGold: 3,
+      sealGold: 6,
+      eliteGold: 8,
+      treasureGold: 8,
+      shrineGold: 5,
+      loreGold: 4,
+      goldCrateMin: 1,
+      goldCrateSpread: 2,
+      // Fractional expected scrap per kill (accumulated in combat-damage); trash decays per floor as rooms densify
+      enemyGold: { swarmer: 0.3, brute: 0.9, charger: 0.45, sniper: 0.45, skyStriker: 0.7, diveHawk: 0.9, boss: 12, finalBoss: 24, elite: 5, vip: 3 },
+      enemyGoldFloorMult: 0.85,
+      goldFindCap: 40,
+      charmGoldPct: [3, 5, 8, 12],
+      apexGoldPct: 10,
+      salvageBase: 3,
+      salvagePerRarity: 3,
+      shop: { sidearmBase: 72, sidearmPerRarity: 26, sidearmPerFloor: 14, gearBase: 64, gearPerRarity: 24, gearPerFloor: 13, tonicPerFloor: 12, medkitBase: 32, medkitPerFloor: 4 },
     },
   };
 
@@ -645,7 +680,7 @@
     { level: 5, bossFloor: 5, id: "techForge",      name: "Tech Tree & Forge",     shortName: "TECH+FORGE", color: "#34d399", unlockSummary: "[T] 3-Branch Skill Tree (+2 pts), M-09 Turret, Forge +1..+5", grindTip: "Spend Skill Points and Forge gear on Floor 6." },
     { level: 6, bossFloor: 6, id: "qteFusion",      name: "Parry & Fusions",       shortName: "PARRY+FUSE", color: "#facc15", unlockSummary: "QTE Counters, Tag Fusions, All 4 Objectives & L3 Upper", grindTip: "Trigger QTE Parries & match card tags on Floor 7." },
     { level: 7, bossFloor: 7, id: "shrineDuel",     name: "Shrines & Full Duel",   shortName: "DUELIST",    color: "#e879f9", unlockSummary: "Challenge Shrines, Enemy Counter-Cards, Trinity & L4 Spire", grindTip: "Clear Shrines & counter Foe Cards on Floor 8." },
-    { level: 8, bossFloor: 8, id: "apexCharge",     name: "Apex Capacitor",        shortName: "+1 CHARGE",  color: "#22d3ee", unlockSummary: "+1 permanent base Blink Charge & +15% Scrap Mastery", grindTip: "Chain executes across Sanctum approaches on Floor 9." },
+    { level: 8, bossFloor: 8, id: "apexCharge",     name: "Apex Capacitor",        shortName: "+1 CHARGE",  color: "#22d3ee", unlockSummary: "+1 permanent base Blink Charge & +10% Scrap Mastery", grindTip: "Chain executes across Sanctum approaches on Floor 9." },
     { level: 9, bossFloor: 9, id: "sanctumMastery", name: "Sanctum Mastery",       shortName: "MASTERY",    color: "#fde047", unlockSummary: "Full Eternal Vault mastery & Danger D1-D5 escalation", grindTip: "Challenge The Steward AI and push Danger tiers!" },
   ];
 
@@ -1038,6 +1073,7 @@
   }
 
   return {
+    GAME_VERSION,
     ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT,
     BAG_SIZE, MAX_SHOPS, MAX_BG_MOTES, MAX_GHOSTS, MAX_CRATES, MAX_GAPS, MAX_CORES,
     CRATE_GOLD, CRATE_TNT,

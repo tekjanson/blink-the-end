@@ -49,6 +49,7 @@
   BC.attachUiBindings(A);
   BC.attachWaymarkAuth(A);
   BC.attachVoiceFeedback(A);
+  if (BC.attachHudLegend) BC.attachHudLegend(A);
 
   // Main animation tick (always ticks phaseLockMs so menus & cutscenes stay responsive!)
   A.tick = function tick(now) {
@@ -128,13 +129,23 @@
     }
     const phNow = A.engine.state.phase;
     if ((phNow === "playing" || A.engine.state.demoMode) && !(A.feedbackState && A.feedbackState.open)) {
+      const gs = A.engine.state;
       A.accum += dt; let steps = 0;
-      while (A.accum >= FIXED_DT && steps < 2) { A.engine.step(FIXED_DT); A.accum -= FIXED_DT; steps += 1; }
+      while (A.accum >= FIXED_DT && steps < 2) {
+        A.prevHeroPos = { x: gs.px, y: gs.py, z: gs.pz, roomKey: gs.floorNum + ":" + gs.roomZ + ":" + gs.roomX + ":" + gs.roomY };
+        A.engine.step(FIXED_DT);
+        A.accum -= FIXED_DT;
+        steps += 1;
+      }
       if (steps === 2 && A.accum > FIXED_DT) A.accum = 0;
       A.frozenBackdropPhase = "";
     } else {
       A.accum = 0;
+      A.prevHeroPos = null;
     }
+    // Leftover sim time since the last fixed tick -> smooth sub-step sprite & camera interpolation on high-Hz screens
+    A.renderLerpT = Math.max(0, Math.min(FIXED_DT, A.accum));
+    A.renderLerpAlpha = Math.max(0, Math.min(1, A.accum / FIXED_DT));
     if (A.engine.state.phase !== A.lastPhase) {
       if (A.engine.state.phase === "inventory") A.invPreviewAccum = 0.05;
       A.frozenBackdropPhase = "";
@@ -147,13 +158,14 @@
     }
     if (A.engine.state.phase === "inventory") {
       A.invPreviewAccum += dt;
-      if (A.invPreviewAccum >= 0.05) {
+      if (A.invPreviewAccum >= 1 / 61) { // ~display-rate paperdoll (was 20fps = visible stutter when enlarged)
         A.invPreviewAccum = 0;
         A.renderInvPreview();
       }
     }
     A.syncRewardToastsDom();
     A.syncTouchHudAndCoach();
+    if (A.syncHudLegend) A.syncHudLegend(false);
     const phDraw = A.engine.state.phase;
     const isActiveWorld = phDraw === "playing" || A.engine.state.demoMode;
     const runRender = () => {

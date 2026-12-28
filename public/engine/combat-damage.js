@@ -151,12 +151,17 @@
         if (g.combo > g.maxCombo) g.maxCombo = g.combo;
         g.comboT = 3.5;
         g.score += (e.kind === 10 ? 8000 : (e.kind >= 7 ? 1800 : 120)) * g.combo;
-        const gdrop = Math.round(e.gold * (1 + ctx.getGoldFindPct() / 100));
+        // Fractional scrap accumulator: trash mobs drip partial gold so dense rooms never flood the purse
+        const ECd = ctx.BAL.economy || {};
+        const goldFloorMult = e.kind >= 7 ? 1 : Math.pow(ECd.enemyGoldFloorMult || 1, Math.max(0, g.floorNum - 1));
+        g.goldFrac = (g.goldFrac || 0) + (e.gold || 0) * goldFloorMult * (1 + ctx.getGoldFindPct() / 100);
+        const gdrop = Math.floor(g.goldFrac + 1e-6);
+        g.goldFrac = Math.max(0, g.goldFrac - gdrop);
         if (fromBlink) {
           ctx.spawnBloodBurst(e.x, e.y, e.kind === 10 ? 28 : 14, 240, e.isFlying ? (e.z || 0) : 0);
         }
         ctx.spawnParts(e.x, e.y, fromBlink ? "#38bdf8" : "#f97316", e.kind == 10 ? 48 : 12, 230);
-        ctx.spawnPickup(e.x, e.y, 0, gdrop);
+        if (gdrop > 0) ctx.spawnPickup(e.x, e.y, 0, gdrop);
         g.swingKillCount = (g.swingKillCount || 0) + 1;
         g.swingKillResetT = 0.55;
         if (g.swingKillCount === 2) {
@@ -293,7 +298,7 @@
       c.hitFlash = 0.12;
       if (c.kind === CRATE_GOLD) {
         const idx = g.crates.indexOf(c); if (idx >= 0) g.crates.splice(idx, 1);
-        g.cratesSmashed += 1; ctx.spawnParts(c.x, c.y, "#facc15", 12, 180); ctx.spawnPickup(c.x, c.y, 0, 5 + randInt(5));
+        g.cratesSmashed += 1; ctx.spawnParts(c.x, c.y, "#facc15", 12, 180); const ECc = ctx.BAL.economy || {}; ctx.spawnPickup(c.x, c.y, 0, (ECc.goldCrateMin != null ? ECc.goldCrateMin : 5) + randInt(ECc.goldCrateSpread || 5));
         if (randInt(100) < 10) ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, RAR_COMMON));
         else if (randInt(100) < 25) ctx.spawnPickup(c.x + 12, c.y, 1, 12);
         onSfx("scrap");

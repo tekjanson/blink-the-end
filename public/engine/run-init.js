@@ -74,7 +74,7 @@
       g.bag = [];
       g.invSel = 0; g.forgeSel = 0;
       g.maxHp = h.hp; ctx.recomputeStats(true); g.hp = g.maxHp;
-      g.gold = instantBoss ? 120 : 12; g.totalGoldEarned = g.gold;
+      g.gold = instantBoss ? 120 : ((ctx.BAL.economy && ctx.BAL.economy.startGold) || 12); g.totalGoldEarned = g.gold; g.goldFrac = 0;
       g.score = 0; g.kills = 0; g.combo = 0; g.maxCombo = 0; g.comboT = 0;
       g.time = 0; g.hitstop = 0; g.shake = 0; g.invuln = 0; g.pFlash = 0; g.portalCd = 0;
       g.pFacing = 1; g.faceBlend = 1; g.bodyLean = 0; g.squashY = 1; g.capeLagX = 0; g.capeLagY = 0;

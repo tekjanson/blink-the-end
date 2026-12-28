@@ -19,6 +19,18 @@
       return true;
     }
 
+    // Pacing helpers (BALANCE_PARAMS.pacing): base wave size & reinforcement-zone gate per floor
+    function waveCountFor(floorNum, extra) {
+      const pc = ctx.BAL.pacing || {};
+      const tbl = pc.waveCountByFloor || [];
+      const base = typeof tbl[floorNum - 1] === "number" ? tbl[floorNum - 1] : 3 + floorNum;
+      return Math.min(pc.maxWaveCount || 8, base + (extra || 0));
+    }
+    function reinforceMinZone(floorNum) {
+      const tbl = (ctx.BAL.pacing && ctx.BAL.pacing.reinforceMinZoneByFloor) || [2, 0];
+      return tbl[Math.min(tbl.length - 1, Math.max(0, floorNum - 1))];
+    }
+
     function generateFloor(floorNum, seed) {
       ctx.rng = makeRng(seed);
       ctx.vfxRng = makeRng((((seed || 1337) ^ 0x9e3779b9) >>> 0) || 1);
@@ -269,8 +281,9 @@
               } else {
                 rm.objMax = 1; rm.objProg = 0;
               }
+              const rzMin = ctx.reinforceMinZone(floorNum);
               if (floorNum >= 5 || (floorNum >= 3 && rm.zone >= 2)) rm.wavesLeft = 2;
-              else if (floorNum >= 2 || rm.zone >= 2) rm.wavesLeft = 1;
+              else if ((rm.zone || 0) >= rzMin) rm.wavesLeft = 1;
             }
           }
         }
@@ -293,6 +306,8 @@
     function spawnEnemy(kind, x, y) {
       if (g.enemies.length >= 48) return null;
       const eb = ctx.BAL.enemyBase;
+      const egd = (ctx.BAL.economy && ctx.BAL.economy.enemyGold) || {};
+      const goldOf = (key, fb) => (typeof egd[key] === "number" ? egd[key] : fb);
       const dm = DANGER_HP[g.danger] * Math.pow(ctx.BAL.floorHpBase, g.floorNum - 1);
       const ddmg = DANGER_DMG[g.danger] * Math.pow(ctx.BAL.floorDmgBase, g.floorNum - 1);
       const skyBase = eb.skyStriker || { hp: 70, dmg: 17, cruiseZ: 124 };
@@ -306,26 +321,27 @@
         flyState: "hover", flyT: 0, diveTx: 0, diveTy: 0, diveTz: 0, deflectTxtCd: 0,
         orbitDir: (g.uidSeq % 2 === 0 ? 1 : -1),
         vx: 0, vy: 0, kbX: 0, kbY: 0, radius: 22, speed: 118,
-        hp: eb.swarmer.hp * dm, maxHp: eb.swarmer.hp * dm, dmg: Math.floor(eb.swarmer.dmg * ddmg), gold: 1,
+        hp: eb.swarmer.hp * dm, maxHp: eb.swarmer.hp * dm, dmg: Math.floor(eb.swarmer.dmg * ddmg), gold: goldOf("swarmer", 1),
         spawnT: kind >= 7 ? 0 : 0.42, facingAng: PI * 0.5,
         hasShield: false, shieldBrokenT: 0, exposedT: 0, slowT: 0, isVip: false, bossPhase: 0,
         shockStacks: 0, burnStacks: 0, burnT: 0,
         attackT: 0, shockT: 0, tntDropT: 0, windupT: 0, chargeT: 0, cdx: 0, cdy: 0,
         hitFlash: 0, stunT: 0, spin: 0,
       };
-      if (kind === 1) { e.radius = 30; e.speed = 92; e.hp = eb.brute.hp * dm; e.dmg = Math.floor(eb.brute.dmg * ddmg); e.gold = 3; e.shockT = 3.2; e.hasShield = true; }
-      else if (kind === 2) { e.radius = 24; e.speed = 128; e.hp = eb.charger.hp * dm; e.dmg = Math.floor(eb.charger.dmg * ddmg); e.gold = 2; e.attackT = 2.2; }
-      else if (kind === 3) { e.radius = 22; e.speed = 96; e.hp = eb.sniper.hp * dm; e.dmg = Math.floor(eb.sniper.dmg * ddmg); e.gold = 2; e.attackT = 2.4; }
-      else if (kind === 4) { e.isFlying = true; e.dashOnly = true; e.radius = 24; e.speed = 158; e.hp = skyBase.hp * dm; e.dmg = Math.floor(skyBase.dmg * ddmg); e.gold = 3; e.cruiseZ = skyBase.cruiseZ || 124; e.z = e.cruiseZ; e.attackT = 1.25; }
-      else if (kind === 5) { e.isFlying = true; e.dashOnly = true; e.radius = 28; e.speed = 134; e.hp = hawkBase.hp * dm; e.dmg = Math.floor(hawkBase.dmg * ddmg); e.gold = 4; e.cruiseZ = hawkBase.cruiseZ || 148; e.z = e.cruiseZ; e.attackT = 1.35; }
+      if (kind === 0) e.attackT = 0.6;
+      if (kind === 1) { e.radius = 30; e.speed = 92; e.hp = eb.brute.hp * dm; e.dmg = Math.floor(eb.brute.dmg * ddmg); e.gold = goldOf("brute", 2); e.shockT = 3.2; e.hasShield = true; }
+      else if (kind === 2) { e.radius = 24; e.speed = 128; e.hp = eb.charger.hp * dm; e.dmg = Math.floor(eb.charger.dmg * ddmg); e.gold = goldOf("charger", 1); e.attackT = 2.2; }
+      else if (kind === 3) { e.radius = 22; e.speed = 96; e.hp = eb.sniper.hp * dm; e.dmg = Math.floor(eb.sniper.dmg * ddmg); e.gold = goldOf("sniper", 1); e.attackT = 2.4; }
+      else if (kind === 4) { e.isFlying = true; e.dashOnly = true; e.radius = 24; e.speed = 158; e.hp = skyBase.hp * dm; e.dmg = Math.floor(skyBase.dmg * ddmg); e.gold = goldOf("skyStriker", 2); e.cruiseZ = skyBase.cruiseZ || 124; e.z = e.cruiseZ; e.attackT = 1.25; }
+      else if (kind === 5) { e.isFlying = true; e.dashOnly = true; e.radius = 28; e.speed = 134; e.hp = hawkBase.hp * dm; e.dmg = Math.floor(hawkBase.dmg * ddmg); e.gold = goldOf("diveHawk", 2); e.cruiseZ = hawkBase.cruiseZ || 148; e.z = e.cruiseZ; e.attackT = 1.35; }
       else if (kind >= 7 && kind <= 9) {
         e.radius = 42; e.speed = 118 + (kind - 7) * 14; e.hp = (eb.bossBase + (kind - 7) * eb.bossStep) * dm;
-        e.dmg = Math.floor(eb.bossDmg * ddmg); e.gold = 16; e.bossPhase = 1; e.shockT = 3.2; e.attackT = 2.3;
+        e.dmg = Math.floor(eb.bossDmg * ddmg); e.gold = goldOf("boss", 12); e.bossPhase = 1; e.shockT = 3.2; e.attackT = 2.3;
         e.hasShield = kind === 7 || kind === 9;
         e.x = ROOM_W * 0.5; e.y = ROOM_H * 0.3;
       } else if (kind === 10) {
         e.radius = 54; e.speed = 140; e.hp = eb.finalBossHp * DANGER_HP[g.danger];
-        e.dmg = Math.floor(eb.finalBossDmg * ddmg); e.gold = 30; e.bossPhase = 1;
+        e.dmg = Math.floor(eb.finalBossDmg * ddmg); e.gold = goldOf("finalBoss", 24); e.bossPhase = 1;
         e.attackT = ctx.hasEnemyCard(1) ? 1.20 : 1.60; e.shockT = 3.4; e.tntDropT = 6.5; e.hasShield = true;
         e.x = ROOM_W * 0.5; e.y = ROOM_H * 0.3;
       }
@@ -352,7 +368,7 @@
       };
       for (let i = 0; i < cnt; i += 1) {
         const allowBrute = g.floorNum >= 2 || cnt >= 4;
-        const k = g.floorNum === 1 ? (i % 3 === 2 ? 3 : (allowBrute && i === 1 ? 1 : 0))
+        const k = g.floorNum === 1 ? (i === 2 ? 3 : (allowBrute && i === 1 ? 1 : 0))
           : g.floorNum <= 3 ? (i === 0 ? 1 : (i % 3 === 0 ? 3 : (i % 2 === 0 ? 2 : 0)))
           : (i % 4 === 0 ? 1 : (i % 4 === 1 ? 2 : (i % 4 === 2 ? 3 : 0)));
         const [sx, sy] = spawnPos(false);
@@ -420,16 +436,16 @@
         ctx.spawnCrate(ROOM_W * 0.75, ROOM_H * 0.28, CRATE_GOLD, false);
         if (rm.isEliteRoom) {
           const eg = spawnEnemy(1, ROOM_W * 0.5, ROOM_H * 0.34);
-          if (eg) { eg.isElite = true; eg.maxHp *= 1.45; eg.hp = eg.maxHp; eg.gold = 8; }
+          if (eg) { eg.isElite = true; eg.maxHp *= 1.45; eg.hp = eg.maxHp; eg.gold = ctx.BAL.economy ? ctx.BAL.economy.enemyGold.elite : 5; }
           spawnWaveEnemies(Math.min(6, 3 + Math.min(2, g.floorNum - 1)) + Math.min(1, rm.zone || 0));
           ctx.setBanner("★ ELITE GUARDIAN ROOM! DEFEAT FOR RARE+ GEAR!", 2.8);
         } else if (rm.objType === OBJ_VIP) {
           const vip = spawnEnemy(1, ROOM_W * 0.5, ROOM_H * 0.36);
-          if (vip) { vip.isVip = true; vip.maxHp *= 1.55; vip.hp = vip.maxHp; vip.gold = 6; }
+          if (vip) { vip.isVip = true; vip.maxHp *= 1.55; vip.hp = vip.maxHp; vip.gold = ctx.BAL.economy ? ctx.BAL.economy.enemyGold.vip : 4; }
           spawnWaveEnemies(3 + Math.min(4, g.floorNum) + extra);
           ctx.setBanner("OBJECTIVE: ELIMINATE HVT CAPTAIN!", 2.4);
         } else {
-          spawnWaveEnemies(Math.min(8, 3 + g.floorNum + extra));
+          spawnWaveEnemies(ctx.waveCountFor(g.floorNum, extra));
           if (rm.hasSeal && !rm.sealBroken) ctx.setBanner("♦ RELAY SEAL ROOM! CLEAR TO UNSEAL BOSS", 2.4);
           else if (rm.objType === OBJ_KOTH) ctx.setBanner("OBJECTIVE: HOLD THE HILL TO 100%!", 2.4);
           else if (rm.objType === OBJ_BEACONS) ctx.setBanner("OBJECTIVE: ACTIVATE ALL 3 BEACONS!", 2.4);
@@ -463,26 +479,35 @@
     }
 
     const SHOP_TONICS = [
-      { id: "whetstone", label: "Whetstone Oil",   sub: "+4 Blade DMG & +4% Swing SPD", gunDmg: 4, swingSpdPct: 4, basePrice: 54 },
-      { id: "capacitor", label: "Blink Capacitor", sub: "+6 Blink DMG & +20px Range",   blinkDmg: 6, basePrice: 54 },
-      { id: "kevlar",    label: "Kevlar Lining",   sub: "+12 Max HP & +1 Armor",        hp: 12, armor: 1, basePrice: 50 },
-      { id: "insoles",   label: "Kinetic Insoles", sub: "+14 Move SPD & +5% Crit",      spd: 14, crit: 5, basePrice: 50 },
+      { id: "whetstone", label: "Whetstone Oil",   sub: "+4 Blade DMG & +4% Swing SPD", gunDmg: 4, swingSpdPct: 4, basePrice: 70 },
+      { id: "capacitor", label: "Blink Capacitor", sub: "+6 Blink DMG & +20px Range",   blinkDmg: 6, basePrice: 70 },
+      { id: "kevlar",    label: "Kevlar Lining",   sub: "+12 Max HP & +1 Armor",        hp: 12, armor: 1, basePrice: 66 },
+      { id: "insoles",   label: "Kinetic Insoles", sub: "+14 Move SPD & +5% Crit",      spd: 14, crit: 5, basePrice: 66 },
     ];
+
+    function shopPriceFor(kind, rarity, floorNum, basePrice) {
+      const sp = (ctx.BAL.economy && ctx.BAL.economy.shop) || {};
+      const fl = Math.max(0, (floorNum || 1) - 1);
+      if (kind === "sidearm") return (sp.sidearmBase || 72) + rarity * (sp.sidearmPerRarity || 26) + fl * (sp.sidearmPerFloor || 14);
+      if (kind === "gear") return (sp.gearBase || 64) + rarity * (sp.gearPerRarity || 24) + fl * (sp.gearPerFloor || 13);
+      if (kind === "tonic") return (basePrice || 66) + fl * (sp.tonicPerFloor || 12);
+      return (sp.medkitBase || 32) + fl * (sp.medkitPerFloor || 4);
+    }
 
     function rollShopSlots() {
       g.shop = [];
       for (let i = 0; i < MAX_SHOPS; i += 1) {
         if (i === 0) {
           const gear = ctx.rollGear(SLOT_SIDEARM, g.floorNum, RAR_RARE);
-          g.shop.push({ kind: 0, gear, price: 52 + gear.rarity * 22 + (g.floorNum - 1) * 7, sold: false, label: gear.name, sub: `${RARITY_NAMES[gear.rarity]} ${SLOT_NAMES[gear.slot]}` });
+          g.shop.push({ kind: 0, gear, price: shopPriceFor("sidearm", gear.rarity, g.floorNum), sold: false, label: gear.name, sub: `${RARITY_NAMES[gear.rarity]} ${SLOT_NAMES[gear.slot]}` });
         } else if (i === 1) {
           const gear = ctx.rollGear(randInt(3) === 0 ? SLOT_ARMOR : (randInt(2) === 0 ? SLOT_BOOTS : SLOT_CHARM), g.floorNum, RAR_RARE);
-          g.shop.push({ kind: 0, gear, price: 46 + gear.rarity * 20 + (g.floorNum - 1) * 6, sold: false, label: gear.name, sub: `${RARITY_NAMES[gear.rarity]} ${SLOT_NAMES[gear.slot]}` });
+          g.shop.push({ kind: 0, gear, price: shopPriceFor("gear", gear.rarity, g.floorNum), sold: false, label: gear.name, sub: `${RARITY_NAMES[gear.rarity]} ${SLOT_NAMES[gear.slot]}` });
         } else if (i === 2) {
           const tonic = SHOP_TONICS[(g.floorNum - 1 + randInt(SHOP_TONICS.length)) % SHOP_TONICS.length];
-          g.shop.push({ kind: 2, gear: null, tonic, price: tonic.basePrice + (g.floorNum - 1) * 8, sold: false, label: tonic.label, sub: tonic.sub });
+          g.shop.push({ kind: 2, gear: null, tonic, price: shopPriceFor("tonic", 0, g.floorNum, tonic.basePrice), sold: false, label: tonic.label, sub: tonic.sub });
         } else {
-          g.shop.push({ kind: 1, gear: null, price: 35, sold: false, label: "Field Medkit", sub: "Heal +35 HP" });
+          g.shop.push({ kind: 1, gear: null, price: shopPriceFor("medkit", 0, g.floorNum), sold: false, label: "Field Medkit", sub: "Heal +35 HP" });
         }
       }
       g.floorShopRolled = true;
@@ -544,6 +569,6 @@
     }
     function applyEvo(eid) { return ctx.unlockTech(eid); }
 
-    ctx.tryTriggerQte = tryTriggerQte; ctx.generateFloor = generateFloor; ctx.spawnEnemy = spawnEnemy; ctx.spawnWaveEnemies = spawnWaveEnemies; ctx.enterRoom = enterRoom; ctx.SHOP_TONICS = SHOP_TONICS; ctx.rollShopSlots = rollShopSlots; ctx.openShop = openShop; ctx.buyShopSlot = buyShopSlot; ctx.rollEvoChoices = rollEvoChoices; ctx.applyEvo = applyEvo;
+    ctx.tryTriggerQte = tryTriggerQte; ctx.generateFloor = generateFloor; ctx.waveCountFor = waveCountFor; ctx.reinforceMinZone = reinforceMinZone; ctx.spawnEnemy = spawnEnemy; ctx.spawnWaveEnemies = spawnWaveEnemies; ctx.enterRoom = enterRoom; ctx.SHOP_TONICS = SHOP_TONICS; ctx.shopPriceFor = shopPriceFor; ctx.rollShopSlots = rollShopSlots; ctx.openShop = openShop; ctx.buyShopSlot = buyShopSlot; ctx.rollEvoChoices = rollEvoChoices; ctx.applyEvo = applyEvo;
   };
 });

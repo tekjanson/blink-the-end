@@ -1,7 +1,11 @@
 /* Compact Handheld & Mobile Viewport Rules (Retroid 582x436 & Phones <= 860px wide) */
 @media (max-width: 860px), (max-height: 540px) {
   .bb-screen {
-    padding: 6px 8px;
+    padding:
+      max(6px, env(safe-area-inset-top, 0px))
+      max(8px, env(safe-area-inset-right, 0px))
+      max(6px, env(safe-area-inset-bottom, 0px))
+      max(8px, env(safe-area-inset-left, 0px));
   }
   .bb-panel {
     padding: 8px 10px;
@@ -36,12 +40,17 @@
     font-size: 0.72rem;
     margin-top: 2px;
   }
+  .bb-version-badge {
+    font-size: 0.62rem;
+    padding: 1px 6px;
+  }
   .bb-hero-img {
-    max-height: 150px;
+    max-height: 100%;
+    max-width: 90%;
   }
   .bb-hero-glow {
-    width: 140px;
-    height: 140px;
+    width: min(88%, 120px);
+    height: min(88%, 120px);
   }
   .bb-hero-name {
     font-size: 0.96rem;
@@ -405,8 +414,8 @@
   .bb-cs-actions { gap: 6px; flex-wrap: wrap; }
   .bb-cs-actions .bb-mini-btn { font-size: 0.68rem; padding: 5px 10px; min-height: 30px; }
   .bb-coach-pill {
-    top: max(46px, calc(env(safe-area-inset-top) + 42px));
-    max-width: 65vw;
+    top: calc(var(--bb-hud-bottom, 50px) + 6px);
+    max-width: min(65vw, calc(100vw - var(--bb-sal, 0px) - var(--bb-sar, 0px) - 24px));
     padding: 2px 6px 2px 7px;
     font-size: 0.62rem;
     border-width: 1.5px;
@@ -433,8 +442,9 @@
     justify-content: center;
   }
   .bb-deck-slots .bb-card-art-canvas {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
+    max-height: 36%;
   }
   .bb-deck-slots .bb-card-tag {
     font-size: 0.52rem;
@@ -449,8 +459,9 @@
     line-height: 1.05;
   }
   .bb-deck-collection .bb-card-art-canvas {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
+    max-height: 38%;
   }
   .bb-inv-left {
     gap: 4px;
@@ -477,6 +488,45 @@
   .bb-eq-sub {
     font-size: 0.58rem;
     line-height: 1.05;
+  }
+}
+
+/* Short-landscape phones (e.g. iPhone 16 852x393 & compact handhelds) */
+@media (max-height: 460px) and (orientation: landscape) {
+  .bb-title-left {
+    padding: 6px 8px;
+    gap: 3px;
+  }
+  .bb-title-h1 {
+    font-size: 1.25rem;
+  }
+  .bb-title-sub {
+    font-size: 0.62rem;
+    margin-top: 1px;
+  }
+  .bb-hero-showcase {
+    min-height: 62px;
+    padding: 2px;
+  }
+  .bb-hero-kit,
+  .bb-hero-trait {
+    font-size: 0.56rem;
+    padding: 2px 5px;
+  }
+  .bb-prog-strip {
+    margin-top: 3px;
+    gap: 3px;
+  }
+  .bb-prog-chip {
+    font-size: 0.54rem;
+    padding: 1px 5px;
+  }
+  .bb-title-hint {
+    font-size: 0.56rem;
+    margin-top: 2px;
+  }
+  .bb-shop-icon {
+    height: 48px;
   }
 }
 

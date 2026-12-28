@@ -186,6 +186,7 @@
       state: g, director: ctx.director, curRoom: ctx.curRoom, setPhase: ctx.setPhase, setBanner: ctx.setBanner,
       startRun: ctx.startRun, startDemo: ctx.startDemo, stopDemo: ctx.stopDemo, stepDemoAi: ctx.stepDemoAi,
       step: ctx.step, generateFloor: ctx.generateFloor, enterRoom: ctx.enterRoom,
+      spawnWaveEnemies: ctx.spawnWaveEnemies, waveCountFor: ctx.waveCountFor, shopPriceFor: ctx.shopPriceFor,
       loadScenario: ctx.loadScenario, stepScripted: ctx.stepScripted, seekToTime: ctx.seekToTime,
       decorateRoom3d: ctx.decorateRoom3d, groundZAt: ctx.groundZAt, supportPlatformAt: ctx.supportPlatformAt,
       resolvePlatformWalls: ctx.resolvePlatformWalls, navBfsDir: ctx.navBfsDir, spawnEnemy: ctx.spawnEnemy,
