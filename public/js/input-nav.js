@@ -188,6 +188,10 @@
           g.menuSel = (cur + navDir + count) % count;
           A.syncTitleDom();
         }
+        if (lrDir) {
+          if (A.cycleTitleHero) A.cycleTitleHero(lrDir);
+          else { g.heroIdx = (g.heroIdx + lrDir + 4) % 4; A.syncTitleDom(); }
+        }
         if (acceptEdge) {
           const sel = Math.max(0, Math.min(count - 1, g.menuSel));
           const activeBtn = titleButtons[sel];

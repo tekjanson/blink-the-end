@@ -161,6 +161,14 @@
         if (A.saveMidRun && A.engine.state.roomCount > 0) A.saveMidRun();
       }
     }
+    const rmAudio = A.engine.curRoom ? A.engine.curRoom() : null;
+    const nextAudioMode = (A.engine.state.phase === "playing" && rmAudio && !rmAudio.cleared && A.engine.state.enemies.length > 0)
+      ? (rmAudio.type === A.content.ROOM_BOSS ? "boss" : "battle")
+      : "idle";
+    if (nextAudioMode !== A.lastCombatAudioMode && A.audio && A.audio.setBeatIntensity) {
+      A.lastCombatAudioMode = nextAudioMode;
+      A.audio.setBeatIntensity(nextAudioMode);
+    }
     if (A.engine.state.phase === "inventory") {
       A.invPreviewAccum += dt;
       if (A.invPreviewAccum >= 1 / 61) { // ~display-rate paperdoll (was 20fps = visible stutter when enlarged)

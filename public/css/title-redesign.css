@@ -164,58 +164,62 @@
   font-weight: 900;
 }
 
-/* Character 2-Column Split (Zero Scroll) */
-.bb-char-layout {
-  display: grid;
-  grid-template-columns: minmax(190px, 0.85fr) minmax(0, 1.35fr);
-  gap: 12px;
-  align-items: stretch;
-  min-height: 0;
+.bb-hero-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(212, 175, 115, 0.55);
+  background: rgba(15, 23, 42, 0.78);
+  color: #fde047;
+  font-size: 1.5rem;
+  line-height: 1;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 3;
 }
+.bb-hero-arrow:hover, .bb-hero-arrow:active { background: rgba(56, 42, 12, 0.85); border-color: #facc15; }
+.bb-hero-arrow-prev { left: 2px; }
+.bb-hero-arrow-next { right: 2px; }
 
-.bb-hero-picker-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+.bb-hero-dots { display: inline-flex; align-items: center; gap: 6px; margin-left: 2px; }
+.bb-hero-dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(148, 163, 184, 0.65);
+  background: rgba(30, 41, 59, 0.8);
+  cursor: pointer;
 }
+.bb-hero-dot.bb-hero-dot-active { background: #facc15; border-color: #fef9c3; transform: scale(1.22); }
 
-.bb-hero-card {
+.bb-title-hero-brief {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 6px 4px;
-  border-radius: 8px;
-  border: 1.5px solid rgba(100, 116, 139, 0.45);
-  background: rgba(15, 23, 42, 0.82);
-  color: #e2e8f0;
-  font-size: 0.74rem;
-  font-weight: 800;
-  cursor: pointer;
-  min-width: 0;
+  gap: 2px;
+  width: 100%;
+  margin-top: 4px;
+  text-align: center;
+  flex: 0 0 auto;
 }
+.bb-hero-brief-line { margin: 0; font-size: clamp(0.68rem, 1.15vw, 0.82rem); font-weight: 700; color: #e2e8f0; line-height: 1.24; }
+.bb-hero-brief-unlocks { margin: 0; font-size: clamp(0.62rem, 1.0vw, 0.72rem); font-weight: 800; color: #7dd3fc; line-height: 1.2; letter-spacing: 0.02em; }
 
-.bb-hero-card:hover,
-.bb-hero-card.bb-hero-card-active {
-  border-color: #facc15;
-  background: rgba(56, 42, 12, 0.65);
-  color: #fef08a;
-}
+@keyframes bbHeroSwapNext { from { opacity: 0.45; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes bbHeroSwapPrev { from { opacity: 0.45; transform: translateX(-18px); } to { opacity: 1; transform: translateX(0); } }
+.bb-hero-swap-next { animation: bbHeroSwapNext 0.18s ease-out; }
+.bb-hero-swap-prev { animation: bbHeroSwapPrev 0.18s ease-out; }
 
-.bb-hero-card-img {
-  width: clamp(42px, 8vh, 66px);
-  height: clamp(42px, 8vh, 66px);
-  object-fit: contain;
-}
-
-.bb-char-info-col {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
+/* Spacious Zero-Scroll Run Setup Modal (Hero carousel lives on Title) */
+.bb-sub-char { width: min(640px, 94vw); }
+.bb-run-setup-body { display: flex; flex-direction: column; gap: 10px; }
 
 .bb-char-detail-box {
   display: flex;
@@ -368,7 +372,10 @@
     align-items: center;
   }
   .bb-title-hero-stage { padding: 6px 10px; }
-  .bb-title-hero-stage .bb-hero-showcase { min-height: 140px; max-height: 58dvh; }
+  .bb-title-hero-stage .bb-hero-showcase { min-height: 118px; max-height: 46dvh; }
+  .bb-hero-arrow { width: 32px; height: 32px; font-size: 1.3rem; }
+  .bb-hero-brief-line { font-size: 0.64rem; }
+  .bb-hero-brief-unlocks { font-size: 0.58rem; }
   .bb-title-nav-hub { gap: 7px; padding: 10px 12px; }
   .bb-hub-btn { min-height: 40px; font-size: 0.9rem; }
 
@@ -441,7 +448,10 @@ html.bb-rot-landscape .bb-title-clean {
   align-items: center;
 }
 html.bb-rot-landscape .bb-title-hero-stage { padding: 6px 10px; }
-html.bb-rot-landscape .bb-title-hero-stage .bb-hero-showcase { min-height: 140px; max-height: 58%; }
+html.bb-rot-landscape .bb-title-hero-stage .bb-hero-showcase { min-height: 118px; max-height: 46%; }
+html.bb-rot-landscape .bb-hero-arrow { width: 32px; height: 32px; font-size: 1.3rem; }
+html.bb-rot-landscape .bb-hero-brief-line { font-size: 0.64rem; }
+html.bb-rot-landscape .bb-hero-brief-unlocks { font-size: 0.58rem; }
 html.bb-rot-landscape .bb-title-nav-hub { gap: 7px; padding: 10px 12px; }
 html.bb-rot-landscape .bb-hub-btn { min-height: 40px; font-size: 0.9rem; }
 html.bb-rot-landscape .bb-sub-panel {

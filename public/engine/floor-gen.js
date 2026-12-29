@@ -360,26 +360,73 @@
 
     function spawnWaveEnemies(cnt) {
       const rm = ctx.curRoom();
-      const spawnPos = (allowPillarSkip) => {
-        let sx = randf(220, ROOM_W - 220), sy = randf(200, ROOM_H - 200);
-        if (Math.hypot(sx - g.px, sy - g.py) < 280) sy = g.py > ROOM_H * 0.5 ? 220 : ROOM_H - 220;
-        if (!allowPillarSkip && ctx.pointInPillar(rm, sx, sy, 48)) sx += 180;
+      // Row 41: room-seeded encounter archetype & formation roller so rooms never feel copy-pasted
+      const encSeed = ((((g.runSeed || 1337) * 2654435761) ^ (g.floorNum * 73856093) ^ (g.roomX * 19349663) ^ (g.roomY * 83492791) ^ ((g.roomZ || 0) * 15485863) ^ ((g.roomsCleared || 0) * 2246822519) ^ (cnt * 974634777)) >>> 0) || 41;
+      const er = makeRng(encSeed), erf = (a, b) => a + er() * (b - a);
+      const archPool = ["SWARM_PACK", "PHALANX", "CROSSFIRE", "BLITZ_SQUAD", "PINCER_AMBUSH", "SKIRMISH_MIX"].filter((a) => a !== g.lastEncounterArchetype);
+      const archetype = archPool[Math.floor(er() * archPool.length)] || "SKIRMISH_MIX";
+      g.lastEncounterArchetype = archetype; rm.encounterArchetype = archetype;
+
+      const minX = 220, maxX = ROOM_W - 220, minY = 200, maxY = ROOM_H - 200;
+      const spawnPos = (allowPillarSkip, slotIdx, kind) => {
+        let sx, sy;
+        const oppX = g.px > ROOM_W * 0.5 ? minX + 160 : maxX - 160;
+        const oppY = g.py > ROOM_H * 0.5 ? minY + 110 : maxY - 110;
+        if (archetype === "CROSSFIRE" && kind === 3) {
+          sx = (slotIdx % 2 === 0) ? erf(ROOM_W * 0.22, ROOM_W * 0.36) : erf(ROOM_W * 0.64, ROOM_W * 0.78);
+          sy = g.py > ROOM_H * 0.5 ? erf(minY + 10, minY + 170) : erf(maxY - 170, maxY - 10);
+        } else if (archetype === "PINCER_AMBUSH") {
+          const left = (slotIdx % 2 === 0);
+          sx = left ? erf(ROOM_W * 0.24, ROOM_W * 0.39) : erf(ROOM_W * 0.61, ROOM_W * 0.76);
+          sy = erf(ROOM_H * 0.28, ROOM_H * 0.66);
+        } else if (archetype === "PHALANX") {
+          const spread = (slotIdx - (cnt - 1) * 0.5) * 145;
+          sx = clamp(oppX + spread, minX, maxX);
+          sy = clamp(oppY + (kind === 3 ? (g.py > ROOM_H * 0.5 ? -90 : 90) : (kind === 1 ? 65 : 15)), minY, maxY);
+        } else if (archetype === "BLITZ_SQUAD") {
+          sx = (slotIdx % 2 === 0) ? erf(ROOM_W * 0.24, ROOM_W * 0.40) : erf(ROOM_W * 0.60, ROOM_W * 0.76);
+          sy = clamp(ROOM_H * 0.48 + erf(-180, 180), minY, maxY);
+        } else if (archetype === "SWARM_PACK") {
+          const ang = (slotIdx / Math.max(1, cnt)) * PI * 1.4 - PI * 0.7;
+          sx = clamp(oppX + Math.cos(ang) * erf(120, 260), minX, maxX);
+          sy = clamp(oppY + Math.sin(ang) * erf(90, 200), minY, maxY);
+        } else {
+          sx = erf(minX + 120, maxX - 120); sy = erf(minY + 30, maxY - 120);
+        }
+        if (Math.hypot(sx - g.px, sy - g.py) < 300) sy = g.py > ROOM_H * 0.5 ? minY + 20 : maxY - 20;
+        if (!allowPillarSkip && ctx.pointInPillar(rm, sx, sy, 48)) sx = clamp(sx + (sx > ROOM_W * 0.5 ? -180 : 180), minX, maxX);
         return [sx, sy];
       };
+
+      const maxBrutes = g.floorNum <= 1 ? (cnt >= 4 ? 1 : 0) : 2;
+      const maxSnipers = g.floorNum <= 1 ? 1 : (g.floorNum <= 2 ? 2 : Math.max(2, Math.floor(cnt * 0.4)));
+      let brutes = 0, snipers = 0, chargers = 0;
+      const pickKind = (i) => {
+        const allowC = g.floorNum >= 2;
+        let k = 0;
+        if (archetype === "SWARM_PACK") k = i === cnt - 1 ? (er() < 0.5 && allowC ? 2 : 3) : 0;
+        else if (archetype === "PHALANX") k = i === 0 && maxBrutes > 0 ? 1 : (i === 1 && snipers < maxSnipers ? 3 : (g.floorNum >= 2 && er() < 0.35 && brutes < maxBrutes ? 1 : 0));
+        else if (archetype === "CROSSFIRE") k = (i < 2 && snipers < maxSnipers) ? 3 : (allowC && er() < 0.45 ? 2 : 0);
+        else if (archetype === "BLITZ_SQUAD") k = (allowC && i % 2 === 0 && chargers < (g.floorNum <= 1 ? 1 : 3)) ? 2 : (i === cnt - 1 && brutes < maxBrutes && g.floorNum >= 2 ? 1 : 0);
+        else if (archetype === "PINCER_AMBUSH") k = (i === 0 && brutes < maxBrutes) ? 1 : (i === 1 && snipers < maxSnipers ? 3 : (allowC && i === 2 ? 2 : 0));
+        else { const r = er(); k = (r < 0.22 && brutes < maxBrutes) ? 1 : (r < 0.46 && snipers < maxSnipers ? 3 : (r < 0.72 && allowC ? 2 : 0)); }
+        if (k === 1 && brutes >= maxBrutes) k = 0;
+        if (k === 3 && snipers >= maxSnipers) k = 0;
+        if (k === 2 && !allowC) k = 0;
+        if (k === 1) brutes += 1; else if (k === 3) snipers += 1; else if (k === 2) chargers += 1;
+        return k;
+      };
       for (let i = 0; i < cnt; i += 1) {
-        const allowBrute = g.floorNum >= 2 || cnt >= 4;
-        const k = g.floorNum === 1 ? (i === 2 ? 3 : (allowBrute && i === 1 ? 1 : 0))
-          : g.floorNum <= 3 ? (i === 0 ? 1 : (i % 3 === 0 ? 3 : (i % 2 === 0 ? 2 : 0)))
-          : (i % 4 === 0 ? 1 : (i % 4 === 1 ? 2 : (i % 4 === 2 ? 3 : 0)));
-        const [sx, sy] = spawnPos(false);
+        const k = pickKind(i);
+        const [sx, sy] = spawnPos(false, i, k);
         spawnEnemy(k, sx, sy);
       }
       // Aerial wingman escort: dash-only flying creatures unlock after Floor 2 Boss (Sky-Blink)
       if (ctx.hasMechanic("skyBlink") && cnt >= 4) {
-        const [fx1, fy1] = spawnPos(true);
+        const [fx1, fy1] = spawnPos(true, 0, 4);
         spawnEnemy(4, fx1, fy1);
         if (g.floorNum >= 2 && cnt >= 5) {
-          const [fx2, fy2] = spawnPos(true);
+          const [fx2, fy2] = spawnPos(true, 1, 5);
           spawnEnemy(5, fx2, fy2);
         }
       }

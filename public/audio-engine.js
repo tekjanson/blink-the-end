@@ -64,6 +64,88 @@
     var trackGen = 0;
     var bufferCache = {};
     var bufferLoading = {};
+    // Row 40: dynamic combat playbackRate + subtle eerie tension drone & heartbeat pulse
+    var tensionOscA = null;
+    var tensionOscB = null;
+    var tensionFilter = null;
+    var tensionGain = null;
+    var heartbeatTimer = null;
+
+    function targetPlaybackRate() {
+      if (beatIntensity === "battle") return 1.09;
+      if (beatIntensity === "boss") return 1.06;
+      return 1.0;
+    }
+
+    function applyPlaybackRate(rampSec) {
+      if (!activeSource || !activeSource.playbackRate || !ctx) return;
+      var rate = targetPlaybackRate();
+      var now = ctx.currentTime;
+      try {
+        activeSource.playbackRate.cancelScheduledValues(now);
+        activeSource.playbackRate.setValueAtTime(activeSource.playbackRate.value, now);
+        activeSource.playbackRate.linearRampToValueAtTime(rate, now + (typeof rampSec === "number" ? rampSec : 0.85));
+      } catch (e) {
+        activeSource.playbackRate.value = rate;
+      }
+    }
+
+    function stopHeartbeat() {
+      if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
+    }
+
+    function playHeartbeatThump() {
+      if (muted || !musicEnabled || musicLevel === "off" || beatIntensity === "idle") return;
+      if (!ctx || ctx.state !== "running") return;
+      var lvl = typeof MUSIC_LEVEL_GAIN[musicLevel] === "number" ? MUSIC_LEVEL_GAIN[musicLevel] : 0.30;
+      var peak = lvl * (beatIntensity === "boss" ? 0.30 : 0.22) * (musicDucked ? 0.45 : 1.0);
+      if (peak <= 0.002) return;
+      var beat = function (delay, f0, f1, dur, amp) {
+        var t0 = ctx.currentTime + delay;
+        var osc = ctx.createOscillator();
+        var g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f0, t0);
+        osc.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(amp, t0 + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.03);
+      };
+      beat(0, 62, 36, 0.14, peak);
+      beat(0.18, 54, 34, 0.12, peak * 0.65);
+    }
+
+    function syncTensionLayer() {
+      applyPlaybackRate(0.85);
+      var wantCombat = !muted && musicEnabled && musicLevel !== "off" && (beatIntensity === "battle" || beatIntensity === "boss");
+      if (!ctx || !wantCombat) {
+        stopHeartbeat();
+        if (tensionGain && ctx) {
+          try { tensionGain.gain.cancelScheduledValues(ctx.currentTime); tensionGain.gain.setValueAtTime(tensionGain.gain.value, ctx.currentTime); tensionGain.gain.linearRampToValueAtTime(0.0, ctx.currentTime + 0.9); } catch (e) { tensionGain.gain.value = 0; }
+        }
+        return;
+      }
+      if (!tensionGain) {
+        tensionFilter = ctx.createBiquadFilter(); tensionFilter.type = "lowpass"; tensionFilter.frequency.value = 175;
+        tensionGain = ctx.createGain(); tensionGain.gain.value = 0.0001;
+        tensionFilter.connect(tensionGain); tensionGain.connect(ctx.destination);
+        tensionOscA = ctx.createOscillator(); tensionOscA.type = "sine"; tensionOscA.frequency.value = 55;
+        tensionOscB = ctx.createOscillator(); tensionOscB.type = "triangle"; tensionOscB.frequency.value = 58.27;
+        tensionOscA.connect(tensionFilter); tensionOscB.connect(tensionFilter);
+        tensionOscA.start(); tensionOscB.start();
+      }
+      var target = targetBgmGain() * (beatIntensity === "boss" ? 0.30 : 0.24);
+      try { tensionGain.gain.cancelScheduledValues(ctx.currentTime); tensionGain.gain.setValueAtTime(tensionGain.gain.value, ctx.currentTime); tensionGain.gain.linearRampToValueAtTime(target, ctx.currentTime + 0.6); } catch (e) { tensionGain.gain.value = target; }
+      stopHeartbeat();
+      heartbeatTimer = setInterval(playHeartbeatThump, beatIntensity === "boss" ? 938 : 1034);
+    }
 
     function targetBgmGain() {
       if (muted || !musicEnabled || musicLevel === "off") return 0.0;
@@ -180,6 +262,7 @@
       var src = c.createBufferSource();
       src.buffer = audioBuffer;
       src.loop = true;
+      if (src.playbackRate) src.playbackRate.value = targetPlaybackRate();
       var fg = c.createGain();
       fg.gain.setValueAtTime(0.0001, now);
       fg.gain.linearRampToValueAtTime(1.0, now + fadeSec);
@@ -194,6 +277,7 @@
       activeFadeGain = fg;
       activeTrack = trackKey;
       applyBgmGain(0.35);
+      syncTensionLayer();
     }
 
     function startTrackPlayback(trackKey) {
@@ -274,11 +358,13 @@
       if (musicLevel === "off") {
         applyBgmGain(0.28);
         stopActiveSourceSoon(0.32);
+        syncTensionLayer();
       } else {
         applyBgmGain(0.28);
         if (desiredTrack && ctx && !muted) {
           startTrackPlayback(desiredTrack);
         }
+        syncTensionLayer();
       }
       return musicLevel;
     }
@@ -458,8 +544,11 @@
     }
 
     function setBeatIntensity(mode) {
-      beatIntensity = mode || "idle";
-      // Legacy API kept safe (real Lyria music tracks replace the old synth beep loop)
+      var norm = mode === "boss" ? "boss" : (mode === "battle" || mode === "wave" ? "battle" : "idle");
+      if (norm === beatIntensity) return beatIntensity;
+      beatIntensity = norm;
+      syncTensionLayer();
+      return beatIntensity;
     }
 
     function setMuted(val) {
@@ -473,6 +562,7 @@
           startTrackPlayback(desiredTrack);
         }
       }
+      syncTensionLayer();
       return muted;
     }
 
@@ -502,6 +592,10 @@
     function destroy() {
       trackGen += 1;
       stopActiveSourceSoon(0.05);
+      stopHeartbeat();
+      try { if (tensionOscA) tensionOscA.stop(); } catch (e) {}
+      try { if (tensionOscB) tensionOscB.stop(); } catch (e) {}
+      tensionOscA = null; tensionOscB = null; tensionFilter = null; tensionGain = null;
       if (fadeOutTimer) {
         clearTimeout(fadeOutTimer);
         fadeOutTimer = null;
@@ -515,6 +609,8 @@
       setMusicEnabled: setMusicEnabled,
       setVolume: setVolume,
       setBeatIntensity: setBeatIntensity,
+      getBeatIntensity: function () { return beatIntensity; },
+      getPlaybackRate: targetPlaybackRate,
       setMusicTrack: setMusicTrack,
       getMusicTrack: function () { return desiredTrack; },
       getActiveTrack: function () { return activeTrack; },

@@ -9,7 +9,11 @@
     const characterOverlay = document.getElementById("characterOverlay");
     const settingsOverlay = document.getElementById("settingsOverlay");
     const moreOverlay = document.getElementById("moreOverlay");
-    const heroPickerGrid = document.getElementById("heroPickerGrid");
+    const titleHeroStage = document.getElementById("titleHeroStage");
+    const titleHeroImg = document.getElementById("titleHeroImg");
+    const btnHeroPrev = document.getElementById("btnHeroPrev");
+    const btnHeroNext = document.getElementById("btnHeroNext");
+    const titleHeroDots = document.getElementById("titleHeroDots");
     const titleQuickTag = document.getElementById("titleQuickTag");
 
     const btnTitleCharacter = document.getElementById("btnTitleCharacter");
@@ -42,7 +46,6 @@
       if (characterOverlay) characterOverlay.classList.toggle("hidden", !onTitle || A.titleSubmenu !== "character");
       if (settingsOverlay) settingsOverlay.classList.toggle("hidden", !onTitle || A.titleSubmenu !== "settings");
       if (moreOverlay) moreOverlay.classList.toggle("hidden", !onTitle || A.titleSubmenu !== "more");
-      if (onTitle && A.titleSubmenu === "character") renderHeroPicker();
       if (onTitle && A.titleSubmenu === "settings") syncSettingsLabels();
     }
 
@@ -59,34 +62,73 @@
       return true;
     }
 
-    function renderHeroPicker() {
-      if (!heroPickerGrid) return;
-      A.clearEl(heroPickerGrid);
-      const curIdx = (A.engine && A.engine.state && A.engine.state.heroIdx) || 0;
+    // Row 42: Swipe / arrow / dot character carousel directly on the Title Screen
+    function cycleTitleHero(delta) {
+      if (!A.engine || !A.engine.state) return;
+      A.audio.unlock();
+      const step = delta < 0 ? -1 : 1;
+      A.engine.state.heroIdx = (A.engine.state.heroIdx + step + HEROES.length) % HEROES.length;
+      if (A.resetTitleIdle) A.resetTitleIdle();
+      if (A.audio && A.audio.play) A.audio.play("scrap");
+      if (titleHeroImg) {
+        const cls = step > 0 ? "bb-hero-swap-next" : "bb-hero-swap-prev";
+        titleHeroImg.classList.remove("bb-hero-swap-next", "bb-hero-swap-prev");
+        void titleHeroImg.offsetWidth;
+        titleHeroImg.classList.add(cls);
+      }
+      if (A.syncTitleDom) A.syncTitleDom();
+    }
+
+    if (titleHeroDots) {
+      A.clearEl(titleHeroDots);
       for (let i = 0; i < HEROES.length; i += 1) {
         const hd = HEROES[i];
-        const shortName = hd.name.split(" (")[1] ? hd.name.split(" (")[1].replace(")", "") : hd.name;
-        const btn = A.el("button", {
+        const dot = A.el("button", {
           type: "button",
-          className: "bb-hero-card" + (i === curIdx ? " bb-hero-card-active" : ""),
+          className: "bb-hero-dot" + (i === 0 ? " bb-hero-dot-active" : ""),
           "aria-label": "Select " + hd.name,
-        }, [
-          A.el("img", {
-            className: "bb-hero-card-img",
-            src: A.sprites.getUrl(hd.spriteKey),
-            alt: hd.name,
-          }),
-          A.el("span", { textContent: shortName }),
-        ]);
-        btn.addEventListener("click", () => {
-          A.audio.unlock();
-          A.engine.state.heroIdx = i;
-          if (A.syncTitleDom) A.syncTitleDom();
-          renderHeroPicker();
         });
-        heroPickerGrid.appendChild(btn);
+        dot.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          A.audio.unlock();
+          const prev = A.engine.state.heroIdx || 0;
+          A.engine.state.heroIdx = i;
+          if (A.resetTitleIdle) A.resetTitleIdle();
+          if (A.audio && A.audio.play && i !== prev) A.audio.play("scrap");
+          if (A.syncTitleDom) A.syncTitleDom();
+        });
+        titleHeroDots.appendChild(dot);
       }
     }
+
+    if (btnHeroPrev) btnHeroPrev.addEventListener("click", (ev) => { ev.stopPropagation(); cycleTitleHero(-1); });
+    if (btnHeroNext) btnHeroNext.addEventListener("click", (ev) => { ev.stopPropagation(); cycleTitleHero(1); });
+
+    if (titleHeroStage) {
+      let sx = 0, sy = 0, activeSwipe = false;
+      const startSwipe = (x, y) => { sx = x; sy = y; activeSwipe = true; };
+      const endSwipe = (x, y) => {
+        if (!activeSwipe) return;
+        activeSwipe = false;
+        const dx = x - sx, dy = y - sy;
+        if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          cycleTitleHero(dx < 0 ? 1 : -1);
+        }
+      };
+      titleHeroStage.addEventListener("touchstart", (e) => {
+        if (e.changedTouches && e.changedTouches[0]) startSwipe(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      }, { passive: true });
+      titleHeroStage.addEventListener("touchend", (e) => {
+        if (e.changedTouches && e.changedTouches[0]) endSwipe(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      }, { passive: true });
+      titleHeroStage.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button === 0) startSwipe(e.clientX, e.clientY);
+      });
+      titleHeroStage.addEventListener("pointerup", (e) => {
+        if (e.pointerType === "mouse") endSwipe(e.clientX, e.clientY);
+      });
+    }
+    A.cycleTitleHero = cycleTitleHero;
 
     function syncSettingsLabels() {
       if (btnSettingsMusic && A.audio && A.audio.getMusicLevel) {

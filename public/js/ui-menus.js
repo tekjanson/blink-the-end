@@ -8,7 +8,7 @@
   }
 
   function syncVersionBadges() {
-    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.34";
+    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.35";
     const label = "v" + String(ver).replace(/^v/i, "");
     if (A.titleVersionBadge) A.titleVersionBadge.textContent = label;
     if (A.pauseVersionBadge) A.pauseVersionBadge.textContent = label;
@@ -243,7 +243,12 @@
       A.touchBlinkHeld = false;
     }
     A.syncGameMusic();
-    A.audio.setBeatIntensity(ph === "playing" ? (A.engine.curRoom().type === ROOM_BOSS ? "boss" : "wave") : "idle");
+    const rmB = A.engine.curRoom ? A.engine.curRoom() : null;
+    const biMode = (ph === "playing" && rmB && !rmB.cleared && g.enemies.length > 0)
+      ? (rmB.type === ROOM_BOSS ? "boss" : "battle")
+      : "idle";
+    A.lastCombatAudioMode = biMode;
+    A.audio.setBeatIntensity(biMode);
     A.lastPhase = ph;
     syncVersionBadges();
     if (A.syncVoiceBugHud) A.syncVoiceBugHud();

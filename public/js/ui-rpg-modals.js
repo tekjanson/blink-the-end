@@ -48,6 +48,34 @@
     A.syncPlayerProfileButton();
     const shortHero = hd.name.split(" (")[1] ? hd.name.split(" (")[1].replace(")", "") : hd.name;
     if (A.titleQuickTag) A.titleQuickTag.textContent = `${g.deckMode === "eternal" ? "ETERNAL" : "SEASON"} · D${g.danger}`;
+    const abilEl = document.getElementById("titleHeroAbilities");
+    if (abilEl) {
+      const mv = (hd.kitSummary || "").replace(/MOVE:\s*/i, "").replace(/ATK:\s*/i, "").replace(/\s*•\s*/g, " · ");
+      const tOk = A.engine.hasHeroTrait();
+      abilEl.textContent = `${mv}${tOk ? ` — ${hd.traitName}` : ""}`;
+    }
+    const unlEl = document.getElementById("titleHeroUnlocks");
+    if (unlEl) {
+      const ul = A.engine.getEffectiveUnlockLevel();
+      if (g.deckMode === "eternal") {
+        unlEl.textContent = `UNLOCKED: ALL 9 MOVES (ETERNAL)`;
+      } else {
+        const msList = MECHANIC_MILESTONES || [];
+        const names = msList.slice(0, Math.min(msList.length, ul + 1)).map((m) => m.shortName);
+        const nxt = msList[ul + 1];
+        const tail = nxt ? ` · Next F${nxt.bossFloor}: ${nxt.shortName}` : " · ALL UNLOCKED";
+        unlEl.textContent = `UNLOCKED (${names.length}/${msList.length || 9}): ${names.join(" · ")}${tail}`;
+      }
+    }
+    const dotsWrap = document.getElementById("titleHeroDots");
+    if (dotsWrap) {
+      const dots = dotsWrap.querySelectorAll(".bb-hero-dot");
+      for (let di = 0; di < dots.length; di += 1) {
+        const act = di === g.heroIdx;
+        dots[di].classList.toggle("bb-hero-dot-active", act);
+        dots[di].setAttribute("aria-current", act ? "true" : "false");
+      }
+    }
     A.btnCycleHero.textContent = `< Hero: ${shortHero} >`;
     A.btnCycleDanger.textContent = `< Danger D${g.danger} (${Math.round(DANGER_HP[g.danger] * 100)}%) >`;
     if (A.btnResumeRun && A.loadSavedRun) {

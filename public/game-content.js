@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const GAME_VERSION = "3.0.34";
+  const GAME_VERSION = "3.0.35";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;
@@ -109,9 +109,9 @@
       id: "auto-striker", name: "Fault Tracer (Lexi)", hp: 82, speed: 348, armor: 0, startGun: 2, spriteKey: "hero-auto-striker", color: "#a855f7",
       traitName: "Lock-On", traitIcon: "bolt", traitDesc: "Every 3rd shot Exposes target & +10% speed while firing",
       hudBladeLabel: "VOLT LANCE",
-      kitSummary: "MOVE: Cyber-Skate Drift  •  ATK: Piercing Volt-Lance",
+      kitSummary: "MOVE: Cyber-Skate Drift  •  ATK: High-Power Piercing Volt-Lance",
       moveKit: { style: "skater", accelK: 34, decelK: 14, jumpMult: 1.08, gravMult: 0.98, maxAirJumps: 0, airJumpPower: 0, stompRadius: 0, hoverZ: 0, trailColor: "#a855f7" },
-      attackKit: { style: "volt-lance", cd: 0.30, dur: 0.16, range: 158, closeR: 48, coneDot: 0.72, beamHalfW: 34, dmgMult: 0.96, finisherMult: 1.26, kb: 240, lunge: 195, recoilBack: 130, poise: false, pierceBeam: true, chainCount: 0 },
+      attackKit: { style: "volt-lance", cd: 0.30, dur: 0.16, range: 158, closeR: 48, coneDot: 0.72, beamHalfW: 34, dmgMult: 1.18, finisherMult: 1.32, kb: 240, lunge: 195, recoilBack: 130, poise: false, pierceBeam: true, chainCount: 0 },
       animKit: { style: "skater", strideFreq: 1.30, hopAmp: 1.1, idleFreq: 5.4, idleAmp: 1.4, maxLean: 20, bankMult: 1.45, hoverBase: 0, stepDustColor: "#d8b4fe", stepDustInterval: 0.15 },
     },
     {

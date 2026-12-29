@@ -41,8 +41,11 @@
       g.demoMenuT = 0;
       g.demoMenuSteps = 0;
       g.demoMenuTarget = 0;
-      g.demoLastRoomKey = `${g.floorNum}:${g.roomX}:${g.roomY}:${g.roomsCleared}:${g.doorsTraversed}`;
+      g.demoLastRoomKey = `${g.floorNum}:${g.roomZ}:${g.roomX}:${g.roomY}:${g.roomsCleared}:${g.doorsTraversed}`;
       g.demoTicks = 0;
+      g.demoClimbStuckT = 0;
+      g.demoBestClimbZ = 0;
+      g.demoNoteT = 0;
       g.titleIdleT = 0;
       g.phaseLockMs = 600;
     }
@@ -65,13 +68,33 @@
       ctx.setPhase("title");
     }
 
-    function demoAvoidObstacles(rm, tx, ty, allowJump) {
+    function demoSteerTo(wx, wy) {
+      const dx = wx - g.px, dy = wy - g.py, dl = Math.hypot(dx, dy);
+      g.moveX = dl > 6 ? dx / dl : 0;
+      g.moveY = dl > 6 ? dy / dl : 0;
+      return dl;
+    }
+
+    function demoAvoidObstacles(rm, tx, ty, allowJump, tz) {
+      const targetZ = typeof tz === "number" ? tz : 0;
       for (const pl of rm.pillars) {
         const pcx = pl.x + pl.w * 0.5, pcy = pl.y + pl.h * 0.5;
         const dd = Math.hypot(g.px - pcx, g.py - pcy);
         if (dd < Math.max(pl.w, pl.h) * 0.62 + 34 && dd > 1) {
           g.moveX += ((g.px - pcx) / dd) * 1.4;
           g.moveY += ((g.py - pcy) / dd) * 1.4;
+        }
+      }
+      if (g.pz <= 10 && targetZ <= 10 && rm.plats) {
+        for (const p of rm.plats) {
+          if (p.floating) continue;
+          const pcx = p.x + p.w * 0.5, pcy = p.y + p.h * 0.5;
+          const nearX = g.px > p.x - 30 && g.px < p.x + p.w + 30;
+          const nearY = g.py > p.y - 30 && g.py < p.y + p.h + 30;
+          if (nearX && nearY && Math.hypot(tx - g.px, ty - g.py) > 100) {
+            const dx = g.px - pcx, dy = g.py - pcy, dd = Math.max(1, Math.hypot(dx, dy));
+            g.moveX += (dx / dd) * 1.1; g.moveY += (dy / dd) * 1.1;
+          }
         }
       }
       if (allowJump && g.pz <= 2 && Math.hypot(tx - g.px, ty - g.py) > 120) {
@@ -83,6 +106,124 @@
       }
       const mlen = Math.hypot(g.moveX, g.moveY);
       if (mlen > 1) { g.moveX /= mlen; g.moveY /= mlen; }
+    }
+
+    // Row 45: Physical Z-aware 3D navigation for stairs, floating platforms, spring pads & Sky-Blink crystals
+    function demoClimbToTarget(rm, tx, ty, tz, interactKind, rawDt) {
+      const interactDist = interactKind === "lore" ? 106 : 60;
+      const curGz = ctx.groundZAt(rm, g.px, g.py, g.pz);
+      if (g.pz > (g.demoBestClimbZ || 0) + 12) { g.demoBestClimbZ = g.pz; g.demoClimbStuckT = 0; }
+      else { g.demoClimbStuckT = (g.demoClimbStuckT || 0) + rawDt; }
+
+      // 1. Already at or above target altitude: walk cleanly to target & interact!
+      if (g.pz >= tz - 42) {
+        const dl = demoSteerTo(tx, ty);
+        if (g.pz > curGz + 8 && g.pvz < 0) g.jumpHeld = true;
+        if (dl < interactDist && Math.abs(g.pz - tz) < 48 && g.portalCd <= 0) {
+          ctx.interactRoom();
+          return;
+        }
+        // Check if straight path needs a Sky-Blink hop to reach a distant high platform
+        if (dl > 170 && ctx.hasMechanic("skyBlink") && g.blinkCharges > 0 && rm.skyAnchors) {
+          let bestA = -1, bestScore = 9999;
+          const maxR = ctx.getBlinkRange() + 100;
+          for (let ai = 0; ai < rm.skyAnchors.length; ai += 1) {
+            const anc = rm.skyAnchors[ai];
+            if (!anc || anc.cooldown > 0) continue;
+            const ad = Math.hypot(anc.x - g.px, anc.y - g.py);
+            const td = Math.hypot(anc.x - tx, anc.y - ty);
+            if (ad > 28 && ad <= maxR && Math.abs(anc.z - g.pz) <= 230 && td < dl - 45 && td < bestScore) {
+              bestScore = td; bestA = ai;
+            }
+          }
+          if (bestA >= 0) {
+            const anc = rm.skyAnchors[bestA];
+            g.hoverSkyAnchorIdx = bestA;
+            g.aimActive = true; g.aimX = anc.x - g.px; g.aimY = anc.y - g.py; g.pAngle = Math.atan2(g.aimY, g.aimX);
+            g.blinkHeld = true; ctx.updateBlinkTarget(); g.blinkHeld = false;
+            ctx.executeBlink(false);
+            return;
+          }
+        }
+        if (dl > 85 && g.pz <= curGz + 2 && ctx.groundZAt) {
+          const lx = g.px + g.moveX * 48, ly = g.py + g.moveY * 48;
+          if (ctx.groundZAt(rm, lx, ly, g.pz) < curGz - 24) { g.jumpReq = true; g.jumpHeld = true; }
+        }
+        return;
+      }
+
+      // 2. Below target altitude: use ready Sky-Blink Crystal if it vaults us higher toward target
+      if (ctx.hasMechanic("skyBlink") && g.blinkCharges > 0 && rm.skyAnchors && rm.skyAnchors.length > 0) {
+        let bestAi = -1, bestGain = 0;
+        const maxR = ctx.getBlinkRange() + 105;
+        for (let ai = 0; ai < rm.skyAnchors.length; ai += 1) {
+          const anc = rm.skyAnchors[ai];
+          if (!anc || anc.cooldown > 0) continue;
+          const d = Math.hypot(anc.x - g.px, anc.y - g.py);
+          if (d < 24 || d > maxR || Math.abs(anc.z - g.pz) > 235) continue;
+          const zGain = anc.z - g.pz;
+          if (zGain > 16 && anc.z <= tz + 40 && zGain > bestGain) {
+            bestGain = zGain; bestAi = ai;
+          }
+        }
+        if (bestAi >= 0) {
+          const anc = rm.skyAnchors[bestAi];
+          g.hoverSkyAnchorIdx = bestAi;
+          g.aimActive = true; g.aimX = anc.x - g.px; g.aimY = anc.y - g.py; g.pAngle = Math.atan2(g.aimY, g.aimX);
+          g.blinkHeld = true; ctx.updateBlinkTarget(); g.blinkHeld = false;
+          ctx.executeBlink(false);
+          return;
+        }
+      }
+
+      // 3. Pick next stepped platform above current groundZ
+      const plats = (rm.plats || []).filter((p) => p.z > curGz + 10 && p.z <= tz + 28);
+      plats.sort((a, b) => a.z - b.z);
+      let nextP = null;
+      for (let i = 0; i < plats.length; i += 1) {
+        const p = plats[i];
+        if (p.z <= curGz + 190) { nextP = p; break; }
+      }
+      if (!nextP) {
+        demoSteerTo(tx, ty);
+        if (g.pz <= curGz + 2) { g.jumpReq = true; g.jumpHeld = true; }
+        return;
+      }
+      const pcx = nextP.x + nextP.w * 0.5, pcy = nextP.y + nextP.h * 0.5;
+      const zNeed = nextP.z - curGz;
+
+      // 4. If next step is higher than a normal jump (or stuck under a bastion), hit the spring pad on curGz!
+      const needPad = zNeed > 102 || (g.demoClimbStuckT > 1.2 && !nextP.floating);
+      if (rm.pads && rm.pads.length > 0 && needPad) {
+        let bestPad = null, bpd = 9999;
+        for (let i = 0; i < rm.pads.length; i += 1) {
+          const pd = rm.pads[i];
+          if (Math.abs((pd.z || 0) - curGz) > 36) continue;
+          const d = Math.hypot(pd.x - g.px, pd.y - g.py);
+          if (d < bpd) { bpd = d; bestPad = pd; }
+        }
+        if (bestPad) {
+          demoSteerTo(bestPad.x, bestPad.y);
+          if (g.pz > curGz + 20) {
+            demoSteerTo(pcx, pcy);
+            g.jumpHeld = true;
+          }
+          return;
+        }
+      }
+
+      // 5. Steer onto next platform edge, jump cleanly, double-jump if needed, and glide onto deck!
+      const dlP = demoSteerTo(pcx, pcy);
+      const insideXY = g.px > nextP.x + 8 && g.px < nextP.x + nextP.w - 8 && g.py > nextP.y + 8 && g.py < nextP.y + nextP.h - 8;
+      if (g.pz > curGz + 4) {
+        g.jumpHeld = true;
+        if (g.pvz < 70 && g.pz < nextP.z + 18 && (g.airJumpsLeft || 0) > 0) g.jumpReq = true;
+      } else if (insideXY || dlP < Math.max(nextP.w, nextP.h) * 0.52 + 88) {
+        g.jumpReq = true; g.jumpHeld = true;
+      } else if (g.demoClimbStuckT > 1.4) {
+        g.demoClimbStuckT = 0;
+        g.jumpReq = true; g.jumpHeld = true;
+      }
     }
 
     function stepDemoAi(rawDt) {
@@ -143,6 +284,11 @@
         }
         return;
       }
+      if (g.phase === "journalNote") {
+        g.demoNoteT = (g.demoNoteT || 0) + rawDt;
+        if (g.demoNoteT >= 1.4) { g.demoNoteT = 0; ctx.closeJournalNote(); }
+        return;
+      }
       if (g.phase !== "playing") { ctx.setPhase("playing"); return; }
 
       g.demoElapsed += rawDt;
@@ -162,9 +308,9 @@
       }
 
       const rm = ctx.curRoom();
-      const rk = `${g.floorNum}:${g.roomX}:${g.roomY}:${g.roomsCleared}:${g.doorsTraversed}`;
+      const rk = `${g.floorNum}:${g.roomZ}:${g.roomX}:${g.roomY}:${g.roomsCleared}:${g.doorsTraversed}`;
       if (rk !== g.demoLastRoomKey) {
-        g.demoLastRoomKey = rk; g.demoStuckT = 0;
+        g.demoLastRoomKey = rk; g.demoStuckT = 0; g.demoClimbStuckT = 0; g.demoBestClimbZ = 0;
         if ((rm.type === ROOM_COMBAT || rm.type === ROOM_BOSS) && !rm.cleared) g.demoReadT = 1.1;
       } else if (rm.cleared) {
         g.demoStuckT += rawDt;
@@ -198,8 +344,14 @@
       if (rm.type === ROOM_TREASURE && !rm.rewardTaken) {
         const dx = ROOM_W * 0.5 - g.px, dy = ROOM_H * 0.5 - g.py, dl = Math.hypot(dx, dy);
         g.moveX = dl > 4 ? dx / dl : 0; g.moveY = dl > 4 ? dy / dl : 0;
-        demoAvoidObstacles(rm, ROOM_W * 0.5, ROOM_H * 0.5, false);
+        demoAvoidObstacles(rm, ROOM_W * 0.5, ROOM_H * 0.5, false, 0);
         if (dl < 95) ctx.interactRoom();
+      } else if (rm.type === ROOM_TREASURE && rm.lorePuzzle && rm.lorePuzzle.active && !rm.lorePuzzle.collected) {
+        demoClimbToTarget(rm, rm.lorePuzzle.x, rm.lorePuzzle.y, rm.lorePuzzle.z, "lore", rawDt);
+      } else if (rm.type === content.ROOM_HEAL && !rm.rewardTaken && g.hp < g.maxHp * 0.85) {
+        const dl = demoSteerTo(ROOM_W * 0.5, ROOM_H * 0.5);
+        demoAvoidObstacles(rm, ROOM_W * 0.5, ROOM_H * 0.5, false, 0);
+        if (dl < 110) ctx.interactRoom();
       } else if (rm.type === ROOM_BOSS && rm.cleared && rm.bossDrop && rm.bossDrop.active && !rm.bossDrop.claimed) {
         const dx = rm.bossDrop.x - g.px, dy = rm.bossDrop.y - g.py, dl = Math.hypot(dx, dy);
         g.moveX = dl > 4 ? dx / dl : 0; g.moveY = dl > 4 ? dy / dl : 0;
@@ -277,13 +429,18 @@
         let dir = ctx.navBfsDir(g.hp < g.maxHp * 0.35);
         if (dir < 0) dir = ctx.navBfsDir(true);
         if (dir >= 0) {
-          let tx = dir === 1 ? ROOM_W - 18 : (dir === 3 ? 18 : ROOM_W * 0.5);
-          let ty = dir === 2 ? ROOM_H - 18 : (dir === 0 ? 18 : ROOM_H * 0.5);
-          if (dir === 4 && rm.stairUp) { tx = rm.stairUp.x; ty = rm.stairUp.y; }
-          else if (dir === 5 && rm.stairDown) { tx = rm.stairDown.x; ty = rm.stairDown.y; }
-          const dx = tx - g.px, dy = ty - g.py, dl = Math.hypot(dx, dy);
-          g.moveX = dl > 4 ? dx / dl : 0; g.moveY = dl > 4 ? dy / dl : 0;
-          demoAvoidObstacles(rm, tx, ty, false);
+          if (dir === 4 && rm.stairUp) {
+            demoClimbToTarget(rm, rm.stairUp.x, rm.stairUp.y, rm.stairUp.z, "stairUp", rawDt);
+          } else if (dir === 5 && rm.stairDown) {
+            const dl = demoSteerTo(rm.stairDown.x, rm.stairDown.y);
+            demoAvoidObstacles(rm, rm.stairDown.x, rm.stairDown.y, false, 0);
+            if (dl < 62 && g.pz < 32 && g.portalCd <= 0) ctx.interactRoom();
+          } else {
+            const tx = dir === 1 ? ROOM_W - 18 : (dir === 3 ? 18 : ROOM_W * 0.5);
+            const ty = dir === 2 ? ROOM_H - 18 : (dir === 0 ? 18 : ROOM_H * 0.5);
+            demoSteerTo(tx, ty);
+            demoAvoidObstacles(rm, tx, ty, false, 0);
+          }
         }
       }
       for (const gp of rm.gaps) {
@@ -374,6 +531,6 @@
       }
       return { t: g.time, sfxLog: sfxLog, state: g };
     }
-    ctx.startDemo = startDemo; ctx.stopDemo = stopDemo; ctx.demoAvoidObstacles = demoAvoidObstacles; ctx.stepDemoAi = stepDemoAi; ctx.loadScenario = loadScenario; ctx.stepScripted = stepScripted; ctx.seekToTime = seekToTime;
+    ctx.startDemo = startDemo; ctx.stopDemo = stopDemo; ctx.demoAvoidObstacles = demoAvoidObstacles; ctx.demoClimbToTarget = demoClimbToTarget; ctx.stepDemoAi = stepDemoAi; ctx.loadScenario = loadScenario; ctx.stepScripted = stepScripted; ctx.seekToTime = seekToTime;
   };
 });
