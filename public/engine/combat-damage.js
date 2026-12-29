@@ -332,7 +332,9 @@
         else if (randInt(100) < 25) ctx.spawnPickup(c.x + 12, c.y, 1, 12);
         onSfx("scrap");
       } else if (c.kind === CRATE_TNT) {
-        // Row 24: swinging/hitting a barrel directly detonates it IMMEDIATELY (use interact on top to arm fuse safely!)
+        // Row 29: freshly armed barrels have a brief grace window so arming never self-detonates
+        if ((c.armGraceT || 0) > 0) return;
+        // Row 24: swinging/hitting an unarmed barrel directly detonates it IMMEDIATELY
         detonateTnt(c);
       }
     }

@@ -1,4 +1,4 @@
-/* Clean 4-Option Main Menu, Categorized Submenus & Fair Intermission Card (Row 22 & Row 25) */
+/* Clean 4-Option Main Menu, Zero-Scroll Submenus & Fair Intermission Card */
 
 .bb-title-clean {
   display: grid;
@@ -113,37 +113,69 @@
   font-size: 0.88rem;
 }
 
-/* Categorized Submenu Modals (Character, Settings, More) */
+/* Unified Zero-Scroll Submenu Frame */
 .bb-sub-panel {
-  width: min(860px, 96vw);
-  max-height: 92dvh;
-  overflow-y: auto;
+  width: min(860px, 95vw);
+  max-height: calc(100dvh - 16px);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 18px;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(212, 175, 115, 0.55);
+  background: rgba(10, 15, 28, 0.96);
+  margin: auto;
 }
+
+.bb-sub-settings { width: min(760px, 95vw); }
+.bb-sub-more { width: min(680px, 95vw); }
 
 .bb-sub-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+  gap: 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
   padding-bottom: 8px;
+  flex: 0 0 auto;
+}
+
+.bb-sub-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .bb-sub-title {
   margin: 0;
-  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  font-size: clamp(1rem, 1.9vw, 1.28rem);
   font-weight: 900;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   color: #fde047;
+}
+
+.bb-sub-x {
+  min-width: 34px;
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 1.15rem;
+  line-height: 1;
+  font-weight: 900;
+}
+
+/* Character 2-Column Split (Zero Scroll) */
+.bb-char-layout {
+  display: grid;
+  grid-template-columns: minmax(190px, 0.85fr) minmax(0, 1.35fr);
+  gap: 12px;
+  align-items: stretch;
+  min-height: 0;
 }
 
 .bb-hero-picker-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -151,16 +183,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 8px 6px;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 4px;
   border-radius: 8px;
-  border: 2px solid rgba(100, 116, 139, 0.45);
+  border: 1.5px solid rgba(100, 116, 139, 0.45);
   background: rgba(15, 23, 42, 0.82);
   color: #e2e8f0;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 800;
   cursor: pointer;
-  transition: border-color 0.12s ease, background 0.12s ease;
+  min-width: 0;
 }
 
 .bb-hero-card:hover,
@@ -171,28 +204,47 @@
 }
 
 .bb-hero-card-img {
-  width: 56px;
-  height: 56px;
+  width: clamp(42px, 8vh, 66px);
+  height: clamp(42px, 8vh, 66px);
   object-fit: contain;
+}
+
+.bb-char-info-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
 }
 
 .bb-char-detail-box {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 4px;
+  padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(8, 12, 22, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(6, 10, 20, 0.78);
 }
 
 .bb-char-detail-box p {
   margin: 0;
+  font-size: clamp(0.68rem, 1.1vw, 0.80rem);
+  line-height: 1.28;
+}
+
+.bb-char-detail-box .bb-prog-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+  overflow: hidden;
+  justify-content: flex-start;
+  margin-top: 2px;
 }
 
 .bb-sub-cat-lbl {
-  margin: 4px 0 0;
-  font-size: 0.7rem;
+  margin: 0 0 4px;
+  font-size: 0.66rem;
   font-weight: 900;
   letter-spacing: 0.08em;
   color: #94a3b8;
@@ -202,70 +254,87 @@
 .bb-sub-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 7px;
 }
 
 .bb-sub-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 7px;
 }
 
-.bb-sub-footer {
-  display: flex;
+.bb-setup-compact .bb-menu-btn,
+.bb-sub-group .bb-menu-btn {
+  min-height: 36px;
+  padding: 5px 8px;
+  font-size: clamp(0.68rem, 1.05vw, 0.80rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Settings 2-Column Structured Groups */
+.bb-settings-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  justify-content: flex-end;
-  padding-top: 6px;
-  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.bb-sub-group {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(6, 10, 20, 0.62);
 }
 
 .bb-fair-ads-note {
-  margin: 2px 0 0;
-  font-size: 0.74rem;
+  margin: 5px 0 0;
+  font-size: 0.66rem;
   color: #94a3b8;
-  line-height: 1.35;
+  line-height: 1.25;
+}
+
+/* More Unified 3-Column Tile Grid */
+.bb-more-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bb-more-tile {
+  min-height: clamp(46px, 9vh, 66px);
+  padding: 8px;
+  font-size: clamp(0.74rem, 1.2vw, 0.90rem);
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 8px;
 }
 
 /* Fair Intermission Ad Card Overlay */
 .bb-ad-intermission-panel {
-  width: min(480px, 92vw);
+  width: min(460px, 92vw);
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 24px 20px;
+  gap: 10px;
+  padding: 20px 18px;
   border: 2px solid rgba(250, 204, 21, 0.55);
 }
 
-.bb-ad-intermission-kicker {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  color: #facc15;
-}
+.bb-ad-intermission-kicker { margin: 0; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.1em; color: #facc15; }
+.bb-ad-intermission-title { margin: 0; font-size: 1.2rem; font-weight: 900; color: #f8fafc; }
+.bb-ad-intermission-body { margin: 0; font-size: 0.84rem; line-height: 1.4; color: #cbd5e1; }
+.bb-ad-intermission-timer { margin: 0; font-size: 0.74rem; color: #7dd3fc; font-weight: 700; }
 
-.bb-ad-intermission-title {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 900;
-  color: #f8fafc;
-}
+/* Zero-Scroll Pause Polish */
+.bb-pause-panel { overflow: hidden; }
 
-.bb-ad-intermission-body {
-  margin: 0;
-  font-size: 0.86rem;
-  line-height: 1.45;
-  color: #cbd5e1;
-}
-
-.bb-ad-intermission-timer {
-  margin: 0;
-  font-size: 0.76rem;
-  color: #7dd3fc;
-  font-weight: 700;
-}
-
+/* Portrait Phone (<= 600px portrait / <= 480px wide) — ZERO SCROLL */
 @media (max-width: 600px) and (orientation: portrait), (max-width: 480px) {
   .bb-title-clean {
     grid-template-columns: 1fr;
@@ -273,30 +342,24 @@
     gap: 10px;
     align-items: stretch;
   }
-  .bb-title-hero-stage {
-    padding: 8px 10px;
-  }
-  .bb-title-hero-stage .bb-hero-showcase {
-    min-height: 160px;
-    max-height: 44dvh;
-  }
-  .bb-title-nav-hub {
-    gap: 8px;
-    padding: 10px 12px;
-  }
-  .bb-hub-btn {
-    min-height: 44px;
-    font-size: 0.96rem;
-  }
-  .bb-hero-picker-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .bb-sub-grid,
-  .bb-sub-grid-3 {
-    grid-template-columns: 1fr;
-  }
+  .bb-title-hero-stage { padding: 8px 10px; }
+  .bb-title-hero-stage .bb-hero-showcase { min-height: 160px; max-height: 44dvh; }
+  .bb-title-nav-hub { gap: 8px; padding: 10px 12px; }
+  .bb-hub-btn { min-height: 44px; font-size: 0.96rem; }
+
+  .bb-sub-panel { padding: 12px; gap: 8px; }
+  .bb-char-layout { grid-template-columns: 1fr; gap: 8px; }
+  .bb-hero-picker-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .bb-hero-card-img { width: 42px; height: 42px; }
+  .bb-hero-card { padding: 5px 2px; font-size: 0.66rem; }
+  .bb-settings-groups { grid-template-columns: 1fr; gap: 7px; }
+  .bb-more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .bb-more-tile { min-height: 52px; font-size: 0.80rem; }
+  .bb-setup-compact .bb-menu-btn,
+  .bb-sub-group .bb-menu-btn { min-height: 38px; font-size: 0.72rem; }
 }
 
+/* Short Landscape (iPhone 844x390 & Retroid 640x480) — ZERO SCROLL */
 @media (max-height: 500px) and (orientation: landscape) {
   .bb-title-clean {
     grid-template-columns: minmax(0, 1.25fr) minmax(210px, 0.85fr);
@@ -304,27 +367,44 @@
     gap: 10px;
     align-items: center;
   }
-  .bb-title-hero-stage {
-    padding: 6px 10px;
-  }
-  .bb-title-hero-stage .bb-hero-showcase {
-    min-height: 140px;
-    max-height: 58dvh;
-  }
-  .bb-title-nav-hub {
-    gap: 7px;
-    padding: 10px 12px;
-  }
-  .bb-hub-btn {
-    min-height: 40px;
-    font-size: 0.9rem;
-  }
+  .bb-title-hero-stage { padding: 6px 10px; }
+  .bb-title-hero-stage .bb-hero-showcase { min-height: 140px; max-height: 58dvh; }
+  .bb-title-nav-hub { gap: 7px; padding: 10px 12px; }
+  .bb-hub-btn { min-height: 40px; font-size: 0.9rem; }
+
   .bb-sub-panel {
-    padding: 10px 14px;
-    gap: 8px;
+    width: min(820px, calc(100vw - 16px));
+    max-height: calc(100dvh - 12px);
+    padding: 9px 12px;
+    gap: 6px;
   }
-  .bb-hero-card-img {
-    width: 40px;
-    height: 40px;
+  .bb-sub-header { padding-bottom: 5px; }
+  .bb-sub-title { font-size: 0.96rem; }
+  .bb-sub-x { min-height: 28px; min-width: 30px; padding: 0 8px; }
+  .bb-char-layout { grid-template-columns: minmax(150px, 0.72fr) minmax(0, 1.48fr); gap: 8px; }
+  .bb-hero-picker-grid { gap: 5px; }
+  .bb-hero-card { padding: 4px; gap: 2px; font-size: 0.66rem; }
+  .bb-hero-card-img { width: 38px; height: 38px; }
+  .bb-char-detail-box { padding: 5px 8px; gap: 2px; }
+  .bb-char-detail-box p { font-size: 0.65rem; line-height: 1.22; }
+  .bb-settings-groups { gap: 6px; }
+  .bb-sub-group { padding: 6px 8px; }
+  .bb-sub-cat-lbl { font-size: 0.58rem; margin-bottom: 3px; }
+  .bb-setup-compact .bb-menu-btn,
+  .bb-sub-group .bb-menu-btn { min-height: 30px; padding: 3px 6px; font-size: 0.66rem; }
+  .bb-fair-ads-note { font-size: 0.60rem; margin-top: 3px; }
+  .bb-more-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .bb-more-tile { min-height: 44px; font-size: 0.72rem; padding: 5px; }
+
+  .bb-pause-panel {
+    max-width: 660px;
+    padding: 8px 12px;
+    gap: 4px;
+    max-height: calc(100dvh - 12px);
   }
+  .bb-pause-head { margin-bottom: 0; }
+  .bb-pause-panel .bb-ctrl-title { font-size: 1rem; margin: 0; }
+  .bb-pause-panel .bb-pause-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .bb-pause-panel .bb-menu-primary { min-height: 32px; font-size: 0.84rem; }
+  .bb-pause-panel .bb-pause-grid .bb-menu-btn { min-height: 28px; padding: 3px 6px; font-size: 0.66rem; }
 }

@@ -47,15 +47,18 @@
       ctx.fillRect(roomLeft, spanTop, roomW, spanH + 2);
 
       if (skyImg) {
+        // Row 28: keep skyline scale & horizontal phase strictly locked to constant wallH (never spanH)
+        // so jumping/double-jumping never zooms or zips the city skyline sideways!
         const iw = skyImg.naturalWidth || 1536;
         const ih = skyImg.naturalHeight || 320;
-        const drawH = Math.max(spanH * 1.15, wallH * 1.45, 96 * syScale);
+        const drawH = Math.max(wallH * 2.0, 180 * syScale);
         const drawW = drawH * (iw / Math.max(1, ih));
-        const pxShift = ((g.camX || 0) * 0.12) % Math.max(1, drawW);
-        const pyShift = altFrac * Math.max(0, drawH - spanH) * 0.55;
+        const pxShift = (((g.camX || 0) * 0.12) % drawW + drawW) % drawW;
+        const pyShift = altFrac * Math.max(0, drawH - wallH) * 0.35;
+        const skyY = Math.min(wy0, wallBot - drawH + pyShift);
         for (let ox = roomLeft - pxShift - drawW; ox < roomLeft + roomW + drawW; ox += drawW - 2) {
           ctx.globalAlpha = 0.88;
-          ctx.drawImage(skyImg, ox, wallBot - drawH + pyShift, drawW, drawH);
+          ctx.drawImage(skyImg, ox, skyY, drawW, drawH);
         }
         ctx.globalAlpha = 1;
       }

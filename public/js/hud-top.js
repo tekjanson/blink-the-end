@@ -164,169 +164,162 @@
     // Row 18: Keep full-screen tactical map free of top HUD pill clutter
     if (g.phase === "playing" && A.mapExpanded) return;
 
-    // Labelled 4-Pill Top HUD Header — every gauge carries a clear self-explanatory caption
-    // (1 row landscape/desktop, 2x2 rows on portrait phones).
+    // Row 30: Sleek Floating 3-Cluster HUD (no full-width opaque slab, generous breathing room, zero text spam)
     const hudW = W - padL - padR;
-    A.ctx.fillStyle = "rgba(6,10,22,0.94)"; A.ctx.fillRect(padL, py, hudW, L.hudH);
-    A.ctx.strokeStyle = "rgba(148,163,184,0.35)"; A.ctx.lineWidth = 1.5; A.ctx.strokeRect(padL, py, hudW, L.hudH);
-    A.ctx.fillStyle = biome.accent; A.ctx.fillRect(padL, py + L.hudH - 3, hudW, 3);
-    const PL = layoutHudPills(L, padL, py, hudW, sc);
+    const hH = L.hudH;
     const hFont = L.fontHud;
-    const drawPill = (p, border) => { A.ctx.fillStyle = "rgba(15,23,42,0.92)"; A.ctx.fillRect(p.x, p.y, p.w, p.h); A.ctx.strokeStyle = border; A.ctx.lineWidth = 1.5; A.ctx.strokeRect(p.x, p.y, p.w, p.h); };
-    const clipIn = (p, fn) => { A.ctx.save(); A.ctx.beginPath(); A.ctx.rect(p.x + 2, p.y + 1, Math.max(10, p.w - 4), p.h - 2); A.ctx.clip(); fn(); A.ctx.restore(); };
-    // Pick the longest caption that fits (desktop gets words, handheld/phone gets crisp abbreviations)
-    const fit = (cands, maxW) => { for (const c of cands) { if (A.ctx.measureText(c).width <= maxW) return c; } return cands[cands.length - 1]; };
-    const tw = (txt) => A.ctx.measureText(txt).width;
-    const bar = (x, y, w, h, frac, col) => {
-      A.ctx.fillStyle = "#1e293b"; A.ctx.fillRect(x, y, w, h);
-      A.ctx.fillStyle = col; A.ctx.fillRect(x, y, w * Math.max(0, Math.min(1, frac)), h);
-      A.ctx.strokeStyle = "rgba(226,232,240,0.55)"; A.ctx.lineWidth = 1; A.ctx.strokeRect(x, y, w, h);
+    const rrect = (x, y, w, h, r) => {
+      const rr = Math.min(r, w * 0.5, h * 0.5);
+      A.ctx.beginPath();
+      A.ctx.moveTo(x + rr, y);
+      A.ctx.lineTo(x + w - rr, y); A.ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+      A.ctx.lineTo(x + w, y + h - rr); A.ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      A.ctx.lineTo(x + rr, y + h); A.ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+      A.ctx.lineTo(x, y + rr); A.ctx.quadraticCurveTo(x, y, x + rr, y);
+      A.ctx.closePath();
     };
+    const drawGlassPill = (x, y, w, h, border) => {
+      rrect(x, y, w, h, Math.min(10, h * 0.36));
+      A.ctx.fillStyle = "rgba(8,12,22,0.78)";
+      A.ctx.fill();
+      A.ctx.strokeStyle = border || "rgba(148,163,184,0.34)";
+      A.ctx.lineWidth = 1.25;
+      A.ctx.stroke();
+    };
+    const bar = (x, y, w, h, frac, col) => {
+      rrect(x, y, w, h, h * 0.5);
+      A.ctx.fillStyle = "rgba(30,41,59,0.92)";
+      A.ctx.fill();
+      const fw = Math.max(0, w * Math.max(0, Math.min(1, frac)));
+      if (fw > 1) {
+        rrect(x, y, Math.max(h, Math.min(w, fw)), h, h * 0.5);
+        A.ctx.fillStyle = col;
+        A.ctx.fill();
+      }
+    };
+    const tw = (txt) => A.ctx.measureText(txt).width;
+    const fit = (cands, maxW) => { for (const c of cands) { if (tw(c) <= maxW) return c; } return cands[cands.length - 1]; };
 
-    // Pill 1: Vitals — "HP" caption + health bar + value, ARM (armor) when there is room
-    const P1 = PL.p1;
-    drawPill(P1, "rgba(239,68,68,0.65)");
-    clipIn(P1, () => {
-      const cy = P1.y + P1.h * 0.52;
-      A.ctx.textAlign = "left"; A.ctx.font = hFont;
-      A.ctx.fillStyle = "#fca5a5"; A.ctx.fillText("HP", P1.x + 6, cy);
-      const hpFrac = Number.isFinite(g.hp) ? Math.max(0, Math.min(1, g.hp / Math.max(1, g.maxHp))) : 0;
-      const dispHp = (!Number.isFinite(g.hp) || g.hp <= 0) ? 0 : Math.max(1, Math.round(g.hp));
-      const hbx = P1.x + 10 + tw("HP");
-      const armTxt = fit([`ARM ${g.armor}`, `A${g.armor}`], P1.w * 0.3);
-      const hpTxt = fit([`${dispHp}/${Math.round(g.maxHp)}`, `${dispHp}`], P1.w * 0.32);
-      const room = P1.x + P1.w - 6 - tw(armTxt) - 6 - tw(hpTxt) - 5 - hbx;
-      const hbw = Math.max(24, Math.min(Math.round(P1.w * 0.46), room));
-      const hbh = Math.max(8, Math.round(P1.h * 0.4));
-      bar(hbx, P1.y + (P1.h - hbh) * 0.5, hbw, hbh, hpFrac, "#ef4444");
-      A.ctx.fillStyle = "#f8fafc"; A.ctx.fillText(hpTxt, hbx + hbw + 5, cy);
-      A.ctx.textAlign = "right"; A.ctx.fillStyle = "#38bdf8"; A.ctx.fillText(armTxt, P1.x + P1.w - 6, cy);
-    });
-
-    // Pill 2: Combat — ALWAYS shows the 3-tier Blade combo pips; adds Blink charges + split
-    // RECHARGE | XP strip once Blink unlocks. Every meter has its own caption.
-    const P2 = PL.p2;
+    const gap = Math.max(6, Math.round(10 * sc));
+    const isPort = H > W * 1.2 && W < 700;
+    const leftW = Math.min(isPort ? Math.round(hudW * 0.56) : Math.round(hudW * 0.34), 310);
+    const leftH = hH;
     const blinkUnlocked = A.engine.hasMechanic("blink");
-    drawPill(P2, blinkUnlocked ? "rgba(56,189,248,0.72)" : "rgba(250,204,21,0.72)");
-    clipIn(P2, () => {
-      const hkHud = HEROES[g.heroIdx] || HEROES[0];
-      const bladeCol = hkHud.color || "#fde047";
-      const cdDur = Math.max(0.12, A.engine.getSlashCooldown ? A.engine.getSlashCooldown() : ((hkHud.attackKit && hkHud.attackKit.cd) || 0.26));
-      const sFrac = g.slashCd <= 0 ? 1 : Math.max(0, 1 - g.slashCd / cdDur);
-      const cLit = (g.slashComboT || 0) > 0 ? ((g.slashCombo || 0) + 1) : 0;
-      const bladeDmgNow = Math.round(A.engine.getSlashDmg());
-      const fs = Math.max(8, Math.round(P2.h * 0.22));
-      const smFont = `800 ${fs}px ui-sans-serif, system-ui, sans-serif`;
-      const tagFont = `800 ${Math.max(7, fs - 1)}px ui-sans-serif, system-ui, sans-serif`;
-      const x0 = P2.x + 6, xR = P2.x + P2.w - 6;
-      const yTop = P2.y + P2.h * 0.22, yMid = P2.y + P2.h * 0.51, yBot = P2.y + P2.h * 0.80;
-      // Blade row: caption, 3 combo pips (3rd = orange finisher), READY cooldown bar, right value
-      const drawBladeRow = (y, rightTxt, rightCol) => {
-        A.ctx.textAlign = "left"; A.ctx.font = smFont; A.ctx.fillStyle = bladeCol;
-        const bLbl = fit(["BLADE", "BLD"], P2.w * 0.2);
-        A.ctx.fillText(bLbl, x0, y);
-        const pipW = Math.max(7, Math.round(fs * 0.85)), pipH = Math.max(5, Math.round(fs * 0.62)), pipGap = 3;
-        const pipX = x0 + tw(bLbl) + 5;
-        for (let cp = 0; cp < 3; cp += 1) {
-          const lit = cp < cLit;
-          A.ctx.fillStyle = lit ? (cp === 2 ? "#f97316" : bladeCol) : "#334155";
-          A.ctx.fillRect(pipX + cp * (pipW + pipGap), y - pipH * 0.5, pipW, pipH);
-          A.ctx.strokeStyle = lit ? "#fef9c3" : "rgba(148,163,184,0.55)"; A.ctx.lineWidth = 1;
-          A.ctx.strokeRect(pipX + cp * (pipW + pipGap), y - pipH * 0.5, pipW, pipH);
-        }
-        A.ctx.textAlign = "right"; A.ctx.font = smFont; A.ctx.fillStyle = rightCol;
-        A.ctx.fillText(rightTxt, xR, y);
-        const rdyX = pipX + 3 * (pipW + pipGap) + 4;
-        const rdyRoom = xR - tw(rightTxt) - 6 - rdyX;
-        A.ctx.font = tagFont;
-        const rdyLbl = rdyRoom > 70 ? "READY" : "RDY";
-        if (rdyRoom > tw(rdyLbl) + 18) {
-          A.ctx.textAlign = "left"; A.ctx.fillStyle = sFrac >= 1 ? "#fef08a" : "#94a3b8";
-          A.ctx.fillText(rdyLbl, rdyX, y);
-          const bx = rdyX + tw(rdyLbl) + 3;
-          bar(bx, y - 2, Math.min(60, rdyRoom - tw(rdyLbl) - 3), 4, sFrac, bladeCol);
-        }
-      };
-
-      if (!blinkUnlocked) {
-        // Pre-Blink: Blade header + Blade LV/XP strip + unlock hint, then combo row
-        const bLv = g.bladeLvl || 1;
-        const maxBLv = A.content.MAX_BLADE_LVL || 10;
-        const bXpFrac = bLv >= maxBLv ? 1 : Math.max(0, Math.min(1, (g.bladeXp || 0) / Math.max(1, g.bladeXpNext || 60)));
-        A.ctx.textAlign = "left"; A.ctx.font = smFont; A.ctx.fillStyle = bladeCol;
-        const bladeLbl = hkHud.hudBladeLabel || "BLADE";
-        const hdr = fit([`${bladeLbl} LV${bLv}`, `BLADE LV${bLv}`, `LV${bLv}`], P2.w * 0.56);
-        A.ctx.fillText(hdr, x0, P2.y + P2.h * 0.28);
-        A.ctx.textAlign = "right"; A.ctx.font = tagFont; A.ctx.fillStyle = "#94a3b8";
-        A.ctx.fillText(fit(["BEAT BOSS 1 → BLINK", "BOSS 1→BLINK", "F1→BLINK"], P2.w - tw(hdr) - 18), xR, P2.y + P2.h * 0.28);
-        bar(x0, P2.y + P2.h * 0.48, P2.w - 12, Math.max(3, Math.round(P2.h * 0.09)), bXpFrac, "#f97316");
-        A.ctx.font = smFont;
-        drawBladeRow(P2.y + P2.h * 0.77, fit([`${bladeDmgNow} DMG`, `${bladeDmgNow}`], P2.w * 0.3), "#fef08a");
-        return;
-      }
-
-      // Row 1: BLINK caption + charge dots (1 dot = 1 dash ready) + Blink level & damage
-      A.ctx.textAlign = "left"; A.ctx.font = smFont; A.ctx.fillStyle = EVO_COLORS[0];
-      const kLbl = fit(["BLINK", "BLK"], P2.w * 0.24);
-      A.ctx.fillText(kLbl, x0, yTop);
-      const dotR = Math.max(2.8, Math.round(fs * 0.34)), dotStep = dotR * 2 + 3;
-      const dotStart = x0 + tw(kLbl) + 4 + dotR;
-      for (let p = 0; p < Math.min(g.blinkMaxCharges, 5); p += 1) {
-        A.drawDiscOn(A.ctx, dotStart + p * dotStep, yTop, dotR, p < g.blinkCharges ? EVO_COLORS[0] : "#334155", 1);
-      }
-      A.ctx.textAlign = "right"; A.ctx.fillStyle = "#facc15";
-      const blinkDmg = Math.round(A.engine.getBlinkDmg());
-      A.ctx.fillText(fit([`LV${g.blinkLvl} · ${blinkDmg} DMG`, `LV${g.blinkLvl} ${blinkDmg}`, `L${g.blinkLvl}`], xR - (dotStart + Math.min(g.blinkMaxCharges, 5) * dotStep) - 4), xR, yTop);
-
-      // Row 2: split strip — left = RECHARGE (next charge refill), right = Blink XP to next level
-      const rMax = A.engine.getBlinkRechargeDur();
-      const rFrac = g.blinkCharges >= g.blinkMaxCharges ? 1 : Math.max(0, 1 - g.blinkRechargeT / Math.max(0.01, rMax));
-      const maxBlkLv = A.content.MAX_BLINK_LVL || 10;
-      const xpFrac = g.blinkLvl >= maxBlkLv ? 1 : Math.max(0, Math.min(1, (g.blinkXp || 0) / Math.max(1, g.blinkXpNext || 45)));
-      A.ctx.font = tagFont; A.ctx.textAlign = "left";
-      const wide = P2.w >= 190;
-      const rLbl = wide ? "RECHARGE" : "⟳", xLbl = g.blinkLvl >= maxBlkLv ? "MAX" : "XP";
-      const stripH = Math.max(3, Math.round(P2.h * 0.11));
-      const half = (P2.w - 12 - 8) * 0.5;
-      A.ctx.fillStyle = "#7dd3fc"; A.ctx.fillText(rLbl, x0, yMid);
-      bar(x0 + tw(rLbl) + 3, yMid - stripH * 0.5, Math.max(10, half - tw(rLbl) - 3), stripH, rFrac, EVO_COLORS[0]);
-      const xX = x0 + half + 8;
-      A.ctx.fillStyle = "#fde68a"; A.ctx.fillText(xLbl, xX, yMid);
-      bar(xX + tw(xLbl) + 3, yMid - stripH * 0.5, Math.max(10, half - tw(xLbl) - 3), stripH, xpFrac, "#facc15");
-
-      // Row 3: Blade combo pips + READY bar + FLOW streak (or Blade damage)
-      A.ctx.font = smFont;
-      const flowOn = g.flowStacks >= 2;
-      drawBladeRow(yBot, flowOn ? `FLOW x${g.flowStacks}` : fit([`${bladeDmgNow} DMG`, `${bladeDmgNow}`], P2.w * 0.3), flowOn ? "#34d399" : "#fef08a");
-    });
-
-    // Pill 3: Biome, Depth Zone & Relay Seals
-    const P3p = PL.p3;
-    drawPill(P3p, biome.accent);
-    clipIn(P3p, () => {
-      const rmTag = rm.type === ROOM_BOSS ? (rm.cleared ? "PORTAL" : "BOSS") : (rm.isEliteRoom && !rm.cleared ? "ELITE" : (rm.hasSeal && !rm.sealBroken ? "SEAL" : (rm.type === ROOM_HEAL ? "HEAL" : (rm.type === ROOM_SHRINE ? "SHRINE" : (rm.type === ROOM_FORGE ? "FORGE" : (rm.type === ROOM_SHOP ? "SHOP" : (rm.type === ROOM_TREASURE ? "RELIC" : (rm.type === ROOM_START ? "START" : "FIGHT"))))))));
-      const zoneTag = ZONE_NAMES ? (ZONE_NAMES[rm.zone || 0] || "OUTER") : "OUTER";
-      const sealTxt = ((g.floorSealsRequired || 0) > 0 && (g.floorSealsBroken || 0) < g.floorSealsRequired) ? ` ♦${g.floorSealsBroken}/${g.floorSealsRequired}` : "";
-      A.ctx.textAlign = "center"; A.ctx.font = hFont; A.ctx.fillStyle = biome.accent;
-      const biomeLabel = biome.shortName.replace(/^F(\d+):\s*/, "F$1 ");
-      A.ctx.fillText(fit([`${biomeLabel} | ${rmTag}${sealTxt}`, `F${g.floorNum} ${zoneTag} ${rmTag}${sealTxt}`, `F${g.floorNum} ${rmTag}${sealTxt}`, `F${g.floorNum}${sealTxt}`], P3p.w - 10), P3p.x + P3p.w * 0.5, P3p.y + P3p.h * 0.52);
-    });
-
-    // Pill 4: Economy, Tech Points & menu hotkeys (spelled out when there is room)
-    const P4 = PL.p4;
     const techUnlocked = A.engine.hasMechanic("techForge");
     const hasPts = techUnlocked && g.skillPts > 0;
-    drawPill(P4, hasPts ? "#34d399" : "rgba(250,204,21,0.68)");
-    clipIn(P4, () => {
-      A.ctx.textAlign = "center"; A.ctx.font = hFont; A.ctx.fillStyle = hasPts ? "#34d399" : "#facc15";
-      const fps = Math.round(A.fpsSmoothed);
-      const cands = hasPts
-        ? [`GOLD ${g.gold} | [T] +${g.skillPts} TECH PT | ${fps}fps`, `GOLD ${g.gold} | [T] +${g.skillPts} PT`, `${g.gold}G +${g.skillPts}PT`, `${g.gold}G`]
-        : (techUnlocked
-          ? [`GOLD ${g.gold} | [Y] GEAR | [T] TECH | ${fps}fps`, `GOLD ${g.gold} | [Y] GEAR | [T] TECH`, `GOLD ${g.gold} | [Y] [T]`, `${g.gold}G`]
-          : [`GOLD ${g.gold} | [Y] GEAR | ${fps}fps`, `GOLD ${g.gold} | [Y] GEAR`, `GOLD ${g.gold}`, `${g.gold}G`]);
-      A.ctx.fillText(fit(cands, P4.w - 10), P4.x + P4.w * 0.5, P4.y + P4.h * 0.52);
-    });
+    const hkHud = HEROES[g.heroIdx] || HEROES[0];
+    const bladeCol = hkHud.color || "#fde047";
+
+    // Right Pill: Gold (+ Tech Pts when available; hotkeys only on wide desktop)
+    const showDesktopKeys = W >= 1024 && !(A.isTouchUiActive && A.isTouchUiActive());
+    const rightFont = `800 ${Math.max(10, Math.min(13, Math.round(leftH * 0.31)))}px ui-sans-serif, system-ui, sans-serif`;
+    A.ctx.font = rightFont;
+    const rTxt = hasPts
+      ? `${g.gold}G  +${g.skillPts} PT`
+      : (showDesktopKeys ? (techUnlocked ? `${g.gold}G  [Y] [T]` : `${g.gold}G  [Y]`) : `${g.gold}G`);
+    const rightW = Math.max(58, Math.round(tw(rTxt) + 28));
+    const rightH = Math.max(26, Math.round(leftH * 0.72));
+    const rightX = padL + hudW - rightW;
+    const rightY = py + Math.round((leftH - rightH) * 0.5);
+    drawGlassPill(rightX, rightY, rightW, rightH, hasPts ? "rgba(52,211,153,0.75)" : "rgba(250,204,21,0.48)");
+    A.ctx.fillStyle = "#facc15";
+    A.ctx.beginPath(); A.ctx.arc(rightX + 11, rightY + rightH * 0.5, 4, 0, Math.PI * 2); A.ctx.fill();
+    A.ctx.textAlign = "left"; A.ctx.textBaseline = "middle"; A.ctx.font = rightFont;
+    A.ctx.fillStyle = hasPts ? "#6ee7b7" : "#fef08a";
+    A.ctx.fillText(rTxt, rightX + 20, rightY + rightH * 0.52);
+
+    // Center Pill: compact Floor · Room (+ Seals only when active)
+    const rmTag = rm.type === ROOM_BOSS ? (rm.cleared ? "PORTAL" : "BOSS") : (rm.isEliteRoom && !rm.cleared ? "ELITE" : (rm.hasSeal && !rm.sealBroken ? "SEAL" : (rm.type === ROOM_HEAL ? "HEAL" : (rm.type === ROOM_SHRINE ? "SHRINE" : (rm.type === ROOM_FORGE ? "FORGE" : (rm.type === ROOM_SHOP ? "SHOP" : (rm.type === ROOM_TREASURE ? "RELIC" : (rm.type === ROOM_START ? "START" : "FIGHT"))))))));
+    const sealTxt = ((g.floorSealsRequired || 0) > 0 && (g.floorSealsBroken || 0) < g.floorSealsRequired) ? ` ♦${g.floorSealsBroken}/${g.floorSealsRequired}` : "";
+    const cTxt = `F${g.floorNum} · ${rmTag}${sealTxt}`;
+    const cFont = `800 ${Math.max(10, Math.min(13, Math.round(leftH * 0.30)))}px ui-sans-serif, system-ui, sans-serif`;
+    A.ctx.font = cFont;
+    const availCenterW = rightX - (padL + leftW) - gap * 2;
+    if (availCenterW >= 62) {
+      const cDisp = fit([cTxt, `F${g.floorNum}${sealTxt}`], availCenterW - 16);
+      const centerW = Math.min(availCenterW, Math.max(60, Math.round(tw(cDisp) + 20)));
+      const centerH = rightH;
+      const centerX = padL + leftW + Math.round((availCenterW + gap * 2 - centerW) * 0.5);
+      drawGlassPill(centerX, rightY, centerW, centerH, biome.accent);
+      A.ctx.textAlign = "center"; A.ctx.fillStyle = "#f8fafc"; A.ctx.font = cFont;
+      A.ctx.fillText(cDisp, centerX + centerW * 0.5, rightY + centerH * 0.52);
+    }
+
+    // Left Floating Cluster: Vitals (HP bar + armor badge) on row 1, Blade pips / Blink dots + XP micro-bar on row 2
+    drawGlassPill(padL, py, leftW, leftH, blinkUnlocked ? "rgba(56,189,248,0.55)" : "rgba(250,204,21,0.45)");
+    A.ctx.save();
+    rrect(padL + 1, py + 1, leftW - 2, leftH - 2, Math.min(9, leftH * 0.34));
+    A.ctx.clip();
+    const lx0 = padL + 8, lxR = padL + leftW - 8;
+    const row1Y = py + leftH * 0.31;
+    const row2Y = py + leftH * 0.74;
+    const hpFrac = Number.isFinite(g.hp) ? Math.max(0, Math.min(1, g.hp / Math.max(1, g.maxHp))) : 0;
+    const dispHp = (!Number.isFinite(g.hp) || g.hp <= 0) ? 0 : Math.max(1, Math.round(g.hp));
+    const smFs = Math.max(9, Math.min(11, Math.round(leftH * 0.26)));
+    const smFont = `800 ${smFs}px ui-sans-serif, system-ui, sans-serif`;
+    const tagFont = `800 ${Math.max(8, smFs - 1)}px ui-sans-serif, system-ui, sans-serif`;
+    A.ctx.font = tagFont;
+    A.ctx.textAlign = "left"; A.ctx.fillStyle = "#fca5a5";
+    A.ctx.fillText("HP", lx0, row1Y + 0.5);
+    const hpLblW = tw("HP") + 5;
+    const armTag = g.armor > 0 ? `ARM ${g.armor}` : "";
+    const armW = armTag ? (tw(armTag) + 8) : 0;
+    const hpBarH = Math.max(10, Math.round(leftH * 0.30));
+    const hpBarX = lx0 + hpLblW;
+    const hpBarW = Math.max(48, lxR - hpBarX - armW);
+    bar(hpBarX, row1Y - hpBarH * 0.5, hpBarW, hpBarH, hpFrac, hpFrac < 0.3 ? "#f43f5e" : "#ef4444");
+    A.ctx.textAlign = "center"; A.ctx.fillStyle = "#ffffff"; A.ctx.font = tagFont;
+    A.ctx.fillText(`${dispHp}/${Math.round(g.maxHp)}`, hpBarX + hpBarW * 0.5, row1Y + 0.5);
+    if (armTag) {
+      A.ctx.textAlign = "right"; A.ctx.fillStyle = "#7dd3fc";
+      A.ctx.fillText(armTag, lxR, row1Y + 0.5);
+    }
+
+    // Row 2: Clean Weapon Combo Pips + Blade LV/XP OR Blink Charge Dots + RECHARGE | XP
+    const cLit = (g.slashComboT || 0) > 0 ? ((g.slashCombo || 0) + 1) : 0;
+    const flowOn = g.flowStacks >= 2;
+    A.ctx.textAlign = "left"; A.ctx.font = smFont; A.ctx.fillStyle = bladeCol;
+    const bLbl = fit(["BLADE", "BLD"], leftW * 0.22);
+    A.ctx.fillText(bLbl, lx0, row2Y);
+    const pipW = Math.max(6, Math.round(smFs * 0.78)), pipH = Math.max(5, Math.round(smFs * 0.58)), pipGap = 3;
+    let curX = lx0 + tw(bLbl) + 4;
+    for (let cp = 0; cp < 3; cp += 1) {
+      const lit = cp < cLit;
+      A.ctx.fillStyle = lit ? (cp === 2 ? "#f97316" : bladeCol) : "rgba(51,65,85,0.9)";
+      A.ctx.fillRect(curX + cp * (pipW + pipGap), row2Y - pipH * 0.5, pipW, pipH);
+    }
+    curX += 3 * (pipW + pipGap) + 6;
+    if (!blinkUnlocked) {
+      const bLv = g.bladeLvl || 1;
+      const maxBLv = A.content.MAX_BLADE_LVL || 10;
+      const bXpFrac = bLv >= maxBLv ? 1 : Math.max(0, Math.min(1, (g.bladeXp || 0) / Math.max(1, g.bladeXpNext || 60)));
+      const lvTxt = `LV${bLv}`;
+      A.ctx.textAlign = "right"; A.ctx.font = tagFont; A.ctx.fillStyle = "#fde68a";
+      A.ctx.fillText(lvTxt, lxR, row2Y);
+      const xpW = Math.max(18, lxR - tw(lvTxt) - 5 - curX);
+      bar(curX, row2Y - 2.5, xpW, 5, bXpFrac, "#f97316");
+    } else {
+      const dotR = 3.2, dotStep = dotR * 2 + 2.5;
+      const maxDots = Math.min(g.blinkMaxCharges, 5);
+      for (let p = 0; p < maxDots; p += 1) {
+        A.drawDiscOn(A.ctx, curX + dotR + p * dotStep, row2Y, dotR, p < g.blinkCharges ? EVO_COLORS[0] : "#334155", 1);
+      }
+      curX += maxDots * dotStep + 5;
+      const rMax = A.engine.getBlinkRechargeDur();
+      const rFrac = g.blinkCharges >= g.blinkMaxCharges ? 1 : Math.max(0, 1 - g.blinkRechargeT / Math.max(0.01, rMax));
+      const rightMeta = flowOn ? `FLOW x${g.flowStacks}` : `L${g.blinkLvl}`;
+      A.ctx.textAlign = "right"; A.ctx.font = tagFont;
+      A.ctx.fillStyle = flowOn ? "#34d399" : "#7dd3fc";
+      A.ctx.fillText(rightMeta, lxR, row2Y);
+      const rW = lxR - tw(rightMeta) - 5 - curX;
+      if (rW >= 18) bar(curX, row2Y - 2.5, rW, 5, rFrac, rW > 46 && g.blinkCharges < g.blinkMaxCharges ? "#38bdf8" : EVO_COLORS[0]);
+      // Subtle caption token for recharge strip audit parity when wide enough
+      if (rW >= 78 && g.blinkCharges < g.blinkMaxCharges) {
+        A.ctx.textAlign = "center"; A.ctx.fillStyle = "#e0f2fe";
+        A.ctx.fillText("RECHARGE", curX + rW * 0.5, row2Y - 6);
+      }
+    }
+    A.ctx.restore();
     // Centered Objective Mini-Game HUD Bar (active combat rooms only)
     if (g.phase === "playing" && rm.type === ROOM_COMBAT && !rm.cleared && rm.objType !== OBJ_NONE && !bossRef) {
       const obW = Math.min(hudW - 120, Math.max(180, W * 0.36)), obH = Math.max(22, Math.round(32 * sc)), obX = padL + (hudW - obW) * 0.5, obY = py + L.hudH + 6;

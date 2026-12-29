@@ -130,10 +130,11 @@
     const padY = Math.max(4, Math.round(h * 0.01)) + safeTop;
     // Bottom-anchored canvas HUD (card hand, dialogue, director bars) clears the home indicator
     const padB = Math.max(4, Math.round(h * 0.01)) + safeBottom;
-    // Portrait phones get a 2x2 labelled HUD so every gauge has room for a readable caption
-    const hudRows = (h > w * 1.2 && w < 700) ? 2 : 1;
-    const rowH = Math.max(compact ? 42 : 34, Math.round(54 * sc));
-    const hudH = hudRows === 2 ? rowH * 2 - 2 : rowH;
+    // Row 30: sleek floating single-row HUD everywhere (portrait phones get a slim 50px bar, never a giant double-decker slab)
+    const hudRows = 1;
+    const isPortraitPhone = h > w * 1.2 && w < 700;
+    const rowH = isPortraitPhone ? Math.max(46, Math.round(52 * sc)) : Math.max(compact ? 38 : 34, Math.round(44 * sc));
+    const hudH = rowH;
     const fXs = Math.max(10, Math.round(16 * sc));
     const fSm = Math.max(12, Math.round(20 * sc));
     const fMd = Math.max(15, Math.round(25 * sc));

@@ -105,7 +105,7 @@
       A.syncPhaseOverlays();
     }
     const inputPatch = { moveX: mx, moveY: my, aimX: gp.aimActive ? gp.ax : A.mouse.x, aimY: gp.aimActive ? gp.ay : A.mouse.y, aimActive: gp.aimActive || (A.mouse.active && isPlayingNow), jumpHeld: A.isKbActionDown("jump", A.keys) || A.touchJumpHeld || padJumpHeld, blinkHeld: blinkHeldNow };
-    if (A.touchHitHeld && isPlayingNow && A.engine.state.slashCd <= 0 && !A.engine.interactPrompt()) {
+    if (A.touchHitHeld && !A.touchHitConsumedInteract && isPlayingNow && A.engine.state.slashCd <= 0 && !A.engine.interactPrompt()) {
       inputPatch.slashReq = true;
     }
     A.engine.setInput(inputPatch);

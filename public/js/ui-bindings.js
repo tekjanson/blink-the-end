@@ -5,22 +5,22 @@
     const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
   // Mobile Touch Right-Thumb Action Buttons
   if (A.btnTouchBlink) {
-    const startBlink = (e) => { e.preventDefault(); A.lastTouchAt = Date.now(); A.touchSeen = true; A.audio.unlock(); A.triggerTouchBlinkStart(); };
-    const endBlink = (e) => { e.preventDefault(); A.lastTouchAt = Date.now(); A.triggerTouchBlinkEnd(); };
+    const startBlink = (e) => { e.preventDefault(); e.stopPropagation(); A.lastTouchAt = Date.now(); A.touchSeen = true; A.audio.unlock(); A.triggerTouchBlinkStart(); };
+    const endBlink = (e) => { e.preventDefault(); e.stopPropagation(); A.lastTouchAt = Date.now(); A.triggerTouchBlinkEnd(); };
     A.btnTouchBlink.addEventListener("touchstart", startBlink, { passive: false });
     A.btnTouchBlink.addEventListener("touchend", endBlink, { passive: false });
     A.btnTouchBlink.addEventListener("touchcancel", endBlink, { passive: false });
   }
   if (A.btnTouchHit) {
-    const startHit = (e) => { e.preventDefault(); A.lastTouchAt = Date.now(); A.touchSeen = true; A.audio.unlock(); A.triggerTouchHitStart(); };
-    const clrHit = (e) => { e.preventDefault(); A.lastTouchAt = Date.now(); A.triggerTouchHitEnd(); };
+    const startHit = (e) => { e.preventDefault(); e.stopPropagation(); A.lastTouchAt = Date.now(); A.touchSeen = true; A.audio.unlock(); A.triggerTouchHitStart(); };
+    const clrHit = (e) => { e.preventDefault(); e.stopPropagation(); A.lastTouchAt = Date.now(); A.triggerTouchHitEnd(); };
     A.btnTouchHit.addEventListener("touchstart", startHit, { passive: false });
     A.btnTouchHit.addEventListener("touchend", clrHit, { passive: false });
     A.btnTouchHit.addEventListener("touchcancel", clrHit, { passive: false });
   }
   if (A.btnTouchJump) {
-    const startJump = (e) => { e.preventDefault(); A.lastTouchAt = Date.now(); A.touchSeen = true; A.audio.unlock(); A.triggerTouchJumpStart(); };
-    const clrJump = (e) => { e.preventDefault(); A.lastTouchAt = Date.now(); A.triggerTouchJumpEnd(); };
+    const startJump = (e) => { e.preventDefault(); e.stopPropagation(); A.lastTouchAt = Date.now(); A.touchSeen = true; A.audio.unlock(); A.triggerTouchJumpStart(); };
+    const clrJump = (e) => { e.preventDefault(); e.stopPropagation(); A.lastTouchAt = Date.now(); A.triggerTouchJumpEnd(); };
     A.btnTouchJump.addEventListener("touchstart", startJump, { passive: false });
     A.btnTouchJump.addEventListener("touchend", clrJump, { passive: false });
     A.btnTouchJump.addEventListener("touchcancel", clrJump, { passive: false });

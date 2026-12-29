@@ -21,6 +21,7 @@
     A.touchBlinkHeld = false;
     A.touchJumpHeld = false;
     A.touchHitHeld = false;
+    A.touchHitConsumedInteract = false;
     Object.keys(A.rightTouchMap).forEach((k) => { delete A.rightTouchMap[k]; });
     if (A.btnTouchBlink) A.btnTouchBlink.classList.remove("bb-tbtn-active");
     if (A.btnTouchJump) A.btnTouchJump.classList.remove("bb-tbtn-active");
@@ -206,15 +207,29 @@
   }
   function triggerTouchHitStart() {
     if (window.PocketHaptics && typeof window.PocketHaptics.impact === "function") window.PocketHaptics.impact("light");
-    A.touchHitHeld = true;
+    A.touchHitConsumedInteract = false;
     if (A.btnTouchHit) A.btnTouchHit.classList.add("bb-tbtn-active");
     if (A.engine.state.phase === "playing") {
-      if (A.engine.state.qte.active && A.engine.state.qte.btn === 0) A.engine.executeQteCounter();
-      else if (!A.engine.interactRoom()) A.engine.setInput({ slashReq: true });
+      if (A.engine.state.qte.active && A.engine.state.qte.btn === 0) {
+        A.touchHitConsumedInteract = true;
+        A.touchHitHeld = false;
+        A.engine.executeQteCounter();
+        return;
+      }
+      if (A.engine.interactRoom()) {
+        // Row 29: consuming an interact (like ARM barrel fuse) MUST NOT fire a follow-up slash while thumb stays down!
+        A.touchHitConsumedInteract = true;
+        A.touchHitHeld = false;
+        A.engine.setInput({ slashReq: false });
+        return;
+      }
+      A.touchHitHeld = true;
+      A.engine.setInput({ slashReq: true });
     }
   }
   function triggerTouchHitEnd() {
     A.touchHitHeld = false;
+    A.touchHitConsumedInteract = false;
     if (A.btnTouchHit) A.btnTouchHit.classList.remove("bb-tbtn-active");
   }
   function triggerTouchJumpStart() {

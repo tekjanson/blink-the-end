@@ -63,6 +63,7 @@
         const c = g.crates[ci];
         if (!c) continue;
         c.hitFlash = Math.max(0, c.hitFlash - rawDt);
+        if (c.armGraceT > 0) c.armGraceT = Math.max(0, c.armGraceT - rawDt);
         if (c.fuseT > 0) { c.fuseT -= dt; if (c.fuseT <= 0) { ctx.detonateTnt(c); continue; } }
         if (Math.hypot(g.px - c.x, g.py - c.y) < 44 && g.pz <= 16 && c.kind === CRATE_GOLD) ctx.hitCrate(c);
       }
