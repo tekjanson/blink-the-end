@@ -105,6 +105,7 @@
   A.btnPauseTouch = document.getElementById("btnPauseTouch");
   A.btnPauseTips = document.getElementById("btnPauseTips");
   A.btnPausePaperRim = document.getElementById("btnPausePaperRim");
+  A.btnPauseOrient = document.getElementById("btnPauseOrient");
   A.btnPauseAds = document.getElementById("btnPauseAds");
   A.adBannerSlot = document.getElementById("adBannerSlot");
   A.btnResumeRun = document.getElementById("btnResumeRun");

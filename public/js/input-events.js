@@ -154,10 +154,10 @@
   });
   A.canvas.addEventListener("mousemove", (e) => {
     if (Date.now() - A.lastTouchAt < 500) return;
-    const rect = A.canvas.getBoundingClientRect();
+    const sp = A.toStagePoint ? A.toStagePoint(e.clientX, e.clientY) : { x: e.clientX, y: e.clientY };
     const pr = A.lastWorldProj;
-    A.mouse.x = (e.clientX - rect.left) / Math.max(0.01, pr.worldScale) + pr.rCamX - A.engine.state.px;
-    A.mouse.y = (e.clientY - rect.top - pr.wy0 - (pr.camLiftPx || 0)) / Math.max(0.01, pr.worldScale) + pr.rCamY - A.engine.state.py;
+    A.mouse.x = sp.x / Math.max(0.01, pr.worldScale) + pr.rCamX - A.engine.state.px;
+    A.mouse.y = (sp.y - pr.wy0 - (pr.camLiftPx || 0)) / Math.max(0.01, pr.worldScale) + pr.rCamY - A.engine.state.py;
     A.mouse.active = true;
   });
   A.canvas.addEventListener("mousedown", (e) => {
@@ -165,9 +165,9 @@
     A.audio.unlock();
     if (A.engine.state.demoMode && A.engine.state.phaseLockMs <= 0) { A.engine.stopDemo(); A.syncPhaseOverlays(); return; }
     if (A.engine.state.phase === "playing") {
-      const mRect = A.canvas.getBoundingClientRect();
-      const lx = e.clientX - mRect.left;
-      const ly = e.clientY - mRect.top;
+      const sp = A.toStagePoint ? A.toStagePoint(e.clientX, e.clientY) : { x: e.clientX, y: e.clientY };
+      const lx = sp.x;
+      const ly = sp.y;
       if (lx >= A.lastMinimapRect.x - 6 && lx <= A.lastMinimapRect.x + A.lastMinimapRect.w + 6 && ly >= A.lastMinimapRect.y - 6 && ly <= A.lastMinimapRect.y + A.lastMinimapRect.h + 6) {
         A.mapExpanded = !A.mapExpanded;
         if (A.mapExpanded) resetTransientInputs();
@@ -260,16 +260,18 @@
       if (!b || b.classList.contains("hidden")) continue;
       const br = b.getBoundingClientRect();
       if (br.width < 1) continue;
+      const rad = Math.min(br.width, br.height) * 0.5;
       const d = Math.hypot(clientX - (br.left + br.width * 0.5), clientY - (br.top + br.height * 0.5));
-      const edgeDist = d - br.width * 0.5;
+      const edgeDist = d - rad;
       if (edgeDist <= maxEdge && edgeDist < bestEdge) { bestEdge = edgeDist; bestKind = kind; }
     }
     if (!bestKind && relYRatio >= 0.55) return "hit";
     return bestKind;
   }
   function updateTouchStickFrom(t) {
-    const dx = t.clientX - A.touchStick.ox;
-    const dy = t.clientY - A.touchStick.oy;
+    const sp = A.toStagePoint ? A.toStagePoint(t.clientX, t.clientY) : { x: t.clientX, y: t.clientY };
+    const dx = sp.x - A.touchStick.ox;
+    const dy = sp.y - A.touchStick.oy;
     const dist = Math.hypot(dx, dy);
     const maxR = 62;
     if (dist < 0.14 * maxR) {
@@ -281,8 +283,8 @@
       A.touchStick.my = (dy / dist) * clamped;
       if (!A.coachState.moved) { A.coachState.moved = true; A.saveCoach(); }
     }
-    A.touchStick.cx = t.clientX;
-    A.touchStick.cy = t.clientY;
+    A.touchStick.cx = sp.x;
+    A.touchStick.cy = sp.y;
   }
   A.canvas.addEventListener("touchstart", (e) => {
     A.lastTouchAt = Date.now();
@@ -291,11 +293,13 @@
     if (A.engine.state.demoMode && A.engine.state.phaseLockMs <= 0) { A.engine.stopDemo(); A.syncPhaseOverlays(); return; }
     if (A.engine.state.phase !== "playing") return;
     e.preventDefault();
-    const rect = A.canvas.getBoundingClientRect();
+    const stageW = A.viewW || A.canvas.clientWidth || 640;
+    const stageH = A.viewH || A.canvas.clientHeight || 480;
     for (let i = 0; i < e.changedTouches.length; i += 1) {
       const t = e.changedTouches[i];
-      const lx = t.clientX - rect.left;
-      const ly = t.clientY - rect.top;
+      const sp = A.toStagePoint ? A.toStagePoint(t.clientX, t.clientY) : { x: t.clientX, y: t.clientY };
+      const lx = sp.x;
+      const ly = sp.y;
       if (!A.mapExpanded && lx >= A.lastMinimapRect.x - 8 && lx <= A.lastMinimapRect.x + A.lastMinimapRect.w + 8 && ly >= A.lastMinimapRect.y - 8 && ly <= A.lastMinimapRect.y + A.lastMinimapRect.h + 8) {
         A.mapExpanded = true;
         resetTransientInputs();
@@ -310,18 +314,18 @@
         return;
       }
       const isLefty = A.controlConfig.touch.layout === "lefty";
-      const inStickZone = isLefty ? lx >= rect.width * 0.40 : lx <= rect.width * 0.60;
+      const inStickZone = isLefty ? lx >= stageW * 0.40 : lx <= stageW * 0.60;
       if (A.touchStick.id === null && inStickZone) {
         A.touchStick.id = t.identifier;
-        A.touchStick.ox = t.clientX;
-        A.touchStick.oy = t.clientY;
-        A.touchStick.cx = t.clientX;
-        A.touchStick.cy = t.clientY;
+        A.touchStick.ox = lx;
+        A.touchStick.oy = ly;
+        A.touchStick.cx = lx;
+        A.touchStick.cy = ly;
         A.touchStick.mx = 0;
         A.touchStick.my = 0;
         A.touchStick.active = true;
       } else if (A.isTouchUiActive() && !inStickZone) {
-        const kind = findNearestTouchAction(t.clientX, t.clientY, ly / Math.max(1, rect.height));
+        const kind = findNearestTouchAction(t.clientX, t.clientY, ly / Math.max(1, stageH));
         if (kind) {
           A.rightTouchMap[t.identifier] = kind;
           if (kind === "hit") triggerTouchHitStart();

@@ -24,7 +24,7 @@
     const btnSettingsMusic = document.getElementById("btnSettingsMusic");
     const btnSettingsTouch = document.getElementById("btnSettingsTouch");
     const btnSettingsTips = document.getElementById("btnSettingsTips");
-    const btnSettingsRim = document.getElementById("btnSettingsRim");
+    const btnSettingsOrient = document.getElementById("btnSettingsOrient");
     const btnSettingsAds = document.getElementById("btnSettingsAds");
     const btnSettingsTestAd = document.getElementById("btnSettingsTestAd");
 
@@ -99,9 +99,7 @@
       if (btnSettingsTips) {
         btnSettingsTips.textContent = "TIPS: " + String(A.coachTipsMode || "on").toUpperCase();
       }
-      if (btnSettingsRim) {
-        btnSettingsRim.textContent = "RIM: " + (A.paperRimEnabled ? "ON" : "OFF");
-      }
+      if (A.syncOrientationLabels) A.syncOrientationLabels();
       if (btnSettingsAds && A.adManager) {
         btnSettingsAds.textContent = A.adManager.getStatusLabel();
       }
@@ -150,11 +148,9 @@
       if (A.cycleCoachTipsMode) A.cycleCoachTipsMode();
       syncSettingsLabels();
     });
-    if (btnSettingsRim) btnSettingsRim.addEventListener("click", () => {
+    if (btnSettingsOrient) btnSettingsOrient.addEventListener("click", () => {
       A.audio.unlock();
-      A.paperRimEnabled = !A.paperRimEnabled;
-      try { window.localStorage.setItem("bb.paperRim.v1", A.paperRimEnabled ? "1" : "0"); } catch (e) {}
-      if (A.syncPausePaperRimLabel) A.syncPausePaperRimLabel();
+      if (A.cycleOrientationPref) A.cycleOrientationPref();
       syncSettingsLabels();
     });
     if (btnSettingsAds) btnSettingsAds.addEventListener("click", () => {

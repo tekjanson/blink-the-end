@@ -408,3 +408,103 @@
   .bb-pause-panel .bb-menu-primary { min-height: 32px; font-size: 0.84rem; }
   .bb-pause-panel .bb-pause-grid .bb-menu-btn { min-height: 28px; padding: 3px 6px; font-size: 0.66rem; }
 }
+
+/* Row 33: Forced-orientation CSS stage rotation for rotation-locked phones */
+.bb-stage.bb-rot-landscape {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: auto;
+  bottom: auto;
+  width: var(--bb-stage-w);
+  height: var(--bb-stage-h);
+  transform-origin: 0 0;
+  transform: translateX(var(--bb-stage-h)) rotate(90deg);
+}
+
+.bb-stage.bb-rot-portrait {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: auto;
+  bottom: auto;
+  width: var(--bb-stage-w);
+  height: var(--bb-stage-h);
+  transform-origin: 0 0;
+  transform: translateY(var(--bb-stage-w)) rotate(-90deg);
+}
+
+html.bb-rot-landscape .bb-title-clean {
+  grid-template-columns: minmax(0, 1.25fr) minmax(210px, 0.85fr);
+  grid-template-rows: 1fr;
+  gap: 10px;
+  align-items: center;
+}
+html.bb-rot-landscape .bb-title-hero-stage { padding: 6px 10px; }
+html.bb-rot-landscape .bb-title-hero-stage .bb-hero-showcase { min-height: 140px; max-height: 58%; }
+html.bb-rot-landscape .bb-title-nav-hub { gap: 7px; padding: 10px 12px; }
+html.bb-rot-landscape .bb-hub-btn { min-height: 40px; font-size: 0.9rem; }
+html.bb-rot-landscape .bb-sub-panel {
+  width: min(820px, calc(100% - 16px));
+  max-height: calc(100% - 12px);
+  padding: 9px 12px;
+  gap: 6px;
+}
+html.bb-rot-landscape .bb-sub-header { padding-bottom: 5px; }
+html.bb-rot-landscape .bb-sub-title { font-size: 0.96rem; }
+html.bb-rot-landscape .bb-sub-x { min-height: 28px; min-width: 30px; padding: 0 8px; }
+html.bb-rot-landscape .bb-char-layout { grid-template-columns: minmax(150px, 0.72fr) minmax(0, 1.48fr); gap: 8px; }
+html.bb-rot-landscape .bb-hero-picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+html.bb-rot-landscape .bb-hero-card { padding: 4px; gap: 2px; font-size: 0.66rem; }
+html.bb-rot-landscape .bb-hero-card-img { width: 38px; height: 38px; }
+html.bb-rot-landscape .bb-char-detail-box { padding: 5px 8px; gap: 2px; }
+html.bb-rot-landscape .bb-char-detail-box p { font-size: 0.65rem; line-height: 1.22; }
+html.bb-rot-landscape .bb-settings-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+html.bb-rot-landscape .bb-sub-group { padding: 6px 8px; }
+html.bb-rot-landscape .bb-sub-cat-lbl { font-size: 0.58rem; margin-bottom: 3px; }
+html.bb-rot-landscape .bb-setup-compact .bb-menu-btn,
+html.bb-rot-landscape .bb-sub-group .bb-menu-btn { min-height: 30px; padding: 3px 6px; font-size: 0.66rem; }
+html.bb-rot-landscape .bb-fair-ads-note { font-size: 0.60rem; margin-top: 3px; }
+html.bb-rot-landscape .bb-more-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+html.bb-rot-landscape .bb-more-tile { min-height: 44px; font-size: 0.72rem; padding: 5px; }
+html.bb-rot-landscape .bb-pause-panel {
+  max-width: 660px;
+  padding: 8px 12px;
+  gap: 4px;
+  max-height: calc(100% - 12px);
+}
+html.bb-rot-landscape .bb-pause-panel .bb-pause-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+html.bb-rot-landscape .bb-pause-panel .bb-menu-primary { min-height: 32px; font-size: 0.84rem; }
+html.bb-rot-landscape .bb-pause-panel .bb-pause-grid .bb-menu-btn { min-height: 28px; padding: 3px 6px; font-size: 0.66rem; }
+html.bb-rot-landscape .bb-touch-pad {
+  right: max(14px, calc(env(safe-area-inset-bottom, 0px) + 8px));
+  bottom: max(16px, calc(env(safe-area-inset-left, 0px) + 8px));
+  grid-template-columns: 88px 102px;
+  grid-template-rows: 92px 102px;
+  column-gap: 28px;
+  row-gap: 28px;
+}
+html.bb-rot-landscape .bb-touch-pad.bb-tpad-gap-tight { column-gap: 14px; row-gap: 14px; }
+html.bb-rot-landscape .bb-touch-pad.bb-tpad-gap-wide { column-gap: 40px; row-gap: 40px; }
+html.bb-rot-landscape .bb-touch-pad.bb-tpad-layout-lefty {
+  left: max(14px, calc(env(safe-area-inset-top, 0px) + 8px));
+  right: auto;
+}
+html.bb-rot-landscape .bb-mobile-topbar { left: max(8px, calc(env(safe-area-inset-top, 0px) + 6px)); }
+html.bb-rot-landscape .bb-coach-pill {
+  top: calc(var(--bb-hud-bottom, 44px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 68%;
+}
+html.bb-rot-landscape .bb-toast-stack {
+  top: auto;
+  bottom: 12px;
+  left: 36%;
+  transform: translateX(-50%);
+  width: min(240px, calc(100% - 260px));
+  min-width: 180px;
+}
+html.bb-rot-landscape .bb-toast {
+  padding: 6px 8px;
+}

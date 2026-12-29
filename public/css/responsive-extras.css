@@ -109,6 +109,12 @@
     grid-template-rows: 82px 96px;
     gap: 10px;
   }
+  .bb-touch-pad.bb-tpad-layout-lefty {
+    left: max(10px, calc(env(safe-area-inset-left, 0px) + 6px));
+    right: auto;
+  }
+  .bb-touch-pad.bb-tpad-gap-tight { gap: 6px; }
+  .bb-touch-pad.bb-tpad-gap-wide { gap: 24px; }
   .bb-tbtn-jump { width: 80px; height: 80px; }
   .bb-tbtn-hit { width: 88px; height: 88px; }
   .bb-tbtn-blink { width: 94px; height: 94px; }

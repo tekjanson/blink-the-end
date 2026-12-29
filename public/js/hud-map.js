@@ -175,7 +175,7 @@
           let tagCol = "#080c16";
 
           if (isPortal) {
-            fillCol = curPulse > 0.5 ? "#c084fc" : "#facc15";
+            fillCol = isExpanded ? (curPulse > 0.5 ? "#c084fc" : "#facc15") : "#c084fc";
             strokeCol = "#ffffff";
             tag = "P";
           } else if (mr.type === ROOM_BOSS) {
@@ -184,7 +184,7 @@
             tag = "B";
             tagCol = "#ffffff";
           } else if (isUnbrokenSeal) {
-            fillCol = curPulse > 0.5 ? "#22d3ee" : "#06b6d4";
+            fillCol = isExpanded ? (curPulse > 0.5 ? "#22d3ee" : "#06b6d4") : "#06b6d4";
             strokeCol = "#e0f2fe";
             tag = "♦";
           } else if (isActiveElite) {
@@ -218,17 +218,24 @@
           }
 
           if (isCur) {
-            fillCol = curPulse > 0.5 ? "#7f1d1d" : "#450a0a";
-            strokeCol = curPulse > 0.5 ? "#ff2a3b" : "#ffffff";
-            strokeW = isExpanded ? 3.5 : 2.8;
+            if (isExpanded) {
+              fillCol = curPulse > 0.5 ? "#7f1d1d" : "#450a0a";
+              strokeCol = curPulse > 0.5 ? "#ff2a3b" : "#ffffff";
+              strokeW = 3.5;
+            } else {
+              // Row 37: solid red current room on compact minimap — flash only when expanded!
+              fillCol = "#b91c1c";
+              strokeCol = "#fecaca";
+              strokeW = 2.4;
+            }
             tagCol = "#fecaca";
           }
 
-          if (isUnbrokenSeal || isCur) {
+          if (isUnbrokenSeal || (isCur && isExpanded)) {
             c.save();
             c.strokeStyle = isCur ? `rgba(255,42,59,${(0.45 + curPulse * 0.5).toFixed(2)})` : "rgba(34,211,238,0.65)";
-            c.lineWidth = isCur ? (isExpanded ? 4 : 3) : 2;
-            const ringPad = isCur ? (2 + curPulse * (isExpanded ? 5 : 3)) : 2;
+            c.lineWidth = isCur ? 4 : 2;
+            const ringPad = isCur ? (2 + curPulse * 5) : 2;
             drawRoundTile(c, cx - ringPad, cy - ringPad, cell + ringPad * 2, cell + ringPad * 2, 7);
             c.stroke();
             c.restore();
@@ -248,7 +255,7 @@
           } else if (isCur) {
             const mx = cx + cell * 0.5, my = cy + cell * (isExpanded ? 0.44 : 0.5);
             const mr = Math.max(5.5, cell * (isExpanded ? 0.34 : 0.36));
-            c.fillStyle = curPulse > 0.45 ? "#ff2a3b" : "#ff6b78";
+            c.fillStyle = isExpanded ? (curPulse > 0.45 ? "#ff2a3b" : "#ff6b78") : "#ef4444";
             c.strokeStyle = "#ffffff";
             c.lineWidth = isExpanded ? 2.4 : 1.8;
             c.beginPath();

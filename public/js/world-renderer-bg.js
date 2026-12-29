@@ -76,7 +76,8 @@
     A.ctx.fillStyle = "#080c16"; A.ctx.fillRect(0, 0, W, H);
 
     const rm = A.engine.curRoom(), biome = BIOMES[g.floorNum - 1];
-    const wy0 = py + L.hudH + Math.max(2, Math.round(4 * hudSc)), vh = Math.max(120, H - wy0);
+    // Row 34: full-bleed world canvas from y=0 with floating HUD pills overlaid (no black top band)
+    const wy0 = 0, vh = Math.max(120, H);
     // Uniform 1:1 world scale — fills portrait iPhone, 4:3 Retroid, and 16:9 desktop with zero empty slab
     const worldScale = Math.max(W / ROOM_W, vh / ROOM_H, Math.min(W / VIEW_W, vh / VIEW_H)) * CAM_ZOOM;
     const sxScale = worldScale, syScale = worldScale;

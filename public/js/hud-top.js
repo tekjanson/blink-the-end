@@ -151,7 +151,7 @@
       if (wLabel) {
         const ang = Math.atan2(wy - g.py, wx - g.px);
         const ax = Math.max(padL + 60 * sc, Math.min(W - padR - 60 * sc, WX(wx)));
-        const ay = Math.max(wy0 + 54 * sc, Math.min(H - pb - 54 * sc, WY(wy)));
+        const ay = Math.max(py + L.hudH + 22 * sc, Math.min(H - pb - 54 * sc, WY(wy)));
         A.ctx.save(); A.ctx.translate(ax, ay); A.ctx.rotate(ang);
         A.ctx.fillStyle = "#facc15";
         A.ctx.beginPath(); A.ctx.moveTo(16 * sc, 0); A.ctx.lineTo(-10 * sc, -10 * sc); A.ctx.lineTo(-6 * sc, 0); A.ctx.lineTo(-10 * sc, 10 * sc); A.ctx.closePath(); A.ctx.fill();
@@ -180,7 +180,7 @@
     };
     const drawGlassPill = (x, y, w, h, border) => {
       rrect(x, y, w, h, Math.min(10, h * 0.36));
-      A.ctx.fillStyle = "rgba(8,12,22,0.78)";
+      A.ctx.fillStyle = "rgba(8,12,22,0.72)";
       A.ctx.fill();
       A.ctx.strokeStyle = border || "rgba(148,163,184,0.34)";
       A.ctx.lineWidth = 1.25;

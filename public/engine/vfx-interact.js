@@ -218,7 +218,7 @@
       if (g.pz <= 24 && g.crates) {
         for (let ci = 0; ci < g.crates.length; ci += 1) {
           const c = g.crates[ci];
-          if (c && c.kind === content.CRATE_TNT && c.fuseT <= 0 && Math.hypot(g.px - c.x, g.py - c.y) < 78) {
+          if (c && c.kind === content.CRATE_TNT && c.fuseT <= 0 && Math.hypot(g.px - c.x, g.py - c.y) < 68) {
             return { text: "[A] ARM BARREL FUSE", x: c.x, y: c.y, z: 22, kind: "barrel", crate: c };
           }
         }
@@ -360,7 +360,7 @@
       if (g.pz <= 24 && g.crates) {
         for (let ci = 0; ci < g.crates.length; ci += 1) {
           const c = g.crates[ci];
-          if (c && c.kind === content.CRATE_TNT && c.fuseT <= 0 && Math.hypot(g.px - c.x, g.py - c.y) < 78) {
+          if (c && c.kind === content.CRATE_TNT && c.fuseT <= 0 && Math.hypot(g.px - c.x, g.py - c.y) < 68) {
             c.fuseT = 2.0;
             c.armGraceT = 0.45;
             c.armedByInteract = true;

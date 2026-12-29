@@ -72,11 +72,9 @@
       if (A.setCoachTipsMode) A.setCoachTipsMode("off");
     });
   }
-  if (A.btnPausePaperRim) A.btnPausePaperRim.addEventListener("click", () => {
+  if (A.btnPauseOrient) A.btnPauseOrient.addEventListener("click", () => {
     A.audio.unlock();
-    A.paperRimEnabled = !A.paperRimEnabled;
-    try { window.localStorage.setItem("bb.paperRim.v1", A.paperRimEnabled ? "1" : "0"); } catch (e) {}
-    A.syncPausePaperRimLabel();
+    if (A.cycleOrientationPref) A.cycleOrientationPref();
   });
   if (A.btnPauseAds) A.btnPauseAds.addEventListener("click", () => {
     A.audio.unlock();
@@ -326,6 +324,7 @@
         A.mobileTopBar.classList.toggle("bb-topbar-pause-only", touchUiState === "pause");
       }
       if (A.mobileTouchPad) A.mobileTouchPad.classList.toggle("hidden", touchUiState !== "full");
+      if (touchUiState === "full" && A.applyTouchControlConfig) A.applyTouchControlConfig();
     }
     if (!playing) {
       if (A.lastCoachKey !== "") {
@@ -370,8 +369,9 @@
       }
       if (A.btnTouchHit && A.touchHitIcon && A.touchHitLabel) {
         const prompt = A.engine.interactPrompt();
+        const effectivePrompt = (prompt && prompt.kind === "barrel" && A.touchHitHeld) ? null : prompt;
         const isParry = g.qte.active && g.qte.btn === 0;
-        const hitKey = isParry ? "PARRY!" : (prompt ? (prompt.kind === "barrel" ? "ARM" : (prompt.kind === "heal" ? "HEAL" : (prompt.kind === "lore" ? "NOTE" : (prompt.text.indexOf("SHOP") >= 0 ? "SHOP" : (prompt.text.indexOf("FORGE") >= 0 ? "FORGE" : (prompt.text.indexOf("FLOOR") >= 0 ? "ENTER" : "LOOT")))))) : "HIT");
+        const hitKey = isParry ? "PARRY!" : (effectivePrompt ? (effectivePrompt.kind === "barrel" ? "ARM" : (effectivePrompt.kind === "heal" ? "HEAL" : (effectivePrompt.kind === "lore" ? "NOTE" : (effectivePrompt.text.indexOf("SHOP") >= 0 ? "SHOP" : (effectivePrompt.text.indexOf("FORGE") >= 0 ? "FORGE" : (effectivePrompt.text.indexOf("FLOOR") >= 0 ? "ENTER" : "LOOT")))))) : "HIT");
         if (hitKey !== A.lastHitBtnKey) {
           A.lastHitBtnKey = hitKey;
           A.btnTouchHit.classList.toggle("bb-tbtn-interact", hitKey !== "HIT");

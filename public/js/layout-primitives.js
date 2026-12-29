@@ -87,13 +87,100 @@
     };
   }
 
+  // Row 33: Screen orientation lock ("landscape" default, "portrait", or "auto")
+  A.orientationPref = "landscape";
+  A.stageRotated = "";
+  A.rawViewW = 0;
+  A.rawViewH = 0;
+  try {
+    const savedOrient = window.localStorage.getItem("bb.orientationPref.v1");
+    if (savedOrient === "landscape" || savedOrient === "portrait" || savedOrient === "auto") {
+      A.orientationPref = savedOrient;
+    } else if (window.PocketDisplay && typeof window.PocketDisplay.getOrientation === "function") {
+      const natO = String(window.PocketDisplay.getOrientation() || "").toLowerCase();
+      if (natO === "landscape" || natO === "portrait" || natO === "auto") A.orientationPref = natO;
+    }
+  } catch (e) {}
+
+  function syncOrientationLabels() {
+    const lbl = "SCREEN: " + String(A.orientationPref || "landscape").toUpperCase();
+    const b1 = document.getElementById("btnSettingsOrient");
+    const b2 = document.getElementById("btnPauseOrient");
+    if (b1) b1.textContent = lbl;
+    if (b2) b2.textContent = lbl;
+  }
+
+  function applyOrientationPref() {
+    const mode = (A.orientationPref === "portrait" || A.orientationPref === "auto") ? A.orientationPref : "landscape";
+    if (window.PocketDisplay && typeof window.PocketDisplay.setOrientation === "function") {
+      try { window.PocketDisplay.setOrientation(mode); } catch (e) {}
+    } else if (window.screen && window.screen.orientation) {
+      try {
+        if (mode === "auto" && typeof window.screen.orientation.unlock === "function") {
+          window.screen.orientation.unlock();
+        } else if (typeof window.screen.orientation.lock === "function") {
+          const p = window.screen.orientation.lock(mode);
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        }
+      } catch (e) {}
+    }
+    syncOrientationLabels();
+  }
+
+  function cycleOrientationPref() {
+    A.orientationPref = A.orientationPref === "landscape" ? "portrait" : (A.orientationPref === "portrait" ? "auto" : "landscape");
+    try { window.localStorage.setItem("bb.orientationPref.v1", A.orientationPref); } catch (e) {}
+    applyOrientationPref();
+    resize();
+  }
+
+  function toStagePoint(clientX, clientY) {
+    if (A.stageRotated === "landscape") return { x: clientY, y: A.rawViewW - clientX };
+    if (A.stageRotated === "portrait") return { x: A.rawViewH - clientY, y: clientX };
+    const rect = A.canvas.getBoundingClientRect();
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
+
   function resize() {
     const vv = window.visualViewport;
-    const rawW = (vv && vv.width) ? vv.width : (window.innerWidth || document.documentElement.clientWidth || 640);
-    const rawH = (vv && vv.height) ? vv.height : (window.innerHeight || document.documentElement.clientHeight || 480);
-    A.viewW = Math.max(320, Math.floor(rawW));
-    A.viewH = Math.max(240, Math.floor(rawH));
-    A.safeInsets = readSafeInsets();
+    const rawW = Math.max(320, Math.floor((vv && vv.width) ? vv.width : (window.innerWidth || document.documentElement.clientWidth || 640)));
+    const rawH = Math.max(240, Math.floor((vv && vv.height) ? vv.height : (window.innerHeight || document.documentElement.clientHeight || 480)));
+    A.rawViewW = rawW;
+    A.rawViewH = rawH;
+    const isCoarsePhone = ((window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || Boolean(A.touchSeen)) && Math.min(rawW, rawH) <= 520;
+    let rot = "";
+    if (!window.PocketDisplay && isCoarsePhone) {
+      if (A.orientationPref === "landscape" && rawH > rawW * 1.15) rot = "landscape";
+      else if (A.orientationPref === "portrait" && rawW > rawH * 1.15) rot = "portrait";
+    }
+    A.stageRotated = rot;
+    if (rot) {
+      A.viewW = rawH;
+      A.viewH = rawW;
+    } else {
+      A.viewW = rawW;
+      A.viewH = rawH;
+    }
+    const stageEl = A.canvas ? A.canvas.closest(".bb-stage") : null;
+    document.documentElement.classList.toggle("bb-rot-landscape", rot === "landscape");
+    document.documentElement.classList.toggle("bb-rot-portrait", rot === "portrait");
+    if (stageEl) {
+      stageEl.classList.toggle("bb-rot-landscape", rot === "landscape");
+      stageEl.classList.toggle("bb-rot-portrait", rot === "portrait");
+    }
+    try {
+      const rs = document.documentElement.style;
+      rs.setProperty("--bb-stage-w", A.viewW + "px");
+      rs.setProperty("--bb-stage-h", A.viewH + "px");
+    } catch (e) {}
+    const rawSa = readSafeInsets();
+    if (rot === "landscape") {
+      A.safeInsets = { top: rawSa.right, right: rawSa.bottom, bottom: rawSa.left, left: rawSa.top };
+    } else if (rot === "portrait") {
+      A.safeInsets = { top: rawSa.left, right: rawSa.top, bottom: rawSa.right, left: rawSa.bottom };
+    } else {
+      A.safeInsets = rawSa;
+    }
     // Smart DPR cap: 1x only on low-res handheld apps (e.g. Retroid 640x480), crisp Retina <=2x elsewhere
     const isLowResHandheld = A.isStandaloneApp && A.viewW <= 680 && A.viewH <= 500;
     A.dpr = isLowResHandheld ? 1 : Math.min(2, window.devicePixelRatio || 1);
@@ -112,7 +199,9 @@
     A.cachedSkyKey = "";
     A.modalClearedPhase = "";
     A.frozenBackdropPhase = "";
+    syncOrientationLabels();
   }
+  applyOrientationPref();
 
   function computeLayout(w, h) {
     const safeTop = A.safeInsets ? A.safeInsets.top : 0;
@@ -133,7 +222,7 @@
     // Row 30: sleek floating single-row HUD everywhere (portrait phones get a slim 50px bar, never a giant double-decker slab)
     const hudRows = 1;
     const isPortraitPhone = h > w * 1.2 && w < 700;
-    const rowH = isPortraitPhone ? Math.max(46, Math.round(52 * sc)) : Math.max(compact ? 38 : 34, Math.round(44 * sc));
+    const rowH = isPortraitPhone ? Math.max(40, Math.round(46 * sc)) : Math.max(compact ? 34 : 32, Math.round(40 * sc));
     const hudH = rowH;
     const fXs = Math.max(10, Math.round(16 * sc));
     const fSm = Math.max(12, Math.round(20 * sc));
@@ -340,6 +429,10 @@
     A.getDeckActions = getDeckActions;
     A.syncGraphFocus = syncGraphFocus;
     A.resize = resize;
+    A.toStagePoint = toStagePoint;
+    A.applyOrientationPref = applyOrientationPref;
+    A.cycleOrientationPref = cycleOrientationPref;
+    A.syncOrientationLabels = syncOrientationLabels;
     A.computeLayout = computeLayout;
     A.clearEl = clearEl;
     A.makeRigIconCanvas = makeRigIconCanvas;

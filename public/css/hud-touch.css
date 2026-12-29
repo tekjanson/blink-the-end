@@ -146,6 +146,93 @@
   pointer-events: none;
 }
 
+.bb-touch-pad.bb-touch-no-blink .bb-tbtn-hit {
+  width: 102px;
+  height: 102px;
+}
+
+.bb-touch-pad.bb-touch-no-blink .bb-tbtn-jump {
+  width: 88px;
+  height: 88px;
+}
+
+.bb-tbtn {
+  position: relative;
+  pointer-events: auto;
+  border-radius: 50%;
+  border: 3px solid rgba(226, 232, 240, 0.72);
+  background: rgba(8, 13, 28, 0.42);
+  color: #f8fafc;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+}
+
+.bb-tbtn::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  bottom: -6px;
+  left: -6px;
+  border-radius: 50%;
+}
+
+.bb-tbtn-ico {
+  font-size: 1.72rem;
+  line-height: 1;
+}
+
+.bb-tbtn-lbl {
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.bb-tbtn-jump {
+  grid-column: 1;
+  grid-row: 2;
+  width: 82px;
+  height: 82px;
+  border-color: rgba(52, 211, 153, 0.85);
+}
+
+.bb-tbtn-hit {
+  grid-column: 2;
+  grid-row: 2;
+  width: 92px;
+  height: 92px;
+  border-color: rgba(249, 115, 22, 0.88);
+}
+
+.bb-tbtn-blink {
+  grid-column: 2;
+  grid-row: 1;
+  width: 90px;
+  height: 90px;
+  border-color: rgba(56, 189, 248, 0.90);
+  background: rgba(12, 42, 74, 0.34);
+}
+
+.bb-tbtn-blink .bb-tbtn-ico {
+  font-size: 1.95rem;
+}
+
+.bb-tbtn-blink .bb-tbtn-lbl {
+  font-size: 0.78rem;
+}
+
+/* Row 35: Touch layout/size/gap/opacity presets come AFTER base & no-blink rules so they always win */
 .bb-touch-pad.bb-tpad-layout-swap .bb-tbtn-hit {
   grid-column: 1;
   grid-row: 2;
@@ -212,41 +299,6 @@
   row-gap: 40px;
 }
 
-.bb-touch-pad.bb-touch-no-blink .bb-tbtn-hit {
-  grid-column: 2;
-  grid-row: 2;
-  width: 102px;
-  height: 102px;
-}
-
-.bb-touch-pad.bb-touch-no-blink .bb-tbtn-jump {
-  grid-column: 1;
-  grid-row: 2;
-  width: 88px;
-  height: 88px;
-}
-
-.bb-tbtn {
-  position: relative;
-  pointer-events: auto;
-  border-radius: 50%;
-  border: 3px solid rgba(226, 232, 240, 0.72);
-  background: rgba(8, 13, 28, 0.42);
-  color: #f8fafc;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  cursor: pointer;
-  touch-action: none;
-  -webkit-touch-callout: none;
-  user-select: none;
-  -webkit-user-select: none;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
-}
-
 .bb-touch-pad.bb-tpad-op-subtle .bb-tbtn {
   opacity: 0.58;
 }
@@ -254,61 +306,6 @@
 .bb-touch-pad.bb-tpad-op-solid .bb-tbtn {
   opacity: 1;
   background: rgba(8, 13, 28, 0.78);
-}
-
-.bb-tbtn::after {
-  content: "";
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  bottom: -6px;
-  left: -6px;
-  border-radius: 50%;
-}
-
-.bb-tbtn-ico {
-  font-size: 1.72rem;
-  line-height: 1;
-}
-
-.bb-tbtn-lbl {
-  font-size: 0.74rem;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1;
-}
-
-.bb-tbtn-jump {
-  grid-column: 1;
-  grid-row: 2;
-  width: 82px;
-  height: 82px;
-  border-color: rgba(52, 211, 153, 0.85);
-}
-
-.bb-tbtn-hit {
-  grid-column: 2;
-  grid-row: 2;
-  width: 92px;
-  height: 92px;
-  border-color: rgba(249, 115, 22, 0.88);
-}
-
-.bb-tbtn-blink {
-  grid-column: 2;
-  grid-row: 1;
-  width: 90px;
-  height: 90px;
-  border-color: rgba(56, 189, 248, 0.90);
-  background: rgba(12, 42, 74, 0.34);
-}
-
-.bb-tbtn-blink .bb-tbtn-ico {
-  font-size: 1.95rem;
-}
-
-.bb-tbtn-blink .bb-tbtn-lbl {
-  font-size: 0.78rem;
 }
 
 .bb-tbtn-pips {

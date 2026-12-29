@@ -81,7 +81,7 @@
     function getVersion() {
       return (A.content && A.content.GAME_VERSION) ||
         (root.__BLINK_STATIC_VERSION__) ||
-        "3.0.33";
+        "3.0.34";
     }
 
     function captureGameSnapshot() {
@@ -265,10 +265,10 @@
         btnModalMic.textContent = state.listening ? "STOP VOICE MIC [B]" : "START VOICE MIC [B]";
       }
       if (btnVoiceMode) {
-        btnVoiceMode.textContent = prefs.wakeWordOnly ? "MODE: WAKE WORD \"BUG\"" : "MODE: PLAY & TALK";
+        btnVoiceMode.textContent = prefs.wakeWordOnly ? 'VOICE: SAY "BUG" FIRST' : "VOICE: ALWAYS LISTEN";
       }
       if (btnDuck) {
-        btnDuck.textContent = prefs.duckMusic ? "DUCK MUSIC: ON" : "DUCK MUSIC: OFF";
+        btnDuck.textContent = prefs.duckMusic ? "LOWER MUSIC ON MIC: ON" : "LOWER MUSIC ON MIC: OFF";
       }
       if (voiceWarn) {
         A.clearEl(voiceWarn);

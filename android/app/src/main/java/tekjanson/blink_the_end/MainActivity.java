@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.graphics.Color;
@@ -78,8 +79,10 @@ public class MainActivity extends AppCompatActivity {
     private static final String PREF_WAYMARK_BLOB = "waymark_blob";
     private static final String WAYMARK_LOGIN_URL = "https://swiftirons.com/waymark/auth/login?app=blink";
     private static final String PREF_MIC_ASKED = "mic_permission_asked";
+    private static final String PREF_ORIENTATION = "screen_orientation";
     private static final int REQ_RECORD_AUDIO = 9401;
     private static final int REQ_WEB_AUDIO = 9402;
+    private String orientationMode = "landscape";
 
     private SpeechRecognizer speechRecognizer;
     private boolean voiceListening = false;
@@ -120,6 +123,8 @@ public class MainActivity extends AppCompatActivity {
 
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         adsEnabled = prefs.getBoolean(PREF_ADS_ENABLED, BuildConfig.ADS_ENABLED_DEFAULT);
+        orientationMode = prefs.getString(PREF_ORIENTATION, "landscape");
+        applyOrientationNative(orientationMode);
 
         // One-shot system speech dialog fallback (RecognizerIntent) for devices without a
         // continuous SpeechRecognizer service (AOSP handhelds, Retroid, de-Googled ROMs).
@@ -159,6 +164,7 @@ public class MainActivity extends AppCompatActivity {
         webView.addJavascriptInterface(new PocketAdsBridge(this), "PocketAds");
         webView.addJavascriptInterface(new PocketWaymarkBridge(this), "PocketWaymark");
         webView.addJavascriptInterface(new PocketVoiceBridge(this), "PocketVoice");
+        webView.addJavascriptInterface(new PocketDisplayBridge(this), "PocketDisplay");
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
@@ -869,6 +875,30 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface public String getBlob() { return a.getWaymarkBlobNative(); }
         @JavascriptInterface public void setBlob(String blob) { a.setWaymarkBlobNative(blob); }
         @JavascriptInterface public void clearBlob() { a.clearWaymarkBlobNative(); }
+    }
+
+    void applyOrientationNative(String mode) {
+        String norm = mode == null ? "landscape" : mode.trim().toLowerCase(Locale.US);
+        if (!"portrait".equals(norm) && !"auto".equals(norm)) norm = "landscape";
+        orientationMode = norm;
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString(PREF_ORIENTATION, norm).apply();
+        final int target = "portrait".equals(norm)
+                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                : ("auto".equals(norm)
+                    ? ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                    : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        runOnUiThread(() -> setRequestedOrientation(target));
+    }
+
+    String getOrientationNative() {
+        return orientationMode;
+    }
+
+    private static final class PocketDisplayBridge {
+        private final MainActivity a;
+        PocketDisplayBridge(MainActivity a) { this.a = a; }
+        @JavascriptInterface public String getOrientation() { return a.getOrientationNative(); }
+        @JavascriptInterface public void setOrientation(String mode) { a.applyOrientationNative(mode); }
     }
 
     private static final class PocketVoiceBridge {
