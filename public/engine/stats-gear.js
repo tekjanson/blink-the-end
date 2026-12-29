@@ -174,6 +174,8 @@
 
     function pushRewardToast(info) {
       if (!g.rewardToasts) g.rewardToasts = [];
+      const rmNow = ctx.curRoom ? ctx.curRoom() : null;
+      const inActiveCombat = Boolean(rmNow && !rmNow.cleared && g.enemies && g.enemies.some((e) => e && e.hp > 0));
       const toast = {
         id: ctx.nextToastUid++,
         kind: info.kind || "loot",
@@ -188,9 +190,27 @@
         life: typeof info.life === "number" ? info.life : 5.0,
         maxLife: typeof info.life === "number" ? info.life : 5.0,
       };
+      // Row 14: Never interrupt mid-combat with reward cards — queue until room clears!
+      if (inActiveCombat && info.deferDuringCombat !== false) {
+        if (!g.pendingRewards) g.pendingRewards = [];
+        g.pendingRewards.push(toast);
+        return toast;
+      }
       g.rewardToasts.unshift(toast);
       if (g.rewardToasts.length > 4) g.rewardToasts.length = 4;
       return toast;
+    }
+
+    function flushPendingRewards() {
+      if (!g.pendingRewards || !g.pendingRewards.length) return 0;
+      const n = g.pendingRewards.length;
+      if (!g.rewardToasts) g.rewardToasts = [];
+      while (g.pendingRewards.length > 0) {
+        const t = g.pendingRewards.shift();
+        if (t) g.rewardToasts.unshift(t);
+      }
+      if (g.rewardToasts.length > 4) g.rewardToasts.length = 4;
+      return n;
     }
 
     function dismissRewardToast(toastId) {
@@ -294,6 +314,7 @@
       const it = {
         uid: ctx.nextGearUid++,
         valid: true, slot: sl, rarity: rar, upgradeLvl: 0, gunId: 0,
+        archetype: "SALVAGE", tradeoff: "",
         hpBonus: 0, armorBonus: 0, dmgPct: 0, critPct: 0,
         swingSpdPct: 0, slashReachBonus: 0,
         blinkRange: 0, blinkCdPct: 0, spdPct: 0, lifesteal: 0, goldPct: 0,
@@ -323,6 +344,24 @@
         const cgp = (BAL.economy && BAL.economy.charmGoldPct) || [4, 4, 16, 24];
         it.goldPct = cgp[rar];
         it.name = CHARM_NAMES[rar];
+      }
+      // Row 14: Build Archetypes with genuine tradeoffs (deterministic selection — never shifts room RNG!)
+      if (rar >= RAR_RARE || ((it.uid + sl) % 3 !== 0)) {
+        const archList = [
+          { id: "COURIER",    apply: () => { it.spdPct += 6; it.blinkRange += 22; it.hpBonus -= 3; }, note: "+SPD/+RNG · -3 HP" },
+          { id: "BULKHEAD",   apply: () => { it.armorBonus += 1; it.hpBonus += 12; it.spdPct -= 3; }, note: "+ARM/+HP · -3% SPD" },
+          { id: "ARC-FAULT",  apply: () => { it.critPct += 6; it.dmgPct += 6; it.hpBonus -= 3; }, note: "+CRIT/+DMG · -3 HP" },
+          { id: "CRYO-VALVE", apply: () => { it.slashReachBonus += 10; it.swingSpdPct += 6; it.spdPct -= 2; }, note: "+RCH/+SWG · -2% SPD" },
+          { id: "SALVAGE",    apply: () => {}, note: "Balanced" },
+        ];
+        const archIdx = (it.uid + sl + rar) % archList.length;
+        const arch = archList[archIdx];
+        it.archetype = arch.id;
+        it.tradeoff = arch.note;
+        arch.apply();
+      } else {
+        it.archetype = "SALVAGE";
+        it.tradeoff = "Balanced";
       }
       it.score = Math.round(
         it.hpBonus + it.armorBonus * 12 + it.dmgPct * 3 + it.critPct * 3 +
@@ -425,6 +464,6 @@
     }
 
     /* 2.5D Elevation & Pillar Collision */
-    ctx.recomputeStats = recomputeStats; ctx.getBlinkRange = getBlinkRange; ctx.getBlinkDmg = getBlinkDmg; ctx.BAL = BAL; ctx.getExecMult = getExecMult; ctx.isEnemyExecReady = isEnemyExecReady; ctx.isFlyerAttacking = isFlyerAttacking; ctx.spawnBloodBurst = spawnBloodBurst; ctx.getGoldFindPct = getGoldFindPct; ctx.getExpectedBlinkDmg = getExpectedBlinkDmg; ctx.getBlinkRechargeDur = getBlinkRechargeDur; ctx.getMoveSpeed = getMoveSpeed; ctx.getGlideMult = getGlideMult; ctx.getSidearmDmg = getSidearmDmg; ctx.getHeroKit = getHeroKit; ctx.getSlashDmg = getSlashDmg; ctx.getSlashCooldown = getSlashCooldown; ctx.getSlashReach = getSlashReach; ctx.getDrPct = getDrPct; ctx.forgeCostFor = forgeCostFor; ctx.formatGearDiffParts = formatGearDiffParts; ctx.pushRewardToast = pushRewardToast; ctx.dismissRewardToast = dismissRewardToast; ctx.previewForgeUpgrade = previewForgeUpgrade; ctx.forgeUpgradeEquipped = forgeUpgradeEquipped; ctx.rollGear = rollGear; ctx.makeStarterGear = makeStarterGear; ctx.addGearToBag = addGearToBag; ctx.equipBagItemByUid = equipBagItemByUid; ctx.equipBagItem = equipBagItem; ctx.salvageBagItem = salvageBagItem;
+    ctx.recomputeStats = recomputeStats; ctx.getBlinkRange = getBlinkRange; ctx.getBlinkDmg = getBlinkDmg; ctx.BAL = BAL; ctx.getExecMult = getExecMult; ctx.isEnemyExecReady = isEnemyExecReady; ctx.isFlyerAttacking = isFlyerAttacking; ctx.spawnBloodBurst = spawnBloodBurst; ctx.getGoldFindPct = getGoldFindPct; ctx.getExpectedBlinkDmg = getExpectedBlinkDmg; ctx.getBlinkRechargeDur = getBlinkRechargeDur; ctx.getMoveSpeed = getMoveSpeed; ctx.getGlideMult = getGlideMult; ctx.getSidearmDmg = getSidearmDmg; ctx.getHeroKit = getHeroKit; ctx.getSlashDmg = getSlashDmg; ctx.getSlashCooldown = getSlashCooldown; ctx.getSlashReach = getSlashReach; ctx.getDrPct = getDrPct; ctx.forgeCostFor = forgeCostFor; ctx.formatGearDiffParts = formatGearDiffParts; ctx.pushRewardToast = pushRewardToast; ctx.flushPendingRewards = flushPendingRewards; ctx.dismissRewardToast = dismissRewardToast; ctx.previewForgeUpgrade = previewForgeUpgrade; ctx.forgeUpgradeEquipped = forgeUpgradeEquipped; ctx.rollGear = rollGear; ctx.makeStarterGear = makeStarterGear; ctx.addGearToBag = addGearToBag; ctx.equipBagItemByUid = equipBagItemByUid; ctx.equipBagItem = equipBagItem; ctx.salvageBagItem = salvageBagItem;
   };
 });

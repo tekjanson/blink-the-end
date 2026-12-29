@@ -267,6 +267,15 @@
       }
     });
   }
+  if (A.btnResumeRun) A.btnResumeRun.addEventListener("click", () => {
+    A.audio.unlock();
+    const snap = A.loadSavedRun ? A.loadSavedRun() : null;
+    if (snap && A.engine.restoreRunState && A.engine.restoreRunState(snap)) {
+      A.syncPhaseOverlays();
+    } else if (A.btnResumeRun) {
+      A.btnResumeRun.classList.add("hidden");
+    }
+  });
   A.btnPauseResume.addEventListener("click", () => { A.engine.setPhase("playing"); A.syncPhaseOverlays(); });
   A.btnPauseDeck.addEventListener("click", () => { A.tryOpenDeck(); });
   A.btnPauseLore.addEventListener("click", () => { A.engine.setPhase("lore"); A.syncPhaseOverlays(); });
@@ -299,7 +308,11 @@
     A.syncPhaseOverlays();
   });
   A.btnPauseRestart.addEventListener("click", () => { A.engine.startRun({ instantBoss: false }); A.syncPhaseOverlays(); });
-  A.btnPauseTitle.addEventListener("click", () => { A.engine.setPhase("title"); A.syncPhaseOverlays(); });
+  A.btnPauseTitle.addEventListener("click", () => {
+    if (A.saveMidRun) A.saveMidRun();
+    A.engine.setPhase("title");
+    A.syncPhaseOverlays();
+  });
   A.btnEndRestart.addEventListener("click", () => {
     const bonus = A.pendingAdGoldBonus;
     A.pendingAdGoldBonus = 0;

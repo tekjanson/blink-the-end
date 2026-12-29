@@ -230,6 +230,70 @@
         branchMastery: [ctx.getBranchMasteryMult(0), ctx.getBranchMasteryMult(1), ctx.getBranchMasteryMult(2)],
       }),
       getDerivedStats: ctx.buildDerivedStats,
+      serializeRunState() {
+        const gs = ctx.g;
+        if (!gs || gs.demoMode || !gs.roomCount || gs.phase === "title" || gs.phase === "victory" || gs.phase === "gameover") return null;
+        return JSON.parse(JSON.stringify({
+          v: 1, savedAt: Date.now(),
+          heroIdx: gs.heroIdx, danger: gs.danger, runSeed: gs.runSeed,
+          deckMode: gs.deckMode, presetIdUsed: gs.presetIdUsed, activeDeck: gs.activeDeck,
+          floorNum: gs.floorNum, roomZ: gs.roomZ, roomX: gs.roomX, roomY: gs.roomY, roomCount: gs.roomCount,
+          rooms3d: gs.rooms3d, floorShopRolled: gs.floorShopRolled, bossDefeatedFloor: gs.bossDefeatedFloor,
+          floorSealsRequired: gs.floorSealsRequired, floorSealsBroken: gs.floorSealsBroken,
+          floorActiveLayers: gs.floorActiveLayers, maxFloorDepth: gs.maxFloorDepth,
+          px: gs.px, py: gs.py, pz: 0,
+          hp: gs.hp, maxHp: gs.maxHp, baseMaxHp: gs.baseMaxHp, baseArmor: gs.baseArmor, armor: gs.armor,
+          roomShieldHp: gs.roomShieldHp || 0, gold: gs.gold, totalGoldEarned: gs.totalGoldEarned, score: gs.score,
+          kills: gs.kills, equipped: gs.equipped, bag: gs.bag, techs: gs.techs, evos: gs.evos, skillPts: gs.skillPts,
+          blinkLvl: gs.blinkLvl, blinkXp: gs.blinkXp, blinkXpNext: gs.blinkXpNext,
+          bladeLvl: gs.bladeLvl, bladeXp: gs.bladeXp, bladeXpNext: gs.bladeXpNext,
+          blinkCharges: gs.blinkCharges, blinkMaxCharges: gs.blinkMaxCharges,
+          runBossUnlockLevel: gs.runBossUnlockLevel || 0, bossesDefeatedRun: gs.bossesDefeatedRun || 0,
+          floorPowerups: gs.floorPowerups || [], bonusBlinkCharges: gs.bonusBlinkCharges || 0,
+          bonusBlinkDmg: gs.bonusBlinkDmg || 0, bonusHp: gs.bonusHp || 0, bonusArmor: gs.bonusArmor || 0,
+          bonusGunDmg: gs.bonusGunDmg || 0, bonusCrit: gs.bonusCrit || 0, bonusSpd: gs.bonusSpd || 0,
+          bonusJump: gs.bonusJump || 0, bonusGlide: gs.bonusGlide || 0,
+          bonusSwingSpdPct: gs.bonusSwingSpdPct || 0, bonusSlashReach: gs.bonusSlashReach || 0,
+          pendingRewards: gs.pendingRewards || [], pendingCutsceneQueue: gs.pendingCutsceneQueue || [],
+          shop: gs.shop || [], time: gs.time || 0, roomsCleared: gs.roomsCleared || 0,
+          doorsTraversed: gs.doorsTraversed || 0, floorsDescended: gs.floorsDescended || 0,
+        }));
+      },
+      restoreRunState(snap) {
+        if (!snap || typeof snap !== "object" || !Array.isArray(snap.rooms3d) || !snap.rooms3d.length) return false;
+        const gs = ctx.g;
+        const keys = [
+          "heroIdx", "danger", "runSeed", "deckMode", "presetIdUsed", "activeDeck",
+          "floorNum", "roomZ", "roomX", "roomY", "roomCount", "rooms3d",
+          "floorShopRolled", "bossDefeatedFloor", "floorSealsRequired", "floorSealsBroken",
+          "floorActiveLayers", "maxFloorDepth", "px", "py", "hp", "maxHp", "baseMaxHp",
+          "baseArmor", "armor", "roomShieldHp", "gold", "totalGoldEarned", "score", "kills",
+          "equipped", "bag", "techs", "evos", "skillPts", "blinkLvl", "blinkXp", "blinkXpNext",
+          "bladeLvl", "bladeXp", "bladeXpNext", "blinkCharges", "blinkMaxCharges",
+          "runBossUnlockLevel", "bossesDefeatedRun", "floorPowerups", "bonusBlinkCharges",
+          "bonusBlinkDmg", "bonusHp", "bonusArmor", "bonusGunDmg", "bonusCrit", "bonusSpd",
+          "bonusJump", "bonusGlide", "bonusSwingSpdPct", "bonusSlashReach",
+          "pendingRewards", "pendingCutsceneQueue", "shop", "time", "roomsCleared",
+          "doorsTraversed", "floorsDescended",
+        ];
+        for (let i = 0; i < keys.length; i += 1) {
+          const k = keys[i];
+          if (snap[k] !== undefined) gs[k] = JSON.parse(JSON.stringify(snap[k]));
+        }
+        gs.rooms = gs.rooms3d[clamp(gs.roomZ || 0, 0, gs.rooms3d.length - 1)] || gs.rooms3d[0];
+        gs.pz = 0; gs.pvx = 0; gs.pvy = 0; gs.pvz = 0;
+        gs.demoMode = false; gs.enemies = []; gs.eprojs = []; gs.projs = []; gs.shocks = [];
+        gs.pickups = []; gs.crates = []; gs.cores = []; gs.parts = []; gs.rings = []; gs.texts = []; gs.ghosts = [];
+        gs.bloodDrops = []; gs.bloodPuddles = []; gs.rewardToasts = [];
+        gs.roundRecorded = false; gs.scoreSubmitted = false;
+        ctx.syncComplexityTier();
+        ctx.recomputeStats(false);
+        ctx.syncBlinkCaps();
+        ctx.enterRoom(gs.roomX, gs.roomY, 0, gs.roomZ);
+        ctx.setPhase("playing");
+        ctx.setBanner("RESUMED — FLOOR " + gs.floorNum, 2.0);
+        return true;
+      },
       setInput(inp = {}) {
         if (typeof inp.moveX === "number") g.moveX = inp.moveX;
         if (typeof inp.moveY === "number") g.moveY = inp.moveY;

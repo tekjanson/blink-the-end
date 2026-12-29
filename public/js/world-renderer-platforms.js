@@ -4,7 +4,7 @@
   root.BlinkClient.attachWorldRendererPlatforms = function attachWorldRendererPlatforms(A) {
     const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
   function renderWorldPlatforms(rc) {
-    const { g, L, W, H, wy0, rm, biome, sc, sxScale, syScale, WX, WY, P3, depthItems, getBoxScreenBounds, drawBoxShadow, drawQuadTex, drawFacetedBox3D, drawFacetedGem3D } = rc;
+    const { g, L, W, H, wy0, rm, biome, sc, sxScale, syScale, WX, WY, P3, depthItems, getBoxScreenBounds, drawBoxShadow, drawQuadTex, drawFacetedBox3D, drawFacetedGem3D, rigAtlas } = rc;
     let orderSeq = rc.orderSeq;
     // Elevated Solid & Floating 2D Architectural Platforms (pre-baked biome textures + hover thrusters)
     for (const pl of rm.plats) {
@@ -14,60 +14,24 @@
         kind: "box", x0: pl.x, y0: pl.y, x1: pl.x + pl.w, y1: pl.y + pl.h, z0: zBase, z1: pl.z,
         sxMin: sb.sxMin, sxMax: sb.sxMax, syMin: sb.syMin, syMax: sb.syMax, order: orderSeq++,
         draw: () => {
+          const pack = (biome && biome.pack) || (A.worldAtmo ? A.worldAtmo.packForFloor(g.floorNum) : "courtyard");
           const tier = pl.z >= 180 ? 2 : (pl.z >= 100 ? 1 : 0);
-          const topC = tier === 2 ? "#9333ea" : (tier === 1 ? "#0284c7" : "#059669");
-          const frontC = tier === 2 ? "#581c87" : (tier === 1 ? "#1e3a8a" : "#065f46");
-          const sideC = tier === 2 ? "#3b0764" : (tier === 1 ? "#172554" : "#064e3b");
-          const trimC = tier === 2 ? "#fde047" : (tier === 1 ? "#67e8f9" : "#a7f3d0");
+          const topC = pack === "conservatory" ? "#455246" : (pack === "archives" ? "#4b423c" : (tier === 2 ? "#473b4f" : (tier === 1 ? "#334452" : "#3a4042")));
+          const frontC = pack === "foundry" ? "#422f24" : (pack === "coolant" ? "#263945" : "#2b2f36");
+          const sideC = "#1f2329";
+          const trimC = pack === "conservatory" ? "#8ba388" : (pack === "foundry" ? "#b87a4e" : (tier === 2 ? "#c9a86a" : "#7b8a96"));
           const texPack = A.sprites.getPlatformTextures ? A.sprites.getPlatformTextures("f" + g.floorNum, tier, biome.accent, trimC) : null;
-          // Hover-crystal anti-gravity thruster pods underneath floating 2D platforms
-          if (pl.floating) {
-            const thrPulse = 0.72 + 0.28 * Math.sin(g.time * 8 + pl.x * 0.03);
-            const thrCol = tier === 2 ? "#fde047" : "#67e8f9";
-            for (const fx of [0.20, 0.80]) {
-              const [thx, thy] = P3(pl.x + pl.w * fx, pl.y + pl.h * 0.92, zBase);
-              A.ctx.save();
-              A.ctx.fillStyle = thrCol;
-              A.ctx.globalAlpha = 0.34 * thrPulse;
-              A.ctx.beginPath();
-              A.ctx.moveTo(thx - 10 * sc, thy);
-              A.ctx.lineTo(thx + 10 * sc, thy);
-              A.ctx.lineTo(thx, thy + 24 * sc * thrPulse);
-              A.ctx.closePath();
-              A.ctx.fill();
-              A.ctx.globalAlpha = 0.95;
-              A.ctx.fillStyle = "#334155";
-              A.ctx.strokeStyle = trimC;
-              A.ctx.lineWidth = Math.max(1, 1.5 * sc);
-              A.ctx.fillRect(thx - 9 * sc, thy - 4 * sc, 18 * sc, 6 * sc);
-              A.ctx.strokeRect(thx - 9 * sc, thy - 4 * sc, 18 * sc, 6 * sc);
-              A.ctx.restore();
-            }
+          // Grounded structural steel I-beams / masonry piers (NO floating hover-thrusters!)
+          if (pl.floating && A.worldAtmo) {
+            A.worldAtmo.drawPlatformSupports(A.ctx, pl, zBase, P3, sc, pack);
           }
           drawFacetedBox3D(pl.x, pl.y, pl.w, pl.h, pl.z, topC, frontC, sideC, trimC, true, zBase, texPack);
           if (pl.floating) {
             const [t0x, t0y] = P3(pl.x + 4, pl.y + 4, pl.z);
             const [t1x, t1y] = P3(pl.x + pl.w - 4, pl.y + 4, pl.z);
-            A.ctx.strokeStyle = "rgba(255,255,255,0.72)";
-            A.ctx.lineWidth = Math.max(1.5, 2 * sc);
+            A.ctx.strokeStyle = "rgba(242,226,194,0.42)";
+            A.ctx.lineWidth = Math.max(1.2, 1.8 * sc);
             A.ctx.beginPath(); A.ctx.moveTo(t0x, t0y); A.ctx.lineTo(t1x, t1y); A.ctx.stroke();
-          }
-          if (pl.label && !pl.moveAxis) {
-            const [fLx, fLy] = P3(pl.x + pl.w * 0.5, pl.y + pl.h, (zBase + pl.z) * 0.5);
-            A.ctx.save();
-            A.ctx.fillStyle = "rgba(8,12,24,0.78)";
-            A.ctx.fillRect(fLx - 42 * sc, fLy - 7 * sc, 84 * sc, 14 * sc);
-            A.ctx.fillStyle = trimC;
-            A.ctx.fillText(pl.label, fLx, fLy);
-            A.ctx.restore();
-          } else if (pl.moveAxis) {
-            const [fLx, fLy] = P3(pl.x + pl.w * 0.5, pl.y + pl.h, (zBase + pl.z) * 0.5);
-            A.ctx.save();
-            A.ctx.fillStyle = "rgba(8,12,24,0.82)";
-            A.ctx.fillRect(fLx - 50 * sc, fLy - 7 * sc, 100 * sc, 14 * sc);
-            A.ctx.fillStyle = "#fef9c3";
-            A.ctx.fillText(pl.label ? ("◄ " + pl.label + " ►") : (pl.moveAxis === "x" ? "◄ ►" : "▲ ▼"), fLx, fLy);
-            A.ctx.restore();
           }
         },
       });
@@ -274,8 +238,17 @@
         kind: "entity", y: ROOM_H * 0.5, z: 42,
         sxMin: gx - 40 * sc, sxMax: gx + 40 * sc, syMin: gy - 60 * sc, syMax: gy + 40 * sc, order: orderSeq++,
         draw: () => {
-          drawFacetedGem3D(ROOM_W * 0.5, ROOM_H * 0.5, 42, 26, "#38bdf8", "#bae6fd", "#0369a1", g.time * 2.1);
-          A.ctx.fillStyle = "#fde047"; A.ctx.fillText(A.formatInteractText("[A] RELIC + GEAR"), WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 82));
+          const tinImg = A.sprites.get("prop-cookie-tin-plinth");
+          if (tinImg) {
+            const aspect = (tinImg.naturalHeight || 1) / Math.max(1, tinImg.naturalWidth || 1);
+            const dw = 104 * sc, dh = dw * aspect;
+            A.ctx.drawImage(tinImg, gx - dw * 0.5, gy - dh * 0.65, dw, dh);
+          } else {
+            drawFacetedGem3D(ROOM_W * 0.5, ROOM_H * 0.5, 42, 26, "#d99b52", "#fde68a", "#78350f", g.time * 2.1);
+          }
+          if (Math.hypot(g.px - ROOM_W * 0.5, g.py - ROOM_H * 0.5) < 180) {
+            A.ctx.fillStyle = "#fde047"; A.ctx.fillText(A.formatInteractText("[A] RELIC + GEAR"), WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 86));
+          }
         },
       });
     }
@@ -341,18 +314,28 @@
       });
     }
 
-    // Crates
+    // Painted Crates & Pressurized Hazard Fuel Drums (replaces flat red "TNT" squares!)
     for (const c of g.crates) {
-      const cx = WX(c.x), cy = WY(c.y), s = 48 * sc;
+      const cx = WX(c.x), cy = WY(c.y), s = 54 * sc;
       depthItems.push({
         kind: "entity", y: c.y, z: 0,
         sxMin: cx - s * 0.5, sxMax: cx + s * 0.5, syMin: cy - s * 0.5, syMax: cy + s * 0.5, order: orderSeq++,
         draw: () => {
-          A.ctx.fillStyle = c.hitFlash > 0 ? "#fff" : (c.kind === CRATE_GOLD ? "#ca8a04" : "#b91c1c");
-          A.ctx.fillRect(cx - s * 0.5, cy - s * 0.5, s, s);
-          A.ctx.strokeStyle = c.kind === CRATE_GOLD ? "#facc15" : "#fb923c"; A.ctx.lineWidth = 2.5;
-          A.ctx.strokeRect(cx - s * 0.5, cy - s * 0.5, s, s);
-          A.ctx.fillStyle = "#fff"; A.ctx.fillText(c.kind === CRATE_GOLD ? "G" : "TNT", cx, cy);
+          const sp = A.sprites.get(c.kind === CRATE_GOLD ? "prop-crate" : "prop-oil-drum");
+          A.ctx.save();
+          A.ctx.fillStyle = "rgba(8,10,16,0.38)";
+          A.ctx.beginPath(); A.ctx.ellipse(cx, cy + 14 * sc, s * 0.42, 8 * sc, 0, 0, Math.PI * 2); A.ctx.fill();
+          if (c.hitFlash > 0) A.ctx.filter = "brightness(2.2)";
+          if (sp) {
+            const asp = (sp.naturalHeight || 1) / Math.max(1, sp.naturalWidth || 1);
+            const dw = c.kind === CRATE_GOLD ? s * 1.08 : s * 0.72;
+            const dh = dw * asp;
+            A.ctx.drawImage(sp, cx - dw * 0.5, cy - dh * 0.78, dw, dh);
+          } else {
+            A.ctx.fillStyle = c.kind === CRATE_GOLD ? "#a16207" : "#991b1b";
+            A.ctx.fillRect(cx - s * 0.4, cy - s * 0.4, s * 0.8, s * 0.8);
+          }
+          A.ctx.restore();
         },
       });
     }

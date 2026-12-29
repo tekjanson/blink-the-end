@@ -63,10 +63,10 @@
         const hk = ctx.getHeroKit();
         const ak = (hk && hk.attackKit) || {};
         const atkStyle = ak.style || "twin-crescent";
-        const stepIdx = g.slashComboT > 0 ? ((g.slashCombo + 1) % 3) : 0;
-        g.slashCombo = stepIdx;
-        g.slashComboT = 1.15;
-        const isFinisher = stepIdx === 2;
+        // Row 16: Hit-confirmed combo ONLY — swing stays on current tier until it actually connects!
+        const curStep = g.slashComboT > 0 ? Math.min(2, g.slashCombo || 0) : 0;
+        const isFinisher = curStep === 2;
+        let slashConnected = false;
         g.slashFinisher = isFinisher;
         g.slashReq = false;
         g.slashDur = (ak.dur || 0.18) * (isFinisher ? 1.18 : 1.0);
@@ -179,7 +179,10 @@
             if (wasAlive && e.hp <= 0) slashKills += 1;
           }
         }
-        if (slashHits > 0) ctx.gainBladeXp(Math.min(2, slashHits) + Math.min(2, slashKills * 2));
+        if (slashHits > 0) {
+          slashConnected = true;
+          ctx.gainBladeXp(Math.min(2, slashHits) + Math.min(2, slashKills * 2));
+        }
         if (atkStyle === "arc-whip" && isFinisher) {
           g.elemCycle = (g.elemCycle + 1) % 3;
         }
@@ -212,11 +215,19 @@
           if (ak.pierceBeam) {
             const cproj = cdx * sfCos + cdy * sfSin;
             const cperp = Math.abs(-cdx * sfSin + cdy * sfCos);
-            if (cdist < 54 || (cproj >= -10 && cproj <= cReach && cperp <= beamHalfW + 18)) ctx.hitCrate(c);
+            if (cdist < 54 || (cproj >= -10 && cproj <= cReach && cperp <= beamHalfW + 18)) { ctx.hitCrate(c); slashConnected = true; }
           } else {
             const cdot = cdist > 0.01 ? (cdx * sfCos + cdy * sfSin) / cdist : 1;
-            if (cdist < 54 || (cdist < cReach && cdot >= coneDot)) ctx.hitCrate(c);
+            if (cdist < 54 || (cdist < cReach && cdot >= coneDot)) { ctx.hitCrate(c); slashConnected = true; }
           }
+        }
+        // Row 16: advance combo tier ONLY on a connected hit; whiff decays combo cleanly!
+        if (slashConnected) {
+          g.slashCombo = isFinisher ? 0 : (curStep + 1);
+          g.slashComboT = 1.35;
+        } else if (g.slashComboT > 0) {
+          g.slashComboT = Math.max(0, g.slashComboT - 0.55);
+          if (g.slashComboT <= 0) g.slashCombo = 0;
         }
       }
       g.slashReq = false; g.slashT = Math.max(0, g.slashT - rawDt);

@@ -59,6 +59,8 @@
       cutsceneReturnLore: false,
       cutsceneReel: false,
       activeJournalNote: null,
+      pendingRewards: [],
+      pendingCutsceneQueue: [],
       healAltarsUsed: 0,
       floorPowerups: [],
       bonusBlinkCharges: 0,

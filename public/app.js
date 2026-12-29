@@ -38,6 +38,8 @@
   BC.attachUiGraph(A);
   BC.attachUiStory(A);
   BC.attachUiMenus(A);
+  BC.attachWorldAtmosphere(A);
+  BC.attachRig25d(A);
   BC.attachWorldRendererBg(A);
   BC.attachWorldRendererPlatforms(A);
   BC.attachWorldRendererEntities(A);
@@ -49,7 +51,6 @@
   BC.attachUiBindings(A);
   BC.attachWaymarkAuth(A);
   BC.attachVoiceFeedback(A);
-  if (BC.attachHudLegend) BC.attachHudLegend(A);
 
   // Main animation tick (always ticks phaseLockMs so menus & cutscenes stay responsive!)
   A.tick = function tick(now) {
@@ -154,7 +155,10 @@
     const curRoomKey = A.engine.state.floorNum + ":" + A.engine.state.roomZ + ":" + A.engine.state.roomX + ":" + A.engine.state.roomY + ":" + (A.engine.curRoom() ? A.engine.curRoom().type : -1);
     if (curRoomKey !== A.lastMusicRoomKey) {
       A.lastMusicRoomKey = curRoomKey;
-      if (A.engine.state.phase === "playing") A.syncGameMusic();
+      if (A.engine.state.phase === "playing") {
+        A.syncGameMusic();
+        if (A.saveMidRun && A.engine.state.roomCount > 0) A.saveMidRun();
+      }
     }
     if (A.engine.state.phase === "inventory") {
       A.invPreviewAccum += dt;
@@ -165,7 +169,6 @@
     }
     A.syncRewardToastsDom();
     A.syncTouchHudAndCoach();
-    if (A.syncHudLegend) A.syncHudLegend(false);
     const phDraw = A.engine.state.phase;
     const isActiveWorld = phDraw === "playing" || A.engine.state.demoMode;
     const runRender = () => {

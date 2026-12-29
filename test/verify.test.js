@@ -20,7 +20,7 @@ test("standalone server serves index, health, shared-ui, and HTTP 206 MP4 cutsce
     const health = await (await fetch(`${base}/api/health`)).json();
     assert.equal(health.ok, true);
     assert.equal(health.title, "Blink the End");
-    assert.equal(health.version, "3.0.30");
+    assert.equal(health.version, "3.0.31");
 
     const html = await (await fetch(`${base}/`)).text();
     assert.ok(html.includes("BLINK THE END"));
@@ -44,7 +44,8 @@ test("standalone server serves index, health, shared-ui, and HTTP 206 MP4 cutsce
     const styleRes = await (await fetch(`${base}/api/style-audit`)).json();
     assert.equal(styleRes.ok, true);
     assert.equal(styleRes.styleScore, 100);
-    assert.equal(styleRes.passedCount, 16);
+    assert.equal(styleRes.passedCount, styleRes.totalChecks);
+    assert.ok(styleRes.passedCount >= 22);
     assert.equal(styleRes.issueCount, 0);
   } finally {
     await app.stop();
@@ -52,14 +53,21 @@ test("standalone server serves index, health, shared-ui, and HTTP 206 MP4 cutsce
   }
 });
 
-test("ships all 12 audited cutscenes, 12 posters, and 4 BGM tracks", () => {
+test("ships all 12 audited cutscenes, 5 briefing posters, and 4 BGM tracks", () => {
   const pub = path.join(__dirname, "..", "public");
-  assert.equal(content.CUTSCENES.length, 12);
-  for (const cs of content.CUTSCENES) {
+  const videos = content.CUTSCENES.filter((c) => c.videoSrc);
+  const briefings = content.CUTSCENES.filter((c) => c.id >= 12);
+  assert.equal(videos.length, 12);
+  assert.equal(briefings.length, 5);
+  for (const cs of videos) {
     const mp4 = path.join(pub, cs.videoSrc.replace(/^\.\//, ""));
     const poster = path.join(pub, (cs.posterSrc || `./assets/${cs.imageKey}.jpg`).replace(/^\.\//, ""));
     assert.ok(fs.existsSync(mp4) && fs.statSync(mp4).size > 100000, `missing mp4: ${mp4}`);
     assert.ok(fs.existsSync(poster) && fs.statSync(poster).size > 10000, `missing poster: ${poster}`);
+  }
+  for (const bc of briefings) {
+    const poster = path.join(pub, bc.posterSrc.replace(/^\.\//, ""));
+    assert.ok(fs.existsSync(poster) && fs.statSync(poster).size > 10000, `missing briefing poster: ${poster}`);
   }
   for (const name of ["bgm-adventure.mp3", "bgm-boss.mp3", "bgm-mystery.mp3", "bgm-victory.mp3"]) {
     const f = path.join(pub, "assets", "music", name);
@@ -85,7 +93,7 @@ test("ships the complete The End of Us novel (38 sections) in Markdown and JSON"
   assert.ok(book.totalWords >= 45000);
 });
 
-test("v3.0.30 features: ROOM_HEAL, 4 unique hero kits, and Floors 1-10 story map", () => {
+test("v3.0.31 features: ROOM_HEAL, 4 unique hero kits, and Floors 1-10 story map", () => {
   assert.equal(content.ROOM_HEAL, 8);
   const atkStyles = new Set(content.HEROES.map((h) => h.attackKit && h.attackKit.style));
   assert.equal(atkStyles.size, 4);

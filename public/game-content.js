@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const GAME_VERSION = "3.0.30";
+  const GAME_VERSION = "3.0.31";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;
@@ -361,16 +361,16 @@
   ];
 
   const BIOMES = [
-    { floor: 1,  shortName: "F1: COURTYARDS",   fullName: "FLOOR 1: STALLED COURTYARDS",    floorTint: "rgb(112,116,122)", accent: "#f97316", moteColor: "#fde047", skyTop: "#1e293b", skyMid: "#334155", skyBot: "#94a3b8", islandRim: "#5eead4", gemColor: "#facc15" },
-    { floor: 2,  shortName: "F2: OVERPASS",     fullName: "FLOOR 2: SKY-BRIDGE OVERPASS",   floorTint: "rgb(96,120,136)",  accent: "#38bdf8", moteColor: "#bae6fd", skyTop: "#0f172a", skyMid: "#334155", skyBot: "#64748b", islandRim: "#5eead4", gemColor: "#f59e0b" },
-    { floor: 3,  shortName: "F3: FOUNDRY",      fullName: "FLOOR 3: RUSTED FOUNDRY",        floorTint: "rgb(122,94,86)",   accent: "#fb7185", moteColor: "#fdba74", skyTop: "#1f1d24", skyMid: "#7c2d12", skyBot: "#b45309", islandRim: "#d97706", gemColor: "#facc15" },
-    { floor: 4,  shortName: "F4: COOLANT",      fullName: "FLOOR 4: CRYO-COOLANT VAULTS",   floorTint: "rgb(88,120,134)",  accent: "#67e8f9", moteColor: "#e0f2fe", skyTop: "#0f172a", skyMid: "#1e3a4a", skyBot: "#64748b", islandRim: "#5eead4", gemColor: "#facc15" },
-    { floor: 5,  shortName: "F5: OBSERVATORY",  fullName: "FLOOR 5: DEAD OBSERVATORY",      floorTint: "rgb(104,100,128)", accent: "#c084fc", moteColor: "#e9d5ff", skyTop: "#111827", skyMid: "#312e4f", skyBot: "#64748b", islandRim: "#94a3b8", gemColor: "#f59e0b" },
-    { floor: 6,  shortName: "F6: ARC-FAULT",    fullName: "FLOOR 6: ARC-FAULT SPIRE",       floorTint: "rgb(92,110,132)",  accent: "#38bdf8", moteColor: "#bae6fd", skyTop: "#0f172a", skyMid: "#1e3a5f", skyBot: "#475569", islandRim: "#5eead4", gemColor: "#facc15" },
-    { floor: 7,  shortName: "F7: ARCHIVES",     fullName: "FLOOR 7: MIRROR ARCHIVES",       floorTint: "rgb(112,96,120)",  accent: "#e879f9", moteColor: "#f5d0fe", skyTop: "#1e1b2e", skyMid: "#475569", skyBot: "#94a3b8", islandRim: "#5eead4", gemColor: "#f59e0b" },
-    { floor: 8,  shortName: "F8: REACTOR",      fullName: "FLOOR 8: THERMAL REACTOR",       floorTint: "rgb(126,106,82)",  accent: "#facc15", moteColor: "#fef08a", skyTop: "#1f2937", skyMid: "#7c2d12", skyBot: "#d97706", islandRim: "#f59e0b", gemColor: "#38bdf8" },
-    { floor: 9,  shortName: "F9: GATEWAY",      fullName: "FLOOR 9: SEALED GATEWAY",        floorTint: "rgb(116,88,96)",   accent: "#fb7185", moteColor: "#fecdd3", skyTop: "#111827", skyMid: "#4c1d24", skyBot: "#64748b", islandRim: "#b45309", gemColor: "#facc15" },
-    { floor: 10, shortName: "F10: SANCTUM",     fullName: "FLOOR 10: STEWARD'S SANCTUM",    floorTint: "rgb(110,114,126)", accent: "#facc15", moteColor: "#fef9c3", skyTop: "#0f172a", skyMid: "#334155", skyBot: "#d97706", islandRim: "#f59e0b", gemColor: "#5eead4" },
+    { floor: 1,  pack: "courtyard",    shortName: "F1: COURTYARDS",   fullName: "FLOOR 1: STALLED COURTYARDS",    floorTint: "rgb(112,116,122)", accent: "#d99b52", moteColor: "#f3d5a0", skyTop: "#24303c", skyMid: "#435361", skyBot: "#8b98a2", islandRim: "#5f6e78", gemColor: "#eab308" },
+    { floor: 2,  pack: "courtyard",    shortName: "F2: OVERPASS",     fullName: "FLOOR 2: SKY-BRIDGE OVERPASS",   floorTint: "rgb(96,120,136)",  accent: "#7ba7bd", moteColor: "#c6dde8", skyTop: "#1f2d38", skyMid: "#3c505e", skyBot: "#7d909b", islandRim: "#5c6f7d", gemColor: "#d99b52" },
+    { floor: 3,  pack: "foundry",      shortName: "F3: FOUNDRY",      fullName: "FLOOR 3: RUSTED FOUNDRY",        floorTint: "rgb(122,94,86)",   accent: "#c97a4b", moteColor: "#f2c199", skyTop: "#262324", skyMid: "#4b3830", skyBot: "#8a6850", islandRim: "#78533c", gemColor: "#eab308" },
+    { floor: 4,  pack: "coolant",      shortName: "F4: COOLANT",      fullName: "FLOOR 4: CRYO-COOLANT VAULTS",   floorTint: "rgb(88,120,134)",  accent: "#7ec4cf", moteColor: "#dbeff2", skyTop: "#182832", skyMid: "#2c4654", skyBot: "#68828e", islandRim: "#4f7280", gemColor: "#eab308" },
+    { floor: 5,  pack: "archives",     shortName: "F5: OBSERVATORY",  fullName: "FLOOR 5: DEAD OBSERVATORY",      floorTint: "rgb(104,100,128)", accent: "#b89b6a", moteColor: "#efe1c2", skyTop: "#1e222e", skyMid: "#3c4254", skyBot: "#757c8c", islandRim: "#5c6473", gemColor: "#d99b52" },
+    { floor: 6,  pack: "coolant",      shortName: "F6: ARC-FAULT",    fullName: "FLOOR 6: ARC-FAULT SPIRE",       floorTint: "rgb(92,110,132)",  accent: "#6aa8c7", moteColor: "#cbe3f0", skyTop: "#1a2533", skyMid: "#2e4157", skyBot: "#5c6f82", islandRim: "#4c6378", gemColor: "#eab308" },
+    { floor: 7,  pack: "archives",     shortName: "F7: ARCHIVES",     fullName: "FLOOR 7: MIRROR ARCHIVES",       floorTint: "rgb(112,96,120)",  accent: "#d1a666", moteColor: "#f5e1ba", skyTop: "#20212b", skyMid: "#474a57", skyBot: "#878480", islandRim: "#635c55", gemColor: "#d99b52" },
+    { floor: 8,  pack: "foundry",      shortName: "F8: REACTOR",      fullName: "FLOOR 8: THERMAL REACTOR",       floorTint: "rgb(126,106,82)",  accent: "#e09f3e", moteColor: "#fae0a2", skyTop: "#221f1c", skyMid: "#5c3b22", skyBot: "#b0763a", islandRim: "#8a5a2c", gemColor: "#7ec4cf" },
+    { floor: 9,  pack: "archives",     shortName: "F9: GATEWAY",      fullName: "FLOOR 9: SEALED GATEWAY",        floorTint: "rgb(116,88,96)",   accent: "#cf7a5e", moteColor: "#f5d4c6", skyTop: "#1d2026", skyMid: "#433a3d", skyBot: "#7e7872", islandRim: "#695d57", gemColor: "#eab308" },
+    { floor: 10, pack: "conservatory", shortName: "F10: SANCTUM",     fullName: "FLOOR 10: STEWARD'S SANCTUM",    floorTint: "rgb(110,114,126)", accent: "#e5b85c", moteColor: "#fbf0cc", skyTop: "#2b3842", skyMid: "#5e7075", skyBot: "#d9b97e", islandRim: "#788573", gemColor: "#85b58a" },
   ];
 
   // 10 Big Physical Power-Ups dropped by Floor Bosses & Upper Relay Summits (trimmed for balanced power ramp)
@@ -597,6 +597,76 @@
         { speaker: "DR. MILLER", text: "Right before the Pause shut the world down, our Boston lab cracked humanity's most advanced technology: localized subspace folding. One pulse of a Blink Drive pinches two points in space together into a pocket micro-wormhole." },
         { speaker: "DR. MILLER", text: "Here is why you get pulled straight into the robots. A micro-wormhole snaps toward the strongest conductive anchor. The Steward's metal frames and live psy-lines act like a lightning rod, bending the wormhole exit straight into their chassis." },
         { speaker: "MARCY", text: "Intact armor bounces that snap-in and makes you stumble. So slash a machine until its hull cracks red and leaks oil, then hold Blink, aim, and release. The wormhole lightning-rods you straight through its core for an instant Execute, and refills your charge." },
+      ],
+    },
+    {
+      id: 12,
+      imageKey: "briefing-glide",
+      posterSrc: "./assets/briefing-glide.jpg",
+      category: "tutorial",
+      relicIds: [],
+      title: "FIELD BRIEFING: FOLDING GLIDE HARNESS",
+      subtitle: "FLOOR 2 UNLOCK — BOSTON TRANSIT RIG",
+      beats: [
+        { speaker: "ARTHUR", text: "Line crews rigged these canvas-and-brass wing harnesses to cross broken Charles River overpasses without waiting on stalled cranes." },
+        { speaker: "MARCY", text: "So they fold flat on my pack until I jump? Hold B in mid-air and the steel struts snap out?" },
+        { speaker: "ARTHUR", text: "Dead simple. Catch the updraft, glide clear over flooded shafts, and drop straight onto a security rig's crown." },
+      ],
+    },
+    {
+      id: 13,
+      imageKey: "briefing-skyblink",
+      posterSrc: "./assets/briefing-glide.jpg",
+      category: "tutorial",
+      relicIds: [],
+      title: "FIELD BRIEFING: SKY-BLINK & RELAYS",
+      subtitle: "FLOOR 3 UNLOCK — OVERHEAD CAPACITORS",
+      beats: [
+        { speaker: "M-09 \"MOTH\"", text: "Warning: aerial patrol skimmers ignore ground shots! Their steel collars keep them out of reach above the rafters." },
+        { speaker: "DR. MILLER", text: "Watch for the humming blue Capacitor Relays bolted along the upper girders. Blink onto one to vault airborne and supercharge your drive." },
+        { speaker: "MARCY", text: "Sky-charged Blink right through their diving collar — got it. Let's clear the rafters, Moth." },
+      ],
+    },
+    {
+      id: 14,
+      imageKey: "briefing-deck",
+      posterSrc: "./assets/briefing-deck.jpg",
+      category: "tutorial",
+      relicIds: [],
+      title: "FIELD BRIEFING: WETWARE FIELD MANUAL",
+      subtitle: "FLOOR 4 UNLOCK — MODULES & DRONES",
+      beats: [
+        { speaker: "M-09 \"MOTH\"", text: "Found intact maintenance cards inside the substation locker! Slot three into your pack before each room and my chassis can run their routines." },
+        { speaker: "LEXI", text: "Remember our kitchen rule: match two modules of the same wiring tag and the circuit amplifies itself." },
+        { speaker: "MARCY", text: "Drones, overwrites, hacker traps — all running off dry old copper. Let's put them to work." },
+      ],
+    },
+    {
+      id: 15,
+      imageKey: "briefing-forge",
+      posterSrc: "./assets/briefing-forge.jpg",
+      category: "tutorial",
+      relicIds: [],
+      title: "FIELD BRIEFING: ARTHUR'S BENCH & TECH",
+      subtitle: "FLOOR 5 UNLOCK — REPAIR & TEMPERING",
+      beats: [
+        { speaker: "ARTHUR", text: "A green checkmark on a screen won't hold a cracked weld. Bring your salvage scrap to my relay bench and we'll temper it right." },
+        { speaker: "DR. MILLER", text: "Every floor cleared also frees up routing points for your Wetware Tech Tree — pick tradeoffs that match how you move." },
+        { speaker: "MARCY", text: "Real tools, real steel, and no dead hospital sign-off. Thanks, Arthur." },
+      ],
+    },
+    {
+      id: 16,
+      imageKey: "briefing-parry",
+      posterSrc: "./assets/briefing-glide.jpg",
+      category: "tutorial",
+      relicIds: [],
+      title: "FIELD BRIEFING: PARRY & TAG FUSIONS",
+      subtitle: "FLOOR 6 UNLOCK — TIMING & COUNTER",
+      beats: [
+        { speaker: "LEXI", text: "When a big machine winds up bright amber, don't flinch. Meet the blow with your iron edge at the last breath." },
+        { speaker: "M-09 \"MOTH\"", text: "Perfect parries shatter their guard and grant a free subspace Blink straight back through the seam!" },
+        { speaker: "MARCY", text: "Iron in the spine. Let's take the summit." },
       ],
     },
   ];

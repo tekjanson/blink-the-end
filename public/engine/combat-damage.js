@@ -242,6 +242,12 @@
               if (g.floorNum === 5) {
                 g.skillPts += 2;
               }
+              // Row 10: queue mechanic unlock story briefing for post-boss playback
+              if (g.floorNum >= 2 && g.floorNum <= 6) {
+                const briefId = 10 + g.floorNum;
+                if (!g.pendingCutsceneQueue) g.pendingCutsceneQueue = [];
+                if (g.pendingCutsceneQueue.indexOf(briefId) < 0) g.pendingCutsceneQueue.push(briefId);
+              }
             } else {
               ctx.syncComplexityTier();
             }

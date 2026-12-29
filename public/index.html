@@ -11,40 +11,25 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d97706'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='900' fill='%23080c16'%3EBE%3C/text%3E%3C/svg%3E" />
   <title>Blink the End — A Companion to The End of Us</title>
-  <link rel="stylesheet" href="./shared-ui/tokens.css?v=3.0.30" />
-  <link rel="stylesheet" href="./shared-ui/motion.css?v=3.0.30" />
-  <link rel="stylesheet" href="./styles.css?v=3.0.30" />
-  <link rel="stylesheet" href="./css/controls-guide.css?v=3.0.30" />
-  <link rel="stylesheet" href="./css/modals-rpg.css?v=3.0.30" />
-  <link rel="stylesheet" href="./css/loop-graph.css?v=3.0.30" />
-  <link rel="stylesheet" href="./css/story-novel.css?v=3.0.30" />
-  <link rel="stylesheet" href="./css/responsive-handheld.css?v=3.0.30" />
-  <link rel="stylesheet" href="./css/responsive-mobile.css?v=3.0.30" />
-  <link rel="stylesheet" href="./css/hud-touch.css?v=3.0.30" />
-  <link rel="stylesheet" href="./css/rpg-details.css?v=3.0.30" />
-  <link rel="stylesheet" href="./css/novel-journal.css?v=3.0.30" />
-  <link rel="stylesheet" href="./css/responsive-extras.css?v=3.0.30" />
-  <link rel="stylesheet" href="./css/voice-feedback.css?v=3.0.30" />
-  <link rel="stylesheet" href="./css/hud-legend.css?v=3.0.30" />
+  <link rel="stylesheet" href="./shared-ui/tokens.css?v=3.0.31" />
+  <link rel="stylesheet" href="./shared-ui/motion.css?v=3.0.31" />
+  <link rel="stylesheet" href="./styles.css?v=3.0.31" />
+  <link rel="stylesheet" href="./css/controls-guide.css?v=3.0.31" />
+  <link rel="stylesheet" href="./css/modals-rpg.css?v=3.0.31" />
+  <link rel="stylesheet" href="./css/loop-graph.css?v=3.0.31" />
+  <link rel="stylesheet" href="./css/story-novel.css?v=3.0.31" />
+  <link rel="stylesheet" href="./css/responsive-handheld.css?v=3.0.31" />
+  <link rel="stylesheet" href="./css/responsive-mobile.css?v=3.0.31" />
+  <link rel="stylesheet" href="./css/hud-touch.css?v=3.0.31" />
+  <link rel="stylesheet" href="./css/rpg-details.css?v=3.0.31" />
+  <link rel="stylesheet" href="./css/novel-journal.css?v=3.0.31" />
+  <link rel="stylesheet" href="./css/responsive-extras.css?v=3.0.31" />
+  <link rel="stylesheet" href="./css/voice-feedback.css?v=3.0.31" />
 </head>
 <body class="bb-body">
   <main class="bb-stage" aria-label="Blink the End — Boston, Massachusetts">
     <canvas id="gameCanvas" class="bb-canvas" aria-label="Blink the End Game Canvas"></canvas>
     <div id="bbSafeProbe" class="bb-safe-probe" aria-hidden="true"></div>
-    <div id="hudLegendWrap" class="bb-hud-legend-wrap hidden" aria-label="HUD Gauge Legend">
-      <button id="btnHudLegend" type="button" class="bb-hud-legend-btn" aria-expanded="false" aria-controls="hudLegendCard" aria-label="Explain HUD Gauges" title="Explain HUD gauges (HP, Blink, Recharge/XP, Blade Combo, Flow)">HUD ?</button>
-      <div id="hudLegendCard" class="bb-hud-legend-card hidden" role="region" aria-label="HUD Gauges Explained">
-        <div class="bb-hud-legend-head">
-          <span class="bb-hud-legend-title">HUD GAUGE LEGEND</span>
-          <button id="btnHudLegendClose" type="button" class="bb-hud-legend-close" aria-label="Close HUD Legend">&times;</button>
-        </div>
-        <div class="bb-hud-legend-row"><span class="bb-hl-swatch bb-hl-hp">HP / ARM</span><span id="hlValHp" class="bb-hl-desc">Health bar &amp; Armor damage reduction.</span></div>
-        <div class="bb-hud-legend-row"><span class="bb-hl-swatch bb-hl-blink">BLINK DOTS</span><span id="hlValBlink" class="bb-hl-desc">Available Blink dashes (hold to aim, release to Execute bleeding foes).</span></div>
-        <div class="bb-hud-legend-row"><span class="bb-hl-swatch bb-hl-strip">RECHARGE | XP</span><span id="hlValStrip" class="bb-hl-desc">Left cyan bar refills next charge; right gold bar levels Blink up (LV1-LV5).</span></div>
-        <div class="bb-hud-legend-row"><span class="bb-hl-swatch bb-hl-blade">BLADE PIPS</span><span id="hlValBlade" class="bb-hl-desc">3-hit melee combo (3rd orange pip = heavy finisher) + READY swing bar.</span></div>
-        <div class="bb-hud-legend-row"><span class="bb-hl-swatch bb-hl-flow">FLOW xN</span><span id="hlValFlow" class="bb-hl-desc">Momentum streak from Blink Executes (+crit, +speed, +reach).</span></div>
-      </div>
-    </div>
 
     <!-- Pure Mobile Touch Quick-Bar (Top Edge, Touch/Phone Active Only) -->
     <nav id="mobileTopBar" class="bb-mobile-topbar hidden" aria-label="Quick Mobile Actions">
@@ -91,7 +76,7 @@
           <div class="bb-title-head">
             <div class="bb-title-row">
               <h1 class="bb-title-h1">BLINK THE END</h1>
-              <span id="titleVersionBadge" class="bb-version-badge" aria-label="Game Version">v3.0.30</span>
+              <span id="titleVersionBadge" class="bb-version-badge" aria-label="Game Version">v3.0.31</span>
             </div>
             <p class="bb-title-sub">A COMPANION TO THE END OF US &mdash; BOSTON, MASSACHUSETTS</p>
           </div>
@@ -109,6 +94,7 @@
           </div>
         </div>
         <div class="bb-panel bb-title-right">
+          <button id="btnResumeRun" type="button" class="bb-menu-btn bb-menu-resume hidden" aria-label="Resume Saved Run">RESUME RUN</button>
           <button id="btnStartRun" type="button" class="bb-menu-btn bb-menu-primary bb-sel" aria-label="Start 10-Floor Ascent">PLAY ASCENT</button>
           <p class="bb-menu-section-lbl">RUN SETUP</p>
           <div class="bb-title-setup-grid">
@@ -153,17 +139,16 @@
       <div class="bb-inv-grid bb-inv-tab-hero">
         <div class="bb-panel bb-inv-left">
           <div class="bb-inv-top">
-            <canvas id="invPreviewCanvas" class="bb-preview-canvas" width="220" height="170" aria-label="Live Hero Equipment Preview"></canvas>
+            <canvas id="invPreviewCanvas" class="bb-preview-canvas" width="280" height="230" aria-label="Live Hero Equipment Preview"></canvas>
             <div id="invStatsGrid" class="bb-stats-grid bb-pillars-grid"></div>
           </div>
           <div id="invTraitBar" class="bb-trait-bar"></div>
-          <div id="invGlossaryBar" class="bb-glossary-bar"></div>
-          <div id="invExplainer" class="bb-explainer-line">Tap any keyword above for a plain-English explainer.</div>
           <div id="invEquippedList" class="bb-equipped-list"></div>
         </div>
         <div class="bb-panel bb-inv-right">
           <p id="invBagHeader" class="bb-bag-header">BACKPACK (1/8)</p>
-          <div id="invBagList" class="bb-bag-list"></div>
+          <div id="invBagList" class="bb-bag-list bb-bag-grid-compact"></div>
+          <div id="invCompareBar" class="bb-inv-compare">Select a backpack item to compare archetype &amp; tradeoffs.</div>
         </div>
       </div>
       <div class="bb-inv-footer">
@@ -440,7 +425,7 @@
       <div class="bb-panel bb-center-panel bb-pause-panel">
         <div class="bb-pause-head">
           <h2 class="bb-ctrl-title">PAUSED</h2>
-          <span id="pauseVersionBadge" class="bb-version-badge" aria-label="Game Version">v3.0.30</span>
+          <span id="pauseVersionBadge" class="bb-version-badge" aria-label="Game Version">v3.0.31</span>
         </div>
         <button id="btnPauseResume" type="button" class="bb-menu-btn bb-menu-primary bb-sel" aria-label="Resume Game">RESUME</button>
         <p class="bb-menu-section-lbl">MENUS</p>
@@ -463,7 +448,7 @@
         </div>
         <div class="bb-pause-grid">
           <button id="btnPauseRestart" type="button" class="bb-menu-btn bb-menu-boss bb-menu-compact" aria-label="Restart Run">RESTART</button>
-          <button id="btnPauseTitle" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Return to Title">TITLE</button>
+          <button id="btnPauseTitle" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Save and Return to Title">SAVE &amp; TITLE</button>
         </div>
       </div>
     </section>
@@ -566,55 +551,56 @@
     <div id="srBanner" class="bb-sr-only" aria-live="polite"></div>
   </main>
 
-  <script src="./shared-ui/dom.js?v=3.0.30"></script>
-  <script src="./ad-manager.js?v=3.0.30"></script>
-  <script src="./paper-motion/motion-math.js?v=3.0.30"></script>
-  <script src="./paper-motion/paper-sprite.js?v=3.0.30"></script>
-  <script src="./paper-motion/director.js?v=3.0.30"></script>
-  <script src="./static-boot.js?v=3.0.30"></script>
-  <script src="./game-content.js?v=3.0.30"></script>
-  <script src="./audio-engine.js?v=3.0.30"></script>
-  <script src="./sprite-atlas.js?v=3.0.30"></script>
-  <script src="./engine/initial-state.js?v=3.0.30"></script>
-  <script src="./engine/progression-deck.js?v=3.0.30"></script>
-  <script src="./engine/combat-status.js?v=3.0.30"></script>
-  <script src="./engine/stats-gear.js?v=3.0.30"></script>
-  <script src="./engine/room-collision.js?v=3.0.30"></script>
-  <script src="./engine/room-layout.js?v=3.0.30"></script>
-  <script src="./engine/vfx-interact.js?v=3.0.30"></script>
-  <script src="./engine/floor-gen.js?v=3.0.30"></script>
-  <script src="./engine/run-init.js?v=3.0.30"></script>
-  <script src="./engine/combat-damage.js?v=3.0.30"></script>
-  <script src="./engine/combat-blink.js?v=3.0.30"></script>
-  <script src="./engine/demo-director.js?v=3.0.30"></script>
-  <script src="./engine/step-player.js?v=3.0.30"></script>
-  <script src="./engine/step-motion.js?v=3.0.30"></script>
-  <script src="./engine/step-world.js?v=3.0.30"></script>
-  <script src="./game-engine.js?v=3.0.30"></script>
-  <script src="./js/dom-refs.js?v=3.0.30"></script>
-  <script src="./js/profile-storage.js?v=3.0.30"></script>
-  <script src="./js/book-reader.js?v=3.0.30"></script>
-  <script src="./js/layout-primitives.js?v=3.0.30"></script>
-  <script src="./js/controls-config.js?v=3.0.30"></script>
-  <script src="./js/hero-weapon-vfx.js?v=3.0.30"></script>
-  <script src="./js/hero-rig-renderer.js?v=3.0.30"></script>
-  <script src="./js/ui-rpg-modals.js?v=3.0.30"></script>
-  <script src="./js/ui-graph.js?v=3.0.30"></script>
-  <script src="./js/ui-story.js?v=3.0.30"></script>
-  <script src="./js/ui-menus.js?v=3.0.30"></script>
-  <script src="./js/world-renderer-bg.js?v=3.0.30"></script>
-  <script src="./js/world-renderer-platforms.js?v=3.0.30"></script>
-  <script src="./js/world-renderer-entities.js?v=3.0.30"></script>
-  <script src="./js/hud-top.js?v=3.0.30"></script>
-  <script src="./js/hud-map.js?v=3.0.30"></script>
-  <script src="./js/input-nav.js?v=3.0.30"></script>
-  <script src="./js/input-gamepad.js?v=3.0.30"></script>
-  <script src="./js/input-events.js?v=3.0.30"></script>
-  <script src="./js/ui-bindings.js?v=3.0.30"></script>
-  <script src="./js/waymark-auth.js?v=3.0.30"></script>
-  <script src="./js/voice-native-bridge.js?v=3.0.30"></script>
-  <script src="./js/voice-feedback.js?v=3.0.30"></script>
-  <script src="./js/hud-legend.js?v=3.0.30"></script>
-  <script src="./app.js?v=3.0.30"></script>
+  <script src="./shared-ui/dom.js?v=3.0.31"></script>
+  <script src="./ad-manager.js?v=3.0.31"></script>
+  <script src="./paper-motion/motion-math.js?v=3.0.31"></script>
+  <script src="./paper-motion/paper-sprite.js?v=3.0.31"></script>
+  <script src="./paper-motion/director.js?v=3.0.31"></script>
+  <script src="./static-boot.js?v=3.0.31"></script>
+  <script src="./game-content.js?v=3.0.31"></script>
+  <script src="./audio-engine.js?v=3.0.31"></script>
+  <script src="./sprite-atlas.js?v=3.0.31"></script>
+  <script src="./engine/initial-state.js?v=3.0.31"></script>
+  <script src="./engine/progression-deck.js?v=3.0.31"></script>
+  <script src="./engine/combat-status.js?v=3.0.31"></script>
+  <script src="./engine/stats-gear.js?v=3.0.31"></script>
+  <script src="./engine/room-collision.js?v=3.0.31"></script>
+  <script src="./engine/room-layout.js?v=3.0.31"></script>
+  <script src="./engine/vfx-interact.js?v=3.0.31"></script>
+  <script src="./engine/floor-gen.js?v=3.0.31"></script>
+  <script src="./engine/run-init.js?v=3.0.31"></script>
+  <script src="./engine/combat-damage.js?v=3.0.31"></script>
+  <script src="./engine/combat-blink.js?v=3.0.31"></script>
+  <script src="./engine/demo-director.js?v=3.0.31"></script>
+  <script src="./engine/step-player.js?v=3.0.31"></script>
+  <script src="./engine/step-motion.js?v=3.0.31"></script>
+  <script src="./engine/step-world.js?v=3.0.31"></script>
+  <script src="./game-engine.js?v=3.0.31"></script>
+  <script src="./js/dom-refs.js?v=3.0.31"></script>
+  <script src="./js/profile-storage.js?v=3.0.31"></script>
+  <script src="./js/book-reader.js?v=3.0.31"></script>
+  <script src="./js/layout-primitives.js?v=3.0.31"></script>
+  <script src="./js/controls-config.js?v=3.0.31"></script>
+  <script src="./js/hero-weapon-vfx.js?v=3.0.31"></script>
+  <script src="./js/hero-rig-renderer.js?v=3.0.31"></script>
+  <script src="./js/ui-rpg-modals.js?v=3.0.31"></script>
+  <script src="./js/ui-graph.js?v=3.0.31"></script>
+  <script src="./js/ui-story.js?v=3.0.31"></script>
+  <script src="./js/ui-menus.js?v=3.0.31"></script>
+  <script src="./js/world-atmosphere.js?v=3.0.31"></script>
+  <script src="./js/rig-25d.js?v=3.0.31"></script>
+  <script src="./js/world-renderer-bg.js?v=3.0.31"></script>
+  <script src="./js/world-renderer-platforms.js?v=3.0.31"></script>
+  <script src="./js/world-renderer-entities.js?v=3.0.31"></script>
+  <script src="./js/hud-top.js?v=3.0.31"></script>
+  <script src="./js/hud-map.js?v=3.0.31"></script>
+  <script src="./js/input-nav.js?v=3.0.31"></script>
+  <script src="./js/input-gamepad.js?v=3.0.31"></script>
+  <script src="./js/input-events.js?v=3.0.31"></script>
+  <script src="./js/ui-bindings.js?v=3.0.31"></script>
+  <script src="./js/waymark-auth.js?v=3.0.31"></script>
+  <script src="./js/voice-native-bridge.js?v=3.0.31"></script>
+  <script src="./js/voice-feedback.js?v=3.0.31"></script>
+  <script src="./app.js?v=3.0.31"></script>
 </body>
 </html>

@@ -135,33 +135,56 @@
     }
     c.restore();
 
-    // 2. Faceted Glider Harness Wings behind hero when gliding
+    // 2. Mechanical Folding Steel-Strut Glider Harness Wings (Row 10 — replaces flat diamonds!)
     if (gliding) {
-      const wingFlap = Math.sin(t * 9.5) * 9;
-      const wx = baseX - dir * 4 * rigSc;
-      const wy = baseY - 14 * rigSc;
-      const wingSpan = (66 + wingFlap * 1.4) * rigSc;
-      const wingH = (32 - wingFlap * 0.5) * rigSc;
+      const wingFlap = Math.sin(t * 7.5) * 5;
+      const wx = baseX - dir * 2 * rigSc;
+      const wy = baseY - 18 * rigSc;
+      const wingSpan = (76 + wingFlap * 1.1) * rigSc;
+      const wingH = (26 - wingFlap * 0.4) * rigSc;
+      const gliderImg = A.sprites.get ? A.sprites.get("prop-glider-harness") : null;
       c.save();
-      for (const side of [-1, 1]) {
-        c.fillStyle = side < 0 ? heroColor : "#a855f7";
-        c.strokeStyle = "#fde047";
-        c.lineWidth = Math.max(1.5, 2.2 * sc);
-        c.beginPath();
-        c.moveTo(wx, wy + 4 * rigSc);
-        c.lineTo(wx + side * wingSpan * 0.58, wy - wingH);
-        c.lineTo(wx + side * wingSpan, wy - wingH * 0.28);
-        c.lineTo(wx + side * wingSpan * 0.62, wy + 18 * rigSc);
-        c.closePath();
-        c.fill();
-        c.stroke();
-        c.fillStyle = "rgba(253,224,71,0.34)";
-        c.beginPath();
-        c.moveTo(wx, wy + 4 * rigSc);
-        c.lineTo(wx + side * wingSpan * 0.58, wy - wingH);
-        c.lineTo(wx + side * wingSpan * 0.42, wy + 12 * rigSc);
-        c.closePath();
-        c.fill();
+      if (gliderImg) {
+        const gw = 128 * rigSc, gh = 64 * rigSc;
+        c.translate(wx, wy);
+        c.rotate(wingFlap * 0.014 * dir);
+        c.drawImage(gliderImg, -gw * 0.5, -gh * 0.55, gw, gh);
+      } else {
+        for (const side of [-1, 1]) {
+          // Canvas membrane panels between mechanical steel ribs
+          c.fillStyle = side < 0 ? "rgba(71,62,54,0.92)" : "rgba(56,64,74,0.92)";
+          c.strokeStyle = "#1c1614";
+          c.lineWidth = Math.max(1.5, 2.2 * sc);
+          c.beginPath();
+          c.moveTo(wx, wy + 2 * rigSc);
+          c.lineTo(wx + side * wingSpan * 0.34, wy - wingH * 0.92);
+          c.lineTo(wx + side * wingSpan * 0.78, wy - wingH * 0.62);
+          c.lineTo(wx + side * wingSpan, wy + 2 * rigSc);
+          c.quadraticCurveTo(wx + side * wingSpan * 0.72, wy + 12 * rigSc, wx + side * wingSpan * 0.50, wy + 8 * rigSc);
+          c.quadraticCurveTo(wx + side * wingSpan * 0.28, wy + 14 * rigSc, wx, wy + 10 * rigSc);
+          c.closePath();
+          c.fill(); c.stroke();
+          // Articulated brass/steel folding wing struts
+          c.strokeStyle = "#d4b27a";
+          c.lineWidth = Math.max(1.4, 2.0 * sc);
+          c.beginPath();
+          c.moveTo(wx, wy + 4 * rigSc);
+          c.lineTo(wx + side * wingSpan * 0.34, wy - wingH * 0.90);
+          c.moveTo(wx, wy + 4 * rigSc);
+          c.lineTo(wx + side * wingSpan * 0.78, wy - wingH * 0.60);
+          c.moveTo(wx + side * wingSpan * 0.34, wy - wingH * 0.90);
+          c.lineTo(wx + side * wingSpan * 0.50, wy + 8 * rigSc);
+          c.moveTo(wx + side * wingSpan * 0.78, wy - wingH * 0.60);
+          c.lineTo(wx + side * wingSpan, wy + 2 * rigSc);
+          c.stroke();
+        }
+        // Central steel backpack harness frame & brass hinge bolts
+        c.fillStyle = "#334155"; c.strokeStyle = "#1c1614"; c.lineWidth = Math.max(1.2, 1.8 * sc);
+        c.fillRect(wx - 7 * rigSc, wy - 4 * rigSc, 14 * rigSc, 18 * rigSc);
+        c.strokeRect(wx - 7 * rigSc, wy - 4 * rigSc, 14 * rigSc, 18 * rigSc);
+        c.fillStyle = "#eab308";
+        c.beginPath(); c.arc(wx - 5 * rigSc, wy + 2 * rigSc, 2.5 * rigSc, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(wx + 5 * rigSc, wy + 2 * rigSc, 2.5 * rigSc, 0, Math.PI * 2); c.fill();
       }
       c.restore();
     }
@@ -212,13 +235,25 @@
       c.restore();
     }
 
-    const drewAnim = A.sprites.drawAnimFrame(c, hero.spriteKey, animFrame, targetH, flash, false, 4, null, A.paperSpriteRenderer ? { renderer: A.paperSpriteRenderer, paperRim: A.paperRimEnabled, rimPx: 3, rimColor: "#f8f4e8", edgeDarken: cardFlip.edgeDarken || 0 } : null);
-    if (!drewAnim) {
-      const staticImg = A.sprites.get(hero.spriteKey);
-      if (staticImg) {
-        const stScale = targetH / Math.max(1, staticImg.naturalHeight || 1);
-        const dw = (staticImg.naturalWidth || 1) * stScale;
-        c.drawImage(staticImg, -dw * 0.5, -targetH * 0.62, dw, targetH);
+    const rigKeyMap = { "hero-glass-phantom": "hero-marcy", "hero-bonk-knight": "hero-arthur", "hero-auto-striker": "hero-lexi", "hero-data-breaker": "hero-miller" };
+    const rig25Id = rigKeyMap[hero.spriteKey] || null;
+    const drewRig25d = Boolean(rig25Id && A.rig25d && A.rig25d.drawHeroRig25d && A.rig25d.drawHeroRig25d(c, rig25Id, {
+      time: t, targetH: targetH, moving: moving, airborne: isAirborne,
+      slashing: slashing, slashProg: slashing ? Math.max(0, Math.min(1, ((g.slashDur || 0.18) - g.slashT) / Math.max(0.08, g.slashDur || 0.18))) : 0,
+      walkPhase: g.walkPhase || 0, swingDir: g.slashDir || 1, flash: flash,
+      drawSocketWeapon: function (wc, wsc) {
+        A.drawHeroHeldWeapon(wc, g, vg, hero, wsc, slashing, aimingBlink, t);
+      },
+    }));
+    if (!drewRig25d) {
+      const drewAnim = A.sprites.drawAnimFrame(c, hero.spriteKey, animFrame, targetH, flash, false, 4, null, A.paperSpriteRenderer ? { renderer: A.paperSpriteRenderer, paperRim: A.paperRimEnabled, rimPx: 3, rimColor: "#f8f4e8", edgeDarken: cardFlip.edgeDarken || 0 } : null);
+      if (!drewAnim) {
+        const staticImg = A.sprites.get(hero.spriteKey);
+        if (staticImg) {
+          const stScale = targetH / Math.max(1, staticImg.naturalHeight || 1);
+          const dw = (staticImg.naturalWidth || 1) * stScale;
+          c.drawImage(staticImg, -dw * 0.5, -targetH * 0.62, dw, targetH);
+        }
       }
     }
 
@@ -290,8 +325,11 @@
       c.restore();
     }
 
-    // 3e. Held per-hero upgraded weapon silhouette (scales with reach & Forge level!)
-    A.drawHeroHeldWeapon(c, g, vg, hero, sc, slashing, aimingBlink, t);
+    // 3e. Zero double-weapon rule: only draw vector weapon when attached to a 2.5D rig hand socket!
+    // Fallback painted strips already hold their canonical weapon in hand.
+    if (!drewRig25d && slashing) {
+      A.drawGlowOn(c, 16 * sc, -4 * sc, 12 * sc, vg.edgeColor, 0.55);
+    }
     c.restore();
     if (Math.abs(fb) < 0.34) {
       c.save();
@@ -319,9 +357,8 @@
     }
   }
 
-  // HiDPI inventory paperdoll: backing store tracks CSS size x DPR (no blurry CSS upscale), drawing
-  // stays in a fixed 220x170 logical space, uniformly scaled & centered (no stretch, no wobble).
-  const PW = 220, PH = 170;
+  // HiDPI inventory paperdoll: enlarged 280x230 logical space for unmistakable hero & gear visibility
+  const PW = 280, PH = 230;
   function fitPreviewBacking() {
     const cv = A.previewCanvas;
     const cssW = cv.clientWidth || PW, cssH = cv.clientHeight || PH;
@@ -378,7 +415,7 @@
       A.pCtx.lineWidth = 1.5;
       A.pCtx.beginPath(); A.pCtx.ellipse(PW * 0.5, PH * 0.84, 62, 16, 0, 0, Math.PI * 2); A.pCtx.stroke();
     }
-    renderHeroRig(A.pCtx, A.engine.state, PW * 0.5, PH * 0.54, 1.32, 1, 0, false, false, true, PH * 0.84, 0, 1);
+    renderHeroRig(A.pCtx, A.engine.state, PW * 0.5, PH * 0.52, 1.82, 1, 0, false, false, true, PH * 0.85, 0, 1);
   }
 
     A.renderHeroRig = renderHeroRig;

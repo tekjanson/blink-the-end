@@ -1,0 +1,229 @@
+{
+  "rigId": "hero-arthur",
+  "family": "hero_humanoid_25d",
+  "medium": "ground",
+  "atlas": "hero-arthur-parts.png",
+  "atlasWidth": 398,
+  "atlasHeight": 504,
+  "defaultGait": "biped-walk",
+  "parts": {
+    "torso": {
+      "kind": "torso",
+      "targetLenToTorsoW": 1,
+      "pivotUv": [
+        0.5,
+        0.5
+      ],
+      "tipUv": [
+        0.526,
+        0.9118
+      ],
+      "pinCoverage": 1.0,
+      "ax": 8,
+      "ay": 8,
+      "aw": 134,
+      "ah": 240
+    },
+    "arm": {
+      "kind": "ik-leg",
+      "targetLenToTorsoW": 0.68,
+      "pivotUv": [
+        0.1816,
+        0.1118
+      ],
+      "tipUv": [
+        0.7488,
+        0.8972
+      ],
+      "pinCoverage": 1.0,
+      "ax": 150,
+      "ay": 8,
+      "aw": 240,
+      "ah": 229
+    },
+    "leg": {
+      "kind": "ik-leg",
+      "targetLenToTorsoW": 0.9,
+      "pivotUv": [
+        0.4476,
+        0.1049
+      ],
+      "tipUv": [
+        0.499,
+        0.9155
+      ],
+      "pinCoverage": 1.0,
+      "ax": 8,
+      "ay": 256,
+      "aw": 92,
+      "ah": 240
+    },
+    "scarf": {
+      "kind": "spring-tail",
+      "targetLenToTorsoW": 0.85,
+      "pivotUv": [
+        0.0955,
+        0.205
+      ],
+      "tipUv": [
+        0.9129,
+        0.2197
+      ],
+      "pinCoverage": 0.757,
+      "ax": 108,
+      "ay": 256,
+      "aw": 240,
+      "ah": 168
+    }
+  },
+  "sockets": {
+    "shoulder-far": {
+      "boneId": "chest",
+      "uv": [
+        0.58,
+        0.44
+      ]
+    },
+    "shoulder-near": {
+      "boneId": "chest",
+      "uv": [
+        0.44,
+        0.45
+      ]
+    },
+    "hip-far": {
+      "boneId": "pelvis",
+      "uv": [
+        0.56,
+        0.8
+      ]
+    },
+    "hip-near": {
+      "boneId": "pelvis",
+      "uv": [
+        0.44,
+        0.8
+      ]
+    },
+    "scarf-root": {
+      "boneId": "chest",
+      "uv": [
+        0.46,
+        0.36
+      ]
+    },
+    "hand-weapon": {
+      "boneId": "chest",
+      "uv": [
+        0.66,
+        0.62
+      ]
+    }
+  },
+  "eyes": [
+    {
+      "id": "eye-r",
+      "u": 0.58,
+      "v": 0.23,
+      "rx": 0.032,
+      "ry": 0.022,
+      "lidColor": "#3a2e28"
+    }
+  ],
+  "layers": [
+    {
+      "id": "far-arm",
+      "part": "arm",
+      "socket": "shoulder-far",
+      "zOrder": -20,
+      "depthTint": 0.78,
+      "scaleMult": 0.94,
+      "socketOffset": [
+        0.02,
+        -0.02
+      ],
+      "kind": "ik-leg",
+      "bendDir": -1,
+      "phaseOffset": 0
+    },
+    {
+      "id": "far-leg",
+      "part": "leg",
+      "socket": "hip-far",
+      "zOrder": -15,
+      "depthTint": 0.76,
+      "scaleMult": 0.96,
+      "socketOffset": [
+        0.02,
+        0
+      ],
+      "kind": "ik-leg",
+      "bendDir": 1,
+      "phaseOffset": 0.5
+    },
+    {
+      "id": "scarf",
+      "part": "scarf",
+      "socket": "scarf-root",
+      "zOrder": -6,
+      "depthTint": 0.96,
+      "scaleMult": 1,
+      "socketOffset": [
+        -0.04,
+        0
+      ],
+      "kind": "spring-tail",
+      "bendDir": 1,
+      "phaseOffset": 0
+    },
+    {
+      "id": "torso",
+      "part": "torso",
+      "socket": null,
+      "zOrder": 0,
+      "depthTint": 1,
+      "scaleMult": 1,
+      "socketOffset": [
+        0,
+        0
+      ],
+      "kind": "torso",
+      "bendDir": 1,
+      "phaseOffset": 0
+    },
+    {
+      "id": "near-leg",
+      "part": "leg",
+      "socket": "hip-near",
+      "zOrder": 15,
+      "depthTint": 1,
+      "scaleMult": 1,
+      "socketOffset": [
+        -0.01,
+        0
+      ],
+      "kind": "ik-leg",
+      "bendDir": 1,
+      "phaseOffset": 0
+    },
+    {
+      "id": "near-arm",
+      "part": "arm",
+      "socket": "shoulder-near",
+      "zOrder": 20,
+      "depthTint": 1,
+      "scaleMult": 1,
+      "socketOffset": [
+        -0.01,
+        0
+      ],
+      "kind": "ik-leg",
+      "bendDir": -1,
+      "phaseOffset": 0.5
+    }
+  ],
+  "qa": {
+    "pass": true,
+    "warnings": []
+  }
+}

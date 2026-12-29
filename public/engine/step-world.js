@@ -205,13 +205,52 @@
           if (e.shockT <= 0) { ctx.spawnShockwave(e.x, e.y, g.strategistProto === PROTO_SEISMIC ? 620 : 500, e.bossPhase === 3 ? 250 : 200, Math.floor(16 * DANGER_DMG[g.danger]), "#facc15"); ctx.tryTriggerQte(e, 1); e.shockT = g.strategistProto === PROTO_SEISMIC ? 2.9 : 4.0; }
           if (e.tntDropT <= 0) { ctx.spawnCrate(e.x + randf(-180, 180), e.y + randf(-150, 150), CRATE_TNT, true); e.tntDropT = 6.5; }
         } else if (e.kind >= 7 && e.kind <= 9) {
-          e.vx = enx * e.speed; e.vy = eny * e.speed; e.attackT -= dt; e.shockT -= dt;
-          if (e.attackT <= 0) {
-            if (e.kind === 8 && d > 260) { ctx.spawnGhost(e.x, e.y, 0, "#a855f7"); e.x = clamp(g.px + randf(-160, 160), 110, ROOM_W - 110); e.y = clamp(g.py + randf(-140, 140), 110, ROOM_H - 140); ctx.tryTriggerQte(e, 0); }
-            else for (let k = 0; k < 8; k += 1) { const a = g.time + k * ((2 * PI) / 8); if (g.eprojs.length < 140) g.eprojs.push({ x: e.x, y: e.y, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, r: 8, life: 3.4, dmg: Math.floor(13 * DANGER_DMG[g.danger]), color: "#f97316" }); }
-            e.attackT = 2.35;
+          // Row 11: Floor 2 Boss (e.kind === 8, Gust Interceptor) executes active Blink duels!
+          if (e.kind === 8) {
+            if (e.bossBlinkCd == null) e.bossBlinkCd = 1.4;
+            if (e.bossBlinkWindup > 0) {
+              e.bossBlinkWindup -= dt;
+              e.vx = 0; e.vy = 0;
+              if (e.bossBlinkWindup <= 0) {
+                const startX = e.x, startY = e.y;
+                const destX = clamp(e.bossBlinkTx != null ? e.bossBlinkTx : g.px, 110, ROOM_W - 110);
+                const destY = clamp(e.bossBlinkTy != null ? e.bossBlinkTy : g.py, 110, ROOM_H - 110);
+                for (let gi = 0; gi < 3; gi += 1) {
+                  const u = gi / 3;
+                  ctx.spawnGhost(startX + (destX - startX) * u, startY + (destY - startY) * u, 0, "#a855f7");
+                }
+                e.x = destX; e.y = destY;
+                e.exposedT = Math.max(e.exposedT || 0, 1.35);
+                ctx.spawnRing(e.x, e.y, 92, "#a855f7", 0.34);
+                onSfx("dash");
+                ctx.tryTriggerQte(e, 0);
+                e.bossBlinkCd = e.hp < e.maxHp * 0.5 ? 1.65 : 2.25;
+                e.attackT = Math.min(e.attackT, 0.72);
+              }
+            } else {
+              e.bossBlinkCd -= dt;
+              e.vx = enx * e.speed; e.vy = eny * e.speed; e.attackT -= dt; e.shockT -= dt;
+              if (e.bossBlinkCd <= 0 && d > 85) {
+                const flankAng = Math.atan2(g.py - e.y, g.px - e.x) + (randf(-1, 1) > 0 ? 0.45 : -0.45);
+                e.bossBlinkTx = clamp(g.px + Math.cos(flankAng) * 115, 110, ROOM_W - 110);
+                e.bossBlinkTy = clamp(g.py + Math.sin(flankAng) * 95, 110, ROOM_H - 110);
+                e.bossBlinkWindup = 0.38;
+                ctx.spawnRing(e.x, e.y, e.radius * 2.2, "#c084fc", 0.40);
+                onSfx("bossAlert");
+              } else if (e.attackT <= 0) {
+                for (let k = 0; k < 8; k += 1) { const a = g.time + k * ((2 * PI) / 8); if (g.eprojs.length < 140) g.eprojs.push({ x: e.x, y: e.y, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, r: 8, life: 3.4, dmg: Math.floor(13 * DANGER_DMG[g.danger]), color: "#f97316" }); }
+                e.attackT = 2.1;
+              }
+              if (e.shockT <= 0) { ctx.spawnShockwave(e.x, e.y, 380, 190, Math.floor(14 * DANGER_DMG[g.danger]), "#f87171"); ctx.tryTriggerQte(e, 1); e.shockT = 3.55; }
+            }
+          } else {
+            e.vx = enx * e.speed; e.vy = eny * e.speed; e.attackT -= dt; e.shockT -= dt;
+            if (e.attackT <= 0) {
+              for (let k = 0; k < 8; k += 1) { const a = g.time + k * ((2 * PI) / 8); if (g.eprojs.length < 140) g.eprojs.push({ x: e.x, y: e.y, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, r: 8, life: 3.4, dmg: Math.floor(13 * DANGER_DMG[g.danger]), color: "#f97316" }); }
+              e.attackT = 2.35;
+            }
+            if (e.shockT <= 0) { ctx.spawnShockwave(e.x, e.y, 380, 190, Math.floor(14 * DANGER_DMG[g.danger]), "#f87171"); ctx.tryTriggerQte(e, 1); e.shockT = 3.55; }
           }
-          if (e.shockT <= 0) { ctx.spawnShockwave(e.x, e.y, 380, 190, Math.floor(14 * DANGER_DMG[g.danger]), "#f87171"); ctx.tryTriggerQte(e, 1); e.shockT = 3.55; }
         } else if (e.kind === 1) {
           e.vx = enx * e.speed; e.vy = eny * e.speed; e.shockT -= dt;
           if (e.shockT <= 0 && d < 360) { ctx.spawnShockwave(e.x, e.y, 310, 195, Math.floor((PC.bruteShockDmg || 14) * DANGER_DMG[g.danger]), "#f97316"); e.shockT = PC.bruteShockCd || 2.95; }
@@ -545,6 +584,18 @@
       compactInPlace(g.rings, (r) => r.life > 0);
       for (let i = 0; i < g.texts.length; i += 1) { const t = g.texts[i]; t.life -= rawDt; t.y += t.vy * rawDt; }
       compactInPlace(g.texts, (t) => t.life > 0);
+      // Row 14 & Row 10: flush deferred rewards and queued unlock briefings once combat clears!
+      if (rm.cleared && g.phase === "playing") {
+        if (g.pendingRewards && g.pendingRewards.length > 0 && ctx.flushPendingRewards) {
+          ctx.flushPendingRewards();
+        }
+        if (g.pendingCutsceneQueue && g.pendingCutsceneQueue.length > 0 && !g.demoMode && !opts.skipCutscenes) {
+          const nextCs = g.pendingCutsceneQueue.shift();
+          if (typeof nextCs === "number" && ctx.startCutscene && content.CUTSCENES[nextCs]) {
+            ctx.startCutscene(nextCs, "playing", false);
+          }
+        }
+      }
     }
     ctx.stepWorld = stepWorld;
   };

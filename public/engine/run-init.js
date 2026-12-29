@@ -104,6 +104,8 @@
       g.bonusGunDmg = 0; g.bonusCrit = 0; g.bonusSpd = 0; g.bonusJump = 0; g.bonusGlide = 0;
       g.bonusSwingSpdPct = 0; g.bonusSlashReach = 0;
       g.rewardToasts = [];
+      g.pendingRewards = [];
+      g.pendingCutsceneQueue = [];
       g.hitStopT = 0;
       g.heroSpringY = { value: 1, velocity: 0 };
       g.heroSpringX = { value: 1, velocity: 0 };

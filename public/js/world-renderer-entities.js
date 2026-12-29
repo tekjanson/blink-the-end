@@ -4,7 +4,7 @@
   root.BlinkClient.attachWorldRendererEntities = function attachWorldRendererEntities(A) {
     const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
   function renderWorldEntities(rc) {
-    const { g, L, W, H, wy0, rm, biome, sc, sxScale, syScale, WX, WY, P3, depthItems, getBoxScreenBounds, drawBoxShadow, drawQuadTex, drawFacetedBox3D, drawFacetedGem3D } = rc;
+    const { g, L, W, H, wy0, rm, biome, sc, sxScale, syScale, WX, WY, P3, depthItems, getBoxScreenBounds, drawBoxShadow, drawQuadTex, drawFacetedBox3D, drawFacetedGem3D, rigAtlas, cardAtlas } = rc;
     const rpx = typeof rc.renderPx === "number" ? rc.renderPx : g.px;
     const rpy = typeof rc.renderPy === "number" ? rc.renderPy : g.py;
     const rpz = typeof rc.renderPz === "number" ? rc.renderPz : g.pz;
@@ -94,9 +94,39 @@
             A.ctx.rotate(foeIdle.tiltRad);
           }
           A.ctx.scale(foeIdle.scaleX * (Math.abs(foeCard.scaleX) < 0.99 ? Math.abs(foeCard.scaleX) : 1), foeIdle.scaleY);
-          const enemyPaperOpts = A.paperSpriteRenderer ? { renderer: A.paperSpriteRenderer, paperRim: A.paperRimEnabled, rimPx: e.kind >= 7 ? 4 : 3, rimColor: "#f8f4e8", edgeDarken: foeCard.edgeDarken } : null;
-          if (!A.sprites.drawAnimFrame(A.ctx, spKey, animFi, th, e.hitFlash > 0, foeCard.scaleX < 0, 4, null, enemyPaperOpts)) {
-            const img = A.sprites.get(spKey); if (img) { const s = th / Math.max(1, img.naturalHeight || 1); A.ctx.drawImage(img, -(img.naturalWidth * s) * 0.5, -th * 0.62, img.naturalWidth * s, th); }
+          // Ch. 25 Canon Steward AI Gimbal Monolith (replaces Iron Man boss-mr-data!)
+          if (e.kind === 10 && A.rig25d && A.rig25d.drawStewardGimbal25d) {
+            A.ctx.save();
+            A.ctx.translate(0, -th * 0.24);
+            A.rig25d.drawStewardGimbal25d(A.ctx, "boss-steward", {
+              time: g.time, size: th * 0.92, bossPhase: e.bossPhase || 1,
+              flash: e.hitFlash > 0, defeated: e.hp <= 0,
+              aimX: g.px - e.x, aimY: g.py - e.y,
+            });
+            A.ctx.restore();
+          } else {
+          // State-driven enemy frame selection (AI windup/attack/stagger/oil-leak — never blind % 4!)
+          const stateFi = e.isFlying
+            ? animFi
+            : ((e.windupT > 0 || e.bossBlinkWindup > 0) ? 2 : ((e.chargeT > 0 || e.hitFlash > 0 || execReady) ? 3 : ((Math.hypot(e.vx || 0, e.vy || 0) > 16) ? (1 + (Math.floor(g.time * 5.2 + (e.uid || 0)) % 2)) : 0)));
+          const enemyRigMap = { 0: "enemy-swarmer", 1: "enemy-brute", 2: "enemy-charger", 3: "enemy-sniper", 6: "enemy-elite", 9: "enemy-sky-striker", 11: "enemy-dive-hawk" };
+          const enemyRigId = enemyRigMap[e.kind] || null;
+          const drewEnemyRig = Boolean(enemyRigId && A.rig25d && A.rig25d.drawEnemyRig25d && A.rig25d.drawEnemyRig25d(A.ctx, enemyRigId, {
+            time: g.time,
+            uid: e.uid || 0,
+            targetH: th,
+            speed: Math.hypot(e.vx || 0, e.vy || 0),
+            windup: e.windupT > 0 || e.bossBlinkWindup > 0 || e.flyState === "dash_windup" || e.flyState === "dive_windup",
+            execReady: execReady,
+            stun: e.shieldBrokenT > 0 || e.slowT > 0,
+            flash: e.hitFlash > 0,
+          }));
+          if (!drewEnemyRig) {
+            const enemyPaperOpts = A.paperSpriteRenderer ? { renderer: A.paperSpriteRenderer, paperRim: A.paperRimEnabled, rimPx: e.kind >= 7 ? 4 : 3, rimColor: "#f8f4e8", edgeDarken: foeCard.edgeDarken } : null;
+            if (!A.sprites.drawAnimFrame(A.ctx, spKey, stateFi, th, e.hitFlash > 0, foeCard.scaleX < 0, 4, null, enemyPaperOpts)) {
+              const img = A.sprites.get(spKey); if (img) { const s = th / Math.max(1, img.naturalHeight || 1); A.ctx.drawImage(img, -(img.naturalWidth * s) * 0.5, -th * 0.62, img.naturalWidth * s, th); }
+            }
+          }
           }
           if (execReady) {
             const pFreq = e.hp < e.maxHp * 0.35 ? 16 : 11;
@@ -221,6 +251,10 @@
           A.drawRingOn(A.ctx, pex, pey - 6 * sc, (34 + Math.sin(g.time * 12) * 3) * sc, "#fde047", 0.90, Math.max(2, 3 * sc));
         }
         A.renderHeroRig(A.ctx, g, pex, pey, sc, g.pFacing, g.gunAim, g.gliding, Math.hypot(g.pvx, g.pvy) > 30, false, shyP + 26 * sc, heroAirH);
+        // Ch. 13 Canon Companion: M-09 "Moth" hovers behind Marcy's shoulder from Floor 4+!
+        if (g.floorNum >= 4 && A.rig25d && A.rig25d.drawMothCompanion) {
+          A.rig25d.drawMothCompanion(A.ctx, pex - (g.pFacing < 0 ? -38 : 38) * sc, pey - 36 * sc, sc, g.time, g.pFlash > 0);
+        }
       },
     });
 
@@ -303,6 +337,9 @@
       A.ctx.fillText(`SKY-CHARGED ${g.skyChargeT.toFixed(1)}s`, pex, pey - 68 * sc);
     }
 
+    if (A.worldAtmo) {
+      A.worldAtmo.drawAtmosphereOverlay(A.ctx, g, biome, wy0, W, H, sc);
+    }
     rc.orderSeq = orderSeq;
     rc.bossRef = bossRef;
     rc.pex = typeof pex !== "undefined" ? pex : g.px;

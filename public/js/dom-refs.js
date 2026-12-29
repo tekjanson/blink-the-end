@@ -81,10 +81,10 @@
   A.paperSpriteRenderer = (typeof window.PaperSprite !== "undefined" && window.PaperSprite.createPaperSpriteRenderer)
     ? window.PaperSprite.createPaperSpriteRenderer({ maxCache: 96, rimPx: 3, rimColor: "#f8f4e8" })
     : null;
-  A.paperRimEnabled = true;
+  A.paperRimEnabled = false;
   try {
     const savedRim = window.localStorage.getItem("bb.paperRim.v1");
-    if (savedRim === "0") A.paperRimEnabled = false;
+    if (savedRim === "1") A.paperRimEnabled = true;
   } catch (e) {}
   A.lastRewardToastKey = "__INIT__";
   A.lastTouchHitPipsKey = "";
@@ -93,8 +93,7 @@
   A.touchJumpLabel = document.getElementById("touchJumpLabel");
 
   A.invTraitBar = document.getElementById("invTraitBar");
-  A.invGlossaryBar = document.getElementById("invGlossaryBar");
-  A.invExplainer = document.getElementById("invExplainer");
+  A.invCompareBar = document.getElementById("invCompareBar");
   A.techHybridBar = document.getElementById("techHybridBar");
   A.btnTechRespec = document.getElementById("btnTechRespec");
   A.howToPlayCards = document.getElementById("howToPlayCards");
@@ -110,6 +109,7 @@
   A.btnPauseAds = document.getElementById("btnPauseAds");
   A.adBannerSlot = document.getElementById("adBannerSlot");
   A.btnEndRewardAd = document.getElementById("btnEndRewardAd");
+  A.btnResumeRun = document.getElementById("btnResumeRun");
   A.btnStartRun = document.getElementById("btnStartRun");
   A.btnCycleMode = document.getElementById("btnCycleMode");
   A.btnToggleWeeklyReset = document.getElementById("btnToggleWeeklyReset");

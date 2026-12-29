@@ -1,0 +1,177 @@
+{
+  "rigId": "boss-steward",
+  "family": "steward_gimbal",
+  "medium": "air",
+  "atlas": "boss-steward-parts.png",
+  "atlasWidth": 504,
+  "atlasHeight": 504,
+  "defaultGait": "hover-pulse",
+  "parts": {
+    "torso": {
+      "kind": "torso",
+      "targetLenToTorsoW": 1,
+      "pivotUv": [
+        0.5,
+        0.5
+      ],
+      "tipUv": [
+        0.4975,
+        0.9077
+      ],
+      "pinCoverage": 1.0,
+      "ax": 8,
+      "ay": 8,
+      "aw": 240,
+      "ah": 240
+    },
+    "outer-ring": {
+      "kind": "wing",
+      "targetLenToTorsoW": 1.48,
+      "pivotUv": [
+        0.5,
+        0.5
+      ],
+      "tipUv": [
+        0.4982,
+        0.916
+      ],
+      "pinCoverage": 0.0,
+      "ax": 256,
+      "ay": 8,
+      "aw": 240,
+      "ah": 240
+    },
+    "inner-ring": {
+      "kind": "wing",
+      "targetLenToTorsoW": 1.24,
+      "pivotUv": [
+        0.5,
+        0.5
+      ],
+      "tipUv": [
+        0.4981,
+        0.9073
+      ],
+      "pinCoverage": 0.0,
+      "ax": 8,
+      "ay": 256,
+      "aw": 240,
+      "ah": 239
+    },
+    "iris": {
+      "kind": "spring-tail",
+      "targetLenToTorsoW": 0.42,
+      "pivotUv": [
+        0.5,
+        0.5
+      ],
+      "tipUv": [
+        0.9037,
+        0.4973
+      ],
+      "pinCoverage": 1.0,
+      "ax": 256,
+      "ay": 256,
+      "aw": 239,
+      "ah": 240
+    }
+  },
+  "sockets": {
+    "gimbal-center": {
+      "boneId": "sphere",
+      "uv": [
+        0.5,
+        0.5
+      ]
+    },
+    "iris-center": {
+      "boneId": "sphere",
+      "uv": [
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "eyes": [],
+  "layers": [
+    {
+      "id": "outer-ring-back",
+      "part": "outer-ring",
+      "socket": "gimbal-center",
+      "zOrder": -18,
+      "depthTint": 0.82,
+      "scaleMult": 1,
+      "socketOffset": [
+        0,
+        0
+      ],
+      "kind": "ring",
+      "bendDir": 1,
+      "phaseOffset": 0
+    },
+    {
+      "id": "inner-ring-back",
+      "part": "inner-ring",
+      "socket": "gimbal-center",
+      "zOrder": -10,
+      "depthTint": 0.9,
+      "scaleMult": 1,
+      "socketOffset": [
+        0,
+        0
+      ],
+      "kind": "ring",
+      "bendDir": -1,
+      "phaseOffset": 0.5
+    },
+    {
+      "id": "torso",
+      "part": "torso",
+      "socket": null,
+      "zOrder": 0,
+      "depthTint": 1,
+      "scaleMult": 1,
+      "socketOffset": [
+        0,
+        0
+      ],
+      "kind": "torso",
+      "bendDir": 1,
+      "phaseOffset": 0
+    },
+    {
+      "id": "iris",
+      "part": "iris",
+      "socket": "iris-center",
+      "zOrder": 12,
+      "depthTint": 1,
+      "scaleMult": 1,
+      "socketOffset": [
+        0,
+        0
+      ],
+      "kind": "iris",
+      "bendDir": 1,
+      "phaseOffset": 0
+    },
+    {
+      "id": "outer-ring-front",
+      "part": "outer-ring",
+      "socket": "gimbal-center",
+      "zOrder": 18,
+      "depthTint": 1,
+      "scaleMult": 1,
+      "socketOffset": [
+        0,
+        0
+      ],
+      "kind": "ring",
+      "bendDir": 1,
+      "phaseOffset": 0
+    }
+  ],
+  "qa": {
+    "pass": true,
+    "warnings": []
+  }
+}

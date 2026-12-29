@@ -424,15 +424,44 @@
     }
   }
 
+  function savedRunStorageKey() {
+    return "bb_saved_run_v1_" + A.browserPlayerId;
+  }
+
+  function saveMidRun() {
+    if (!A.engine || typeof A.engine.serializeRunState !== "function") return false;
+    const snap = A.engine.serializeRunState();
+    if (!snap) return false;
+    try {
+      window.localStorage.setItem(savedRunStorageKey(), JSON.stringify(snap));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function loadSavedRun() {
+    try {
+      const raw = window.localStorage.getItem(savedRunStorageKey());
+      if (!raw) return null;
+      const snap = JSON.parse(raw);
+      return (snap && snap.v === 1 && Array.isArray(snap.rooms3d)) ? snap : null;
+    } catch (e) { return null; }
+  }
+
+  function clearSavedRun() {
+    try { window.localStorage.removeItem(savedRunStorageKey()); } catch (e) {}
+  }
+
   function getTitleButtons() {
+    const base = [];
+    if (A.btnResumeRun && !A.btnResumeRun.classList.contains("hidden")) base.push(A.btnResumeRun);
     if (A.isStandaloneApp) {
       if (A.btnGameStudio) A.btnGameStudio.classList.add("hidden");
       if (A.btnExitPortal) A.btnExitPortal.classList.add("hidden");
-      return [A.btnStartRun, A.btnCycleMode, A.btnCycleHero, A.btnCycleDanger, A.btnToggleWeeklyReset, A.btnTitleCtrl, A.btnTitleDeck, A.btnTitleLore, A.btnTitleResetWeek, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnTitleFeedback, A.btnPlayerProfile].filter(Boolean);
+      return base.concat([A.btnStartRun, A.btnCycleMode, A.btnCycleHero, A.btnCycleDanger, A.btnToggleWeeklyReset, A.btnTitleCtrl, A.btnTitleDeck, A.btnTitleLore, A.btnTitleResetWeek, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnTitleFeedback, A.btnPlayerProfile]).filter(Boolean);
     }
     if (A.btnGameStudio) A.btnGameStudio.classList.remove("hidden");
     if (A.btnExitPortal) A.btnExitPortal.classList.remove("hidden");
-    return [A.btnStartRun, A.btnCycleMode, A.btnCycleHero, A.btnCycleDanger, A.btnToggleWeeklyReset, A.btnTitleCtrl, A.btnTitleDeck, A.btnTitleLore, A.btnTitleResetWeek, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnTitleFeedback, A.btnPlayerProfile, A.btnGameStudio, A.btnExitPortal].filter(Boolean);
+    return base.concat([A.btnStartRun, A.btnCycleMode, A.btnCycleHero, A.btnCycleDanger, A.btnToggleWeeklyReset, A.btnTitleCtrl, A.btnTitleDeck, A.btnTitleLore, A.btnTitleResetWeek, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnTitleFeedback, A.btnPlayerProfile, A.btnGameStudio, A.btnExitPortal]).filter(Boolean);
   }
 
   // ── The End of Us — Lazy-Loaded Full Novel Reader ──────────────────
@@ -460,6 +489,9 @@
     A.isCompactViewport = isCompactViewport;
     A.setMobileTab = setMobileTab;
     A.ensureVisible = ensureVisible;
+    A.saveMidRun = saveMidRun;
+    A.loadSavedRun = loadSavedRun;
+    A.clearSavedRun = clearSavedRun;
     A.getTitleButtons = getTitleButtons;
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

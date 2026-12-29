@@ -10,6 +10,7 @@
   const USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
   const QUEUE_KEY = "bb.bugQueue.v1";
   const RECENT_KEY = "bb.bugRecent.v1";
+  const WEB_BLOB_KEY = "bb.waymarkBlob.v1";
   const MAX_RECENT = 25;
 
   const P0_RE = /\b(crash\w*|freeze\w*|froze|frozen|soft-?lock\w*|black screen|unplayable|deadlock\w*)\b/i;
@@ -181,15 +182,28 @@
       return b && typeof b.startLogin === "function" && typeof b.getBlob === "function" ? b : null;
     }
 
+    function readStoredBlob() {
+      try { return (root.localStorage && root.localStorage.getItem(WEB_BLOB_KEY)) || ""; } catch { return ""; }
+    }
+
+    function writeStoredBlob(b) {
+      try { if (root.localStorage && b) root.localStorage.setItem(WEB_BLOB_KEY, String(b)); } catch { /* ignore */ }
+    }
+
+    function clearStoredBlob() {
+      try { if (root.localStorage) root.localStorage.removeItem(WEB_BLOB_KEY); } catch { /* ignore */ }
+    }
+
     async function refreshMobileBlob(blobOverride) {
       const native = getNativeWaymark();
-      if (!native) return false;
-      const blob = typeof blobOverride === "string" ? blobOverride : (native.getBlob() || "");
+      const blob = typeof blobOverride === "string"
+        ? blobOverride
+        : (native ? (native.getBlob() || "") : readStoredBlob());
       if (!blob) return false;
       try {
         let data = null;
         let status = 0;
-        if (typeof native.refreshBlob === "function") {
+        if (native && typeof native.refreshBlob === "function") {
           const out = await native.refreshBlob(blob);
           status = (out && out.status) || 0;
           data = out && out.ok ? out : null;
@@ -203,14 +217,20 @@
           data = res.ok ? await res.json() : null;
         }
         if (!data || !data.access_token) {
-          if (status === 401 && typeof native.clearBlob === "function") native.clearBlob();
+          if (status === 401) {
+            if (native && typeof native.clearBlob === "function") native.clearBlob();
+            else clearStoredBlob();
+          }
           accessToken = null;
           tokenExpiry = 0;
           return false;
         }
         accessToken = data.access_token;
         tokenExpiry = Date.now() + (Number(data.expires_in) || 3600) * 1000 - 60000;
-        if (data.blob && typeof native.setBlob === "function") native.setBlob(data.blob);
+        if (data.blob) {
+          if (native && typeof native.setBlob === "function") native.setBlob(data.blob);
+          else writeStoredBlob(data.blob);
+        }
         lastError = "";
         return true;
       } catch {
@@ -298,8 +318,8 @@
 
     function cleanAuthHash() {
       try {
-        const h = root.location && root.location.hash;
-        if (h === "#waymark_auth_success" || h === "#waymark_auth_error") {
+        const h = (root.location && root.location.hash) || "";
+        if (h === "#waymark_auth_success" || h === "#waymark_auth_error" || h.indexOf("#waymark_blob=") === 0) {
           const clean = root.location.pathname + (root.location.search || "");
           root.history.replaceState(null, "", clean);
         }
@@ -328,8 +348,13 @@
         lastError = msg || "Google Waymark sign-in failed or was cancelled.";
         notify();
       };
-      const h = root.location && root.location.hash;
-      if (h === "#waymark_auth_error") {
+      const h = (root.location && root.location.hash) || "";
+      const hadSuccessHash = h === "#waymark_auth_success";
+      const hadBlobHash = h.indexOf("#waymark_blob=") === 0;
+      if (hadBlobHash) {
+        const incoming = decodeURIComponent(h.slice("#waymark_blob=".length));
+        if (incoming) writeStoredBlob(incoming);
+      } else if (h === "#waymark_auth_error") {
         lastError = "Google Waymark sign-in was cancelled or failed.";
       }
       cleanAuthHash();
@@ -339,6 +364,11 @@
         notify();
         flushQueue().catch(() => {});
       } else {
+        if (hadSuccessHash) {
+          lastError = "Signed in at Google, but browser blocked session cookie — tap Sign In again.";
+        } else if (hadBlobHash) {
+          lastError = "Google Waymark sign-in returned an expired session — tap Sign In again.";
+        }
         notify();
       }
       return currentUser;
@@ -383,60 +413,10 @@
         root.location.href = `/waymark/auth/login?returnTo=${encodeURIComponent(ret)}`;
         return Promise.resolve({ ok: true, redirecting: true });
       }
-      return new Promise((resolve) => {
-        const origin = root.location ? root.location.origin : "";
-        const bridgeUrl = `${WAYMARK_PUBLIC_ORIGIN}/waymark/auth/bridge?origin=${encodeURIComponent(origin)}`;
-        const w = 520;
-        const h = 640;
-        const left = Math.max(0, Math.round((root.screenX || 0) + ((root.outerWidth || 1000) - w) / 2));
-        const top = Math.max(0, Math.round((root.screenY || 0) + ((root.outerHeight || 700) - h) / 2));
-        const popup = root.open(bridgeUrl, "waymark_auth_bridge", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
-        if (!popup) {
-          lastError = "Popup blocked — allow popups for Google Waymark sign-in.";
-          notify();
-          resolve({ ok: false, error: lastError });
-          return;
-        }
-        let settled = false;
-        const finish = (result) => {
-          if (settled) return;
-          settled = true;
-          clearInterval(pollTimer);
-          clearTimeout(timeoutTimer);
-          root.removeEventListener("message", onMessage);
-          notify();
-          resolve(result);
-        };
-        const onMessage = async (ev) => {
-          if (ev.origin !== WAYMARK_PUBLIC_ORIGIN) return;
-          const d = ev.data;
-          if (!d || (d.type !== "waymark_auth_token" && d.type !== "waymark_auth_error")) return;
-          if (d.type === "waymark_auth_error") {
-            lastError = d.error || "Sign-in failed.";
-            finish({ ok: false, error: lastError });
-            return;
-          }
-          accessToken = d.access_token;
-          tokenExpiry = Date.now() + (Number(d.expires_in) || 3600) * 1000 - 60000;
-          currentUser = await fetchUserInfo(accessToken);
-          lastError = "";
-          flushQueue().catch(() => {});
-          finish({ ok: true, user: currentUser });
-        };
-        root.addEventListener("message", onMessage);
-        const pollTimer = setInterval(() => {
-          try {
-            if (popup.closed) {
-              if (!lastError) lastError = "Sign-in window closed.";
-              finish({ ok: false, error: lastError });
-            }
-          } catch { /* ignore COOP */ }
-        }, 500);
-        const timeoutTimer = setTimeout(() => {
-          lastError = "Sign-in timed out.";
-          finish({ ok: false, error: lastError });
-        }, 120000);
-      });
+      const origin = root.location ? root.location.origin : "";
+      const returnUrl = root.location ? (root.location.origin + root.location.pathname + (root.location.search || "")) : "";
+      root.location.href = `${WAYMARK_PUBLIC_ORIGIN}/waymark/auth/bridge?origin=${encodeURIComponent(origin)}&returnUrl=${encodeURIComponent(returnUrl)}&mode=redirect`;
+      return Promise.resolve({ ok: true, redirecting: true });
     }
 
     async function logout() {
@@ -444,6 +424,7 @@
       tokenExpiry = 0;
       currentUser = null;
       lastError = "";
+      clearStoredBlob();
       const native = getNativeWaymark();
       if (native && typeof native.clearBlob === "function") {
         try { native.clearBlob(); } catch { /* ignore */ }

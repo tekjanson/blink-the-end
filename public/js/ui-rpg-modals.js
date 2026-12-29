@@ -49,6 +49,17 @@
     const shortHero = hd.name.split(" (")[1] ? hd.name.split(" (")[1].replace(")", "") : hd.name;
     A.btnCycleHero.textContent = `< Hero: ${shortHero} >`;
     A.btnCycleDanger.textContent = `< Danger D${g.danger} (${Math.round(DANGER_HP[g.danger] * 100)}%) >`;
+    if (A.btnResumeRun && A.loadSavedRun) {
+      const saved = A.loadSavedRun();
+      if (saved) {
+        const sHero = HEROES[saved.heroIdx || 0] || HEROES[0];
+        const sShort = sHero.name.split(" (")[1] ? sHero.name.split(" (")[1].replace(")", "") : sHero.name;
+        A.btnResumeRun.textContent = `RESUME RUN  (F${saved.floorNum || 1} · ${sShort} · ${Math.round(saved.hp || 0)} HP)`;
+        A.btnResumeRun.classList.remove("hidden");
+      } else {
+        A.btnResumeRun.classList.add("hidden");
+      }
+    }
     const titleButtons = A.getTitleButtons();
     if (g.menuSel < 0 || g.menuSel >= titleButtons.length) g.menuSel = 0;
     titleButtons.forEach((b, i) => b.classList.toggle("bb-sel", i === g.menuSel));
@@ -88,43 +99,27 @@
     }
     if (A.invTraitBar) {
       const tGlyph = hero.traitIcon === "dagger" ? "🗡" : (hero.traitIcon === "shield" ? "🛡" : (hero.traitIcon === "bolt" ? "⚡" : "✨"));
-      A.invTraitBar.textContent = tGlyph + " " + hero.name.toUpperCase() + " TRAIT — " + (hero.traitName || "") + ": " + (hero.traitDesc || "");
-    }
-    if (A.invGlossaryBar && STAT_GLOSSARY) {
-      A.clearEl(A.invGlossaryBar);
-      Object.keys(STAT_GLOSSARY).forEach((kw) => {
-        const chip = A.el("button", {
-          type: "button",
-          className: "bb-kw-chip" + (A.selectedGlossaryKey === kw ? " bb-kw-active" : ""),
-          textContent: kw,
-        });
-        chip.addEventListener("click", () => {
-          A.selectedGlossaryKey = kw;
-          syncInventoryDom();
-        });
-        A.invGlossaryBar.appendChild(chip);
-      });
-    }
-    if (A.invExplainer && STAT_GLOSSARY) {
-      A.invExplainer.textContent = A.selectedGlossaryKey + ": " + (STAT_GLOSSARY[A.selectedGlossaryKey] || "");
+      A.invTraitBar.textContent = tGlyph + " " + hero.name.toUpperCase() + " — " + (hero.traitName || "") + ": " + (hero.traitDesc || "");
     }
 
     A.clearEl(A.invEquippedList);
     for (let s = 0; s < 4; s += 1) {
       const it = g.equipped[s];
       const rar = it ? it.rarity : 0;
-      const nm = it ? `${SLOT_NAMES[s]}: ${it.name}${it.upgradeLvl > 0 ? ` +${it.upgradeLvl}` : ""}` : `${SLOT_NAMES[s]}: - empty -`;
+      const archTag = it && it.archetype && it.archetype !== "SALVAGE" ? ` [${it.archetype}]` : "";
+      const nm = it ? `${SLOT_NAMES[s]}: ${it.name}${it.upgradeLvl > 0 ? ` +${it.upgradeLvl}` : ""}${archTag}` : `${SLOT_NAMES[s]}: - empty -`;
       const chips = A.gearRoleChips(it).map(([lbl, cls]) => A.el("span", { className: "bb-role-chip " + cls, textContent: lbl }));
+      const tradeTxt = it && it.tradeoff && it.tradeoff !== "Balanced" ? (" · " + it.tradeoff) : "";
       A.invEquippedList.appendChild(A.el("div", { className: `bb-eq-card bb-rar-${rar}` }, [
         A.el("div", { className: `bb-eq-name bb-txt-rar-${rar}`, textContent: nm }),
         A.el("div", { className: "bb-eq-sub" }, [
-          A.el("span", { textContent: it ? `${RARITY_NAMES[rar]} · ${A.formatGearSummary(it)}` : "" }),
+          A.el("span", { textContent: it ? `${RARITY_NAMES[rar]} · ${A.formatGearSummary(it)}${tradeTxt}` : "" }),
           A.el("span", { className: "bb-role-chips" }, chips),
         ]),
       ]));
     }
 
-    A.invBagHeader.textContent = `BACKPACK (${g.bag.length}/${BAG_SIZE})`;
+    A.invBagHeader.textContent = `BACKPACK (${g.bag.length}/${BAG_SIZE}) — TAP TO COMPARE / EQUIP`;
     if (A.btnInvTabBag) A.btnInvTabBag.textContent = `BACKPACK (${g.bag.length}/${BAG_SIZE})`;
     const invGridEl = A.inventoryOverlay ? A.inventoryOverlay.querySelector(".bb-inv-grid") : null;
     if (invGridEl) {
@@ -138,35 +133,35 @@
         const it = g.bag[i], eq = g.equipped[it.slot];
         const delta = it.score - (eq ? eq.score : 0);
         const sel = i === g.invSel;
-        const diffParts = A.engine.formatGearDiffParts ? A.engine.formatGearDiffParts(it, eq) : [];
-        const diffTxt = diffParts.length ? diffParts.slice(0, 3).join(" · ") : A.formatGearSummary(it);
-        const eqBtn = A.el("button", { type: "button", className: "bb-bag-equip-btn", textContent: "EQUIP", "aria-label": `Equip ${it.name}` });
-        eqBtn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          A.audio.unlock();
-          g.invSel = i;
-          A.engine.equipBagItem(i);
-          syncInventoryDom();
-        });
-        const row = A.el("div", {
-          className: `bb-bag-row bb-rar-${it.rarity}${sel ? " bb-bag-sel" : ""}`,
-          role: "button",
-          tabIndex: 0,
+        const archBadge = it.archetype || "SALVAGE";
+        const slotShort = (SLOT_NAMES[it.slot] || "").split(" ")[0];
+        const card = A.el("button", {
+          type: "button",
+          className: `bb-bag-tile bb-rar-${it.rarity}${sel ? " bb-bag-sel" : ""}`,
           "aria-label": `Select ${it.name} in backpack slot ${i + 1}`,
         }, [
-          A.el("div", {}, [
-            A.el("span", { className: `bb-txt-rar-${it.rarity}`, textContent: `[${SLOT_NAMES[it.slot]}] ${it.name}` }),
-            A.el("span", { className: "bb-bag-diff", textContent: diffTxt }),
-          ]),
-          A.el("div", { className: "bb-bag-right" }, [
+          A.el("div", { className: "bb-bag-tile-top" }, [
+            A.el("span", { className: "bb-bag-slot", textContent: slotShort }),
             A.el("span", { className: delta > 0 ? "bb-c-green" : (delta < 0 ? "bb-c-red" : "bb-c-muted"), textContent: `${delta >= 0 ? "+" : ""}${delta}` }),
-            eqBtn,
           ]),
+          A.el("div", { className: `bb-bag-tile-name bb-txt-rar-${it.rarity}`, textContent: it.name }),
+          A.el("div", { className: "bb-bag-tile-arch", textContent: archBadge }),
         ]);
-        row.addEventListener("click", () => { if (g.invSel === i) A.engine.equipBagItem(i); else g.invSel = i; syncInventoryDom(); });
-        A.invBagList.appendChild(row);
-        if (sel) A.ensureVisible(row);
-      } else A.invBagList.appendChild(A.el("div", { className: "bb-bag-row bb-bag-empty", textContent: "- empty -" }));
+        card.addEventListener("click", () => { if (g.invSel === i) A.engine.equipBagItem(i); else g.invSel = i; syncInventoryDom(); });
+        A.invBagList.appendChild(card);
+        if (sel) A.ensureVisible(card);
+      } else A.invBagList.appendChild(A.el("div", { className: "bb-bag-tile bb-bag-empty", textContent: "—" }));
+    }
+    if (A.invCompareBar) {
+      const selIt = g.bag[g.invSel];
+      if (selIt) {
+        const eq = g.equipped[selIt.slot];
+        const diffParts = A.engine.formatGearDiffParts ? A.engine.formatGearDiffParts(selIt, eq) : [];
+        const trade = selIt.tradeoff ? `  [${selIt.archetype || "SALVAGE"}: ${selIt.tradeoff}]` : "";
+        A.invCompareBar.textContent = `${selIt.name}${trade}  ·  ${diffParts.length ? diffParts.slice(0, 4).join(" · ") : A.formatGearSummary(selIt)}`;
+      } else {
+        A.invCompareBar.textContent = "Backpack empty — salvage drops or pick up loot after combat.";
+      }
     }
     if (A.btnInvClose) A.btnInvClose.classList.toggle("bb-sel", g.bag.length === 0);
     A.renderInvPreview();

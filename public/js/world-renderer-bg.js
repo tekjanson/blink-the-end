@@ -287,43 +287,42 @@
       A.ctx.fill();
     }
     A.ctx.restore();
-    // Floating Sky-Island Beveled Cliff Drop below arena floor
-    const cliffH = 74 * syScale;
-    A.ctx.fillStyle = "#334155";
-    A.ctx.fillRect(WX(0), WY(ROOM_H), ROOM_W * sxScale, cliffH);
-    A.ctx.fillStyle = "rgba(15,23,42,0.55)";
-    A.ctx.beginPath(); A.ctx.moveTo(WX(0), WY(ROOM_H) + cliffH); A.ctx.lineTo(WX(ROOM_W), WY(ROOM_H)); A.ctx.lineTo(WX(ROOM_W), WY(ROOM_H) + cliffH); A.ctx.closePath(); A.ctx.fill();
+    // Grounded Boston architectural foundation apron below South edge (NO floating sky-island!)
+    const apronH = 56 * syScale;
+    A.ctx.fillStyle = "#161920";
+    A.ctx.fillRect(WX(0), WY(ROOM_H), ROOM_W * sxScale, apronH);
+    A.ctx.fillStyle = "rgba(8,10,14,0.65)";
+    A.ctx.fillRect(WX(0), WY(ROOM_H), ROOM_W * sxScale, 8 * syScale);
 
-    // Sunlit Pre-Baked Biome Floor Tile (zero per-frame soft-light readback!)
+    // Painted Grounded Boston Biome Floor Tile (5 distinct low-contrast gouache packs!)
+    const floorPack = (biome && biome.pack) || (A.worldAtmo ? A.worldAtmo.packForFloor(g.floorNum) : "courtyard");
+    const biomeFloorImg = A.sprites.get("floor-" + floorPack) || A.sprites.getBiomeFloorTile("f" + g.floorNum, biome.floorTint);
     A.ctx.save();
     A.ctx.beginPath(); A.ctx.rect(WX(0), WY(0), ROOM_W * sxScale, ROOM_H * syScale); A.ctx.clip();
-    const bakedFloor = A.sprites.getBiomeFloorTile("f" + g.floorNum, biome.floorTint);
     const TILE_SZ = 512;
-    if (bakedFloor) {
+    if (biomeFloorImg) {
       for (let ty = 0; ty < ROOM_H; ty += TILE_SZ) {
         for (let tx = 0; tx < ROOM_W; tx += TILE_SZ) {
           const dx = WX(tx), dy = WY(ty), dw = TILE_SZ * sxScale + 1, dh = TILE_SZ * syScale + 1;
           if (dx + dw < -4 || dx > W + 4 || dy + dh < wy0 - 4 || dy > H + 4) continue;
-          A.ctx.drawImage(bakedFloor, dx, dy, dw, dh);
+          A.ctx.drawImage(biomeFloorImg, dx, dy, dw, dh);
         }
       }
-    } else { A.ctx.fillStyle = "#1e293b"; A.ctx.fillRect(WX(0), WY(0), ROOM_W * sxScale, ROOM_H * syScale); }
+    } else { A.ctx.fillStyle = "#222730"; A.ctx.fillRect(WX(0), WY(0), ROOM_W * sxScale, ROOM_H * syScale); }
     A.ctx.restore();
 
-    // World-anchored floor architectural grid & center medallion for unmistakable scrolling depth
-    A.ctx.strokeStyle = "rgba(148,163,184,0.16)"; A.ctx.lineWidth = 1;
-    for (let gx = 256; gx < ROOM_W; gx += 256) { A.ctx.beginPath(); A.ctx.moveTo(WX(gx), WY(WALL_T)); A.ctx.lineTo(WX(gx), WY(ROOM_H - WALL_T)); A.ctx.stroke(); }
-    for (let gy = 256; gy < ROOM_H; gy += 256) { A.ctx.beginPath(); A.ctx.moveTo(WX(WALL_T), WY(gy)); A.ctx.lineTo(WX(ROOM_W - WALL_T), WY(gy)); A.ctx.stroke(); }
-    A.drawRingOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 118 * sxScale, biome.accent, 0.24, 3 * sc);
-    A.drawRingOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 160 * sxScale, biome.accent, 0.14, 2 * sc);
+    // Subtle grounded architectural center seam (no loud neon circles!)
+    A.ctx.strokeStyle = "rgba(212,175,115,0.08)"; A.ctx.lineWidth = 1;
+    for (let gx = 512; gx < ROOM_W; gx += 512) { A.ctx.beginPath(); A.ctx.moveTo(WX(gx), WY(WALL_T)); A.ctx.lineTo(WX(gx), WY(ROOM_H - WALL_T)); A.ctx.stroke(); }
 
     drawLivingBg(L, g, wy0, sxScale, syScale);
-    // Floor blood-drip decals beneath bleeding / executed enemies (single save/restore pass)
+    if (A.worldAtmo) A.worldAtmo.drawRoomVignettes(A.ctx, g, rm, WX, WY, sc);
+    // Floor oil/hydraulic-drip decals beneath bleeding / executed machines (Ch. 15 & 21!)
     if (g.bloodPuddles && g.bloodPuddles.length > 0) {
       A.ctx.save();
-      A.ctx.fillStyle = "#7f1d1d";
-      A.ctx.strokeStyle = "#dc2626";
-      A.ctx.lineWidth = Math.max(1, 1.4 * sc);
+      A.ctx.fillStyle = "#5c1b18";
+      A.ctx.strokeStyle = "#b91c1c";
+      A.ctx.lineWidth = Math.max(1, 1.2 * sc);
       for (let bi = 0; bi < g.bloodPuddles.length; bi += 1) {
         const bp = g.bloodPuddles[bi];
         A.ctx.globalAlpha = Math.max(0, Math.min(0.68, (bp.life / Math.max(0.1, bp.maxLife)) * 0.72));
@@ -334,15 +333,17 @@
       }
       A.ctx.restore();
     }
-    if (g.blinkAiming) { A.ctx.fillStyle = "rgba(8,24,44,0.45)"; A.ctx.fillRect(0, wy0, W, vh); }
+    if (g.blinkAiming) { A.ctx.fillStyle = "rgba(8,24,44,0.42)"; A.ctx.fillRect(0, wy0, W, vh); }
 
-    // 3D Extruded North Wall
-    A.ctx.fillStyle = "#1c2434"; A.ctx.fillRect(WX(0), WY(0), ROOM_W * sxScale, WALL_T * syScale);
-    A.ctx.fillStyle = "#101622"; A.ctx.fillRect(WX(0), WY(WALL_T), ROOM_W * sxScale, WALL_DEPTH * syScale);
-    A.ctx.strokeStyle = biome.accent; A.ctx.lineWidth = 2; A.ctx.strokeRect(WX(0), WY(WALL_T), ROOM_W * sxScale, WALL_DEPTH * syScale);
+    // Grounded Boston North Architectural Facade (open windows reveal foggy harbor skyline rising F1 -> F10!)
+    if (A.worldAtmo) {
+      A.worldAtmo.drawNorthFacade(A.ctx, g, biome, WX, WY, sxScale, syScale, wy0, W);
+    } else {
+      A.ctx.fillStyle = "#262c36"; A.ctx.fillRect(WX(0), WY(0), ROOM_W * sxScale, (WALL_T + WALL_DEPTH) * syScale);
+    }
     for (const [wx, wy, ww, wh] of [[WX(0), WY(ROOM_H - WALL_T), ROOM_W * sxScale, WALL_T * syScale + 8], [WX(0), WY(0), WALL_T * sxScale, ROOM_H * syScale], [WX(ROOM_W - WALL_T), WY(0), WALL_T * sxScale + 8, ROOM_H * syScale]]) {
-      A.ctx.fillStyle = "#141a26"; A.ctx.fillRect(wx, wy, ww, wh);
-      A.ctx.strokeStyle = biome.accent; A.ctx.lineWidth = 2; A.ctx.strokeRect(wx, wy, ww, wh);
+      A.ctx.fillStyle = "#1c2028"; A.ctx.fillRect(wx, wy, ww, wh);
+      A.ctx.strokeStyle = "rgba(148,163,184,0.28)"; A.ctx.lineWidth = 2; A.ctx.strokeRect(wx, wy, ww, wh);
     }
 
     // Doors
@@ -369,11 +370,16 @@
       }
     }
 
-    // Gaps (always flat on z=0 floor; pads moved into depth-sorted pass for multi-height support)
+    // Grounded flooded shaft / deep architectural pit (ZERO sky-void label spam!)
     for (const gp of rm.gaps) {
-      A.ctx.fillStyle = "#04060e"; A.ctx.fillRect(WX(gp.x), WY(gp.y), gp.w * sxScale, gp.h * syScale);
-      A.ctx.strokeStyle = "#38bdf8"; A.ctx.lineWidth = 2; A.ctx.strokeRect(WX(gp.x), WY(gp.y), gp.w * sxScale, gp.h * syScale);
-      A.ctx.fillStyle = "#38bdf8"; A.ctx.fillText(A.engine.hasMechanic("glide") ? "GLIDE" : "JUMP", WX(gp.x + gp.w * 0.5), WY(gp.y + gp.h * 0.5));
+      A.ctx.fillStyle = "#0b1118"; A.ctx.fillRect(WX(gp.x), WY(gp.y), gp.w * sxScale, gp.h * syScale);
+      A.ctx.strokeStyle = "#4c5966"; A.ctx.lineWidth = 3; A.ctx.strokeRect(WX(gp.x), WY(gp.y), gp.w * sxScale, gp.h * syScale);
+      A.ctx.fillStyle = "rgba(18,32,44,0.45)"; A.ctx.fillRect(WX(gp.x) + 4, WY(gp.y) + 4, Math.max(4, gp.w * sxScale - 8), Math.max(4, gp.h * syScale - 8));
+      // Faint iron shaft stairs/railing hint inside deep gap
+      A.ctx.strokeStyle = "rgba(120,140,156,0.22)"; A.ctx.lineWidth = 1.5;
+      for (let gy = gp.y + 20; gy < gp.y + gp.h - 10; gy += 22) {
+        A.ctx.beginPath(); A.ctx.moveTo(WX(gp.x + 8), WY(gy)); A.ctx.lineTo(WX(gp.x + gp.w - 8), WY(gy)); A.ctx.stroke();
+      }
     }
 
     // Objective Mini-Game Ground Zone (KOTH flat circle) & Room Floor Rings
@@ -392,60 +398,47 @@
       A.ctx.fillStyle = kCol;
       A.ctx.fillText(contested ? "CONTESTED!" : (pIn ? `CAPTURING ${Math.round(rm.objProg)}%` : "HOLD HILL"), kx, ky - kr - 18 * sc);
     }
+    const drawCenterpiece = (key, wx, wy, drawW, glowCol, labelTxt, labelYOff) => {
+      const cx = WX(wx), cy = WY(wy);
+      const img = A.sprites.get(key);
+      if (glowCol) A.drawGlowOn(A.ctx, cx, cy - 16 * sc, 96 * sc, glowCol, 0.36);
+      if (img) {
+        const aspect = (img.naturalHeight || 1) / Math.max(1, img.naturalWidth || 1);
+        const dw = drawW * sc, dh = dw * aspect;
+        A.ctx.save();
+        A.ctx.fillStyle = "rgba(8,10,16,0.44)";
+        A.ctx.beginPath(); A.ctx.ellipse(cx, cy + 12 * sc, dw * 0.44, 12 * sc, 0, 0, Math.PI * 2); A.ctx.fill();
+        A.ctx.drawImage(img, cx - dw * 0.5, cy - dh * 0.78, dw, dh);
+        A.ctx.restore();
+      }
+      if (labelTxt) {
+        A.ctx.fillStyle = glowCol || "#fde047";
+        A.ctx.fillText(labelTxt, cx, cy - (labelYOff || 98) * sc);
+      }
+    };
     if (rm.type === ROOM_TREASURE && !rm.rewardTaken) {
-      A.drawGlowOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 86 * sc, "#facc15", 0.42);
-      A.drawRingOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 50 * sc, "#fde047", 0.88, 5 * sc);
+      drawCenterpiece("prop-cookie-tin-plinth", ROOM_W * 0.5, ROOM_H * 0.5, 118, "#d99b52", "", 92);
     }
-    if (rm.type === ROOM_SHOP) { A.drawGlowOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 82 * sc, "#38bdf8", 0.52); A.drawRingOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 48 * sc, "#38bdf8", 0.85, 5 * sc); A.ctx.fillStyle = "#38bdf8"; A.ctx.fillText(A.formatInteractText("[A] MERCHANT"), WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 68)); }
-    else if (rm.type === ROOM_FORGE) { A.drawGlowOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 84 * sc, "#f97316", 0.58); A.drawRingOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 50 * sc, "#f97316", 0.86, 5 * sc); A.ctx.fillStyle = "#f97316"; A.ctx.fillText(A.formatInteractText("[A] FORGE ANVIL"), WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 68)); }
-    else if (rm.type === ROOM_SHRINE && !rm.rewardTaken && !rm.shrineActive) { A.drawGlowOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 86 * sc, "#c084fc", 0.58); A.drawRingOn(A.ctx, WX(ROOM_W * 0.5), WY(ROOM_H * 0.5), 52 * sc, "#c084fc", 0.86, 5 * sc); A.ctx.fillStyle = "#c084fc"; A.ctx.fillText("CHALLENGE SHRINE", WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 68)); }
-    else if (rm.type === ROOM_HEAL) {
+    if (rm.type === ROOM_SHOP) {
+      drawCenterpiece("prop-salvage-stall", ROOM_W * 0.5, ROOM_H * 0.5, 178, "#eab308", A.formatInteractText("[A] SALVAGE CART"), 118);
+    } else if (rm.type === ROOM_FORGE) {
+      drawCenterpiece("prop-arthur-bench", ROOM_W * 0.5, ROOM_H * 0.5, 172, "#d97706", A.formatInteractText("[A] ARTHUR'S BENCH"), 112);
+    } else if (rm.type === ROOM_SHRINE && !rm.rewardTaken && !rm.shrineActive) {
+      drawCenterpiece("prop-shrine", ROOM_W * 0.5, ROOM_H * 0.5, 152, "#c084fc", "CHALLENGE SHRINE", 112);
+    } else if (rm.type === ROOM_HEAL) {
       const hx = WX(ROOM_W * 0.5), hy = WY(ROOM_H * 0.5);
       const active = !rm.rewardTaken;
-      const pulse = active ? (0.94 + 0.08 * Math.sin(g.time * 4.2)) : 1;
-      // Floor sanctuary dais & emerald aura halo
-      if (active) {
-        A.drawGlowOn(A.ctx, hx, hy, 118 * sc * pulse, "#10b981", 0.44);
-        A.drawRingOn(A.ctx, hx, hy, 82 * sc * pulse, "#34d399", 0.72, 4 * sc);
-        if ((rm.healStandT || 0) > 0.01) {
-          const pct = Math.min(1, rm.healStandT / 0.85);
-          A.ctx.save();
-          A.ctx.strokeStyle = "#fef08a";
-          A.ctx.lineWidth = Math.max(3, 5 * sc);
-          A.ctx.beginPath();
-          A.ctx.arc(hx, hy, 64 * sc, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2);
-          A.ctx.stroke();
-          A.ctx.restore();
-        }
+      if (active && (rm.healStandT || 0) > 0.01) {
+        const pct = Math.min(1, rm.healStandT / 0.85);
+        A.ctx.save();
+        A.ctx.strokeStyle = "#fef08a"; A.ctx.lineWidth = Math.max(3, 5 * sc);
+        A.ctx.beginPath(); A.ctx.arc(hx, hy, 64 * sc, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); A.ctx.stroke();
+        A.ctx.restore();
       }
+      // Ch. 6 Iconic Locked Green Automated Clinic Kiosk!
       A.ctx.save();
-      A.ctx.fillStyle = active ? "#064e3b" : "#1e293b";
-      A.ctx.strokeStyle = active ? "#34d399" : "#475569";
-      A.ctx.lineWidth = Math.max(1.5, 2.5 * sc);
-      A.ctx.beginPath(); A.ctx.ellipse(hx, hy + 8 * sc, 48 * sc, 20 * sc, 0, 0, Math.PI * 2); A.ctx.fill(); A.ctx.stroke();
-      // 2.5D Restoration Pillar column
-      const pw = 28 * sc, ph = 68 * sc;
-      A.ctx.fillStyle = active ? "#0f766e" : "#334155";
-      A.ctx.fillRect(hx - pw * 0.5, hy - ph, pw, ph + 8 * sc);
-      A.ctx.strokeRect(hx - pw * 0.5, hy - ph, pw, ph + 8 * sc);
-      // Glowing inner crystal strip
-      A.ctx.fillStyle = active ? "#6ee7b7" : "#475569";
-      A.ctx.fillRect(hx - pw * 0.2, hy - ph + 8 * sc, pw * 0.4, ph - 10 * sc);
-      // Pillar cap
-      A.ctx.fillStyle = active ? "#d1fae5" : "#64748b";
-      A.ctx.beginPath(); A.ctx.ellipse(hx, hy - ph, 20 * sc, 8 * sc, 0, 0, Math.PI * 2); A.ctx.fill(); A.ctx.stroke();
-      // Floating emerald cross emblem when active
-      if (active) {
-        const fy = hy - ph - 26 * sc + Math.sin(g.time * 3.6) * 5 * sc;
-        A.ctx.fillStyle = "#6ee7b7";
-        A.ctx.fillRect(hx - 4 * sc, fy - 12 * sc, 8 * sc, 24 * sc);
-        A.ctx.fillRect(hx - 12 * sc, fy - 4 * sc, 24 * sc, 8 * sc);
-        A.ctx.fillStyle = "#a7f3d0";
-        A.ctx.fillText(A.formatInteractText(g.hp < g.maxHp ? "[A] HEAL ALTAR" : "[A] +10 SHIELD"), hx, hy - ph - 52 * sc);
-      } else {
-        A.ctx.fillStyle = "#64748b";
-        A.ctx.fillText("ALTAR DEPLETED", hx, hy - ph - 24 * sc);
-      }
+      if (!active) A.ctx.globalAlpha = 0.62;
+      drawCenterpiece("prop-clinic-kiosk", ROOM_W * 0.5, ROOM_H * 0.5, 128, active ? "#34d399" : "#475569", A.formatInteractText(active ? (g.hp < g.maxHp ? "[A] CLINIC KIOSK" : "[A] +10 SHIELD") : "KIOSK OFFLINE"), 128);
       A.ctx.restore();
     }
     if (rm.bossDrop && rm.bossDrop.active && !rm.bossDrop.claimed) {
@@ -508,6 +501,7 @@
     rc.drawQuadTex = drawQuadTex; rc.drawFacetedBox3D = drawFacetedBox3D; rc.drawFacetedGem3D = drawFacetedGem3D;
     rc.bossRef = null; rc.pex = renderPx; rc.pey = renderPy;
     rc.renderPx = renderPx; rc.renderPy = renderPy; rc.renderPz = renderPz;
+    rc.rigAtlas = rigAtlas; rc.cardAtlas = cardAtlas;
   }
     A.drawLivingBg = drawLivingBg;
     A.renderWorldBg = renderWorldBg;

@@ -237,3 +237,101 @@
   font-weight: 800;
 }
 
+/* Row 15: Prominent Resume Run CTA */
+.bb-menu-resume {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, rgba(16, 86, 62, 0.94), rgba(14, 58, 72, 0.94));
+  border: 2px solid #6ee7b7;
+  color: #ecfdf5;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+
+/* Row 13: Mobile-First Zero-Scroll 2x4 Backpack Grid & Prominent Hero Preview */
+.bb-inv-top .bb-preview-canvas {
+  width: min(280px, 46vw);
+  height: auto;
+  aspect-ratio: 280 / 230;
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .bb-inv-top .bb-preview-canvas {
+    height: min(148px, 38vh);
+    width: auto;
+  }
+}
+
+.bb-bag-grid-compact {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(48px, 1fr);
+  gap: 6px;
+  overflow: visible;
+}
+
+.bb-bag-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+  background: rgba(12, 18, 30, 0.92);
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  border-radius: 6px;
+  color: #f1f5f9;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.bb-bag-tile.bb-bag-sel {
+  border-color: #facc15;
+  background: rgba(44, 34, 12, 0.96);
+}
+
+.bb-bag-tile.bb-bag-empty {
+  align-items: center;
+  color: #475569;
+  opacity: 0.55;
+  cursor: default;
+}
+
+.bb-bag-tile-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.bb-bag-slot { color: #94a3b8; letter-spacing: 0.04em; }
+.bb-bag-tile-name { font-size: 0.76rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+.bb-bag-tile-arch { font-size: 0.64rem; color: #cbd5e1; opacity: 0.85; letter-spacing: 0.05em; }
+
+.bb-inv-compare {
+  margin-top: 6px;
+  padding: 6px 8px;
+  background: rgba(8, 13, 24, 0.92);
+  border: 1px solid rgba(212, 175, 115, 0.45);
+  border-radius: 5px;
+  font-size: 0.72rem;
+  color: #e2e8f0;
+  line-height: 1.25;
+}
+
+/* Uncaged painterly Title Screen: let title-hero.jpg shine through soft glassmorphic scrims */
+.bb-title-screen .bb-title-bg {
+  opacity: 0.82;
+  filter: saturate(1.06) brightness(0.88);
+}
+
+.bb-title-screen .bb-panel {
+  background: rgba(10, 14, 22, 0.68);
+  border-color: rgba(212, 175, 115, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+

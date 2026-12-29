@@ -4,7 +4,8 @@
   root.BlinkClient.attachHudMap = function attachHudMap(A) {
     const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
   function renderHudMap(rc) {
-    const { g, L, W, H, wy0, rm, biome, dirSnap, bossRef, hudSc, sc, vh, CAM_ZOOM, sxScale, syScale, WX, WY, P3 } = rc;
+    const { g, L, W, H, wy0, rm, biome, dirSnap, bossRef, hudSc, sc, vh, CAM_ZOOM, sxScale, syScale, WX, WY, P3, cardAtlas } = rc;
+    const hFont = rc.hFont || L.fontHud;
     const px = L.padX != null ? L.padX : Math.round(12 * hudSc);
     const padL = L.padLeft != null ? L.padLeft : px;
     const padR = L.padRight != null ? L.padRight : px;
@@ -29,34 +30,46 @@
 
     function drawFloorMapGrid(c, st, rectX, rectY, rectW, rectH, hdrH, isExpanded) {
       const grid3d = st.rooms3d && st.rooms3d.length === GRID_LAYERS ? st.rooms3d : [st.rooms];
-      let minX = GRID_SZ, maxX = -1, minY = GRID_SZ, maxY = -1;
-      for (let ry = 0; ry < GRID_SZ; ry += 1) {
-        for (let rx = 0; rx < GRID_SZ; rx += 1) {
-          if (st.rooms[ry] && st.rooms[ry][rx] && st.rooms[ry][rx].exists) {
-            if (rx < minX) minX = rx;
-            if (rx > maxX) maxX = rx;
-            if (ry < minY) minY = ry;
-            if (ry > maxY) maxY = ry;
+      // Row 17: Punched-in 3x3 local neighborhood on compact minimap; full grid + 10-Tier Tower when expanded
+      let startX = 0, startY = 0, spanX = 3, spanY = 3;
+      if (isExpanded) {
+        let minX = GRID_SZ, maxX = -1, minY = GRID_SZ, maxY = -1;
+        for (let ry = 0; ry < GRID_SZ; ry += 1) {
+          for (let rx = 0; rx < GRID_SZ; rx += 1) {
+            if (st.rooms[ry] && st.rooms[ry][rx] && st.rooms[ry][rx].exists) {
+              if (rx < minX) minX = rx;
+              if (rx > maxX) maxX = rx;
+              if (ry < minY) minY = ry;
+              if (ry > maxY) maxY = ry;
+            }
           }
         }
+        if (maxX < minX || maxY < minY) { minX = 0; maxX = GRID_SZ - 1; minY = 0; maxY = GRID_SZ - 1; }
+        spanX = Math.max(3, maxX - minX + 1);
+        spanY = Math.max(3, maxY - minY + 1);
+        const bboxW = maxX - minX + 1, bboxH = maxY - minY + 1;
+        startX = Math.max(0, Math.min(GRID_SZ - spanX, minX - Math.floor((spanX - bboxW) * 0.5)));
+        startY = Math.max(0, Math.min(GRID_SZ - spanY, minY - Math.floor((spanY - bboxH) * 0.5)));
+      } else {
+        startX = st.roomX - 1;
+        startY = st.roomY - 1;
+        spanX = 3;
+        spanY = 3;
       }
-      if (maxX < minX || maxY < minY) { minX = 0; maxX = GRID_SZ - 1; minY = 0; maxY = GRID_SZ - 1; }
-      const spanX = Math.max(3, maxX - minX + 1);
-      const spanY = Math.max(3, maxY - minY + 1);
-      // Center slightly smaller bounding boxes cleanly inside their allocated span
-      const bboxW = maxX - minX + 1;
-      const bboxH = maxY - minY + 1;
-      const startX = Math.max(0, Math.min(GRID_SZ - spanX, minX - Math.floor((spanX - bboxW) * 0.5)));
-      const startY = Math.max(0, Math.min(GRID_SZ - spanY, minY - Math.floor((spanY - bboxH) * 0.5)));
 
       const legendH = isExpanded ? 42 : 0;
+      const towerPanelW = isExpanded && rectW >= 360 ? 112 : 0;
+      const gridRectW = rectW - towerPanelW;
       c.save();
       drawRoundTile(c, rectX, rectY, rectW, rectH, isExpanded ? 10 : 7);
-      c.fillStyle = isExpanded ? "rgba(5,9,20,0.92)" : "rgba(5,9,20,0.78)";
+      c.fillStyle = isExpanded ? "rgba(8,12,22,0.94)" : "rgba(8,12,22,0.82)";
       c.fill();
-      c.strokeStyle = isExpanded ? "rgba(125,211,252,0.95)" : "rgba(125,211,252,0.85)";
+      c.strokeStyle = isExpanded ? "rgba(212,175,115,0.90)" : "rgba(125,211,252,0.85)";
       c.lineWidth = isExpanded ? 2.5 : 2;
       c.stroke();
+      // Hard clip inside rounded frame so local minimap cells can NEVER overrun borders
+      drawRoundTile(c, rectX + 1, rectY + 1, rectW - 2, rectH - 2, isExpanded ? 9 : 6);
+      c.clip();
 
       // Header bar
       const activeL = st.floorActiveLayers || 1;
@@ -66,8 +79,8 @@
       c.font = `800 ${Math.max(isExpanded ? 12 : 9, Math.round(hdrH * 0.54))}px ui-sans-serif, system-ui, sans-serif`;
       c.fillStyle = st.roomZ >= 2 ? "#fde047" : (st.roomZ === 1 ? "#67e8f9" : "#a7f3d0");
       const hdrLabel = isExpanded
-        ? (`FLOOR ${st.floorNum} MAP  •  ${activeL > 1 ? (LAYER_NAMES[st.roomZ] || ("L" + (st.roomZ + 1))) : (st.roomCount + " ROOMS")}`)
-        : (activeL > 1 ? (LAYER_NAMES[st.roomZ] || ("L" + (st.roomZ + 1))) : (`F${st.floorNum} · ${st.roomCount}R`));
+        ? (`FLOOR ${st.floorNum}  •  ${activeL > 1 ? (LAYER_NAMES[st.roomZ] || ("L" + (st.roomZ + 1))) : (st.roomCount + " ROOMS")}`)
+        : (`F${st.floorNum} LOCAL · ${activeL > 1 ? ("L" + (st.roomZ + 1)) : (st.roomCount + "R")}`);
       c.fillText(hdrLabel, rectX + (isExpanded ? 12 : 7), rectY + hdrH * 0.58);
 
       c.textAlign = "right";
@@ -76,7 +89,7 @@
       c.fillText(isExpanded ? "[×] CLOSE" : "[+]", rectX + rectW - (isExpanded ? 12 : 7), rectY + hdrH * 0.58);
 
       if (activeL > 1) {
-        const dotBaseX = rectX + rectW - (isExpanded ? 92 : 28);
+        const dotBaseX = rectX + gridRectW - (isExpanded ? 92 : 28);
         for (let lz = 0; lz < activeL; lz += 1) {
           const dotX = dotBaseX - (activeL - 1 - lz) * (isExpanded ? 12 : 9);
           const dotY = rectY + hdrH * 0.52;
@@ -85,20 +98,20 @@
         }
       }
 
-      const pad = isExpanded ? 16 : Math.max(6, Math.round(rectW * 0.05));
-      const gap = isExpanded ? 8 : Math.max(4, Math.round(rectW * 0.032));
-      const availW = Math.max(24, rectW - pad * 2);
+      const pad = isExpanded ? 14 : 8;
+      const gap = isExpanded ? 7 : 6;
+      const availW = Math.max(24, gridRectW - pad * 2);
       const availH = Math.max(24, rectH - hdrH - legendH - pad * 2);
       const cell = Math.max(
-        isExpanded ? 24 : 13,
+        isExpanded ? 20 : 18,
         Math.min(
-          isExpanded ? 52 : 34,
+          isExpanded ? 48 : 36,
           Math.floor(Math.min((availW - gap * (spanX - 1)) / spanX, (availH - gap * (spanY - 1)) / spanY))
         )
       );
       const gridW = spanX * cell + (spanX - 1) * gap;
       const gridH = spanY * cell + (spanY - 1) * gap;
-      const mox = rectX + (rectW - gridW) * 0.5;
+      const mox = rectX + (gridRectW - gridW) * 0.5;
       const moy = rectY + hdrH + (rectH - hdrH - legendH - gridH) * 0.5;
 
       // Subtle adjacent-layer footprints when multi-layer
@@ -107,8 +120,8 @@
           if (gz === st.roomZ) continue;
           const off = gz > st.roomZ ? 3 : -3;
           c.fillStyle = gz > st.roomZ ? "rgba(56,189,248,0.22)" : "rgba(148,163,184,0.16)";
-          for (let ry = startY; ry < startY + spanY; ry += 1) {
-            for (let rx = startX; rx < startX + spanX; rx += 1) {
+          for (let ry = Math.max(0, startY); ry < Math.min(GRID_SZ, startY + spanY); ry += 1) {
+            for (let rx = Math.max(0, startX); rx < Math.min(GRID_SZ, startX + spanX); rx += 1) {
               if (grid3d[gz][ry] && grid3d[gz][ry][rx] && grid3d[gz][ry][rx].exists) {
                 c.fillRect(mox + (rx - startX) * (cell + gap) + off, moy + (ry - startY) * (cell + gap) - off, cell, cell);
               }
@@ -119,18 +132,18 @@
 
       // Pass 1: Thick bright corridor connectors between existing rooms
       const connW = Math.max(3, Math.round(cell * 0.28));
-      for (let ry = startY; ry < startY + spanY; ry += 1) {
-        for (let rx = startX; rx < startX + spanX; rx += 1) {
+      for (let ry = Math.max(0, startY); ry < Math.min(GRID_SZ, startY + spanY); ry += 1) {
+        for (let rx = Math.max(0, startX); rx < Math.min(GRID_SZ, startX + spanX); rx += 1) {
           const mr = st.rooms[ry] && st.rooms[ry][rx];
           if (!mr || !mr.exists) continue;
           const cx = mox + (rx - startX) * (cell + gap);
           const cy = moy + (ry - startY) * (cell + gap);
-          if ((mr.doors & 2) && rx + 1 < startX + spanX) {
+          if ((mr.doors & 2) && rx + 1 < Math.min(GRID_SZ, startX + spanX)) {
             const nr = st.rooms[ry][rx + 1];
             c.fillStyle = (mr.visited || (nr && nr.visited)) ? "#cbd5e1" : "#64748b";
             c.fillRect(cx + cell - 1, cy + (cell - connW) * 0.5, gap + 2, connW);
           }
-          if ((mr.doors & 4) && ry + 1 < startY + spanY) {
+          if ((mr.doors & 4) && ry + 1 < Math.min(GRID_SZ, startY + spanY)) {
             const nr = st.rooms[ry + 1] && st.rooms[ry + 1][rx];
             c.fillStyle = (mr.visited || (nr && nr.visited)) ? "#cbd5e1" : "#64748b";
             c.fillRect(cx + (cell - connW) * 0.5, cy + cell - 1, connW, gap + 2);
@@ -143,8 +156,8 @@
       c.textAlign = "center";
       c.textBaseline = "middle";
       const curPulse = 0.5 + 0.5 * Math.sin(st.time * 7);
-      for (let ry = startY; ry < startY + spanY; ry += 1) {
-        for (let rx = startX; rx < startX + spanX; rx += 1) {
+      for (let ry = Math.max(0, startY); ry < Math.min(GRID_SZ, startY + spanY); ry += 1) {
+        for (let rx = Math.max(0, startX); rx < Math.min(GRID_SZ, startX + spanX); rx += 1) {
           const mr = st.rooms[ry] && st.rooms[ry][rx];
           if (!mr || !mr.exists) continue;
           const cx = mox + (rx - startX) * (cell + gap);
@@ -252,7 +265,66 @@
         }
       }
 
+      // Subtle directional edge chevrons on local 3x3 minimap pointing toward off-screen Seal / Boss rooms
+      if (!isExpanded) {
+        let dirTargets = [];
+        for (let ry = 0; ry < GRID_SZ; ry += 1) {
+          for (let rx = 0; rx < GRID_SZ; rx += 1) {
+            const mr = st.rooms[ry] && st.rooms[ry][rx];
+            if (!mr || !mr.exists) continue;
+            if (rx >= startX && rx < startX + 3 && ry >= startY && ry < startY + 3) continue;
+            if (mr.hasSeal && !mr.sealBroken) dirTargets.push({ rx, ry, col: "#22d3ee", glyph: "♦" });
+            else if (mr.type === ROOM_BOSS && !mr.cleared) dirTargets.push({ rx, ry, col: "#ef4444", glyph: "B" });
+          }
+        }
+        c.font = "900 10px ui-sans-serif, system-ui, sans-serif";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        for (let ti = 0; ti < Math.min(3, dirTargets.length); ti += 1) {
+          const dt = dirTargets[ti];
+          const ang = Math.atan2(dt.ry - st.roomY, dt.rx - st.roomX);
+          const ecx = rectX + rectW * 0.5;
+          const ecy = rectY + hdrH + (rectH - hdrH) * 0.5;
+          const ex = Math.max(rectX + 9, Math.min(rectX + rectW - 9, ecx + Math.cos(ang) * (rectW * 0.44)));
+          const ey = Math.max(rectY + hdrH + 9, Math.min(rectY + rectH - 9, ecy + Math.sin(ang) * ((rectH - hdrH) * 0.43)));
+          c.fillStyle = "rgba(8,12,22,0.85)";
+          c.beginPath(); c.arc(ex, ey, 7, 0, Math.PI * 2); c.fill();
+          c.fillStyle = dt.col;
+          c.fillText(dt.glyph, ex, ey + 0.5);
+        }
+      }
+
       if (isExpanded) {
+        // 10-Tier Back Bay Steward Tower cross-section on the right side
+        if (towerPanelW > 0) {
+          const tx = rectX + gridRectW;
+          const ty = rectY + hdrH + 6;
+          const th = rectH - hdrH - legendH - 12;
+          c.fillStyle = "rgba(18,22,32,0.92)";
+          c.fillRect(tx, ty, towerPanelW - 8, th);
+          c.strokeStyle = "rgba(212,175,115,0.45)";
+          c.lineWidth = 1;
+          c.strokeRect(tx, ty, towerPanelW - 8, th);
+          c.textAlign = "center";
+          c.font = "800 8px ui-sans-serif, system-ui, sans-serif";
+          c.fillStyle = "#e2c799";
+          c.fillText("STEWARD TOWER", tx + (towerPanelW - 8) * 0.5, ty + 10);
+          const rowH = Math.max(12, Math.floor((th - 24) / MAX_FLOORS));
+          const tierLabels = ["COURTYARD", "OVERPASS", "FOUNDRY", "COOLANT", "OBSERV.", "ARC-FAULT", "ARCHIVES", "REACTOR", "GATEWAY", "GLASS DOME"];
+          for (let fl = 1; fl <= MAX_FLOORS; fl += 1) {
+            const fy = ty + th - 6 - fl * rowH;
+            const isHere = fl === st.floorNum;
+            const done = fl < st.floorNum;
+            c.fillStyle = isHere ? "rgba(250,204,21,0.28)" : (done ? "rgba(52,211,153,0.16)" : "rgba(51,65,85,0.35)");
+            c.fillRect(tx + 4, fy + 1, towerPanelW - 16, rowH - 2);
+            c.strokeStyle = isHere ? "#facc15" : (done ? "#34d399" : "rgba(148,163,184,0.25)");
+            c.strokeRect(tx + 4, fy + 1, towerPanelW - 16, rowH - 2);
+            c.textAlign = "left";
+            c.fillStyle = isHere ? "#fef08a" : (done ? "#a7f3d0" : "#94a3b8");
+            c.font = (isHere ? "800 " : "600 ") + "7.5px ui-sans-serif, system-ui, sans-serif";
+            c.fillText("F" + fl + " " + tierLabels[fl - 1], tx + 8, fy + rowH * 0.54);
+          }
+        }
         const ly = rectY + rectH - legendH + 6;
         c.fillStyle = "rgba(15,23,42,0.92)";
         c.fillRect(rectX + 4, ly - 4, rectW - 8, legendH - 6);
@@ -310,7 +382,11 @@
     }
 
     if (bossRef && g.phase === "playing") {
-      const bw = Math.min(innerW - 110, Math.max(180, W * 0.44)), bx = padL + (innerW - bw) * 0.5, by = py + L.hudH + 8;
+      const coachEl = typeof document !== "undefined" ? document.getElementById("coachBanner") : null;
+      const coachVisible = Boolean(coachEl && !coachEl.classList.contains("hidden"));
+      const coachBottom = coachVisible ? Math.max(0, Math.round(coachEl.getBoundingClientRect().bottom || 0)) : 0;
+      const bw = Math.min(innerW - 110, Math.max(180, W * 0.44)), bx = padL + (innerW - bw) * 0.5;
+      const by = Math.max(py + L.hudH + 8, coachBottom > 0 ? (coachBottom + 6) : 0);
       const bh = Math.max(12, Math.round(20 * sc));
       A.ctx.fillStyle = "#0f172a"; A.ctx.fillRect(bx, by, bw, bh);
       A.ctx.fillStyle = bossRef.kind === 10 && bossRef.bossPhase === 3 ? "#facc15" : "#ec4899";
@@ -478,8 +554,8 @@
       A.ctx.fillStyle = "rgba(2,6,14,0.58)";
       A.ctx.fillRect(0, 0, W, H);
       A.ctx.restore();
-      const ew = Math.min(innerW - 16, 480);
-      const eh = Math.min(H - py - pb - 24, 430);
+      const ew = Math.min(innerW - 16, 600);
+      const eh = Math.min(H - py - pb - 24, 440);
       const ex = Math.round(padL + (innerW - ew) * 0.5);
       const ey = Math.round(py + (H - py - pb - eh) * 0.5);
       A.lastExpandedMapRect.x = ex; A.lastExpandedMapRect.y = ey; A.lastExpandedMapRect.w = ew; A.lastExpandedMapRect.h = eh;

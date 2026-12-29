@@ -161,8 +161,8 @@
       }
     }
 
-    // Labelled 4-Pill Top HUD Header — every gauge carries a readable caption (1 row landscape/desktop,
-    // 2x2 rows on portrait phones). Full plain-English legend: "HUD ?" button (#hudLegend).
+    // Labelled 4-Pill Top HUD Header — every gauge carries a clear self-explanatory caption
+    // (1 row landscape/desktop, 2x2 rows on portrait phones).
     const hudW = W - padL - padR;
     A.ctx.fillStyle = "rgba(6,10,22,0.94)"; A.ctx.fillRect(padL, py, hudW, L.hudH);
     A.ctx.strokeStyle = "rgba(148,163,184,0.35)"; A.ctx.lineWidth = 1.5; A.ctx.strokeRect(padL, py, hudW, L.hudH);
@@ -349,6 +349,7 @@
     }
 
     rc.sc = sc;
+    rc.hFont = hFont;
   }
     A.renderHudTop = renderHudTop;
   };

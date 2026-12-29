@@ -8,7 +8,7 @@
   }
 
   function syncVersionBadges() {
-    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.30";
+    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.31";
     const label = "v" + String(ver).replace(/^v/i, "");
     if (A.titleVersionBadge) A.titleVersionBadge.textContent = label;
     if (A.pauseVersionBadge) A.pauseVersionBadge.textContent = label;
@@ -231,8 +231,8 @@
       A.uiFocus.ctrlSel = 0;
       A.renderControlsList();
     }
-    else if (ph === "pause") syncPauseDom();
-    else if (ph === "victory" || ph === "gameover") syncEndDom();
+    else if (ph === "pause") { if (A.saveMidRun) A.saveMidRun(); syncPauseDom(); }
+    else if (ph === "victory" || ph === "gameover") { if (A.clearSavedRun) A.clearSavedRun(); syncEndDom(); }
     if (A.adManager) {
       A.adManager.syncBanner(A.adBannerSlot, ph === "title" || ph === "gameover" || ph === "victory");
     }
