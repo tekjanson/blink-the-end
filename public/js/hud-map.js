@@ -86,7 +86,7 @@
       c.textAlign = "right";
       c.font = `800 ${Math.max(9, Math.round(hdrH * 0.48))}px ui-sans-serif, system-ui, sans-serif`;
       c.fillStyle = isExpanded ? "#fca5a5" : "#bae6fd";
-      c.fillText(isExpanded ? "[×] CLOSE" : "[+]", rectX + rectW - (isExpanded ? 12 : 7), rectY + hdrH * 0.58);
+      c.fillText(isExpanded ? "[×] TAP TO CLOSE" : "[+]", rectX + rectW - (isExpanded ? 12 : 7), rectY + hdrH * 0.58);
 
       if (activeL > 1) {
         const dotBaseX = rectX + gridRectW - (isExpanded ? 92 : 28);
@@ -155,7 +155,7 @@
       const iconFont = `900 ${Math.max(10, Math.round(cell * 0.60))}px ui-sans-serif, system-ui, sans-serif`;
       c.textAlign = "center";
       c.textBaseline = "middle";
-      const curPulse = 0.5 + 0.5 * Math.sin(st.time * 7);
+      const curPulse = 0.5 + 0.5 * Math.sin(st.time * 10);
       for (let ry = Math.max(0, startY); ry < Math.min(GRID_SZ, startY + spanY); ry += 1) {
         for (let rx = Math.max(0, startX); rx < Math.min(GRID_SZ, startX + spanX); rx += 1) {
           const mr = st.rooms[ry] && st.rooms[ry][rx];
@@ -218,17 +218,18 @@
           }
 
           if (isCur) {
-            fillCol = curPulse > 0.5 ? "#fde047" : "#facc15";
-            strokeCol = "#ffffff";
-            strokeW = 2.5;
-            tagCol = "#0f172a";
+            fillCol = curPulse > 0.5 ? "#7f1d1d" : "#450a0a";
+            strokeCol = curPulse > 0.5 ? "#ff2a3b" : "#ffffff";
+            strokeW = isExpanded ? 3.5 : 2.8;
+            tagCol = "#fecaca";
           }
 
-          if (isUnbrokenSeal) {
+          if (isUnbrokenSeal || isCur) {
             c.save();
-            c.strokeStyle = "rgba(34,211,238,0.65)";
-            c.lineWidth = 2;
-            drawRoundTile(c, cx - 2, cy - 2, cell + 4, cell + 4, 6);
+            c.strokeStyle = isCur ? `rgba(255,42,59,${(0.45 + curPulse * 0.5).toFixed(2)})` : "rgba(34,211,238,0.65)";
+            c.lineWidth = isCur ? (isExpanded ? 4 : 3) : 2;
+            const ringPad = isCur ? (2 + curPulse * (isExpanded ? 5 : 3)) : 2;
+            drawRoundTile(c, cx - ringPad, cy - ringPad, cell + ringPad * 2, cell + ringPad * 2, 7);
             c.stroke();
             c.restore();
           }
@@ -240,18 +241,27 @@
           c.lineWidth = strokeW;
           c.stroke();
 
-          if (tag) {
+          if (tag && !isCur) {
             c.font = iconFont;
             c.fillStyle = tagCol;
             c.fillText(tag, cx + cell * 0.5, cy + cell * 0.53);
           } else if (isCur) {
-            c.fillStyle = "#0f172a";
-            c.beginPath(); c.arc(cx + cell * 0.5, cy + cell * 0.5, Math.max(3.5, cell * 0.22), 0, Math.PI * 2); c.fill();
-            c.strokeStyle = "#fde047"; c.lineWidth = 1.5; c.stroke();
-          }
-          if (isCur && tag) {
-            c.fillStyle = "#0f172a";
-            c.beginPath(); c.arc(cx + cell - 4, cy + 4, 3, 0, Math.PI * 2); c.fill();
+            const mx = cx + cell * 0.5, my = cy + cell * (isExpanded ? 0.44 : 0.5);
+            const mr = Math.max(5.5, cell * (isExpanded ? 0.34 : 0.36));
+            c.fillStyle = curPulse > 0.45 ? "#ff2a3b" : "#ff6b78";
+            c.strokeStyle = "#ffffff";
+            c.lineWidth = isExpanded ? 2.4 : 1.8;
+            c.beginPath();
+            c.moveTo(mx, my - mr); c.lineTo(mx + mr * 0.85, my);
+            c.lineTo(mx, my + mr); c.lineTo(mx - mr * 0.85, my);
+            c.closePath(); c.fill(); c.stroke();
+            c.fillStyle = "#ffffff";
+            c.beginPath(); c.arc(mx, my, Math.max(1.8, mr * 0.28), 0, Math.PI * 2); c.fill();
+            if (isExpanded && cell >= 24) {
+              c.font = `900 ${Math.max(8, Math.round(cell * 0.26))}px ui-sans-serif, system-ui, sans-serif`;
+              c.fillStyle = "#ffffff";
+              c.fillText("YOU", mx, cy + cell - Math.max(5, cell * 0.16));
+            }
           }
 
           if (mr.doors & DOOR_UP) {
@@ -329,7 +339,7 @@
         c.fillStyle = "rgba(15,23,42,0.92)";
         c.fillRect(rectX + 4, ly - 4, rectW - 8, legendH - 6);
         const items = [
-          ["#facc15", "● YOU"],
+          ["#ff2a3b", "◆ YOU"],
           ["#22d3ee", "♦ SEAL"],
           ["#eab308", "★ ELITE"],
           ["#10b981", "+ HEAL"],
@@ -350,6 +360,20 @@
         }
       }
       c.restore();
+    }
+
+    if (g.phase === "playing" && A.mapExpanded) {
+      A.ctx.save();
+      A.ctx.fillStyle = "rgba(2,6,14,0.92)";
+      A.ctx.fillRect(0, 0, W, H);
+      A.ctx.restore();
+      const ew = Math.max(280, innerW - 12);
+      const eh = Math.max(220, H - py - pb - 12);
+      const ex = Math.round(padL + (innerW - ew) * 0.5);
+      const ey = Math.round(py + (H - py - pb - eh) * 0.5);
+      A.lastExpandedMapRect.x = ex; A.lastExpandedMapRect.y = ey; A.lastExpandedMapRect.w = ew; A.lastExpandedMapRect.h = eh;
+      drawFloorMapGrid(A.ctx, g, ex, ey, ew, eh, 34, true);
+      return;
     }
 
     if (g.phase === "playing") {
@@ -546,20 +570,6 @@
       A.ctx.strokeStyle = "#34d399"; A.ctx.lineWidth = 1.5; A.ctx.strokeRect(dx, dy, dw, dh);
       A.ctx.textAlign = "center"; A.ctx.fillStyle = "#34d399"; A.ctx.font = `800 ${Math.max(9, Math.round(13 * sc))}px ui-sans-serif, system-ui, sans-serif`;
       A.ctx.fillText(L.compact ? `DEMO | ${HEROES[g.heroIdx].name} | Any btn -> Menu` : `LIVE DEMO  |  ${HEROES[g.heroIdx].name}  |  Press any button or move stick for Menu`, W * 0.5, dy + dh * 0.54);
-    }
-
-    // Expanded Tactical Floor Map Overlay (tap/click minimap to toggle)
-    if (g.phase === "playing" && A.mapExpanded) {
-      A.ctx.save();
-      A.ctx.fillStyle = "rgba(2,6,14,0.58)";
-      A.ctx.fillRect(0, 0, W, H);
-      A.ctx.restore();
-      const ew = Math.min(innerW - 16, 600);
-      const eh = Math.min(H - py - pb - 24, 440);
-      const ex = Math.round(padL + (innerW - ew) * 0.5);
-      const ey = Math.round(py + (H - py - pb - eh) * 0.5);
-      A.lastExpandedMapRect.x = ex; A.lastExpandedMapRect.y = ey; A.lastExpandedMapRect.w = ew; A.lastExpandedMapRect.h = eh;
-      drawFloorMapGrid(A.ctx, g, ex, ey, ew, eh, 32, true);
     }
 
     // Floating Virtual Touch Joystick (canvas-drawn, zero inline styles, iPhone-ready!)

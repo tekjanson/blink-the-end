@@ -85,7 +85,7 @@
         ax /= al; ay /= al;
         const dotFace = ax * Math.cos(e.facingAng) + ay * Math.sin(e.facingAng);
         if (dotFace > 0.35) {
-          backstab = true; d *= 1.55; g.backstabs += 1;
+          backstab = true; d *= ((g.bladeLvl || 1) >= 9 ? 1.73 : 1.55); g.backstabs += 1;
           if (e.hasShield && e.shieldBrokenT <= 0) e.shieldBrokenT = 2.6;
           tag = "BACKSTAB!";
         } else if (e.hasShield && e.shieldBrokenT <= 0 && !isPlunge && dotFace < -0.25) {
@@ -201,10 +201,11 @@
             if (best) best.exposedT = 4.0;
           }
           if (allowChain && g.blinkLvl >= 3) {
-            ctx.spawnRing(e.x, e.y, 130, "#38bdf8", 0.32);
+            const chainR = g.blinkLvl >= 7 ? 176 : 130;
+            ctx.spawnRing(e.x, e.y, chainR, "#38bdf8", 0.32);
             const chDmg = Math.round(28 * (1 + (g.floorNum - 1) * 0.18) * ctx.getBranchMasteryMult(0));
             for (const o of g.enemies.slice()) {
-              if (o && o !== e && o.hp > 0 && o.spawnT <= 0 && Math.hypot(o.x - e.x, o.y - e.y) < 130) {
+              if (o && o !== e && o.hp > 0 && o.spawnT <= 0 && Math.hypot(o.x - e.x, o.y - e.y) < chainR) {
                 damageEnemy(o, chDmg, 180, Math.atan2(o.y - e.y, o.x - e.x), "CHAIN!", false, e.x, e.y, false, false);
               }
             }
@@ -292,11 +293,33 @@
     function detonateTnt(c) {
       const idx = g.crates.indexOf(c);
       if (idx < 0) return;
-      g.crates.splice(idx, 1); g.tntDetonations += 1; g.cratesSmashed += 1; g.shake = 14; g.hitstop = 0.04;
-      ctx.spawnRing(c.x, c.y, 210, "#f97316", 0.42); ctx.spawnParts(c.x, c.y, "#fb923c", 24, 290);
+      const R = 210;
+      g.crates.splice(idx, 1); g.tntDetonations += 1; g.cratesSmashed += 1; g.shake = 18; g.hitstop = 0.055;
+      ctx.spawnRing(c.x, c.y, R, "#f97316", 0.45); ctx.spawnParts(c.x, c.y, "#fb923c", 28, 320);
       ctx.spawnText(c.x, c.y - 28, "BOOM! 260", "#facc15"); onSfx("explosion");
-      for (const e of [...g.enemies]) if (e.hp > 0 && e.spawnT <= 0 && Math.hypot(e.x - c.x, e.y - c.y) < 210 + e.radius) {
+      for (const e of [...g.enemies]) if (e.hp > 0 && e.spawnT <= 0 && Math.hypot(e.x - c.x, e.y - c.y) < R + e.radius) {
         damageEnemy(e, 260, 520, Math.atan2(e.y - c.y, e.x - c.x), "TNT!", false, c.x, c.y, true);
+      }
+      // Rows 21 & 24: explosive barrels are high-risk/high-reward — face-tanking deals lethal self-damage!
+      if (g.phase === "playing" && (g.blinkFlashT || 0) <= 0.05) {
+        const pDist = Math.hypot(g.px - c.x, g.py - c.y);
+        if (pDist < R + 18 && g.pz < 95) {
+          const pointBlank = pDist < 95;
+          const falloff = clamp(1 - (pDist / (R + 18)) * 0.55, 0.45, 1.0);
+          const selfRaw = pointBlank
+            ? Math.round(Math.max(g.maxHp * 1.15, 110))
+            : Math.round(g.maxHp * 0.65 * falloff);
+          const prevInv = g.invuln;
+          g.invuln = 0;
+          hurtPlayer(selfRaw);
+          if (g.phase === "playing") {
+            const pAng = Math.atan2(g.py - c.y, g.px - c.x);
+            g.pvx += Math.cos(pAng) * (pointBlank ? 480 : 320);
+            g.pvy += Math.sin(pAng) * (pointBlank ? 480 : 320);
+            g.invuln = Math.max(g.invuln, prevInv > 0 ? prevInv : 0.42);
+            ctx.spawnText(g.px, g.py - g.pz - 56, pointBlank ? "POINT-BLANK!" : "SELF-BLAST!", "#ef4444");
+          }
+        }
       }
     }
     function hitCrate(c) {
@@ -308,7 +331,10 @@
         if (randInt(100) < 10) ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, RAR_COMMON));
         else if (randInt(100) < 25) ctx.spawnPickup(c.x + 12, c.y, 1, 12);
         onSfx("scrap");
-      } else if (c.kind === CRATE_TNT && c.fuseT <= 0) { c.fuseT = 1.4; ctx.spawnText(c.x, c.y - 26, "3..2..1..", "#f87171"); onSfx("hit"); }
+      } else if (c.kind === CRATE_TNT) {
+        // Row 24: swinging/hitting a barrel directly detonates it IMMEDIATELY (use interact on top to arm fuse safely!)
+        detonateTnt(c);
+      }
     }
 
     function updateBlinkTarget() {

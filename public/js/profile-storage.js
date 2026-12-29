@@ -457,11 +457,11 @@
     if (A.isStandaloneApp) {
       if (A.btnGameStudio) A.btnGameStudio.classList.add("hidden");
       if (A.btnExitPortal) A.btnExitPortal.classList.add("hidden");
-      return base.concat([A.btnStartRun, A.btnCycleMode, A.btnCycleHero, A.btnCycleDanger, A.btnToggleWeeklyReset, A.btnTitleCtrl, A.btnTitleDeck, A.btnTitleLore, A.btnTitleResetWeek, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnTitleFeedback, A.btnPlayerProfile]).filter(Boolean);
+    } else {
+      if (A.btnGameStudio) A.btnGameStudio.classList.remove("hidden");
+      if (A.btnExitPortal) A.btnExitPortal.classList.remove("hidden");
     }
-    if (A.btnGameStudio) A.btnGameStudio.classList.remove("hidden");
-    if (A.btnExitPortal) A.btnExitPortal.classList.remove("hidden");
-    return base.concat([A.btnStartRun, A.btnCycleMode, A.btnCycleHero, A.btnCycleDanger, A.btnToggleWeeklyReset, A.btnTitleCtrl, A.btnTitleDeck, A.btnTitleLore, A.btnTitleResetWeek, A.btnTitleBook, A.btnStartBoss, A.btnStartDemo, A.btnTitleGraph, A.btnTitleFeedback, A.btnPlayerProfile, A.btnGameStudio, A.btnExitPortal]).filter(Boolean);
+    return base.concat([A.btnStartRun, A.btnTitleCharacter, A.btnTitleSettings, A.btnTitleMore]).filter(Boolean);
   }
 
   // ── The End of Us — Lazy-Loaded Full Novel Reader ──────────────────

@@ -18,8 +18,9 @@
     webAdSenseClient: "",
     webBannerSlot: "",
     androidTestAppId: "ca-app-pub-3940256099942544~3347511713",
-    interstitialCooldownSec: 180,
-    rewardGoldBonus: 60,
+    interstitialCooldownSec: 300,
+    minRunsBeforeBreak: 1,
+    intermissionSec: 4,
   };
 
   function createAdManager(opts) {
@@ -28,7 +29,9 @@
     let enabled = Boolean(cfg.enabled);
     let devDisable = false;
     let lastInterstitialAt = 0;
+    let runsCompleted = 0;
     let adsenseLoaded = false;
+    let activeBreakTimer = null;
 
     function readKey(k) {
       if (!storage || typeof storage.getItem !== "function") return null;
@@ -109,7 +112,7 @@
 
     function getStatusLabel() {
       if (!isEnabled()) return devDisable ? "ADS: OFF (DEV LOCK)" : "ADS: OFF (DEV)";
-      return cfg.mode === "live" ? "ADS: ON (LIVE)" : "ADS: ON (TEST)";
+      return cfg.mode === "live" ? "ADS: ON (FAIR BREAKS)" : "ADS: ON (TEST)";
     }
 
     function getConfig() {
@@ -190,40 +193,107 @@
       return true;
     }
 
+    function recordRunCompleted() {
+      runsCompleted += 1;
+      return runsCompleted;
+    }
+
     function maybeShowInterstitial(nowMs) {
       if (!isEnabled()) return false;
       const now = typeof nowMs === "number" ? nowMs : Date.now();
-      const cdMs = Math.max(30, Number(cfg.interstitialCooldownSec) || 180) * 1000;
+      const cdMs = Math.max(30, Number(cfg.interstitialCooldownSec) || 300) * 1000;
       if (lastInterstitialAt > 0 && now - lastInterstitialAt < cdMs) return false;
       lastInterstitialAt = now;
       if (hasNativeAds() && typeof window.PocketAds.showInterstitial === "function") {
-        try { window.PocketAds.showInterstitial(); return true; } catch (e) { return false; }
+        try {
+          const shown = window.PocketAds.showInterstitial();
+          return shown !== false;
+        } catch (e) { return false; }
       }
       return false;
     }
 
-    function showRewardedAd(onReward) {
-      const done = typeof onReward === "function" ? onReward : function () {};
-      if (!isEnabled()) {
-        done({ ok: false, reason: "ads-disabled" });
-        return false;
+    function hideIntermissionOverlay() {
+      if (activeBreakTimer) {
+        clearInterval(activeBreakTimer);
+        activeBreakTimer = null;
       }
-      if (hasNativeAds() && typeof window.PocketAds.showRewarded === "function") {
-        window.__POCKET_AD_REWARD__ = function (granted) {
-          done({ ok: Boolean(granted), mode: "native", bonusGold: granted ? cfg.rewardGoldBonus : 0 });
-        };
-        try {
-          window.PocketAds.showRewarded();
-          return true;
-        } catch (e) {
-          done({ ok: false, reason: "native-error" });
+      if (typeof document === "undefined") return;
+      const ov = document.getElementById("adIntermissionOverlay");
+      if (ov && ov.classList) ov.classList.add("hidden");
+    }
+
+    // Fair, non-addictive between-run intermission break (zero pay-to-win rewards!)
+    function showIntermissionBreak(options) {
+      const o = options && typeof options === "object" ? options : {};
+      const force = Boolean(o.force);
+      const now = typeof o.nowMs === "number" ? o.nowMs : Date.now();
+      const done = typeof o.onDone === "function" ? o.onDone : function () {};
+
+      if (!force) {
+        if (!isEnabled()) {
+          done({ shown: false, reason: "ads-disabled" });
+          return false;
+        }
+        const minRuns = Math.max(0, Number(cfg.minRunsBeforeBreak != null ? cfg.minRunsBeforeBreak : 1));
+        if (runsCompleted < minRuns) {
+          done({ shown: false, reason: "first-run-grace" });
+          return false;
+        }
+        const cdMs = Math.max(30, Number(cfg.interstitialCooldownSec) || 300) * 1000;
+        if (lastInterstitialAt > 0 && now - lastInterstitialAt < cdMs) {
+          done({ shown: false, reason: "cooldown" });
           return false;
         }
       }
-      // Simulated 1.5s non-blocking preview in web test mode
-      setTimeout(function () {
-        done({ ok: true, mode: "test", bonusGold: cfg.rewardGoldBonus });
-      }, 1500);
+
+      lastInterstitialAt = now;
+      if (hasNativeAds() && typeof window.PocketAds.showInterstitial === "function") {
+        try {
+          const shown = window.PocketAds.showInterstitial();
+          if (shown === true) {
+            done({ shown: true, mode: "native" });
+            return true;
+          }
+        } catch (e) {}
+      }
+
+      // Clean in-game Fair Intermission card fallback (works in Web, iOS, Test mode & before native preload finishes)
+      if (typeof document === "undefined") {
+        done({ shown: true, mode: "card-headless" });
+        return true;
+      }
+      const ov = document.getElementById("adIntermissionOverlay");
+      const btn = document.getElementById("btnAdIntermissionContinue");
+      const prog = document.getElementById("adIntermissionTimer");
+      if (!ov || !btn) {
+        done({ shown: true, mode: "card-noop" });
+        return true;
+      }
+      hideIntermissionOverlay();
+      let rem = Math.max(1, Number(cfg.intermissionSec) || 4);
+      btn.disabled = true;
+      btn.textContent = "CONTINUE IN " + rem + "s";
+      if (prog) prog.textContent = "Next break eligible in " + Math.round((cfg.interstitialCooldownSec || 300) / 60) + " min · Zero pay-to-win";
+      ov.classList.remove("hidden");
+
+      const onContinue = function () {
+        btn.removeEventListener("click", onContinue);
+        hideIntermissionOverlay();
+        done({ shown: true, mode: "card" });
+      };
+      btn.addEventListener("click", onContinue);
+      activeBreakTimer = setInterval(function () {
+        rem -= 1;
+        if (rem <= 0) {
+          clearInterval(activeBreakTimer);
+          activeBreakTimer = null;
+          btn.disabled = false;
+          btn.textContent = "CONTINUE";
+        } else {
+          btn.textContent = "CONTINUE IN " + rem + "s";
+        }
+      }, 1000);
       return true;
     }
 
@@ -238,8 +308,11 @@
       getStatusLabel: getStatusLabel,
       getConfig: getConfig,
       syncBanner: syncBanner,
+      recordRunCompleted: recordRunCompleted,
+      getRunsCompleted: function () { return runsCompleted; },
       maybeShowInterstitial: maybeShowInterstitial,
-      showRewardedAd: showRewardedAd,
+      showIntermissionBreak: showIntermissionBreak,
+      hideIntermissionOverlay: hideIntermissionOverlay,
       STORAGE_ENABLED: STORAGE_ENABLED,
       STORAGE_DEV_DISABLE: STORAGE_DEV_DISABLE,
       DEFAULT_CONFIG: DEFAULT_CONFIG,

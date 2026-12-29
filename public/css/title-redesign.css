@@ -1,0 +1,330 @@
+/* Clean 4-Option Main Menu, Categorized Submenus & Fair Intermission Card (Row 22 & Row 25) */
+
+.bb-title-clean {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
+  gap: clamp(12px, 2vw, 28px);
+  align-items: center;
+  max-width: 1180px;
+  width: 100%;
+  margin: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.bb-title-hero-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+  padding: clamp(10px, 1.8vh, 20px) clamp(12px, 1.8vw, 24px);
+  overflow: hidden;
+}
+
+.bb-title-hero-stage .bb-title-head {
+  text-align: center;
+  width: 100%;
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+}
+
+.bb-title-hero-stage .bb-title-row {
+  justify-content: center;
+}
+
+.bb-title-hero-stage .bb-hero-showcase {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 180px;
+  max-height: 58vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  margin: 4px 0;
+}
+
+.bb-title-hero-stage .bb-hero-img {
+  max-height: 100%;
+  max-width: 92%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  position: relative;
+  z-index: 1;
+}
+
+.bb-title-hero-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+}
+
+.bb-title-hero-caption .bb-hero-name {
+  margin: 0;
+  font-size: clamp(1.02rem, 1.9vw, 1.35rem);
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+.bb-title-quick-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(15, 23, 42, 0.85);
+  color: #cbd5e1;
+}
+
+.bb-title-nav-hub {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(10px, 1.6vh, 16px);
+  padding: clamp(14px, 2.2vh, 26px) clamp(14px, 2vw, 24px);
+}
+
+.bb-hub-btn {
+  width: 100%;
+  min-height: clamp(46px, 7.6vh, 62px);
+  font-size: clamp(0.95rem, 1.6vw, 1.18rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.bb-hub-resume {
+  min-height: 44px;
+  font-size: 0.88rem;
+}
+
+/* Categorized Submenu Modals (Character, Settings, More) */
+.bb-sub-panel {
+  width: min(860px, 96vw);
+  max-height: 92dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.bb-sub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+  padding-bottom: 8px;
+}
+
+.bb-sub-title {
+  margin: 0;
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #fde047;
+}
+
+.bb-hero-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bb-hero-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  border-radius: 8px;
+  border: 2px solid rgba(100, 116, 139, 0.45);
+  background: rgba(15, 23, 42, 0.82);
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.bb-hero-card:hover,
+.bb-hero-card.bb-hero-card-active {
+  border-color: #facc15;
+  background: rgba(56, 42, 12, 0.65);
+  color: #fef08a;
+}
+
+.bb-hero-card-img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.bb-char-detail-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(8, 12, 22, 0.78);
+}
+
+.bb-char-detail-box p {
+  margin: 0;
+}
+
+.bb-sub-cat-lbl {
+  margin: 4px 0 0;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+
+.bb-sub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bb-sub-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bb-sub-footer {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.bb-fair-ads-note {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+
+/* Fair Intermission Ad Card Overlay */
+.bb-ad-intermission-panel {
+  width: min(480px, 92vw);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 20px;
+  border: 2px solid rgba(250, 204, 21, 0.55);
+}
+
+.bb-ad-intermission-kicker {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #facc15;
+}
+
+.bb-ad-intermission-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.bb-ad-intermission-body {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.bb-ad-intermission-timer {
+  margin: 0;
+  font-size: 0.76rem;
+  color: #7dd3fc;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) and (orientation: portrait), (max-width: 480px) {
+  .bb-title-clean {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1.35fr) auto;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .bb-title-hero-stage {
+    padding: 8px 10px;
+  }
+  .bb-title-hero-stage .bb-hero-showcase {
+    min-height: 160px;
+    max-height: 44dvh;
+  }
+  .bb-title-nav-hub {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .bb-hub-btn {
+    min-height: 44px;
+    font-size: 0.96rem;
+  }
+  .bb-hero-picker-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bb-sub-grid,
+  .bb-sub-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .bb-title-clean {
+    grid-template-columns: minmax(0, 1.25fr) minmax(210px, 0.85fr);
+    grid-template-rows: 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  .bb-title-hero-stage {
+    padding: 6px 10px;
+  }
+  .bb-title-hero-stage .bb-hero-showcase {
+    min-height: 140px;
+    max-height: 58dvh;
+  }
+  .bb-title-nav-hub {
+    gap: 7px;
+    padding: 10px 12px;
+  }
+  .bb-hub-btn {
+    min-height: 40px;
+    font-size: 0.9rem;
+  }
+  .bb-sub-panel {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .bb-hero-card-img {
+    width: 40px;
+    height: 40px;
+  }
+}

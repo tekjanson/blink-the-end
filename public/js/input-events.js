@@ -109,6 +109,8 @@
     }
     if (A.mapExpanded && (k === "escape" || k === "p")) {
       A.mapExpanded = false;
+      if (A.syncTouchHudAndCoach) A.syncTouchHudAndCoach();
+      if (A.syncVoiceBugHud) A.syncVoiceBugHud();
       return;
     }
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "tab"].includes(k)) e.preventDefault();
@@ -167,10 +169,15 @@
       const ly = e.clientY - mRect.top;
       if (lx >= A.lastMinimapRect.x - 6 && lx <= A.lastMinimapRect.x + A.lastMinimapRect.w + 6 && ly >= A.lastMinimapRect.y - 6 && ly <= A.lastMinimapRect.y + A.lastMinimapRect.h + 6) {
         A.mapExpanded = !A.mapExpanded;
+        if (A.mapExpanded) resetTransientInputs();
+        if (A.syncTouchHudAndCoach) A.syncTouchHudAndCoach();
+        if (A.syncVoiceBugHud) A.syncVoiceBugHud();
         return;
       }
       if (A.mapExpanded) {
         A.mapExpanded = false;
+        if (A.syncTouchHudAndCoach) A.syncTouchHudAndCoach();
+        if (A.syncVoiceBugHud) A.syncVoiceBugHud();
         return;
       }
     }
@@ -274,12 +281,17 @@
       const t = e.changedTouches[i];
       const lx = t.clientX - rect.left;
       const ly = t.clientY - rect.top;
-      if (lx >= A.lastMinimapRect.x - 8 && lx <= A.lastMinimapRect.x + A.lastMinimapRect.w + 8 && ly >= A.lastMinimapRect.y - 8 && ly <= A.lastMinimapRect.y + A.lastMinimapRect.h + 8) {
-        A.mapExpanded = !A.mapExpanded;
+      if (!A.mapExpanded && lx >= A.lastMinimapRect.x - 8 && lx <= A.lastMinimapRect.x + A.lastMinimapRect.w + 8 && ly >= A.lastMinimapRect.y - 8 && ly <= A.lastMinimapRect.y + A.lastMinimapRect.h + 8) {
+        A.mapExpanded = true;
+        resetTransientInputs();
+        if (A.syncTouchHudAndCoach) A.syncTouchHudAndCoach();
+        if (A.syncVoiceBugHud) A.syncVoiceBugHud();
         return;
       }
       if (A.mapExpanded) {
         A.mapExpanded = false;
+        if (A.syncTouchHudAndCoach) A.syncTouchHudAndCoach();
+        if (A.syncVoiceBugHud) A.syncVoiceBugHud();
         return;
       }
       const isLefty = A.controlConfig.touch.layout === "lefty";

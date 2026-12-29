@@ -160,6 +160,20 @@
       }
     } else if (g.phase === "title") {
       g.titleIdleT = 0;
+      if (A.titleSubmenu) {
+        if (backEdge || pauseEdge) {
+          if (A.closeTitleSubmenu) A.closeTitleSubmenu();
+        } else if (A.titleSubmenu === "character" && lrDir) {
+          g.heroIdx = (g.heroIdx + lrDir + 4) % 4;
+          A.syncTitleDom();
+          if (A.syncTitleSubmenus) A.syncTitleSubmenus();
+        } else if (A.titleSubmenu === "character" && acceptEdge) {
+          if (A.closeTitleSubmenu) A.closeTitleSubmenu();
+          A.engine.startRun({ instantBoss: false });
+          A.syncPhaseOverlays();
+        }
+        return;
+      }
       const titleButtons = A.getTitleButtons();
       const count = titleButtons.length;
       if (demoEdge) A.engine.startDemo(g.demoRunIdx);
@@ -170,35 +184,9 @@
       else if (pauseEdge) A.engine.startRun({ instantBoss: false });
       else {
         if (navDir) {
-          let sel = Math.max(0, Math.min(count - 1, g.menuSel));
-          if (sel === 0) {
-            sel = navDir > 0 ? Math.min(count - 1, 1) : Math.max(0, count - 1);
-          } else if (navDir < 0) {
-            sel = sel <= 2 ? 0 : sel - 2;
-          } else {
-            sel = sel + 2 >= count ? 0 : sel + 2;
-          }
-          g.menuSel = sel;
+          const cur = Math.max(0, Math.min(count - 1, g.menuSel));
+          g.menuSel = (cur + navDir + count) % count;
           A.syncTitleDom();
-        }
-        if (lrDir) {
-          const sel = Math.max(0, Math.min(count - 1, g.menuSel));
-          const activeBtn = titleButtons[sel];
-          if (activeBtn === A.btnCycleMode) { A.engine.setDeckMode(g.deckMode === "season" ? "eternal" : "season"); A.syncTitleDom(); }
-          else if (activeBtn === A.btnToggleWeeklyReset) {
-            const cur = A.engine.getProgression();
-            A.engine.setWeeklyResetUnlocks(cur.weeklyResetUnlocks === false);
-            A.syncTitleDom();
-          }
-          else if (activeBtn === A.btnCycleHero) { g.heroIdx = (g.heroIdx + lrDir + 4) % 4; A.syncTitleDom(); }
-          else if (activeBtn === A.btnCycleDanger) { g.danger = (g.danger + lrDir + 6) % 6; A.syncTitleDom(); }
-          else if (sel >= 1) {
-            const rel = sel - 1;
-            const pairRel = rel % 2 === 0 ? rel + 1 : rel - 1;
-            const target = 1 + pairRel;
-            g.menuSel = target < count ? target : sel;
-            A.syncTitleDom();
-          }
         }
         if (acceptEdge) {
           const sel = Math.max(0, Math.min(count - 1, g.menuSel));

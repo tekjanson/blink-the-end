@@ -137,10 +137,10 @@
 
       blinkLvl: 1,
       blinkXp: 0,
-      blinkXpNext: 26,
+      blinkXpNext: 45,
       bladeLvl: 1,
       bladeXp: 0,
-      bladeXpNext: 24,
+      bladeXpNext: 60,
       blinkCharges: 2,
       blinkMaxCharges: 2,
       blinkRechargeT: 0,

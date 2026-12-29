@@ -87,8 +87,10 @@
       g.spinT = 0; g.lungeStretch = 0; g.afterimageT = 0; g.stompCd = 0; g.elemCycle = 0;
       g.gunCd = 0; g.gunMuzzleT = 0; g.gunRecoil = 0;
       g.habitBlinks = 0; g.habitRanged = 0; g.habitGrounded = 0;
-      g.blinkLvl = instantBoss ? 4 : 1; g.blinkXp = 0; g.blinkXpNext = 12 + g.blinkLvl * 14;
-      g.bladeLvl = instantBoss ? 3 : 1; g.bladeXp = 0; g.bladeXpNext = 24;
+      const bCurve = content.BLINK_XP_CURVE || [45, 70, 105, 150, 205, 270, 350, 445, 560];
+      const sCurve = content.BLADE_XP_CURVE || [60, 95, 140, 195, 260, 340, 435, 550, 690];
+      g.blinkLvl = instantBoss ? 4 : 1; g.blinkXp = 0; g.blinkXpNext = bCurve[Math.min(bCurve.length - 1, g.blinkLvl - 1)] || 45;
+      g.bladeLvl = instantBoss ? 3 : 1; g.bladeXp = 0; g.bladeXpNext = sCurve[Math.min(sCurve.length - 1, g.bladeLvl - 1)] || 60;
       ctx.syncBlinkCaps(); g.blinkCharges = g.blinkMaxCharges; g.blinkRechargeT = 0; g.blinkFlashT = 0;
       g.blinkChain = 0; g.blinkChainT = 0;
       g.doorsTraversed = 0; g.roomsCleared = 0; g.floorsDescended = 0;

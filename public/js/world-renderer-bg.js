@@ -99,7 +99,8 @@
     const focusY = (dirSnap && dirSnap.active && typeof dirSnap.camY === "number") ? dirSnap.camY : renderPy;
     const rCamX = Math.max(0, Math.min(Math.max(0, ROOM_W - effViewW), focusX - effViewW * 0.5));
     const rCamY = Math.max(0, Math.min(Math.max(0, ROOM_H - effViewH), focusY - effViewH * 0.5));
-    const camLiftPx = (g.camZ || 0) * 0.72 * syScale;
+    // Row 19: gentle aerial lift clamped so jumping/double-jumping never detaches the North facade
+    const camLiftPx = Math.min(g.camZ || 0, 140) * 0.36 * syScale;
     A.lastWorldProj = { worldScale, rCamX, rCamY, wy0, camLiftPx };
     const shx = g.shake > 0.3 ? (Math.random() * 2 - 1) * g.shake * hudSc : 0;
     const shy = g.shake > 0.3 ? (Math.random() * 2 - 1) * g.shake * hudSc : 0;
@@ -230,63 +231,20 @@
       return [gx, gy];
     };
 
-    // World-space viewport clip + Atmospheric Boston Fog Skybox & Distant Silhouette!
+    // World-space viewport clip + Grounded Boston Architectural Backdrop (no cartoon skybox seam on jumps!)
     A.ctx.save();
     A.ctx.beginPath(); A.ctx.rect(0, wy0, W, vh); A.ctx.clip();
     const skyKey = g.floorNum + ":" + wy0 + ":" + H;
     if (!A.cachedSkyGrad || A.cachedSkyKey !== skyKey) {
       const sg = A.ctx.createLinearGradient(0, wy0, 0, H);
-      sg.addColorStop(0, biome.skyTop || "#312e81");
-      sg.addColorStop(0.55, biome.skyMid || "#6d28d9");
-      sg.addColorStop(1, biome.skyBot || "#f59e0b");
+      sg.addColorStop(0, "#141820");
+      sg.addColorStop(0.45, biome.skyTop || "#1e2631");
+      sg.addColorStop(1, "#161920");
       A.cachedSkyGrad = sg;
       A.cachedSkyKey = skyKey;
     }
     A.ctx.fillStyle = A.cachedSkyGrad;
     A.ctx.fillRect(0, wy0, W, vh);
-    // Distant drifting low-poly sunlit sky peaks (0.22x parallax)
-    const paraX = (g.camX - (ROOM_W - VIEW_W) * 0.5) * 0.22;
-    for (let i = 0; i < 6; i += 1) {
-      const mx = ((i * 340 + 120 - paraX + W * 2) % (W + 320)) - 160;
-      const my = wy0 + vh * 0.30 + (i % 2) * 34 * sc + camLiftPx * 0.18;
-      const mw = (110 + (i % 3) * 36) * sc, mh = (95 + (i % 2) * 52) * sc;
-      A.ctx.fillStyle = "rgba(255,255,255,0.16)";
-      A.ctx.beginPath(); A.ctx.moveTo(mx, my - mh); A.ctx.lineTo(mx - mw, my + mh * 0.4); A.ctx.lineTo(mx, my + mh * 0.4); A.ctx.closePath(); A.ctx.fill();
-      A.ctx.fillStyle = "rgba(18,12,48,0.22)";
-      A.ctx.beginPath(); A.ctx.moveTo(mx, my - mh); A.ctx.lineTo(mx + mw, my + mh * 0.4); A.ctx.lineTo(mx, my + mh * 0.4); A.ctx.closePath(); A.ctx.fill();
-    }
-    // Paper Mario layered drifting sky clouds (0.16x horizontal, 0.30x vertical parallax — seamless fill, no inner strokes)
-    const cloudParaX = (g.camX - (ROOM_W - VIEW_W) * 0.5) * 0.16 + g.time * 8;
-    A.ctx.save();
-    for (let ci = 0; ci < 5; ci += 1) {
-      const cxC = ((ci * 390 + 90 - cloudParaX + W * 4) % (W + 360)) - 180;
-      const cyC = wy0 + (36 + (ci % 3) * 42) * sc + camLiftPx * 0.30;
-      const cw = (78 + (ci % 2) * 26) * sc;
-      const ch = (22 + (ci % 2) * 6) * sc;
-      // Outer soft rim shadow
-      A.ctx.fillStyle = "rgba(253,224,71,0.22)";
-      A.ctx.beginPath();
-      A.ctx.ellipse(cxC, cyC + 2 * sc, cw * 0.64, ch * 0.88, 0, 0, Math.PI * 2);
-      A.ctx.fill();
-      A.ctx.beginPath();
-      A.ctx.ellipse(cxC - cw * 0.36, cyC + ch * 0.22, cw * 0.40, ch * 0.64, 0, 0, Math.PI * 2);
-      A.ctx.fill();
-      A.ctx.beginPath();
-      A.ctx.ellipse(cxC + cw * 0.38, cyC + ch * 0.20, cw * 0.38, ch * 0.60, 0, 0, Math.PI * 2);
-      A.ctx.fill();
-      // Main seamless sunlit cloud puffs
-      A.ctx.fillStyle = "rgba(255,251,235,0.34)";
-      A.ctx.beginPath();
-      A.ctx.ellipse(cxC, cyC, cw * 0.60, ch * 0.82, 0, 0, Math.PI * 2);
-      A.ctx.fill();
-      A.ctx.beginPath();
-      A.ctx.ellipse(cxC - cw * 0.35, cyC + ch * 0.14, cw * 0.36, ch * 0.58, 0, 0, Math.PI * 2);
-      A.ctx.fill();
-      A.ctx.beginPath();
-      A.ctx.ellipse(cxC + cw * 0.37, cyC + ch * 0.12, cw * 0.34, ch * 0.54, 0, 0, Math.PI * 2);
-      A.ctx.fill();
-    }
-    A.ctx.restore();
     // Grounded Boston architectural foundation apron below South edge (NO floating sky-island!)
     const apronH = 56 * syScale;
     A.ctx.fillStyle = "#161920";
@@ -316,7 +274,6 @@
     for (let gx = 512; gx < ROOM_W; gx += 512) { A.ctx.beginPath(); A.ctx.moveTo(WX(gx), WY(WALL_T)); A.ctx.lineTo(WX(gx), WY(ROOM_H - WALL_T)); A.ctx.stroke(); }
 
     drawLivingBg(L, g, wy0, sxScale, syScale);
-    if (A.worldAtmo) A.worldAtmo.drawRoomVignettes(A.ctx, g, rm, WX, WY, sc);
     // Floor oil/hydraulic-drip decals beneath bleeding / executed machines (Ch. 15 & 21!)
     if (g.bloodPuddles && g.bloodPuddles.length > 0) {
       A.ctx.save();
@@ -345,6 +302,8 @@
       A.ctx.fillStyle = "#1c2028"; A.ctx.fillRect(wx, wy, ww, wh);
       A.ctx.strokeStyle = "rgba(148,163,184,0.28)"; A.ctx.lineWidth = 2; A.ctx.strokeRect(wx, wy, ww, wh);
     }
+    // Row 23: draw environmental storytelling props AFTER walls so they never clip behind wall art
+    if (A.worldAtmo) A.worldAtmo.drawRoomVignettes(A.ctx, g, rm, WX, WY, sc);
 
     // Doors
     A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle";

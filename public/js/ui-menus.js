@@ -8,7 +8,7 @@
   }
 
   function syncVersionBadges() {
-    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.31";
+    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.32";
     const label = "v" + String(ver).replace(/^v/i, "");
     if (A.titleVersionBadge) A.titleVersionBadge.textContent = label;
     if (A.pauseVersionBadge) A.pauseVersionBadge.textContent = label;
@@ -141,12 +141,7 @@
         A.uiFocus.endZone = "buttons";
       }
     }
-    if (A.btnEndRewardAd) {
-      A.btnEndRewardAd.classList.toggle("hidden", !A.adManager.isEnabled());
-      A.btnEndRewardAd.textContent = A.pendingAdGoldBonus > 0 ? "BONUS READY (+60G)!" : "WATCH AD -> +60G NEXT RUN";
-      A.btnEndRewardAd.disabled = A.pendingAdGoldBonus > 0;
-    }
-    const endBtns = [A.btnEndRestart, A.btnEndRewardAd, A.btnEndBoss, A.btnEndTitle].filter((b) => b && !b.classList.contains("hidden"));
+    const endBtns = [A.btnEndRestart, A.btnEndBoss, A.btnEndTitle].filter((b) => b && !b.classList.contains("hidden"));
     if (endBtns.length > 0 && g.menuSel >= endBtns.length) g.menuSel = 0;
     endBtns.forEach((b, i) => {
       const active = A.uiFocus.endZone === "buttons" && i === g.menuSel;
@@ -232,7 +227,12 @@
       A.renderControlsList();
     }
     else if (ph === "pause") { if (A.saveMidRun) A.saveMidRun(); syncPauseDom(); }
-    else if (ph === "victory" || ph === "gameover") { if (A.clearSavedRun) A.clearSavedRun(); syncEndDom(); }
+    else if (ph === "victory" || ph === "gameover") {
+      if (enteredNewPhase && A.adManager && A.adManager.recordRunCompleted) A.adManager.recordRunCompleted();
+      if (A.clearSavedRun) A.clearSavedRun();
+      syncEndDom();
+    }
+    if (A.syncTitleSubmenus) A.syncTitleSubmenus();
     if (A.adManager) {
       A.adManager.syncBanner(A.adBannerSlot, ph === "title" || ph === "gameover" || ph === "victory");
     }

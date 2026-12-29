@@ -57,7 +57,9 @@
       (currentGunId() === 3 ? 1 : 0) + (hasRoomCard(5) ? 1 : 0) + (hasRoomCard(11) ? 1 : 0) + (hasRoomCard(17) ? 1 : 0) + (hasFusion(5) ? 1 : 0);
     const sumGearCrit = () => {
       const flowCritPerStack = (g.techs[2] || hasFusion(0)) ? 7 : 4;
-      return Math.min(85, 5 + g.flowStacks * flowCritPerStack + (g.bonusCrit || 0) + g.equipped.reduce((acc, it) => acc + (it ? (it.critPct || 0) + (it.upgradeLvl || 0) : 0), 0));
+      const bl = g.bladeLvl || 1;
+      const bladeCrit = (bl >= 3 ? 5 : 0) + (bl >= 7 ? 5 : 0) + (bl >= 10 ? 10 : 0);
+      return Math.min(85, 5 + bladeCrit + g.flowStacks * flowCritPerStack + (g.bonusCrit || 0) + g.equipped.reduce((acc, it) => acc + (it ? (it.critPct || 0) + (it.upgradeLvl || 0) : 0), 0));
     };
     const sumGearBlinkCdPct = () => Math.min(48, sumGear("blinkCdPct"));
     const sumGearLifesteal = () => sumGear("lifesteal");

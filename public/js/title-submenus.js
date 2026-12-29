@@ -1,0 +1,189 @@
+(function (root) {
+  "use strict";
+  root.BlinkClient = root.BlinkClient || {};
+  root.BlinkClient.attachTitleSubmenus = function attachTitleSubmenus(A) {
+    const { HEROES } = A.content;
+
+    A.titleSubmenu = ""; // "", "character", "settings", "more"
+
+    const characterOverlay = document.getElementById("characterOverlay");
+    const settingsOverlay = document.getElementById("settingsOverlay");
+    const moreOverlay = document.getElementById("moreOverlay");
+    const heroPickerGrid = document.getElementById("heroPickerGrid");
+    const titleQuickTag = document.getElementById("titleQuickTag");
+
+    const btnTitleCharacter = document.getElementById("btnTitleCharacter");
+    const btnTitleSettings = document.getElementById("btnTitleSettings");
+    const btnTitleMore = document.getElementById("btnTitleMore");
+
+    const btnCharStart = document.getElementById("btnCharStart");
+    const btnCharClose = document.getElementById("btnCharClose");
+    const btnSettingsClose = document.getElementById("btnSettingsClose");
+    const btnMoreClose = document.getElementById("btnMoreClose");
+
+    const btnSettingsMusic = document.getElementById("btnSettingsMusic");
+    const btnSettingsTouch = document.getElementById("btnSettingsTouch");
+    const btnSettingsTips = document.getElementById("btnSettingsTips");
+    const btnSettingsRim = document.getElementById("btnSettingsRim");
+    const btnSettingsAds = document.getElementById("btnSettingsAds");
+    const btnSettingsTestAd = document.getElementById("btnSettingsTestAd");
+
+    A.btnTitleCharacter = btnTitleCharacter;
+    A.btnTitleSettings = btnTitleSettings;
+    A.btnTitleMore = btnTitleMore;
+    A.characterOverlay = characterOverlay;
+    A.settingsOverlay = settingsOverlay;
+    A.moreOverlay = moreOverlay;
+    A.titleQuickTag = titleQuickTag;
+
+    function syncSubmenuOverlays() {
+      const onTitle = A.engine && A.engine.state && A.engine.state.phase === "title";
+      if (!onTitle) A.titleSubmenu = "";
+      if (characterOverlay) characterOverlay.classList.toggle("hidden", !onTitle || A.titleSubmenu !== "character");
+      if (settingsOverlay) settingsOverlay.classList.toggle("hidden", !onTitle || A.titleSubmenu !== "settings");
+      if (moreOverlay) moreOverlay.classList.toggle("hidden", !onTitle || A.titleSubmenu !== "more");
+      if (onTitle && A.titleSubmenu === "character") renderHeroPicker();
+      if (onTitle && A.titleSubmenu === "settings") syncSettingsLabels();
+    }
+
+    function openTitleSubmenu(name) {
+      A.titleSubmenu = name || "";
+      if (A.syncTitleDom) A.syncTitleDom();
+      syncSubmenuOverlays();
+    }
+
+    function closeTitleSubmenu() {
+      if (!A.titleSubmenu) return false;
+      A.titleSubmenu = "";
+      syncSubmenuOverlays();
+      return true;
+    }
+
+    function renderHeroPicker() {
+      if (!heroPickerGrid) return;
+      A.clearEl(heroPickerGrid);
+      const curIdx = (A.engine && A.engine.state && A.engine.state.heroIdx) || 0;
+      for (let i = 0; i < HEROES.length; i += 1) {
+        const hd = HEROES[i];
+        const shortName = hd.name.split(" (")[1] ? hd.name.split(" (")[1].replace(")", "") : hd.name;
+        const btn = A.el("button", {
+          type: "button",
+          className: "bb-hero-card" + (i === curIdx ? " bb-hero-card-active" : ""),
+          "aria-label": "Select " + hd.name,
+        }, [
+          A.el("img", {
+            className: "bb-hero-card-img",
+            src: A.sprites.getUrl(hd.spriteKey),
+            alt: hd.name,
+          }),
+          A.el("span", { textContent: shortName }),
+        ]);
+        btn.addEventListener("click", () => {
+          A.audio.unlock();
+          A.engine.state.heroIdx = i;
+          if (A.syncTitleDom) A.syncTitleDom();
+          renderHeroPicker();
+        });
+        heroPickerGrid.appendChild(btn);
+      }
+    }
+
+    function syncSettingsLabels() {
+      if (btnSettingsMusic && A.audio && A.audio.getMusicLevel) {
+        const lv = A.audio.getMusicLevel();
+        btnSettingsMusic.textContent = lv === "soft" ? "MUSIC: SOFT" : (lv === "off" ? "MUSIC: OFF" : "MUSIC: ON");
+      }
+      if (btnSettingsTouch) {
+        btnSettingsTouch.textContent = "TOUCH: " + String(A.touchModePref || "auto").toUpperCase();
+      }
+      if (btnSettingsTips) {
+        btnSettingsTips.textContent = "TIPS: " + String(A.coachTipsMode || "on").toUpperCase();
+      }
+      if (btnSettingsRim) {
+        btnSettingsRim.textContent = "RIM: " + (A.paperRimEnabled ? "ON" : "OFF");
+      }
+      if (btnSettingsAds && A.adManager) {
+        btnSettingsAds.textContent = A.adManager.getStatusLabel();
+      }
+      if (btnSettingsTestAd && A.adManager) {
+        btnSettingsTestAd.classList.toggle("hidden", !A.adManager.isEnabled());
+      }
+    }
+
+    if (btnTitleCharacter) btnTitleCharacter.addEventListener("click", () => { A.audio.unlock(); openTitleSubmenu("character"); });
+    if (btnTitleSettings) btnTitleSettings.addEventListener("click", () => { A.audio.unlock(); openTitleSubmenu("settings"); });
+    if (btnTitleMore) btnTitleMore.addEventListener("click", () => { A.audio.unlock(); openTitleSubmenu("more"); });
+
+    if (btnCharClose) btnCharClose.addEventListener("click", () => closeTitleSubmenu());
+    if (btnCharStart) btnCharStart.addEventListener("click", () => {
+      A.audio.unlock();
+      A.titleSubmenu = "";
+      syncSubmenuOverlays();
+      A.engine.startRun({ instantBoss: false });
+      A.syncPhaseOverlays();
+    });
+    if (btnSettingsClose) btnSettingsClose.addEventListener("click", () => closeTitleSubmenu());
+    if (btnMoreClose) btnMoreClose.addEventListener("click", () => closeTitleSubmenu());
+
+    // Close modal when clicking dimmed backdrop directly
+    [characterOverlay, settingsOverlay, moreOverlay].forEach((ov) => {
+      if (!ov) return;
+      ov.addEventListener("click", (ev) => {
+        if (ev.target === ov) closeTitleSubmenu();
+      });
+    });
+
+    if (btnSettingsMusic) btnSettingsMusic.addEventListener("click", () => {
+      A.audio.unlock();
+      if (A.audio.cycleMusicLevel) A.audio.cycleMusicLevel();
+      if (A.syncPauseMusicLabel) A.syncPauseMusicLabel();
+      if (A.syncGameMusic) A.syncGameMusic();
+      syncSettingsLabels();
+    });
+    if (btnSettingsTouch) btnSettingsTouch.addEventListener("click", () => {
+      A.audio.unlock();
+      if (A.cycleTouchModePref) A.cycleTouchModePref();
+      syncSettingsLabels();
+    });
+    if (btnSettingsTips) btnSettingsTips.addEventListener("click", () => {
+      A.audio.unlock();
+      if (A.cycleCoachTipsMode) A.cycleCoachTipsMode();
+      syncSettingsLabels();
+    });
+    if (btnSettingsRim) btnSettingsRim.addEventListener("click", () => {
+      A.audio.unlock();
+      A.paperRimEnabled = !A.paperRimEnabled;
+      try { window.localStorage.setItem("bb.paperRim.v1", A.paperRimEnabled ? "1" : "0"); } catch (e) {}
+      if (A.syncPausePaperRimLabel) A.syncPausePaperRimLabel();
+      syncSettingsLabels();
+    });
+    if (btnSettingsAds) btnSettingsAds.addEventListener("click", () => {
+      A.audio.unlock();
+      A.adManager.setEnabled(!A.adManager.isEnabled());
+      if (A.syncPauseAdsLabel) A.syncPauseAdsLabel();
+      syncSettingsLabels();
+      const ph = A.engine.state.phase;
+      A.adManager.syncBanner(A.adBannerSlot, ph === "title" || ph === "gameover" || ph === "victory");
+    });
+    if (btnSettingsTestAd) btnSettingsTestAd.addEventListener("click", () => {
+      A.audio.unlock();
+      if (A.adManager && A.adManager.showIntermissionBreak) {
+        A.adManager.showIntermissionBreak({ force: true });
+      }
+    });
+
+    // Close submenu before navigating into a secondary screen from inside Settings/More
+    [A.btnTitleCtrl, A.btnTitleDeck, A.btnTitleLore, A.btnTitleBook, A.btnTitleGraph, A.btnStartBoss, A.btnStartDemo, A.btnTitleFeedback].forEach((b) => {
+      if (!b) return;
+      b.addEventListener("click", () => {
+        A.titleSubmenu = "";
+        syncSubmenuOverlays();
+      });
+    });
+
+    A.openTitleSubmenu = openTitleSubmenu;
+    A.closeTitleSubmenu = closeTitleSubmenu;
+    A.syncTitleSubmenus = syncSubmenuOverlays;
+    A.syncTitleSettingsLabels = syncSettingsLabels;
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);

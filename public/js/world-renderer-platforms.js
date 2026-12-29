@@ -317,6 +317,19 @@
     // Painted Crates & Pressurized Hazard Fuel Drums (replaces flat red "TNT" squares!)
     for (const c of g.crates) {
       const cx = WX(c.x), cy = WY(c.y), s = 54 * sc;
+      // Row 24: clear lethal blast-radius telegraph when fuse is armed
+      if (c.kind !== CRATE_GOLD && c.fuseT > 0) {
+        const pulse = 0.5 + 0.5 * Math.sin(g.time * (c.fuseT < 0.6 ? 26 : 12));
+        const br = 210 * sxScale;
+        A.ctx.save();
+        A.ctx.fillStyle = `rgba(239,68,68,${(0.08 + pulse * 0.14).toFixed(2)})`;
+        A.ctx.beginPath(); A.ctx.arc(cx, cy, br, 0, Math.PI * 2); A.ctx.fill();
+        A.ctx.strokeStyle = `rgba(248,113,113,${(0.45 + pulse * 0.45).toFixed(2)})`;
+        A.ctx.lineWidth = Math.max(2, 3 * sc);
+        A.ctx.setLineDash([10 * sc, 7 * sc]);
+        A.ctx.beginPath(); A.ctx.arc(cx, cy, br, 0, Math.PI * 2); A.ctx.stroke();
+        A.ctx.restore();
+      }
       depthItems.push({
         kind: "entity", y: c.y, z: 0,
         sxMin: cx - s * 0.5, sxMax: cx + s * 0.5, syMin: cy - s * 0.5, syMax: cy + s * 0.5, order: orderSeq++,
@@ -325,7 +338,8 @@
           A.ctx.save();
           A.ctx.fillStyle = "rgba(8,10,16,0.38)";
           A.ctx.beginPath(); A.ctx.ellipse(cx, cy + 14 * sc, s * 0.42, 8 * sc, 0, 0, Math.PI * 2); A.ctx.fill();
-          if (c.hitFlash > 0) A.ctx.filter = "brightness(2.2)";
+          const fastBlink = c.kind !== CRATE_GOLD && c.fuseT > 0 && Math.sin(g.time * (c.fuseT < 0.6 ? 34 : 16)) > 0.25;
+          if (c.hitFlash > 0 || fastBlink) A.ctx.filter = "brightness(2.2)";
           if (sp) {
             const asp = (sp.naturalHeight || 1) / Math.max(1, sp.naturalWidth || 1);
             const dw = c.kind === CRATE_GOLD ? s * 1.08 : s * 0.72;
@@ -334,6 +348,13 @@
           } else {
             A.ctx.fillStyle = c.kind === CRATE_GOLD ? "#a16207" : "#991b1b";
             A.ctx.fillRect(cx - s * 0.4, cy - s * 0.4, s * 0.8, s * 0.8);
+          }
+          if (c.kind !== CRATE_GOLD && c.fuseT > 0) {
+            A.ctx.filter = "none";
+            A.ctx.font = `900 ${Math.max(11, Math.round(14 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+            A.ctx.textAlign = "center";
+            A.ctx.fillStyle = c.fuseT < 0.6 ? "#fecaca" : "#fde047";
+            A.ctx.fillText(c.fuseT.toFixed(1) + "s", cx, cy - s * 0.92);
           }
           A.ctx.restore();
         },

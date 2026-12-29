@@ -117,7 +117,9 @@
         const isPlunge = airHSlash >= 34;
         const skySlashBoost = (isPlunge && g.skyChargeT > 0) ? 1.40 : 1.0;
         if (skySlashBoost > 1) g.skyChargeT = 0;
-        const finMult = isFinisher ? (ak.finisherMult || 1.25) : 1.0;
+        const blv = g.bladeLvl || 1;
+        const finBonus = (blv >= 5 ? 0.15 : 0) + (blv >= 10 ? 0.20 : 0);
+        const finMult = isFinisher ? ((ak.finisherMult || 1.25) + finBonus) : 1.0;
         const sdmg = ctx.getSlashDmg() * skySlashBoost * finMult;
         const slashWpnId = ctx.currentGunId();
         const closeR = ak.closeR != null ? ak.closeR : 56;
@@ -181,7 +183,7 @@
         }
         if (slashHits > 0) {
           slashConnected = true;
-          ctx.gainBladeXp(Math.min(2, slashHits) + Math.min(2, slashKills * 2));
+          ctx.gainBladeXp(Math.min(1, slashHits) + Math.min(3, slashKills * 2));
         }
         if (atkStyle === "arc-whip" && isFinisher) {
           g.elemCycle = (g.elemCycle + 1) % 3;

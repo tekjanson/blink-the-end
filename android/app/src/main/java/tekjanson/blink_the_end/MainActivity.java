@@ -642,8 +642,11 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    void showInterstitialNative() {
-        if (!adsEnabled) return;
+    boolean showInterstitialNative() {
+        if (!adsEnabled || interstitialAd == null) {
+            if (adsEnabled) runOnUiThread(this::preloadInterstitial);
+            return false;
+        }
         runOnUiThread(() -> {
             if (interstitialAd == null) {
                 preloadInterstitial();
@@ -663,6 +666,7 @@ public class MainActivity extends AppCompatActivity {
             });
             interstitialAd.show(this);
         });
+        return true;
     }
 
     void showRewardedNative() {
@@ -854,7 +858,7 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface public void setEnabled(boolean enable) { a.setAdsEnabledNative(enable); }
         @JavascriptInterface public void showBanner() { a.showBannerNative(); }
         @JavascriptInterface public void hideBanner() { a.hideBannerNative(); }
-        @JavascriptInterface public void showInterstitial() { a.showInterstitialNative(); }
+        @JavascriptInterface public boolean showInterstitial() { return a.showInterstitialNative(); }
         @JavascriptInterface public void showRewarded() { a.showRewardedNative(); }
     }
 

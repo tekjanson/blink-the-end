@@ -161,6 +161,9 @@
       }
     }
 
+    // Row 18: Keep full-screen tactical map free of top HUD pill clutter
+    if (g.phase === "playing" && A.mapExpanded) return;
+
     // Labelled 4-Pill Top HUD Header — every gauge carries a clear self-explanatory caption
     // (1 row landscape/desktop, 2x2 rows on portrait phones).
     const hudW = W - padL - padR;
@@ -246,15 +249,19 @@
       };
 
       if (!blinkUnlocked) {
-        // Pre-Blink: Blade header + unlock hint, then combo row
+        // Pre-Blink: Blade header + Blade LV/XP strip + unlock hint, then combo row
+        const bLv = g.bladeLvl || 1;
+        const maxBLv = A.content.MAX_BLADE_LVL || 10;
+        const bXpFrac = bLv >= maxBLv ? 1 : Math.max(0, Math.min(1, (g.bladeXp || 0) / Math.max(1, g.bladeXpNext || 60)));
         A.ctx.textAlign = "left"; A.ctx.font = smFont; A.ctx.fillStyle = bladeCol;
         const bladeLbl = hkHud.hudBladeLabel || "BLADE";
-        const hdr = fit([bladeLbl, bladeLbl.split(" ")[0]], P2.w * 0.5);
-        A.ctx.fillText(hdr, x0, P2.y + P2.h * 0.3);
+        const hdr = fit([`${bladeLbl} LV${bLv}`, `BLADE LV${bLv}`, `LV${bLv}`], P2.w * 0.56);
+        A.ctx.fillText(hdr, x0, P2.y + P2.h * 0.28);
         A.ctx.textAlign = "right"; A.ctx.font = tagFont; A.ctx.fillStyle = "#94a3b8";
-        A.ctx.fillText(fit(["BEAT BOSS 1 → BLINK", "BOSS 1→BLINK", "F1→BLINK"], P2.w - tw(hdr) - 20), xR, P2.y + P2.h * 0.3);
+        A.ctx.fillText(fit(["BEAT BOSS 1 → BLINK", "BOSS 1→BLINK", "F1→BLINK"], P2.w - tw(hdr) - 18), xR, P2.y + P2.h * 0.28);
+        bar(x0, P2.y + P2.h * 0.48, P2.w - 12, Math.max(3, Math.round(P2.h * 0.09)), bXpFrac, "#f97316");
         A.ctx.font = smFont;
-        drawBladeRow(P2.y + P2.h * 0.74, fit([`${bladeDmgNow} DMG`, `${bladeDmgNow}`], P2.w * 0.3), "#fef08a");
+        drawBladeRow(P2.y + P2.h * 0.77, fit([`${bladeDmgNow} DMG`, `${bladeDmgNow}`], P2.w * 0.3), "#fef08a");
         return;
       }
 
@@ -274,10 +281,11 @@
       // Row 2: split strip — left = RECHARGE (next charge refill), right = Blink XP to next level
       const rMax = A.engine.getBlinkRechargeDur();
       const rFrac = g.blinkCharges >= g.blinkMaxCharges ? 1 : Math.max(0, 1 - g.blinkRechargeT / Math.max(0.01, rMax));
-      const xpFrac = g.blinkLvl >= 5 ? 1 : Math.max(0, Math.min(1, (g.blinkXp || 0) / Math.max(1, g.blinkXpNext || 16)));
+      const maxBlkLv = A.content.MAX_BLINK_LVL || 10;
+      const xpFrac = g.blinkLvl >= maxBlkLv ? 1 : Math.max(0, Math.min(1, (g.blinkXp || 0) / Math.max(1, g.blinkXpNext || 45)));
       A.ctx.font = tagFont; A.ctx.textAlign = "left";
       const wide = P2.w >= 190;
-      const rLbl = wide ? "RECHARGE" : "⟳", xLbl = g.blinkLvl >= 5 ? "MAX" : "XP";
+      const rLbl = wide ? "RECHARGE" : "⟳", xLbl = g.blinkLvl >= maxBlkLv ? "MAX" : "XP";
       const stripH = Math.max(3, Math.round(P2.h * 0.11));
       const half = (P2.w - 12 - 8) * 0.5;
       A.ctx.fillStyle = "#7dd3fc"; A.ctx.fillText(rLbl, x0, yMid);

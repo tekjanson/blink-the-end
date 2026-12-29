@@ -81,7 +81,7 @@
     function getVersion() {
       return (A.content && A.content.GAME_VERSION) ||
         (root.__BLINK_STATIC_VERSION__) ||
-        "3.0.31";
+        "3.0.32";
     }
 
     function captureGameSnapshot() {
@@ -151,7 +151,7 @@
       // Hide floating pills outside active gameplay unless actively listening (prevents covering modal CLOSE/action buttons)
       const hideOnMenu = ph !== "playing" && !state.listening;
       hud.classList.toggle("bb-vhud-menu", ph !== "playing");
-      hud.classList.toggle("hidden", hideOnMenu || state.open);
+      hud.classList.toggle("hidden", hideOnMenu || state.open || Boolean(A.mapExpanded));
     }
 
     function syncAuthUi() {

@@ -47,6 +47,7 @@
     A.syncWeeklyResetLabels();
     A.syncPlayerProfileButton();
     const shortHero = hd.name.split(" (")[1] ? hd.name.split(" (")[1].replace(")", "") : hd.name;
+    if (A.titleQuickTag) A.titleQuickTag.textContent = `${g.deckMode === "eternal" ? "ETERNAL" : "SEASON"} · D${g.danger}`;
     A.btnCycleHero.textContent = `< Hero: ${shortHero} >`;
     A.btnCycleDanger.textContent = `< Danger D${g.danger} (${Math.round(DANGER_HP[g.danger] * 100)}%) >`;
     if (A.btnResumeRun && A.loadSavedRun) {

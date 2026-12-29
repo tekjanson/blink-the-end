@@ -426,12 +426,34 @@
       g.camY = clamp(g.py - VIEW_H * 0.5, 0, ROOM_H - VIEW_H);
       g.invuln = 0.55;
 
+      // Rows 21 & 24: spawn explosive barrels at varied random tactical spots (avoid walls, pillars, pits, doors, player & other crates)
+      const pickRandomCrateSpot = (targetRm, fallbackX, fallbackY) => {
+        const minX = WALL_T + 150, maxX = ROOM_W - WALL_T - 150;
+        const minY = WALL_T + 170, maxY = ROOM_H - WALL_T - 130;
+        const doorSpots = [
+          [ROOM_W * 0.5, WALL_T + 90], [ROOM_W - WALL_T - 90, ROOM_H * 0.5],
+          [ROOM_W * 0.5, ROOM_H - WALL_T - 90], [WALL_T + 90, ROOM_H * 0.5],
+        ];
+        for (let tries = 0; tries < 28; tries += 1) {
+          const cx = randf(minX, maxX);
+          const cy = randf(minY, maxY);
+          if (Math.hypot(cx - g.px, cy - g.py) < 185) continue;
+          if (ctx.pointInPillar(targetRm, cx, cy, 42)) continue;
+          if (targetRm.gaps && targetRm.gaps.some((gp) => cx > gp.x - 36 && cx < gp.x + gp.w + 36 && cy > gp.y - 36 && cy < gp.y + gp.h + 36)) continue;
+          if (doorSpots.some(([dx, dy]) => Math.hypot(cx - dx, cy - dy) < 175)) continue;
+          if (g.crates.some((oc) => Math.hypot(cx - oc.x, cy - oc.y) < 140)) continue;
+          return [cx, cy];
+        }
+        return [fallbackX, fallbackY];
+      };
+
       if (rm.type === ROOM_COMBAT && !rm.cleared && !rm.spawned) {
         rm.spawned = true;
         ctx.drawRoomHand();
         if (g.heroIdx === 0 && ctx.hasHeroTrait()) { g.flowStacks = Math.max(g.flowStacks, 1); g.flowT = Math.max(g.flowT, 5.0); }
         const extra = (ctx.hasEnemyCard(4) ? 1 : 0) + (rm.zone || 0);
-        ctx.spawnCrate(ROOM_W * 0.5, ROOM_H * 0.5, CRATE_TNT, false);
+        const [bx, by] = pickRandomCrateSpot(rm, ROOM_W * 0.5, ROOM_H * 0.5);
+        ctx.spawnCrate(bx, by, CRATE_TNT, false);
         ctx.spawnCrate(ROOM_W * 0.25, ROOM_H * 0.72, CRATE_GOLD, false);
         ctx.spawnCrate(ROOM_W * 0.75, ROOM_H * 0.28, CRATE_GOLD, false);
         if (rm.isEliteRoom) {
@@ -455,8 +477,10 @@
         rm.spawned = true;
         ctx.drawRoomHand();
         if (g.heroIdx === 0 && ctx.hasHeroTrait()) { g.flowStacks = Math.max(g.flowStacks, 1); g.flowT = Math.max(g.flowT, 5.0); }
-        ctx.spawnCrate(ROOM_W * 0.28, ROOM_H * 0.58, CRATE_TNT, true);
-        ctx.spawnCrate(ROOM_W * 0.72, ROOM_H * 0.58, CRATE_TNT, true);
+        const [bb1x, bb1y] = pickRandomCrateSpot(rm, ROOM_W * 0.28, ROOM_H * 0.58);
+        ctx.spawnCrate(bb1x, bb1y, CRATE_TNT, true);
+        const [bb2x, bb2y] = pickRandomCrateSpot(rm, ROOM_W * 0.72, ROOM_H * 0.58);
+        ctx.spawnCrate(bb2x, bb2y, CRATE_TNT, true);
         if (g.floorNum === MAX_FLOORS) {
           spawnEnemy(10, ROOM_W * 0.5, ROOM_H * 0.3);
           g.strategistProto = PROTO_AEGIS;

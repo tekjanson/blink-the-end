@@ -26,7 +26,6 @@
   const BC = window.BlinkClient;
   BC.attachDomRefs(A);
   A.ctx = A.canvas.getContext("2d");
-  A.adManager = adMod && adMod.createAdManager ? adMod.createAdManager({ defaultEnabled: false }) : { isEnabled: () => false, setEnabled: () => {}, isNativeApp: () => false, onRunComplete: () => {}, syncBanner: () => {}, showRewarded: () => Promise.resolve(false) };
 
   BC.attachProfileStorage(A);
   BC.attachBookReader(A);
@@ -49,6 +48,7 @@
   BC.attachInputGamepad(A);
   BC.attachInputEvents(A);
   BC.attachUiBindings(A);
+  BC.attachTitleSubmenus(A);
   BC.attachWaymarkAuth(A);
   BC.attachVoiceFeedback(A);
 

@@ -58,7 +58,9 @@
     }
 
     function syncBlinkCaps() {
-      g.blinkMaxCharges = (g.blinkLvl >= 5 ? 4 : (g.blinkLvl >= 3 ? 3 : 2)) + (g.techs[2] ? 1 : 0) + (ctx.hasRoomCard(6) ? 1 : 0) + (ctx.hasMechanic("apexCharge") ? 1 : 0) + (g.bonusBlinkCharges || 0);
+      const bl = g.blinkLvl || 1;
+      const baseCharges = bl >= 9 ? 5 : (bl >= 6 ? 4 : (bl >= 3 ? 3 : 2));
+      g.blinkMaxCharges = baseCharges + (g.techs[2] ? 1 : 0) + (ctx.hasRoomCard(6) ? 1 : 0) + (ctx.hasMechanic("apexCharge") ? 1 : 0) + (g.bonusBlinkCharges || 0);
       if (g.blinkCharges > g.blinkMaxCharges) g.blinkCharges = g.blinkMaxCharges;
     }
 
@@ -213,6 +215,14 @@
         const healText = g.hp < g.maxHp ? "[A] RESTORE HEALTH (+55% HP)" : "[A] SANCTUARY BLESSING (+15 SHIELD)";
         return { text: healText, x: ROOM_W * 0.5, y: ROOM_H * 0.5, z: 24, kind: "heal" };
       }
+      if (g.pz <= 24 && g.crates) {
+        for (let ci = 0; ci < g.crates.length; ci += 1) {
+          const c = g.crates[ci];
+          if (c && c.kind === content.CRATE_TNT && c.fuseT <= 0 && Math.hypot(g.px - c.x, g.py - c.y) < 62) {
+            return { text: "[A] ARM BARREL FUSE", x: c.x, y: c.y, z: 22, kind: "barrel", crate: c };
+          }
+        }
+      }
       return null;
     }
 
@@ -347,6 +357,19 @@
       if (rm.type === ROOM_HEAL && !rm.rewardTaken && Math.hypot(g.px - ROOM_W * 0.5, g.py - ROOM_H * 0.5) < 135) {
         return activateHealAltar(rm);
       }
+      if (g.pz <= 24 && g.crates) {
+        for (let ci = 0; ci < g.crates.length; ci += 1) {
+          const c = g.crates[ci];
+          if (c && c.kind === content.CRATE_TNT && c.fuseT <= 0 && Math.hypot(g.px - c.x, g.py - c.y) < 62) {
+            c.fuseT = 2.0;
+            c.armedByInteract = true;
+            spawnText(c.x, c.y - 34, "FUSE ARMED! RUN!", "#facc15");
+            spawnParts(c.x, c.y, "#facc15", 8, 120);
+            onSfx("hit");
+            return true;
+          }
+        }
+      }
       return false;
     }
 
@@ -405,7 +428,7 @@
         blinkLvl: g.blinkLvl,
         bladeLvl: g.bladeLvl || 1,
         bladeXp: g.bladeXp || 0,
-        bladeXpNext: g.bladeXpNext || 24,
+        bladeXpNext: g.bladeXpNext || 60,
         blinkDmg: Math.round(bDmg),
         execDmg: Math.round(bDmg * eMult),
         execMult: Number(eMult.toFixed(2)),
@@ -461,16 +484,18 @@
     }
 
     function gainBlinkXp(amt) {
-      if (g.blinkLvl >= 5) return;
+      const maxLv = content.MAX_BLINK_LVL || 10;
+      const curve = content.BLINK_XP_CURVE || [45, 70, 105, 150, 205, 270, 350, 445, 560];
+      if (g.blinkLvl >= maxLv) return;
       g.blinkXp += amt;
-      while (g.blinkLvl < 5 && g.blinkXp >= g.blinkXpNext) {
+      while (g.blinkLvl < maxLv && g.blinkXp >= g.blinkXpNext) {
         const prevDmg = Math.round(ctx.getBlinkDmg());
         const prevRng = Math.round(ctx.getBlinkRange());
         const prevCd = ctx.getBlinkRechargeDur();
         const prevCharges = g.blinkMaxCharges;
         g.blinkXp -= g.blinkXpNext;
         g.blinkLvl += 1;
-        g.blinkXpNext = 16 + g.blinkLvl * 14;
+        g.blinkXpNext = g.blinkLvl >= maxLv ? 0 : (curve[Math.min(curve.length - 1, g.blinkLvl - 1)] || (45 + g.blinkLvl * 50));
         syncBlinkCaps();
         g.blinkCharges = g.blinkMaxCharges;
         const nextDmg = Math.round(ctx.getBlinkDmg());
@@ -483,6 +508,8 @@
         if (g.blinkLvl === 3) deltas.push("CHAIN!");
         else if (g.blinkLvl === 4) deltas.push("TIME DILATION!");
         else if (g.blinkLvl === 5) deltas.push("SLICE!");
+        else if (g.blinkLvl === 7) deltas.push("WIDE CHAIN +35%!");
+        else if (g.blinkLvl === 10) deltas.push("APEX PHANTOM (+15% EXEC)!");
         const msg = "BLINK LV " + g.blinkLvl + "! " + deltas.join(" · ");
         ctx.pushRewardToast({
           kind: "levelup",
@@ -500,26 +527,33 @@
     }
 
     function gainBladeXp(amt) {
-      if ((g.bladeLvl || 1) >= 5) return;
+      const maxLv = content.MAX_BLADE_LVL || 10;
+      const curve = content.BLADE_XP_CURVE || [60, 95, 140, 195, 260, 340, 435, 550, 690];
+      if ((g.bladeLvl || 1) >= maxLv) return;
       g.bladeXp = (g.bladeXp || 0) + amt;
-      if (!g.bladeXpNext) g.bladeXpNext = 24;
-      while ((g.bladeLvl || 1) < 5 && g.bladeXp >= g.bladeXpNext) {
+      if (!g.bladeXpNext) g.bladeXpNext = curve[0];
+      while ((g.bladeLvl || 1) < maxLv && g.bladeXp >= g.bladeXpNext) {
         const prevDmg = Math.round(ctx.getSlashDmg());
         g.bladeXp -= g.bladeXpNext;
         g.bladeLvl = (g.bladeLvl || 1) + 1;
-        g.bladeXpNext = 14 + g.bladeLvl * 14;
+        g.bladeXpNext = g.bladeLvl >= maxLv ? 0 : (curve[Math.min(curve.length - 1, g.bladeLvl - 1)] || (60 + g.bladeLvl * 55));
         const nextDmg = Math.round(ctx.getSlashDmg());
-        const stats = ["DMG " + prevDmg + "→" + nextDmg, "+3% SWING SPD", "+4px REACH"];
+        const stats = ["DMG " + prevDmg + "→" + nextDmg, "+4% SWING SPD", "+6px REACH"];
+        if (g.bladeLvl === 3) stats.push("CRIT EDGE (+5% CRIT)!");
+        else if (g.bladeLvl === 5) stats.push("FINISHER SURGE (+15%)!");
+        else if (g.bladeLvl === 7) stats.push("KEEN TEMPER (+5% CRIT)!");
+        else if (g.bladeLvl === 9) stats.push("EXECUTIONER (+18% BLEED)!");
+        else if (g.bladeLvl === 10) stats.push("MASTERWORK (+10% CRIT +20% FIN)!");
         ctx.pushRewardToast({
           kind: "levelup",
           title: "BLADE LV " + g.bladeLvl,
           subtitle: "SWORD MASTERY",
           stats,
-          rarity: 2,
+          rarity: g.bladeLvl >= 7 ? 3 : 2,
           isUpgrade: true,
           color: "#f97316",
         });
-        ctx.setBanner("BLADE LV " + g.bladeLvl + "! " + nextDmg + " DMG  +3% SPD  +4px REACH", 2.2);
+        ctx.setBanner("BLADE LV " + g.bladeLvl + "! " + stats.join(" · "), 2.8);
         spawnRing(g.px, g.py, 165, "#f97316", 0.42);
         onSfx("levelUp");
       }

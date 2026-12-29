@@ -17,8 +17,7 @@
   A.AUTO_DEMO_IDLE_SEC = 60;
   A.adManager = (window.BlinkAdManager && typeof window.BlinkAdManager.createAdManager === "function")
     ? window.BlinkAdManager.createAdManager({ enabled: false, mode: "test" })
-    : { isEnabled: () => false, setEnabled: () => false, setDevDisable: () => false, getStatusLabel: () => "ADS: OFF (DEV)", syncBanner: () => false, showRewardedAd: () => false, maybeShowInterstitial: () => false };
-  A.pendingAdGoldBonus = 0;
+    : { isEnabled: () => false, setEnabled: () => false, setDevDisable: () => false, getStatusLabel: () => "ADS: OFF (DEV)", syncBanner: () => false, recordRunCompleted: () => 0, showIntermissionBreak: (o) => { if (o && o.onDone) o.onDone({ shown: false }); return false; }, maybeShowInterstitial: () => false };
   A.previewCanvas = document.getElementById("invPreviewCanvas");
   A.pCtx = A.previewCanvas ? A.previewCanvas.getContext("2d") : null;
 
@@ -108,7 +107,6 @@
   A.btnPausePaperRim = document.getElementById("btnPausePaperRim");
   A.btnPauseAds = document.getElementById("btnPauseAds");
   A.adBannerSlot = document.getElementById("adBannerSlot");
-  A.btnEndRewardAd = document.getElementById("btnEndRewardAd");
   A.btnResumeRun = document.getElementById("btnResumeRun");
   A.btnStartRun = document.getElementById("btnStartRun");
   A.btnCycleMode = document.getElementById("btnCycleMode");

@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const GAME_VERSION = "3.0.31";
+  const GAME_VERSION = "3.0.32";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;
@@ -132,7 +132,11 @@
     { id: 3, name: "Rail Cutter",       dmg: 28, cd: 1.06, proj: 1, spread: 0,    speed: 1080, range: 820, pierce: 5, price: 72, role: "EMBER EDGE · IGNITES CRIT BURN", color: "#c084fc", bladeEffect: "Ember Edge (Burn)", spriteKey: "weapon-plasma-railgun" },
   ];
 
-  const BLINK_BASE_DMG = [32, 37, 43, 50, 58];
+  const MAX_BLADE_LVL = 10;
+  const MAX_BLINK_LVL = 10;
+  const BLADE_XP_CURVE = [60, 95, 140, 195, 260, 340, 435, 550, 690];
+  const BLINK_XP_CURVE = [45, 70, 105, 150, 205, 270, 350, 445, 560];
+  const BLINK_BASE_DMG = [32, 38, 45, 53, 62, 72, 84, 98, 114, 132];
 
   const BALANCE_PARAMS = {
     floorHpBase: 1.28,
@@ -1158,7 +1162,7 @@
     CARDS, FUSIONS, ENEMY_CARDS, STARTER_DECKS,
     SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, GEAR_SLOTS,
     RAR_COMMON, RAR_RARE, RAR_EPIC, RAR_MYTHIC,
-    HEROES, SIDEARMS, BLINK_BASE_DMG, BALANCE_PARAMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, RARITIES,
+    HEROES, SIDEARMS, BLINK_BASE_DMG, MAX_BLADE_LVL, MAX_BLINK_LVL, BLADE_XP_CURVE, BLINK_XP_CURVE, BALANCE_PARAMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, RARITIES,
     SLOT_NAMES, ARMOR_NAMES, BOOTS_NAMES, CHARM_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECH_TUNING, TECHS, EVOS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS,
     DANGER_HP, DANGER_DMG, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, PROTOCOLS, CONTROLS_GUIDE,
     COMPLEXITY_STAGES, SEASON_THEMES, getSeasonInfo, handSizeForDeck, computeComplexityTier, gritNeededForDeck,

@@ -84,21 +84,7 @@
     A.syncPauseAdsLabel();
     const ph = A.engine.state.phase;
     A.adManager.syncBanner(A.adBannerSlot, ph === "title" || ph === "gameover" || ph === "victory");
-  });
-  if (A.btnEndRewardAd) A.btnEndRewardAd.addEventListener("click", () => {
-    A.audio.unlock();
-    if (A.pendingAdGoldBonus > 0 || !A.adManager.isEnabled()) return;
-    A.btnEndRewardAd.disabled = true;
-    A.btnEndRewardAd.textContent = "LOADING AD...";
-    A.adManager.showRewardedAd((res) => {
-      if (res && res.ok) {
-        A.pendingAdGoldBonus = res.bonusGold || 60;
-        A.btnEndRewardAd.textContent = "BONUS READY (+" + A.pendingAdGoldBonus + "G)!";
-      } else {
-        A.btnEndRewardAd.disabled = false;
-        A.btnEndRewardAd.textContent = "WATCH AD -> +60G NEXT RUN";
-      }
-    });
+    if (A.syncTitleSettingsLabels) A.syncTitleSettingsLabels();
   });
 
   A.btnStartRun.addEventListener("click", () => { A.audio.unlock(); A.engine.startRun({ instantBoss: false }); A.syncPhaseOverlays(); });
@@ -314,18 +300,22 @@
     A.syncPhaseOverlays();
   });
   A.btnEndRestart.addEventListener("click", () => {
-    const bonus = A.pendingAdGoldBonus;
-    A.pendingAdGoldBonus = 0;
-    A.engine.startRun({ instantBoss: false });
-    if (bonus > 0) { A.engine.state.gold += bonus; A.engine.state.totalGoldEarned += bonus; A.engine.setBanner("AD BONUS: +" + bonus + "G!", 2.2); }
-    A.syncPhaseOverlays();
+    const startNext = () => {
+      A.engine.startRun({ instantBoss: false });
+      A.syncPhaseOverlays();
+    };
+    if (A.adManager && A.adManager.showIntermissionBreak && A.adManager.isEnabled()) {
+      A.adManager.showIntermissionBreak({ onDone: startNext });
+      return;
+    }
+    startNext();
   });
   A.btnEndBoss.addEventListener("click", () => { A.engine.startRun({ instantBoss: true }); A.syncPhaseOverlays(); });
   A.btnEndTitle.addEventListener("click", () => { A.engine.setPhase("title"); A.syncPhaseOverlays(); });
 
   function syncTouchHudAndCoach() {
     const g = A.engine.state;
-    const playing = g.phase === "playing" && !g.demoMode;
+    const playing = g.phase === "playing" && !g.demoMode && !A.mapExpanded;
     const showTouch = playing && A.isTouchUiActive();
     const showPauseRecovery = playing && !showTouch && (A.touchSeen || Boolean(window.PocketPad));
     const touchUiState = showTouch ? "full" : (showPauseRecovery ? "pause" : "off");
@@ -381,11 +371,11 @@
       if (A.btnTouchHit && A.touchHitIcon && A.touchHitLabel) {
         const prompt = A.engine.interactPrompt();
         const isParry = g.qte.active && g.qte.btn === 0;
-        const hitKey = isParry ? "PARRY!" : (prompt ? (prompt.kind === "heal" ? "HEAL" : (prompt.kind === "lore" ? "NOTE" : (prompt.text.indexOf("SHOP") >= 0 ? "SHOP" : (prompt.text.indexOf("FORGE") >= 0 ? "FORGE" : (prompt.text.indexOf("FLOOR") >= 0 ? "ENTER" : "LOOT"))))) : "HIT");
+        const hitKey = isParry ? "PARRY!" : (prompt ? (prompt.kind === "barrel" ? "ARM" : (prompt.kind === "heal" ? "HEAL" : (prompt.kind === "lore" ? "NOTE" : (prompt.text.indexOf("SHOP") >= 0 ? "SHOP" : (prompt.text.indexOf("FORGE") >= 0 ? "FORGE" : (prompt.text.indexOf("FLOOR") >= 0 ? "ENTER" : "LOOT")))))) : "HIT");
         if (hitKey !== A.lastHitBtnKey) {
           A.lastHitBtnKey = hitKey;
           A.btnTouchHit.classList.toggle("bb-tbtn-interact", hitKey !== "HIT");
-          A.touchHitIcon.textContent = isParry ? "🛡" : (hitKey === "HEAL" ? "✚" : (hitKey === "NOTE" ? "📜" : (hitKey !== "HIT" ? "★" : "⚔")));
+          A.touchHitIcon.textContent = isParry ? "🛡" : (hitKey === "ARM" ? "🔥" : (hitKey === "HEAL" ? "✚" : (hitKey === "NOTE" ? "📜" : (hitKey !== "HIT" ? "★" : "⚔"))));
           A.touchHitLabel.textContent = hitKey;
         }
         const hLit = (g.slashComboT || 0) > 0 ? ((g.slashCombo || 0) + 1) : 0;
@@ -525,13 +515,13 @@
             A.uiFocus.endZone = "draft";
             A.uiFocus.draftSel = ci;
             toggleActive(cards, ci, "bb-draft-sel");
-            toggleActive([A.btnEndRestart, A.btnEndRewardAd, A.btnEndBoss, A.btnEndTitle].filter(Boolean), -1);
+            toggleActive([A.btnEndRestart, A.btnEndBoss, A.btnEndTitle].filter(Boolean), -1);
           }
           return;
         }
         const btn = e.target.closest(".bb-menu-btn");
         if (!btn) return;
-        const list = [A.btnEndRestart, A.btnEndRewardAd, A.btnEndBoss, A.btnEndTitle].filter(Boolean);
+        const list = [A.btnEndRestart, A.btnEndBoss, A.btnEndTitle].filter(Boolean);
         const idx = list.indexOf(btn);
         if (idx >= 0) {
           A.uiFocus.endZone = "buttons";

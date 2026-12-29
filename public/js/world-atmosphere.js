@@ -36,21 +36,23 @@
       ctx.clip();
 
       // 1. Real distant Boston horizon shifted upward in altitude as floorNum climbs F1 -> F10
+      const spanTop = Math.min(wallTop, wy0);
+      const spanH = Math.max(wallH, wallBot - spanTop);
       const altFrac = Math.max(0, Math.min(1, ((g.floorNum || 1) - 1) / 9));
-      const sg = ctx.createLinearGradient(0, wallTop, 0, wallBot);
+      const sg = ctx.createLinearGradient(0, spanTop, 0, wallBot);
       sg.addColorStop(0, biome.skyTop || "#24303c");
       sg.addColorStop(0.55, biome.skyMid || "#435361");
       sg.addColorStop(1, biome.skyBot || "#8b98a2");
       ctx.fillStyle = sg;
-      ctx.fillRect(roomLeft, wallTop, roomW, wallH + 2);
+      ctx.fillRect(roomLeft, spanTop, roomW, spanH + 2);
 
       if (skyImg) {
         const iw = skyImg.naturalWidth || 1536;
         const ih = skyImg.naturalHeight || 320;
-        const drawH = Math.max(wallH * 1.45, 96 * syScale);
+        const drawH = Math.max(spanH * 1.15, wallH * 1.45, 96 * syScale);
         const drawW = drawH * (iw / Math.max(1, ih));
         const pxShift = ((g.camX || 0) * 0.12) % Math.max(1, drawW);
-        const pyShift = altFrac * (drawH - wallH) * 0.65;
+        const pyShift = altFrac * Math.max(0, drawH - spanH) * 0.55;
         for (let ox = roomLeft - pxShift - drawW; ox < roomLeft + roomW + drawW; ox += drawW - 2) {
           ctx.globalAlpha = 0.88;
           ctx.drawImage(skyImg, ox, wallBot - drawH + pyShift, drawW, drawH);
@@ -58,7 +60,27 @@
         ctx.globalAlpha = 1;
       }
 
-      // 2. Hand-painted North architectural facade strip (windows/arches cut transparent so skyline shows through!)
+      // 2. Row 19: Continuous upper parapet masonry band fills wy0..wallTop when jumping/double-jumping
+      if (wallTop > wy0) {
+        const parapetCol = pack === "archives" ? "#26211e" : (pack === "conservatory" ? "#1e2a24" : (pack === "coolant" ? "#1c2832" : (pack === "foundry" ? "#241d1a" : "#1d222a")));
+        const corniceCol = pack === "conservatory" ? "#4e6b59" : (pack === "foundry" ? "#6b4731" : "#3b434e");
+        const overH = wallTop - wy0 + 2;
+        ctx.fillStyle = parapetCol;
+        ctx.fillRect(roomLeft, wy0, roomW, overH);
+        if (wallImg) {
+          const segW = Math.max(260, 560 * sxScale);
+          ctx.save();
+          ctx.globalAlpha = 0.55;
+          for (let ox = roomLeft; ox < roomLeft + roomW; ox += segW) {
+            ctx.drawImage(wallImg, ox, wy0 - Math.max(0, wallH - overH), Math.min(segW + 2, roomLeft + roomW - ox), Math.max(wallH, overH));
+          }
+          ctx.restore();
+        }
+        ctx.fillStyle = corniceCol;
+        ctx.fillRect(roomLeft, wallTop - 4 * syScale, roomW, 6 * syScale);
+      }
+
+      // 3. Hand-painted North architectural facade strip (windows/arches cut transparent so skyline shows through!)
       if (wallImg) {
         const segW = Math.max(260, 560 * sxScale);
         for (let ox = roomLeft; ox < roomLeft + roomW; ox += segW) {
@@ -137,17 +159,21 @@
       };
       const candidates = pool[pack] || ["vignette-curbbot"];
       const count = 1 + (h % 2); // strictly 1 or 2
+      // Row 23: inset cleanly from walls/doors so props never clip behind wall art
       const spots = [
-        { x: WALL_T + 148, y: WALL_T + WALL_DEPTH + 44 },
-        { x: ROOM_W - WALL_T - 148, y: WALL_T + WALL_DEPTH + 44 },
-        { x: WALL_T + 148, y: ROOM_H - WALL_T - 90 },
-        { x: ROOM_W - WALL_T - 148, y: ROOM_H - WALL_T - 90 },
+        { x: WALL_T + 168, y: WALL_T + WALL_DEPTH + 72 },
+        { x: ROOM_W - WALL_T - 168, y: WALL_T + WALL_DEPTH + 72 },
+        { x: WALL_T + 168, y: ROOM_H - WALL_T - 72 },
+        { x: ROOM_W - WALL_T - 168, y: ROOM_H - WALL_T - 72 },
       ];
+      // Row 23: never horizontally mirror signs or text-bearing storytelling art
+      const NO_FLIP_VIGNETTES = new Set(["vignette-mbta-sign", "vignette-train-vitrine", "vignette-curbbot"]);
       const out = [];
       for (let i = 0; i < count; i += 1) {
         const key = candidates[(h + i) % candidates.length];
         const sp = spots[(h + i * 2) % spots.length];
-        out.push({ key: key, x: sp.x, y: sp.y, w: key === "vignette-mbta-sign" ? 112 : 124, flip: ((h >> i) & 1) === 1 });
+        const allowFlip = !NO_FLIP_VIGNETTES.has(key);
+        out.push({ key: key, x: sp.x, y: sp.y, w: key === "vignette-mbta-sign" ? 112 : 124, flip: allowFlip && (((h >> i) & 1) === 1) });
       }
       return out;
     }

@@ -21,7 +21,7 @@
       g.armor = g.baseArmor + (g.bonusArmor || 0) + ctx.sumGearArmor() + (g.techs[9] ? 3 : 0) + (ctx.hasRoomCard(4) ? 2 : 0) + (ctx.hasRoomCard(10) ? 2 : 0) + (ctx.hasFusion(4) ? 3 : 0);
     }
 
-    const getBlinkRange = () => (315 + (g.blinkLvl - 1) * 40 + ctx.sumGear("blinkRange", true) + (g.techs[0] ? ctx.TECH_TUNING.shadowReachRange : 0) + (ctx.hasRoomCard(6) ? 90 : 0)) * (ctx.hasEnemyCard(3) ? 0.82 : 1.0) * (g.skyChargeT > 0 ? 1.45 : 1.0);
+    const getBlinkRange = () => (315 + (g.blinkLvl - 1) * 30 + ctx.sumGear("blinkRange", true) + (g.techs[0] ? ctx.TECH_TUNING.shadowReachRange : 0) + (ctx.hasRoomCard(6) ? 90 : 0)) * (ctx.hasEnemyCard(3) ? 0.82 : 1.0) * (g.skyChargeT > 0 ? 1.45 : 1.0);
     const getBlinkDmg = () => {
       const idx = clamp(g.blinkLvl - 1, 0, BLINK_BASE_DMG.length - 1);
       return (BLINK_BASE_DMG[idx] + (g.bonusBlinkDmg || 0)) * (1 + ctx.sumGear("dmgPct", true) / 100) * (ctx.hasFusion(6) ? 1.15 : 1.0) * ctx.getBranchMasteryMult(0);
@@ -49,7 +49,8 @@
     };
     const getExecMult = () => {
       const flowBonus = ctx.hasPhantomFlow() ? (g.flowStacks * (ctx.TECH_TUNING.shadowReachFlowPct / 100)) : 0;
-      const bonus = (g.techs[0] ? (ctx.TECH_TUNING.shadowReachExecPct / 100) : 0) + (ctx.hasRoomCard(11) ? 0.22 : 0) + (ctx.hasFusion(0) ? 0.35 : 0) + flowBonus;
+      const apexBlink = (g.blinkLvl || 1) >= 10 ? 0.15 : 0;
+      const bonus = (g.techs[0] ? (ctx.TECH_TUNING.shadowReachExecPct / 100) : 0) + (ctx.hasRoomCard(11) ? 0.22 : 0) + (ctx.hasFusion(0) ? 0.35 : 0) + flowBonus + apexBlink;
       return BAL.execBaseMult * (1 + bonus);
     };
     const isEnemyExecReady = (e) => ctx.hasMechanic("blink") && Boolean(e && e.hp > 0 && e.spawnT <= 0 && e.hp <= getExpectedBlinkDmg(e));
@@ -104,7 +105,7 @@
       if (e && e.kind === 10 && g.cores.some((c) => c.hp > 0)) d *= 0.35;
       return d;
     };
-    const getBlinkRechargeDur = () => Math.max(0.55, (BAL.blinkBaseCd - (g.blinkLvl - 1) * 0.12) * (1 - ctx.sumGearBlinkCdPct() / 100) * (g.techs[2] ? 0.8 : 1) * (ctx.hasRoomCard(6) ? 0.75 : 1) * (ctx.hasFusion(6) ? 0.85 : 1));
+    const getBlinkRechargeDur = () => Math.max(0.55, (BAL.blinkBaseCd - (g.blinkLvl - 1) * 0.08) * (1 - ctx.sumGearBlinkCdPct() / 100) * (g.techs[2] ? 0.8 : 1) * (ctx.hasRoomCard(6) ? 0.75 : 1) * (ctx.hasFusion(6) ? 0.85 : 1));
     const getMoveSpeed = () => {
       const fireBoost = (g.heroIdx === 2 && ctx.hasHeroTrait() && (g.time - (g.lastShotT || -10)) < 0.7) ? 1.10 : 1.0;
       return (HEROES[g.heroIdx].speed + (g.bonusSpd || 0)) * (1 + ctx.sumGear("spdPct") / 100) * (1 + g.flowStacks * 0.05) * fireBoost;
@@ -121,7 +122,7 @@
       const hk = getHeroKit();
       const kitMult = (hk && hk.attackKit && typeof hk.attackKit.dmgMult === "number") ? hk.attackKit.dmgMult : 1.0;
       const flatBonus = (g.bonusGunDmg || 0) * 0.85;
-      const bladeMasteryMult = 1 + ((g.bladeLvl || 1) - 1) * 0.07;
+      const bladeMasteryMult = 1 + ((g.bladeLvl || 1) - 1) * 0.11;
       return ((g.techs[6] ? 34 : 24) + flatBonus) * kitMult * bladeMasteryMult * (1 + ((eq && eq.rarity) || 0) * 0.16) * ctx.upgMult(eq) * (1 + ctx.sumGear("dmgPct", true) / 100) * (ctx.hasFusion(6) ? 1.15 : 1) * (g.techs[6] ? ctx.getBranchMasteryMult(1) : 1.0);
     };
     const getSlashCooldown = () => {
@@ -130,11 +131,11 @@
       const baseCd = (hk && hk.attackKit && typeof hk.attackKit.cd === "number") ? hk.attackKit.cd : 0.26;
       const rarPct = ((eq && eq.rarity) || 0) * 4;
       const upgPct = ((eq && eq.upgradeLvl) || 0) * 3;
-      const bladePct = ((g.bladeLvl || 1) - 1) * 3;
+      const bladePct = ((g.bladeLvl || 1) - 1) * 4;
       const gearPct = ctx.sumGear("swingSpdPct", false);
       const pwPct = g.bonusSwingSpdPct || 0;
-      const totalPct = Math.min(48, rarPct + upgPct + bladePct + gearPct + pwPct);
-      return Math.max(0.13, baseCd / (1 + totalPct / 100));
+      const totalPct = Math.min(60, rarPct + upgPct + bladePct + gearPct + pwPct);
+      return Math.max(0.16, baseCd / (1 + totalPct / 100));
     };
     const getSlashReach = () => {
       const eq = g.equipped[SLOT_SIDEARM];
@@ -142,10 +143,10 @@
       const baseRange = (hk && hk.attackKit && typeof hk.attackKit.range === "number") ? hk.attackKit.range : 118;
       const rarBonus = ((eq && eq.rarity) || 0) * 6;
       const upgBonus = ((eq && eq.upgradeLvl) || 0) * 5;
-      const bladeBonus = ((g.bladeLvl || 1) - 1) * 4;
+      const bladeBonus = ((g.bladeLvl || 1) - 1) * 6;
       const gearBonus = ctx.sumGear("slashReachBonus", false);
       const pwBonus = g.bonusSlashReach || 0;
-      const totalBonus = Math.min(54, rarBonus + upgBonus + bladeBonus + gearBonus + pwBonus);
+      const totalBonus = Math.min(72, rarBonus + upgBonus + bladeBonus + gearBonus + pwBonus);
       return Math.round(baseRange + totalBonus);
     };
     const getDrPct = () => Math.round((1 - 100 / (100 + g.armor * 9)) * 100);
