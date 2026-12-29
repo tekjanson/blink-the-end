@@ -27,8 +27,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.swiftirons.blinktheend
-        MARKETING_VERSION: "3.0.30"
-        CURRENT_PROJECT_VERSION: "30030"
+        MARKETING_VERSION: "3.0.39"
+        CURRENT_PROJECT_VERSION: "30039"
         INFOPLIST_FILE: Resources/Info.plist
         GENERATE_INFOPLIST_FILE: false
         CODE_SIGN_STYLE: Manual

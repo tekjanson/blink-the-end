@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 2,
+  "id": "enemy-brute",
+  "label": "Brute",
+  "template": "enemy-12",
+  "stylePack": "boston-bastion-ink",
+  "image": "enemy-brute-cel12.png",
+  "qaImage": "enemy-brute-cel12-qa.png",
+  "previewWebp": "enemy-brute-cel12-preview.webp",
+  "frameCount": 12,
+  "cols": 12,
+  "rows": 1,
+  "frameW": 192,
+  "frameH": 192,
+  "anchorMode": "bottom-center",
+  "anchor": {
+    "x": 0.5,
+    "y": 0.92
+  },
+  "baseScale": 0.39234,
+  "sourceSeedHash": "477eed16b7f1badc",
+  "luminanceFactor": 1.044,
+  "clips": {
+    "idle": {
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 4,
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 7,
+      "loop": true
+    },
+    "run": {
+      "frames": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "charge": {
+      "frames": [
+        7,
+        2,
+        4,
+        6
+      ],
+      "fps": 12,
+      "loop": true
+    },
+    "attack": {
+      "frames": [
+        8,
+        9,
+        9,
+        0
+      ],
+      "fps": 11,
+      "loop": false
+    },
+    "hit": {
+      "frames": [
+        10
+      ],
+      "fps": 1,
+      "loop": false
+    },
+    "ko": {
+      "frames": [
+        10,
+        11
+      ],
+      "fps": 6,
+      "loop": false
+    }
+  },
+  "frames": [
+    {
+      "empty": false,
+      "scale": 0.3923,
+      "box": [
+        17,
+        20,
+        178,
+        176
+      ],
+      "w": 162,
+      "h": 157,
+      "comX": 95.41,
+      "comY": 93.04,
+      "opaque": 15866,
+      "idx": 0,
+      "slot": "idle_a"
+    },
+    {
+      "empty": false,
+      "scale": 0.3923,
+      "box": [
+        19,
+        29,
+        176,
+        176
+      ],
+      "w": 158,
+      "h": 148,
+      "comX": 95.89,
+      "comY": 98.44,
+      "opaque": 14743,
+      "idx": 1,
+      "slot": "idle_b"
+    },
+    {
+      "empty": false,
+      "scale": 0.3923,
+      "box": [
+        19,
+        26,
+        177,
+        176
+      ],
+      "w": 159,
+      "h": 151,
+      "comX": 96.01,
+      "comY": 96.9,
+      "opaque": 15211,
+      "idx": 2,
+      "slot": "stalk_contact_r"
+    },
+    {
+      "empty": false,
+      "scale": 0.3923,
+      "box": [
+        20,
+        21,
+        174,
+        176
+      ],
+      "w": 155,
+      "h": 156,
+      "comX": 95.58,
+      "comY": 90.53,
+      "opaque": 14532,
+      "idx": 3,
+      "slot": "stalk_pass_r"
+    },
+    {
+      "empty": false,
+      "scale": 0.3923,
+      "box": [
+        19,
+        26,
+        177,
+        176
+      ],
+      "w": 159,
+      "h": 151,
+      "comX": 95.94,
+      "comY": 96.64,
+      "opaque": 15164,
+      "idx": 4,
+      "slot": "stalk_contact_l"
+    },
+    {
+      "empty": false,
+      "scale": 0.3923,
+      "box": [
+        20,
+        21,
+        175,
+        176
+      ],
+      "w": 156,
+      "h": 156,
+      "comX": 95.88,
+      "comY": 88.8,
+      "opaque": 14222,
+      "idx": 5,
+      "slot": "stalk_pass_l"
+    },
+    {
+      "empty": false,
+      "scale": 0.3923,
+      "box": [
+        26,
+        35,
+        176,
+        176
+      ],
+      "w": 151,
+      "h": 142,
+      "comX": 95.89,
+      "comY": 98.55,
+      "opaque": 10678,
+      "idx": 6,
+      "slot": "leap_air"
+    },
+    {
+      "empty": false,
+      "scale": 0.3923,
+      "box": [
+        26,
+        42,
+        169,
+        176
+      ],
+      "w": 144,
+      "h": 135,
+      "comX": 95.17,
+      "comY": 107.14,
+      "opaque": 11614,
+      "idx": 7,
+      "slot": "charge_crouch"
+    },
+    {
+      "empty": false,
+      "scale": 0.3923,
+      "box": [
+        24,
+        32,
+        171,
+        176
+      ],
+      "w": 148,
+      "h": 145,
+      "comX": 96.35,
+      "comY": 102.54,
+      "opaque": 11403,
+      "idx": 8,
+      "slot": "windup"
+    },
+    {
+      "empty": false,
+      "scale": 0.3923,
+      "box": [
+        17,
+        39,
+        165,
+        176
+      ],
+      "w": 149,
+      "h": 138,
+      "comX": 95.27,
+      "comY": 110.86,
+      "opaque": 12277,
+      "idx": 9,
+      "slot": "strike"
+    },
+    {
+      "empty": false,
+      "scale": 0.3923,
+      "box": [
+        20,
+        39,
+        175,
+        176
+      ],
+      "w": 156,
+      "h": 138,
+      "comX": 95.53,
+      "comY": 99.1,
+      "opaque": 10710,
+      "idx": 10,
+      "slot": "hurt"
+    },
+    {
+      "empty": false,
+      "scale": 0.3923,
+      "box": [
+        32,
+        60,
+        156,
+        176
+      ],
+      "w": 125,
+      "h": 117,
+      "comX": 95.63,
+      "comY": 118.86,
+      "opaque": 11048,
+      "idx": 11,
+      "slot": "ko_drop"
+    }
+  ]
+}

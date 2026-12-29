@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 2,
+  "id": "enemy-orbiter",
+  "label": "Orbiter",
+  "template": "flyer-12",
+  "stylePack": "boston-bastion-ink",
+  "image": "enemy-orbiter-cel12.png",
+  "qaImage": "enemy-orbiter-cel12-qa.png",
+  "previewWebp": "enemy-orbiter-cel12-preview.webp",
+  "frameCount": 6,
+  "cols": 6,
+  "rows": 1,
+  "frameW": 192,
+  "frameH": 192,
+  "anchorMode": "center",
+  "anchor": {
+    "x": 0.5,
+    "y": 0.5
+  },
+  "baseScale": 0.43655,
+  "sourceSeedHash": "852965c45ca170a3",
+  "luminanceFactor": 0.995,
+  "clips": {
+    "idle": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "run": {
+      "frames": [
+        4,
+        5,
+        2,
+        1
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "attack": {
+      "frames": [
+        5,
+        4,
+        1,
+        0
+      ],
+      "fps": 11,
+      "loop": false
+    },
+    "hit": {
+      "frames": [
+        3
+      ],
+      "fps": 6,
+      "loop": false
+    }
+  },
+  "frames": [
+    {
+      "empty": false,
+      "scale": 0.4365,
+      "box": [
+        10,
+        28,
+        180,
+        163
+      ],
+      "w": 171,
+      "h": 136,
+      "comX": 95.84,
+      "comY": 96.56,
+      "opaque": 14424,
+      "idx": 0,
+      "slot": "flap_up"
+    },
+    {
+      "empty": false,
+      "scale": 0.4365,
+      "box": [
+        10,
+        28,
+        180,
+        162
+      ],
+      "w": 171,
+      "h": 135,
+      "comX": 94.03,
+      "comY": 96.01,
+      "opaque": 14242,
+      "idx": 1,
+      "slot": "flap_mid_down"
+    },
+    {
+      "empty": false,
+      "scale": 0.4365,
+      "box": [
+        10,
+        24,
+        181,
+        167
+      ],
+      "w": 172,
+      "h": 144,
+      "comX": 96.96,
+      "comY": 99.32,
+      "opaque": 15666,
+      "idx": 2,
+      "slot": "flap_down"
+    },
+    {
+      "empty": false,
+      "scale": 0.4365,
+      "box": [
+        10,
+        28,
+        180,
+        162
+      ],
+      "w": 171,
+      "h": 135,
+      "comX": 95.86,
+      "comY": 95.73,
+      "opaque": 14341,
+      "idx": 3,
+      "slot": "flap_mid_up"
+    },
+    {
+      "empty": false,
+      "scale": 0.4365,
+      "box": [
+        13,
+        36,
+        178,
+        155
+      ],
+      "w": 166,
+      "h": 120,
+      "comX": 94.82,
+      "comY": 95.96,
+      "opaque": 12536,
+      "idx": 4,
+      "slot": "glide_a"
+    },
+    {
+      "empty": false,
+      "scale": 0.4365,
+      "box": [
+        20,
+        33,
+        172,
+        158
+      ],
+      "w": 153,
+      "h": 126,
+      "comX": 95.4,
+      "comY": 95.04,
+      "opaque": 11959,
+      "idx": 5,
+      "slot": "glide_b"
+    }
+  ]
+}

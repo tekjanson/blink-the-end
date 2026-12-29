@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 2,
+  "id": "fx-slash-arc",
+  "label": "Slash Arc VFX",
+  "template": "vfx-burst-12",
+  "stylePack": "arcade-cel-bold",
+  "image": "fx-slash-arc-cel12.png",
+  "qaImage": "fx-slash-arc-cel12-qa.png",
+  "previewWebp": "fx-slash-arc-cel12-preview.webp",
+  "frameCount": 12,
+  "cols": 12,
+  "rows": 1,
+  "frameW": 256,
+  "frameH": 256,
+  "anchorMode": "center",
+  "anchor": {
+    "x": 0.5,
+    "y": 0.5
+  },
+  "baseScale": 0.63957,
+  "sourceSeedHash": "",
+  "luminanceFactor": 1.0,
+  "clips": {
+    "play": {
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "fps": 24,
+      "loop": false
+    },
+    "slow": {
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "fps": 12,
+      "loop": false
+    }
+  },
+  "frames": [
+    {
+      "empty": false,
+      "scale": 0.6396,
+      "box": [
+        103,
+        101,
+        152,
+        154
+      ],
+      "w": 50,
+      "h": 54,
+      "comX": 128.71,
+      "comY": 128.1,
+      "opaque": 1027,
+      "idx": 0,
+      "slot": "fx_00"
+    },
+    {
+      "empty": false,
+      "scale": 0.6396,
+      "box": [
+        66,
+        62,
+        190,
+        194
+      ],
+      "w": 125,
+      "h": 133,
+      "comX": 143.4,
+      "comY": 140.31,
+      "opaque": 3476,
+      "idx": 1,
+      "slot": "fx_01"
+    },
+    {
+      "empty": false,
+      "scale": 0.6396,
+      "box": [
+        42,
+        44,
+        214,
+        212
+      ],
+      "w": 173,
+      "h": 169,
+      "comX": 152.84,
+      "comY": 133.54,
+      "opaque": 7629,
+      "idx": 2,
+      "slot": "fx_02"
+    },
+    {
+      "empty": false,
+      "scale": 0.6396,
+      "box": [
+        29,
+        37,
+        226,
+        218
+      ],
+      "w": 198,
+      "h": 182,
+      "comX": 152.84,
+      "comY": 135.37,
+      "opaque": 9870,
+      "idx": 3,
+      "slot": "fx_03"
+    },
+    {
+      "empty": false,
+      "scale": 0.6396,
+      "box": [
+        18,
+        22,
+        238,
+        232
+      ],
+      "w": 221,
+      "h": 211,
+      "comX": 157.79,
+      "comY": 133.19,
+      "opaque": 14745,
+      "idx": 4,
+      "slot": "fx_04"
+    },
+    {
+      "empty": false,
+      "scale": 0.6396,
+      "box": [
+        10,
+        13,
+        245,
+        242
+      ],
+      "w": 236,
+      "h": 230,
+      "comX": 159.64,
+      "comY": 134.12,
+      "opaque": 18879,
+      "idx": 5,
+      "slot": "fx_05"
+    },
+    {
+      "empty": false,
+      "scale": 0.6396,
+      "box": [
+        11,
+        14,
+        244,
+        241
+      ],
+      "w": 234,
+      "h": 228,
+      "comX": 158.2,
+      "comY": 130.08,
+      "opaque": 15827,
+      "idx": 6,
+      "slot": "fx_06"
+    },
+    {
+      "empty": false,
+      "scale": 0.6396,
+      "box": [
+        26,
+        20,
+        228,
+        235
+      ],
+      "w": 203,
+      "h": 216,
+      "comX": 143.4,
+      "comY": 130.04,
+      "opaque": 5833,
+      "idx": 7,
+      "slot": "fx_07"
+    },
+    {
+      "empty": false,
+      "scale": 0.6396,
+      "box": [
+        38,
+        30,
+        217,
+        226
+      ],
+      "w": 180,
+      "h": 197,
+      "comX": 138.24,
+      "comY": 118.03,
+      "opaque": 1660,
+      "idx": 8,
+      "slot": "fx_08"
+    },
+    {
+      "empty": false,
+      "scale": 0.6396,
+      "box": [
+        56,
+        40,
+        200,
+        214
+      ],
+      "w": 145,
+      "h": 175,
+      "comX": 142.89,
+      "comY": 126.66,
+      "opaque": 711,
+      "idx": 9,
+      "slot": "fx_09"
+    },
+    {
+      "empty": false,
+      "scale": 0.6396,
+      "box": [
+        75,
+        80,
+        180,
+        175
+      ],
+      "w": 106,
+      "h": 96,
+      "comX": 134.58,
+      "comY": 122.68,
+      "opaque": 53,
+      "idx": 10,
+      "slot": "fx_10"
+    },
+    {
+      "empty": false,
+      "scale": 0.6396,
+      "box": [
+        124,
+        124,
+        131,
+        130
+      ],
+      "w": 8,
+      "h": 7,
+      "comX": 127.26,
+      "comY": 126.98,
+      "opaque": 48,
+      "idx": 11,
+      "slot": "fx_11"
+    }
+  ]
+}

@@ -39,6 +39,35 @@
   BC.attachUiMenus(A);
   BC.attachWorldAtmosphere(A);
   BC.attachRig25d(A);
+  A.STANDARD_CEL_IDS = [
+    "hero-marcy", "hero-arthur", "hero-lexi", "hero-miller",
+    "fx-slash-arc", "fx-blink-burst",
+    "enemy-swarmer", "enemy-brute", "enemy-charger", "enemy-sniper",
+    "enemy-sky-striker", "enemy-dive-hawk", "enemy-elite", "enemy-orbiter",
+  ];
+  A.castRegistry = null;
+  if (window.PocketCelPlayer && window.PocketCelPlayer.createCelPlayer) {
+    A.celPlayer = window.PocketCelPlayer.createCelPlayer({ baseUrl: "./assets/cel-sheets" });
+    for (let ci = 0; ci < A.STANDARD_CEL_IDS.length; ci += 1) {
+      A.celPlayer.requestSheet(A.STANDARD_CEL_IDS[ci]);
+    }
+    if (typeof fetch === "function") {
+      fetch("./assets/cel-sheets/cast-registry.json")
+        .then((r) => (r && r.ok ? r.json() : null))
+        .then((reg) => {
+          if (!reg || !reg.entries || typeof reg.entries !== "object") return;
+          A.castRegistry = reg;
+          for (const [celId, entry] of Object.entries(reg.entries)) {
+            if (entry && Array.isArray(entry.targets) && entry.targets.includes("blink-breaker") && A.celPlayer && A.celPlayer.requestSheet) {
+              A.celPlayer.requestSheet(celId);
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  }
+  if (BC.attachAbSatNoonRenderer) BC.attachAbSatNoonRenderer(A);
+  if (BC.attachAbTestCell) BC.attachAbTestCell(A);
   BC.attachWorldRendererBg(A);
   BC.attachWorldRendererPlatforms(A);
   BC.attachWorldRendererEntities(A);
@@ -51,6 +80,9 @@
   BC.attachTitleSubmenus(A);
   BC.attachWaymarkAuth(A);
   BC.attachVoiceFeedback(A);
+  if (A.rig25d && A.rig25d.preloadMotionClips) {
+    A.rig25d.preloadMotionClips();
+  }
 
   // Main animation tick (always ticks phaseLockMs so menus & cutscenes stay responsive!)
   A.tick = function tick(now) {
@@ -130,7 +162,13 @@
       if (A.engine.state.titleIdleT >= A.AUTO_DEMO_IDLE_SEC) { A.engine.startDemo(A.engine.state.demoRunIdx); A.syncPhaseOverlays(); }
     }
     const phNow = A.engine.state.phase;
-    if ((phNow === "playing" || A.engine.state.demoMode) && !(A.feedbackState && A.feedbackState.open)) {
+    const abActive = Boolean(A.abTestCell && A.abTestCell.active);
+    if (abActive) {
+      A.abTestCell.step(dt);
+      A.accum = 0;
+      A.prevHeroPos = null;
+      A.frozenBackdropPhase = "";
+    } else if ((phNow === "playing" || A.engine.state.demoMode) && !(A.feedbackState && A.feedbackState.open)) {
       const gs = A.engine.state;
       A.accum += dt; let steps = 0;
       while (A.accum >= FIXED_DT && steps < 2) {
@@ -179,7 +217,7 @@
     A.syncRewardToastsDom();
     A.syncTouchHudAndCoach();
     const phDraw = A.engine.state.phase;
-    const isActiveWorld = phDraw === "playing" || A.engine.state.demoMode;
+    const isActiveWorld = phDraw === "playing" || A.engine.state.demoMode || abActive;
     const runRender = () => {
       try {
         A.renderCanvas();
@@ -230,10 +268,16 @@
     startRun: (opts) => { A.engine.startRun(opts || {}); A.syncPhaseOverlays(); },
     startDemo: (idx) => { A.engine.startDemo(idx || 0); A.syncPhaseOverlays(); },
     stopDemo: () => { A.engine.stopDemo(); A.syncPhaseOverlays(); },
+    openTestCell: (opts) => (A.abTestCell ? A.abTestCell.open(opts) : false),
+    closeTestCell: () => (A.abTestCell ? A.abTestCell.close() : false),
+    abTestCell: A.abTestCell,
+    celPlayer: A.celPlayer,
     getControlConfig: () => JSON.parse(JSON.stringify(A.controlConfig)),
   };
   window.__BLINK_APP__ = window.__AF_DEBUG__;
-  if (new URLSearchParams(window.location.search).get("demo") === "1") {
+  if (new URLSearchParams(window.location.search).get("testCell") === "1" && A.abTestCell) {
+    A.abTestCell.open();
+  } else if (new URLSearchParams(window.location.search).get("demo") === "1") {
     A.engine.startDemo(0);
     A.syncPhaseOverlays();
   }

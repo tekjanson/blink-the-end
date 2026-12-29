@@ -55,12 +55,12 @@
 
   function renderWorldBg(rc) {
     if (!A.ctx) return;
-    A.ctx.setTransform(A.dpr, 0, 0, A.dpr, 0, 0);
+    A.ctx.setTransform(A.dpr, 0, 0, A.dpr, (A._abViewportOffsetX || 0) * A.dpr, 0);
     const g = A.engine.state;
     const L = A.computeLayout(A.viewW, A.viewH);
     const dirSnap = (A.engine.director && typeof A.engine.director.getSnapshot === "function") ? A.engine.director.getSnapshot() : { active: false, zoom: 1, letterbox: 0, camX: g.px, camY: g.py, titleCard: null };
     const dirZoom = dirSnap && typeof dirSnap.zoom === "number" ? dirSnap.zoom : 1;
-    const hudSc = L.sc, CAM_ZOOM = 1.60 * dirZoom;
+    const hudSc = L.sc, CAM_ZOOM = 1.60 * dirZoom * (A._abCamZoom || 1);
     let sc = hudSc;
     const W = L.w, H = L.h, px = L.padX, py = L.padY;
     if (g.phase !== "playing" && g.phase !== "pause" && g.phase !== "victory" && g.phase !== "gameover") {
@@ -96,8 +96,8 @@
         renderPz = A.prevHeroPos.z + dzH * la;
       }
     }
-    const focusX = (dirSnap && dirSnap.active && typeof dirSnap.camX === "number") ? dirSnap.camX : renderPx;
-    const focusY = (dirSnap && dirSnap.active && typeof dirSnap.camY === "number") ? dirSnap.camY : renderPy;
+    const focusX = ((dirSnap && dirSnap.active && typeof dirSnap.camX === "number") ? dirSnap.camX : renderPx) + (A._abCamPanX || 0);
+    const focusY = ((dirSnap && dirSnap.active && typeof dirSnap.camY === "number") ? dirSnap.camY : renderPy) + (A._abCamPanY || 0);
     const rCamX = Math.max(0, Math.min(Math.max(0, ROOM_W - effViewW), focusX - effViewW * 0.5));
     const rCamY = Math.max(0, Math.min(Math.max(0, ROOM_H - effViewH), focusY - effViewH * 0.5));
     // Row 19: gentle aerial lift clamped so jumping/double-jumping never detaches the North facade

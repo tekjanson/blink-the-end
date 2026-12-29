@@ -617,6 +617,10 @@
     }
   }
   function renderCanvas() {
+    if (A.abTestCell && A.abTestCell.active) {
+      A.abTestCell.renderSplitCanvas();
+      return;
+    }
     const rc = { ready: false };
     A.renderWorldBg(rc);
     if (!rc.ready) return;

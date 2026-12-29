@@ -17,23 +17,42 @@
     const dir = flip ? -1 : 1;
     const ak = hero.animKit || { style: "acrobat", strideFreq: 1.35, hopAmp: 4.5, idleFreq: 3.4, idleAmp: 2.4, maxLean: 16, hoverBase: 0 };
     const akStyle = ak.style || "acrobat";
+    const celKeyMap = { "hero-glass-phantom": "hero-marcy", "hero-bonk-knight": "hero-arthur", "hero-auto-striker": "hero-lexi", "hero-data-breaker": "hero-miller" };
+    let celId = null;
+    if (A.castRegistry && A.castRegistry.entries && typeof A.castRegistry.entries === "object") {
+      for (const [cid, ent] of Object.entries(A.castRegistry.entries)) {
+        const gb = ent && ent.gameBinding;
+        if (gb && gb.role === "hero" && gb.spriteKey === hero.spriteKey) { celId = cid; break; }
+      }
+    }
+    if (!celId) celId = celKeyMap[hero.spriteKey] || null;
+    if (!A.celPlayer && root.PocketCelPlayer && root.PocketCelPlayer.createCelPlayer) {
+      A.celPlayer = root.PocketCelPlayer.createCelPlayer({ baseUrl: "./assets/cel-sheets" });
+    }
+    if (A.celPlayer && celId) {
+      A.celPlayer.requestSheet(celId);
+      A.celPlayer.requestSheet("fx-slash-arc");
+      A.celPlayer.requestSheet("fx-blink-burst");
+    }
+    const useCel = Boolean(celId && A.celPlayer && A.celPlayer.isSheetReady(celId));
+    const supMotion = useCel;
     // Sub-step render time: idle bob / hover sample between fixed 60Hz sim ticks (smooth on 90-120Hz screens)
     const t = g.time + (c === A.ctx && g.phase === "playing" ? (A.renderLerpT || 0) : 0);
     const slashing = g.slashT > 0;
     const aimingBlink = g.blinkAiming;
     const airH = airHeight != null ? Math.max(0, airHeight) : Math.max(0, g.pz - (g.groundZ || 0));
     const isAirborne = gliding || airH > 5;
-    const stepHop = (!isAirborne && moving && ak.hopAmp > 0) ? Math.abs(Math.sin(g.walkPhase * ak.strideFreq)) * ak.hopAmp * sc : 0;
-    const hoverY = akStyle === "levitator" ? (ak.hoverBase + Math.sin(t * ak.idleFreq) * ak.idleAmp) * sc : 0;
-    const idleBob = (akStyle === "levitator" || moving || isAirborne) ? 0 : Math.sin(t * ak.idleFreq) * ak.idleAmp * sc;
-    const stompSquash = (!isAirborne && moving && akStyle === "juggernaut") ? (1 - Math.abs(Math.cos(g.walkPhase * ak.strideFreq)) * 0.08) : 1;
-    const skateTilt = (!isAirborne && moving && akStyle === "skater") ? Math.sin(g.walkPhase * 0.9) * 5 : 0;
+    const stepHop = (!supMotion && !isAirborne && moving && ak.hopAmp > 0) ? Math.abs(Math.sin(g.walkPhase * ak.strideFreq)) * ak.hopAmp * sc : 0;
+    const hoverY = (!supMotion && akStyle === "levitator") ? (ak.hoverBase + Math.sin(t * ak.idleFreq) * ak.idleAmp) * sc : 0;
+    const idleBob = (supMotion || akStyle === "levitator" || moving || isAirborne) ? 0 : Math.sin(t * ak.idleFreq) * ak.idleAmp * sc;
+    const stompSquash = (!supMotion && !isAirborne && moving && akStyle === "juggernaut") ? (1 - Math.abs(Math.cos(g.walkPhase * ak.strideFreq)) * 0.08) : 1;
+    const skateTilt = (!supMotion && !isAirborne && moving && akStyle === "skater") ? Math.sin(g.walkPhase * 0.9) * 5 : 0;
     const spinRot = (g.spinT || 0) > 0 ? ((0.34 - g.spinT) / 0.34) * Math.PI * 2 * dir : 0;
-    const lungeX = 1 + Math.max(-0.18, Math.min(0.28, g.lungeStretch || 0));
-    const syStretch = (g.squashY || 1) * stompSquash;
+    const lungeX = useCel ? 1 : (1 + Math.max(-0.18, Math.min(0.28, g.lungeStretch || 0)));
+    const syStretch = supMotion ? 1 : ((g.squashY || 1) * stompSquash);
     const maxL = ak.maxLean != null ? ak.maxLean : 16;
     const rawLean = (g.bodyLean != null ? g.bodyLean : (gliding ? 14 : (aimingBlink ? 10 : (slashing ? 8 : (moving ? 6 : 0))))) + skateTilt;
-    const leanDeg = Math.max(-maxL, Math.min(maxL, rawLean));
+    const leanDeg = supMotion ? 0 : Math.max(-maxL, Math.min(maxL, rawLean));
     const flash = g.pFlash > 0;
     const baseX = pex;
     const baseY = pey - 2 * sc + idleBob - stepHop - hoverY;
@@ -235,17 +254,65 @@
       c.restore();
     }
 
-    const rigKeyMap = { "hero-glass-phantom": "hero-marcy", "hero-bonk-knight": "hero-arthur", "hero-auto-striker": "hero-lexi", "hero-data-breaker": "hero-miller" };
-    const rig25Id = rigKeyMap[hero.spriteKey] || null;
-    const drewRig25d = Boolean(rig25Id && A.rig25d && A.rig25d.drawHeroRig25d && A.rig25d.drawHeroRig25d(c, rig25Id, {
-      time: t, targetH: targetH, moving: moving, airborne: isAirborne,
-      slashing: slashing, slashProg: slashing ? Math.max(0, Math.min(1, ((g.slashDur || 0.18) - g.slashT) / Math.max(0.08, g.slashDur || 0.18))) : 0,
-      walkPhase: g.walkPhase || 0, swingDir: g.slashDir || 1, flash: flash,
-      drawSocketWeapon: function (wc, wsc) {
-        A.drawHeroHeldWeapon(wc, g, vg, hero, wsc, slashing, aimingBlink, t);
-      },
-    }));
-    if (!drewRig25d) {
+    const speedMag = Math.hypot(g.pvx || 0, g.pvy || 0);
+    let drewCel = false;
+    if (useCel) {
+      const celSheet = A.celPlayer.getSheet(celId);
+      const speedRatio = speedMag / Math.max(1, hero.speed || 330);
+      let clipName = "idle";
+      let clipTime = t;
+      let glideFloatY = 0;
+      if (aimingBlink || (g.blinkFlashT || 0) > 0) {
+        clipName = "blink";
+        clipTime = aimingBlink ? 0 : Math.max(0, 0.24 - (g.blinkFlashT || 0));
+      } else if (slashing) {
+        const sDur = Math.max(0.08, g.slashDur || 0.42);
+        clipName = "slash";
+        clipTime = Math.max(0, sDur - g.slashT);
+      } else if (gliding) {
+        clipName = "glide";
+        clipTime = t;
+        glideFloatY = Math.sin(t * 4.2) * 3.5 * sc;
+      } else if (isAirborne) {
+        clipName = "jump";
+        const jObj = celSheet.meta.clips.jump;
+        const jLen = (jObj && jObj.frames && jObj.frames.length) || 1;
+        const jFps = (jObj && jObj.fps) || 10;
+        const airU = Math.max(0, Math.min(1, airH / 118));
+        const jIdx = jLen <= 1 ? 0 : ((g.pvz || 0) < -20 ? Math.min(jLen - 1, Math.round(2 + (1 - airU))) : Math.min(1, Math.round(airU)));
+        clipTime = jIdx / Math.max(1, jFps) + 0.001;
+      } else if (moving) {
+        clipName = speedRatio > 0.65 ? "run" : "walk";
+        const clipObj = celSheet.meta.clips[clipName] || celSheet.meta.clips.run || celSheet.meta.clips.idle;
+        const nFrames = (clipObj && clipObj.frames && clipObj.frames.length) || 4;
+        const clipFps = (clipObj && clipObj.fps) || 12;
+        const phaseRate = clipName === "run" ? 13.0 : 7.8;
+        const cyclesPerSec = clipName === "run" ? 1.85 : 1.35;
+        clipTime = ((g.walkPhase || 0) / phaseRate) * cyclesPerSec * (nFrames / Math.max(1, clipFps));
+      }
+      const sampled = A.celPlayer.sampleCelClip(celSheet.meta, clipName, clipTime, { speedScale: 1 });
+      const celH = targetH * 1.08;
+      drewCel = A.celPlayer.drawCelFrame(c, celSheet, sampled.frame, 0, 30 * sc + glideFloatY, celH, {
+        facing: 1, flash: flash ? 0.8 : 0,
+        rimColor: A.paperRimEnabled ? "#f8f4e8" : "", rimAlpha: A.paperRimEnabled ? 0.9 : 0, rimBlur: 6,
+      });
+      if (slashing && A.celPlayer.isSheetReady("fx-slash-arc")) {
+        const sDur = Math.max(0.08, g.slashDur || 0.42);
+        const fxAge = Math.max(0, sDur - g.slashT);
+        const isCyanHero = hero.spriteKey === "hero-glass-phantom";
+        A.celPlayer.drawCelEffect(c, A.celPlayer.getSheet("fx-slash-arc"), fxAge, 28 * sc, -16 * sc, celH * 1.18, {
+          facing: 1, rotation: (g.slashDir || 1) < 0 ? -0.35 : 0.15, speedScale: 1.15,
+          tintColor: isCyanHero ? "" : heroColor, tintAlpha: 0.48,
+        });
+      }
+      if ((g.blinkFlashT || 0) > 0.01 && A.celPlayer.isSheetReady("fx-blink-burst")) {
+        const bAge = Math.max(0, 0.24 - (g.blinkFlashT || 0));
+        A.celPlayer.drawCelEffect(c, A.celPlayer.getSheet("fx-blink-burst"), bAge, -8 * sc, -14 * sc, celH * 1.25, {
+          facing: 1, speedScale: 1.6,
+        });
+      }
+    }
+    if (!drewCel) {
       const drewAnim = A.sprites.drawAnimFrame(c, hero.spriteKey, animFrame, targetH, flash, false, 4, null, A.paperSpriteRenderer ? { renderer: A.paperSpriteRenderer, paperRim: A.paperRimEnabled, rimPx: 3, rimColor: "#f8f4e8", edgeDarken: cardFlip.edgeDarken || 0 } : null);
       if (!drewAnim) {
         const staticImg = A.sprites.get(hero.spriteKey);
@@ -325,9 +392,8 @@
       c.restore();
     }
 
-    // 3e. Zero double-weapon rule: only draw vector weapon when attached to a 2.5D rig hand socket!
-    // Fallback painted strips already hold their canonical weapon in hand.
-    if (!drewRig25d && slashing) {
+    // 3e. Zero double-weapon rule: painted cel sheets already hold their canonical weapon in hand.
+    if (slashing) {
       A.drawGlowOn(c, 16 * sc, -4 * sc, 12 * sc, vg.edgeColor, 0.55);
     }
     c.restore();

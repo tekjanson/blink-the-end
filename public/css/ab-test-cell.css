@@ -1,0 +1,169 @@
+/* Split-Room A/B Test Cell dock (no raw vw/vh, iPhone safe-area friendly) */
+body.bb-ab-active #voiceBugHud,
+body.bb-ab-active #mobileTopBar,
+body.bb-ab-active #mobileTouchPad,
+body.bb-ab-active #coachBanner,
+body.bb-ab-active #rewardToastStack {
+  display: none !important;
+}
+
+.bb-ab-hud {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 48;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 7px 10px calc(9px + env(safe-area-inset-bottom, 0px));
+  background: rgba(6, 10, 20, 0.90);
+  border-top: 1px solid rgba(56, 189, 248, 0.45);
+  backdrop-filter: blur(8px);
+}
+
+.bb-ab-scrub-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.bb-ab-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.bb-ab-slider {
+  flex: 1 1 auto;
+  min-width: 80px;
+  height: 28px;
+  accent-color: #38bdf8;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.bb-ab-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.70rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  white-space: nowrap;
+  min-width: 86px;
+  text-align: right;
+}
+
+.bb-ab-btn {
+  appearance: none;
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.48);
+  background: rgba(15, 23, 42, 0.92);
+  color: #e2e8f0;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.bb-ab-btn.bb-ab-mini {
+  min-height: 32px;
+  min-width: 34px;
+  padding: 5px 8px;
+  font-size: 0.72rem;
+}
+
+.bb-ab-btn.bb-ab-zoom {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 0.70rem;
+}
+
+.bb-ab-btn.bb-ab-zoom.bb-ab-on {
+  border-color: #34d399;
+  background: rgba(6, 78, 59, 0.92);
+  color: #a7f3d0;
+}
+
+.bb-ab-btn:hover,
+.bb-ab-btn:focus-visible {
+  border-color: #38bdf8;
+  background: rgba(14, 48, 74, 0.95);
+  color: #f8fafc;
+  outline: none;
+}
+
+.bb-ab-btn.bb-ab-on {
+  border-color: #facc15;
+  background: rgba(120, 53, 15, 0.92);
+  color: #fef08a;
+}
+
+.bb-ab-btn.bb-ab-side-a {
+  border-color: rgba(245, 158, 11, 0.72);
+  background: rgba(30, 24, 15, 0.92);
+  color: #fde68a;
+}
+
+.bb-ab-btn.bb-ab-side-b {
+  border-color: rgba(56, 189, 248, 0.78);
+  background: rgba(8, 37, 56, 0.92);
+  color: #bae6fd;
+}
+
+.bb-ab-btn.bb-ab-side-b.bb-ab-on {
+  border-color: #7dd3fc;
+  background: rgba(12, 74, 110, 0.95);
+  color: #f0f9ff;
+}
+
+.bb-ab-btn-exit {
+  border-color: rgba(244, 63, 94, 0.72);
+  background: rgba(76, 5, 25, 0.90);
+  color: #fecdd3;
+}
+
+.bb-ab-btn-exit:hover,
+.bb-ab-btn-exit:focus-visible {
+  border-color: #fb7185;
+  background: rgba(136, 19, 55, 0.96);
+  color: #fff1f2;
+}
+
+@media (max-width: 520px) {
+  .bb-ab-hud {
+    gap: 5px;
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .bb-ab-scrub-row,
+  .bb-ab-btn-row {
+    gap: 4px;
+  }
+  .bb-ab-time {
+    font-size: 0.62rem;
+    min-width: 72px;
+  }
+  .bb-ab-btn {
+    min-height: 34px;
+    padding: 5px 8px;
+    font-size: 0.64rem;
+  }
+  .bb-ab-btn.bb-ab-mini,
+  .bb-ab-btn.bb-ab-zoom {
+    min-height: 30px;
+    padding: 4px 7px;
+    font-size: 0.64rem;
+  }
+}

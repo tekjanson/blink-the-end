@@ -82,7 +82,18 @@
             A.drawGlowOn(A.ctx, ex, ey, (e.radius + 20 + pulse * 10) * sc, "#ef4444", 0.36 + pulse * 0.28);
             A.drawRingOn(A.ctx, ex, ey + th * 0.14, (e.radius + 10 + pulse * 6) * sc, "#ef4444", 0.72 + pulse * 0.25, Math.max(2.2, 3.6 * sc));
           }
-          const foeIdle = A.paperMath ? A.paperMath.computeLivingIdle(g.time, e.uid || 0, { rate: e.isFlying ? 3.2 : 2.6, breatheAmp: e.kind >= 7 ? 0.032 : 0.048, bobAmp: e.isFlying ? 4.5 : 1.6, tiltAmp: e.isFlying ? 0.04 : 0.025 }) : { scaleX: 1, scaleY: 1, bobY: 0, tiltRad: 0 };
+          const foeSpeed = Math.hypot(e.vx || 0, e.vy || 0);
+          const foeWindup = e.windupT > 0 || e.bossBlinkWindup > 0 || e.flyState === "dash_windup" || e.flyState === "dive_windup";
+          const foeCharging = e.chargeT > 0 || e.flyState === "dashing" || e.flyState === "diving";
+          const foeStun = e.shieldBrokenT > 0 || e.slowT > 0 || e.stunT > 0;
+          const foeIdle = (A.rig25d && A.rig25d.sampleEnemyMotionPose)
+            ? A.rig25d.sampleEnemyMotionPose(e.kind, {
+                time: g.time, uid: e.uid || 0, speed: foeSpeed, targetH: th,
+                isFlying: Boolean(e.isFlying), flyState: e.flyState || "",
+                windup: foeWindup, charging: foeCharging, stun: foeStun,
+                hitFlash: e.hitFlash > 0, execReady: execReady, bossPhase: e.bossPhase || 1,
+              })
+            : (A.paperMath ? A.paperMath.computeLivingIdle(g.time, e.uid || 0, { rate: e.isFlying ? 3.2 : 2.6, breatheAmp: e.kind >= 7 ? 0.032 : 0.048, bobAmp: e.isFlying ? 4.5 : 1.6, tiltAmp: e.isFlying ? 0.04 : 0.025 }) : { scaleX: 1, scaleY: 1, bobY: 0, tiltRad: 0 });
           const foeWantFlip = (typeof e.facingAng === "number" ? Math.cos(e.facingAng) : (e.vx || 0)) < 0 ? -1 : 1;
           e._faceBlend = typeof e._faceBlend === "number" ? e._faceBlend + (foeWantFlip - e._faceBlend) * 0.22 : foeWantFlip;
           const foeCard = A.paperMath ? A.paperMath.computeCardFlip(e._faceBlend) : { scaleX: foeWantFlip, edgeDarken: 0 };
@@ -108,20 +119,40 @@
           // State-driven enemy frame selection (AI windup/attack/stagger/oil-leak — never blind % 4!)
           const stateFi = e.isFlying
             ? animFi
-            : ((e.windupT > 0 || e.bossBlinkWindup > 0) ? 2 : ((e.chargeT > 0 || e.hitFlash > 0 || execReady) ? 3 : ((Math.hypot(e.vx || 0, e.vy || 0) > 16) ? (1 + (Math.floor(g.time * 5.2 + (e.uid || 0)) % 2)) : 0)));
-          const enemyRigMap = { 0: "enemy-swarmer", 1: "enemy-brute", 2: "enemy-charger", 3: "enemy-sniper", 6: "enemy-elite", 9: "enemy-sky-striker", 11: "enemy-dive-hawk" };
-          const enemyRigId = enemyRigMap[e.kind] || null;
-          const drewEnemyRig = Boolean(enemyRigId && A.rig25d && A.rig25d.drawEnemyRig25d && A.rig25d.drawEnemyRig25d(A.ctx, enemyRigId, {
-            time: g.time,
-            uid: e.uid || 0,
-            targetH: th,
-            speed: Math.hypot(e.vx || 0, e.vy || 0),
-            windup: e.windupT > 0 || e.bossBlinkWindup > 0 || e.flyState === "dash_windup" || e.flyState === "dive_windup",
-            execReady: execReady,
-            stun: e.shieldBrokenT > 0 || e.slowT > 0,
-            flash: e.hitFlash > 0,
-          }));
-          if (!drewEnemyRig) {
+            : ((e.windupT > 0 || e.bossBlinkWindup > 0) ? 2 : ((e.chargeT > 0 || e.hitFlash > 0 || execReady) ? 3 : ((foeSpeed > 16) ? (1 + (Math.floor(g.time * 5.2 + (e.uid || 0)) % 2)) : 0)));
+          const enemyCelMap = { 0: "enemy-swarmer", 1: "enemy-brute", 2: "enemy-charger", 3: "enemy-sniper", 4: "enemy-sky-striker", 5: "enemy-dive-hawk", 7: "enemy-elite", 8: "enemy-orbiter", 9: "enemy-brute" };
+          let enemyCelId = null;
+          if (A.castRegistry && A.castRegistry.entries && typeof A.castRegistry.entries === "object") {
+            for (const [cid, ent] of Object.entries(A.castRegistry.entries)) {
+              const gb = ent && ent.gameBinding;
+              if (!gb || gb.role !== "enemy") continue;
+              if (gb.enemyKind !== undefined && Number(gb.enemyKind) === Number(e.kind)) { enemyCelId = cid; break; }
+              if (Array.isArray(gb.enemyKinds) && gb.enemyKinds.some((x) => Number(x) === Number(e.kind))) { enemyCelId = cid; break; }
+            }
+          }
+          if (!enemyCelId) enemyCelId = enemyCelMap[e.kind] || null;
+          let drewEnemyCel = false;
+          if (enemyCelId) {
+            if (!A.celPlayer && root.PocketCelPlayer && root.PocketCelPlayer.createCelPlayer) {
+              A.celPlayer = root.PocketCelPlayer.createCelPlayer({ baseUrl: "./assets/cel-sheets" });
+            }
+            if (A.celPlayer && A.celPlayer.requestSheet) A.celPlayer.requestSheet(enemyCelId);
+            if (A.celPlayer && A.celPlayer.isSheetReady(enemyCelId)) {
+              const eSheet = A.celPlayer.getSheet(enemyCelId);
+              const eClip = (foeStun || e.hitFlash > 0) ? "hit"
+                : ((foeWindup || foeCharging) ? (eSheet.meta.clips.attack ? "attack" : "charge")
+                : (foeSpeed > 16 ? (eSheet.meta.clips.run ? "run" : "walk") : "idle"));
+              const eSampled = A.celPlayer.sampleCelClip(eSheet.meta, eClip, g.time + (e.uid || 0) * 0.17, { speedScale: 1 });
+              drewEnemyCel = A.celPlayer.drawCelFrame(A.ctx, eSheet, eSampled.frame, 0, e.isFlying ? -th * 0.14 : th * 0.24, th * 1.15, {
+                facing: foeCard.scaleX < 0 ? -1 : 1,
+                flash: e.hitFlash > 0 ? 0.8 : 0,
+                rimColor: A.paperRimEnabled ? "#f8f4e8" : "",
+                rimAlpha: A.paperRimEnabled ? 0.9 : 0,
+                rimBlur: 6,
+              });
+            }
+          }
+          if (!drewEnemyCel) {
             const enemyPaperOpts = A.paperSpriteRenderer ? { renderer: A.paperSpriteRenderer, paperRim: A.paperRimEnabled, rimPx: e.kind >= 7 ? 4 : 3, rimColor: "#f8f4e8", edgeDarken: foeCard.edgeDarken } : null;
             if (!A.sprites.drawAnimFrame(A.ctx, spKey, stateFi, th, e.hitFlash > 0, foeCard.scaleX < 0, 4, null, enemyPaperOpts)) {
               const img = A.sprites.get(spKey); if (img) { const s = th / Math.max(1, img.naturalHeight || 1); A.ctx.drawImage(img, -(img.naturalWidth * s) * 0.5, -th * 0.62, img.naturalWidth * s, th); }
@@ -219,15 +250,31 @@
       });
     }
 
-    // Blink Ghosts
+    // Blink Ghosts (cel blink afterimages with sprite fallback while decoding)
+    const ghostCelMap = { "hero-glass-phantom": "hero-marcy", "hero-bonk-knight": "hero-arthur", "hero-auto-striker": "hero-lexi", "hero-data-breaker": "hero-miller" };
+    const ghostCelId = HEROES[g.heroIdx] ? ghostCelMap[HEROES[g.heroIdx].spriteKey] : null;
     for (const gh of g.ghosts) {
       const [ghx, ghy] = P3(gh.x, gh.y, gh.z);
       depthItems.push({
         kind: "entity", y: gh.y, z: gh.z,
         sxMin: ghx - 42 * sc, sxMax: ghx + 42 * sc, syMin: ghy - 64 * sc, syMax: ghy + 32 * sc, order: orderSeq++,
         draw: () => {
-          A.ctx.save(); A.ctx.globalAlpha = Math.max(0, gh.life / 0.28) * 0.7; A.ctx.translate(ghx, ghy + 12 * sc);
-          A.sprites.drawAnimFrame(A.ctx, HEROES[g.heroIdx].spriteKey, 3, 82 * sc, false, g.pFacing < 0, 4);
+          A.ctx.save();
+          A.ctx.globalAlpha = Math.max(0, gh.life / 0.28) * 0.7;
+          A.ctx.translate(ghx, ghy + 12 * sc);
+          let drewGhostCel = false;
+          if (ghostCelId && A.celPlayer && A.celPlayer.isSheetReady && A.celPlayer.isSheetReady(ghostCelId)) {
+            const gSheet = A.celPlayer.getSheet(ghostCelId);
+            const gSampled = A.celPlayer.sampleCelClip(gSheet.meta, "blink", 0.12, { speedScale: 1 });
+            drewGhostCel = A.celPlayer.drawCelFrame(A.ctx, gSheet, gSampled.frame, 0, 30 * sc, 92 * sc * 1.08, {
+              facing: g.pFacing < 0 ? -1 : 1,
+              tintColor: "#38bdf8",
+              tintAlpha: 0.55,
+            });
+          }
+          if (!drewGhostCel) {
+            A.sprites.drawAnimFrame(A.ctx, HEROES[g.heroIdx].spriteKey, 3, 82 * sc, false, g.pFacing < 0, 4);
+          }
           A.ctx.restore();
         },
       });
@@ -253,7 +300,7 @@
         A.renderHeroRig(A.ctx, g, pex, pey, sc, g.pFacing, g.gunAim, g.gliding, Math.hypot(g.pvx, g.pvy) > 30, false, shyP + 26 * sc, heroAirH);
         // Ch. 13 Canon Companion: M-09 "Moth" hovers behind Marcy's shoulder from Floor 4+!
         if (g.floorNum >= 4 && A.rig25d && A.rig25d.drawMothCompanion) {
-          A.rig25d.drawMothCompanion(A.ctx, pex - (g.pFacing < 0 ? -38 : 38) * sc, pey - 36 * sc, sc, g.time, g.pFlash > 0);
+          A.rig25d.drawMothCompanion(A.ctx, pex - (g.pFacing < 0 ? -38 : 38) * sc, pey - 36 * sc, sc, g.time, g.pFlash > 0, { vx: g.pvx || 0 });
         }
       },
     });
