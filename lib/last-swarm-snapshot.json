@@ -84,28 +84,28 @@
   "sampleSoftlocks": [],
   "nodes": [
     {
-      "nodeId": "big-flexyboy-ubuntu",
+      "nodeId": "workstation-1",
       "ok": true,
       "workers": 8,
       "runs": 120,
       "wallSec": 0.81
     },
     {
-      "nodeId": "gameStation",
+      "nodeId": "game-host-1",
       "ok": true,
       "workers": 4,
       "runs": 45,
       "wallSec": 4.66
     },
     {
-      "nodeId": "pi3bMediaBox",
+      "nodeId": "media-box-1",
       "ok": true,
       "workers": 3,
       "runs": 30,
       "wallSec": 21.59
     },
     {
-      "nodeId": "android-jellystar",
+      "nodeId": "node-1",
       "ok": true,
       "workers": 4,
       "runs": 45,
