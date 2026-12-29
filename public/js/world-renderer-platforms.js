@@ -231,23 +231,28 @@
       }
     }
 
-    // Treasure Gem, Lore Relic Crystal, Boss Drop Crystal
+    // Treasure Relic (single grounded cookie tin centerpiece on floor z=0 — zero double-overlay parallax)
     if (rm.type === ROOM_TREASURE && !rm.rewardTaken) {
-      const [gx, gy] = P3(ROOM_W * 0.5, ROOM_H * 0.5, 42);
+      const cx = WX(ROOM_W * 0.5), cy = WY(ROOM_H * 0.5);
       depthItems.push({
-        kind: "entity", y: ROOM_H * 0.5, z: 42,
-        sxMin: gx - 40 * sc, sxMax: gx + 40 * sc, syMin: gy - 60 * sc, syMax: gy + 40 * sc, order: orderSeq++,
+        kind: "entity", y: ROOM_H * 0.5, z: 0,
+        sxMin: cx - 64 * sc, sxMax: cx + 64 * sc, syMin: cy - 110 * sc, syMax: cy + 36 * sc, order: orderSeq++,
         draw: () => {
+          A.drawGlowOn(A.ctx, cx, cy - 16 * sc, 96 * sc, "#d99b52", 0.36);
           const tinImg = A.sprites.get("prop-cookie-tin-plinth");
           if (tinImg) {
             const aspect = (tinImg.naturalHeight || 1) / Math.max(1, tinImg.naturalWidth || 1);
-            const dw = 104 * sc, dh = dw * aspect;
-            A.ctx.drawImage(tinImg, gx - dw * 0.5, gy - dh * 0.65, dw, dh);
+            const dw = 118 * sc, dh = dw * aspect;
+            A.ctx.save();
+            A.ctx.fillStyle = "rgba(8,10,16,0.44)";
+            A.ctx.beginPath(); A.ctx.ellipse(cx, cy + 12 * sc, dw * 0.44, 12 * sc, 0, 0, Math.PI * 2); A.ctx.fill();
+            A.ctx.drawImage(tinImg, cx - dw * 0.5, cy - dh * 0.78, dw, dh);
+            A.ctx.restore();
           } else {
             drawFacetedGem3D(ROOM_W * 0.5, ROOM_H * 0.5, 42, 26, "#d99b52", "#fde68a", "#78350f", g.time * 2.1);
           }
           if (Math.hypot(g.px - ROOM_W * 0.5, g.py - ROOM_H * 0.5) < 180) {
-            A.ctx.fillStyle = "#fde047"; A.ctx.fillText(A.formatInteractText("[A] RELIC + GEAR"), WX(ROOM_W * 0.5), WY(ROOM_H * 0.5 - 86));
+            A.ctx.fillStyle = "#fde047"; A.ctx.fillText(A.formatInteractText("[A] RELIC + GEAR"), cx, cy - 102 * sc);
           }
         },
       });

@@ -252,7 +252,7 @@
     { id: 1,  branch: 0, tier: 1, name: "Safe Recoil",       badge: "PHANTOM T2", iconKey: "bounce",  line1: "Safe bounce & stun on Exec miss", line2: "No Stumble + Chilling Decoy", plainDesc: "Eliminates stumble window on early Blink; bounces safely with stun." },
     { id: 2,  branch: 0, tier: 2, name: "Kinetic Loop",      badge: "PHANTOM T3", iconKey: "flow",    line1: "+1 Charge, -20% CD, FLOW x8",  line2: "Full refill on Exec kill", plainDesc: "Refunds Blink charge on clean Executes to chain through rooms." },
     { id: 3,  branch: 0, tier: 3, name: "Cascade Fault",     badge: "PHANTOM T4", iconKey: "reaper",  line1: "Exec kill Exposes nearby",     line2: TECH_TUNING.mastery4Mult + "x Branch Mastery (" + TECH_TUNING.mastery3Mult + "x at 3)", plainDesc: "Chain execution propagates a diagnostic Expose to nearby frames." },
-    { id: 4,  branch: 1, tier: 0, name: "Updraft Rig",       badge: "SKY T1",     iconKey: "wings",   line1: "+18% Jump height",             line2: "+25% Glide speed", plainDesc: "Boosts vertical launch from floor vents and stabilizes glides." },
+    { id: 4,  branch: 1, tier: 0, name: "Updraft Rig",       badge: "SKY T1",     iconKey: "wings",   line1: "+18% Jump height",             line2: "+10% Glide speed", plainDesc: "Boosts vertical launch from floor vents and stabilizes glides." },
     { id: 5,  branch: 1, tier: 1, name: "Drop Fracture",     badge: "SKY T2",     iconKey: "meteor",  line1: "Landing (z>=45) shockwave",    line2: "30+ DMG + Exposes foes", plainDesc: "Downward landings crack red leaks open across nearby chassis." },
     { id: 6,  branch: 1, tier: 2, name: "Shockwave Slam",    badge: "SKY T3",     iconKey: "gust",    line1: "+75% KB & Domino Wall-Slam",   line2: "145px chain shockwave", plainDesc: "Aerial slams knock hijacked rigs into concrete walls in chains." },
     { id: 7,  branch: 1, tier: 3, name: "High-Wire Mastery", badge: "SKY T4",     iconKey: "crown",   line1: "+35% Air DMG & Obj speed",     line2: TECH_TUNING.mastery4Mult + "x Branch Mastery (" + TECH_TUNING.mastery3Mult + "x at 3)", plainDesc: "Extends hang-time control and speeds up hacker-locked relays." },
@@ -323,7 +323,7 @@
     { id: 6,  type: 1, tag: 0, iconCol: 0, iconRow: 1, name: "Blink Overclock", shortDesc: "+1 Charge, +90px, -25% CD",   triggerDesc: "Active all room" },
     { id: 7,  type: 1, tag: 1, iconCol: 1, iconRow: 1, name: "Cryo Manifold",   shortDesc: "All hits chill -> Shatter",   triggerDesc: "Active all room" },
     { id: 8,  type: 1, tag: 2, iconCol: 2, iconRow: 1, name: "Inverter Twin",   shortDesc: "+30% Sidearm & +1 pierce",    triggerDesc: "Active all room" },
-    { id: 9,  type: 1, tag: 3, iconCol: 3, iconRow: 1, name: "Harbor Updraft",  shortDesc: "+25% Glide & +30% Obj spd",   triggerDesc: "Active all room" },
+    { id: 9,  type: 1, tag: 3, iconCol: 3, iconRow: 1, name: "Harbor Updraft",  shortDesc: "+8% Glide & +30% Obj spd",    triggerDesc: "Active all room" },
     { id: 10, type: 1, tag: 4, iconCol: 4, iconRow: 1, name: "Bulkhead Ward",   shortDesc: "+28 Room Shield & +2 ARM",    triggerDesc: "Refreshes each room" },
     { id: 11, type: 1, tag: 5, iconCol: 5, iconRow: 1, name: "Thermal Execute", shortDesc: "FLOW x2, +25% Exec & Burn",   triggerDesc: "Active all room" },
     // Traps / Hacker Loops (Row 2)

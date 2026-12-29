@@ -376,9 +376,6 @@
         A.ctx.fillText(labelTxt, cx, cy - (labelYOff || 98) * sc);
       }
     };
-    if (rm.type === ROOM_TREASURE && !rm.rewardTaken) {
-      drawCenterpiece("prop-cookie-tin-plinth", ROOM_W * 0.5, ROOM_H * 0.5, 118, "#d99b52", "", 92);
-    }
     if (rm.type === ROOM_SHOP) {
       drawCenterpiece("prop-salvage-stall", ROOM_W * 0.5, ROOM_H * 0.5, 178, "#eab308", A.formatInteractText("[A] SALVAGE CART"), 118);
     } else if (rm.type === ROOM_FORGE) {

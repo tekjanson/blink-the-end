@@ -110,7 +110,10 @@
       const fireBoost = (g.heroIdx === 2 && ctx.hasHeroTrait() && (g.time - (g.lastShotT || -10)) < 0.7) ? 1.10 : 1.0;
       return (HEROES[g.heroIdx].speed + (g.bonusSpd || 0)) * (1 + ctx.sumGear("spdPct") / 100) * (1 + g.flowStacks * 0.05) * fireBoost;
     };
-    const getGlideMult = () => 1.38 * (1 + (g.bonusGlide || 0)) * (g.techs[4] ? 1.25 : 1.0) * (ctx.hasRoomCard(9) ? 1.25 : 1.0);
+    const getGlideMult = () => {
+      const raw = 0.82 * (1 + (g.bonusGlide || 0) * 0.5) * (g.techs[4] ? 1.10 : 1.0) * (ctx.hasRoomCard(9) ? 1.08 : 1.0);
+      return Math.min(1.04, raw);
+    };
     const getSidearmDmg = () => {
       const sd = SIDEARMS[ctx.currentGunId()];
       const eq = g.equipped[SLOT_SIDEARM];

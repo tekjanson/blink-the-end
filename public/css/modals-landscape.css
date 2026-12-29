@@ -1,0 +1,552 @@
+/* Rows 46 & 48: Forced-landscape & short-landscape RPG modal layouts (zero vw/vh inversion, zero blank voids) */
+html.bb-rot-landscape #inventoryOverlay,
+html.bb-rot-landscape #upgradeOverlay,
+html.bb-rot-landscape #deckOverlay,
+html.bb-rot-landscape #shopOverlay,
+html.bb-rot-landscape #forgeOverlay {
+  padding:
+    max(6px, env(safe-area-inset-right, 0px))
+    max(10px, env(safe-area-inset-bottom, 0px))
+    max(6px, env(safe-area-inset-left, 0px))
+    max(10px, env(safe-area-inset-top, 0px));
+  gap: 5px;
+  overflow: hidden;
+}
+
+html.bb-rot-landscape #inventoryOverlay .bb-inv-header,
+html.bb-rot-landscape #upgradeOverlay .bb-inv-header,
+html.bb-rot-landscape #deckOverlay .bb-inv-header,
+html.bb-rot-landscape #shopOverlay .bb-inv-header,
+html.bb-rot-landscape #forgeOverlay .bb-inv-header {
+  font-size: 0.84rem;
+  padding: 1px 0;
+  line-height: 1.15;
+}
+
+/* Backpack / Gear (#inventoryOverlay) */
+html.bb-rot-landscape #invMobileTabs { display: none; }
+html.bb-rot-landscape #inventoryOverlay .bb-inv-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 48fr 52fr;
+  gap: 8px;
+  overflow: hidden;
+}
+html.bb-rot-landscape #inventoryOverlay .bb-inv-grid .bb-inv-left,
+html.bb-rot-landscape #inventoryOverlay .bb-inv-grid .bb-inv-right {
+  display: flex !important;
+  flex-direction: column;
+  min-height: 0;
+  padding: 6px 8px;
+  gap: 4px;
+  overflow: hidden;
+}
+html.bb-rot-landscape #inventoryOverlay .bb-inv-top {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+  justify-items: stretch;
+  text-align: left;
+  flex-shrink: 0;
+}
+html.bb-rot-landscape #inventoryOverlay .bb-inv-top .bb-preview-canvas {
+  width: 108px;
+  height: 88px;
+  aspect-ratio: auto;
+}
+html.bb-rot-landscape #inventoryOverlay .bb-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+}
+html.bb-rot-landscape #inventoryOverlay .bb-pillar-card {
+  padding: 3px 5px;
+  gap: 1px;
+}
+html.bb-rot-landscape #inventoryOverlay .bb-pillar-head { font-size: 0.56rem; }
+html.bb-rot-landscape #inventoryOverlay .bb-pillar-val { font-size: 0.72rem; }
+html.bb-rot-landscape #inventoryOverlay .bb-pillar-sub { font-size: 0.52rem; }
+html.bb-rot-landscape #inventoryOverlay .bb-trait-bar { display: none; }
+html.bb-rot-landscape #inventoryOverlay .bb-equipped-list {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+html.bb-rot-landscape #inventoryOverlay .bb-eq-card {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 3px 7px;
+  gap: 1px;
+}
+html.bb-rot-landscape #inventoryOverlay .bb-eq-name { font-size: 0.70rem; line-height: 1.1; }
+html.bb-rot-landscape #inventoryOverlay .bb-eq-sub { font-size: 0.56rem; line-height: 1.1; }
+html.bb-rot-landscape #inventoryOverlay .bb-bag-header { font-size: 0.68rem; flex-shrink: 0; }
+html.bb-rot-landscape #inventoryOverlay .bb-bag-grid-compact {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: 4px;
+  overflow: hidden;
+}
+html.bb-rot-landscape #inventoryOverlay .bb-bag-tile {
+  padding: 3px 6px;
+  gap: 1px;
+  min-height: 0;
+}
+html.bb-rot-landscape #inventoryOverlay .bb-bag-tile-top { font-size: 0.58rem; }
+html.bb-rot-landscape #inventoryOverlay .bb-bag-tile-name { font-size: 0.66rem; }
+html.bb-rot-landscape #inventoryOverlay .bb-bag-tile-arch { font-size: 0.54rem; }
+html.bb-rot-landscape #inventoryOverlay .bb-inv-compare {
+  margin-top: 3px;
+  padding: 3px 6px;
+  font-size: 0.62rem;
+  line-height: 1.15;
+  flex-shrink: 0;
+}
+html.bb-rot-landscape #inventoryOverlay .bb-inv-footer {
+  flex-shrink: 0;
+  gap: 6px;
+}
+html.bb-rot-landscape #inventoryOverlay .bb-inv-footer > span { display: none; }
+html.bb-rot-landscape #inventoryOverlay .bb-inv-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+html.bb-rot-landscape #inventoryOverlay .bb-inv-actions .bb-mini-btn {
+  min-height: 28px;
+  padding: 3px 10px;
+  font-size: 0.68rem;
+}
+
+/* Skills / Tech Tree (#upgradeOverlay) */
+html.bb-rot-landscape #techMobileTabs { display: none; }
+html.bb-rot-landscape #upgradeOverlay .bb-hybrid-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  flex-shrink: 0;
+}
+html.bb-rot-landscape #upgradeOverlay .bb-hybrid-chip {
+  flex-direction: row;
+  align-items: center;
+  padding: 2px 6px;
+  font-size: 0.58rem;
+}
+html.bb-rot-landscape #upgradeOverlay .bb-hybrid-state { font-size: 0.54rem; }
+html.bb-rot-landscape #upgradeOverlay .bb-tech-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  overflow: hidden;
+}
+html.bb-rot-landscape #upgradeOverlay .bb-tech-grid .bb-tech-col {
+  display: flex !important;
+  flex-direction: column;
+  padding: 5px 6px;
+  gap: 3px;
+  min-height: 0;
+  overflow: hidden;
+}
+html.bb-rot-landscape #upgradeOverlay .bb-tech-col-title {
+  display: block;
+  font-size: 0.68rem;
+  margin: 0 0 1px;
+  flex-shrink: 0;
+}
+html.bb-rot-landscape #upgradeOverlay .bb-tech-node {
+  min-height: 0;
+  flex: 1 1 0;
+  padding: 3px 6px;
+  gap: 1px;
+}
+html.bb-rot-landscape #upgradeOverlay .bb-tech-node-row {
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 5px;
+}
+html.bb-rot-landscape #upgradeOverlay .bb-skill-ico {
+  width: 22px;
+  height: 22px;
+  font-size: 0.75rem;
+}
+html.bb-rot-landscape #upgradeOverlay .bb-tech-node-top { font-size: 0.66rem; }
+html.bb-rot-landscape #upgradeOverlay .bb-tech-node-line { font-size: 0.54rem; line-height: 1.1; }
+html.bb-rot-landscape #upgradeOverlay .bb-tech-link { height: 3px; margin: -2px auto; flex-shrink: 0; }
+html.bb-rot-landscape #upgradeOverlay .bb-tech-metrics {
+  padding: 3px 8px;
+  font-size: 0.62rem;
+  flex-shrink: 0;
+}
+html.bb-rot-landscape #upgradeOverlay .bb-tech-footer {
+  gap: 6px;
+  flex-shrink: 0;
+}
+html.bb-rot-landscape #upgradeOverlay .bb-tech-footer .bb-shop-close {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 0.68rem;
+}
+
+/* Deck Builder (#deckOverlay) */
+html.bb-rot-landscape #deckMobileTabs { display: none; }
+html.bb-rot-landscape #deckOverlay .bb-deck-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  overflow: visible;
+}
+html.bb-rot-landscape #deckOverlay .bb-deck-title {
+  font-size: 0.68rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+html.bb-rot-landscape #deckOverlay .bb-deck-mode-tabs,
+html.bb-rot-landscape #deckOverlay .bb-deck-actions {
+  width: auto;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+  flex-shrink: 0;
+}
+html.bb-rot-landscape #deckOverlay .bb-preset-tabs {
+  flex-wrap: nowrap;
+  gap: 3px;
+  min-width: 0;
+  overflow-x: auto;
+}
+html.bb-rot-landscape #deckOverlay .bb-preset-tab,
+html.bb-rot-landscape #deckOverlay .bb-deck-actions .bb-mini-btn {
+  min-height: 22px;
+  padding: 2px 5px;
+  font-size: 0.54rem;
+  white-space: nowrap;
+}
+html.bb-rot-landscape #deckOverlay .bb-deck-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 42fr 58fr;
+  gap: 6px;
+  overflow: hidden;
+}
+html.bb-rot-landscape #deckOverlay .bb-deck-grid .bb-deck-left,
+html.bb-rot-landscape #deckOverlay .bb-deck-grid .bb-deck-right {
+  display: flex !important;
+  flex-direction: column;
+  padding: 5px 6px;
+  gap: 4px;
+  min-height: 0;
+  overflow: hidden;
+}
+html.bb-rot-landscape #deckOverlay .bb-deck-synergy {
+  font-size: 0.60rem;
+  padding: 3px 6px;
+  flex-shrink: 0;
+}
+html.bb-rot-landscape #deckOverlay #deckCollectionHeader {
+  font-size: 0.60rem;
+  flex-shrink: 0;
+}
+html.bb-rot-landscape #deckOverlay .bb-deck-slots {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: 4px;
+}
+html.bb-rot-landscape #deckOverlay .bb-deck-collection {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: 4px;
+}
+html.bb-rot-landscape #deckOverlay .bb-card-tile {
+  padding: 2px 3px;
+  gap: 1px;
+  justify-content: center;
+  min-height: 0;
+}
+html.bb-rot-landscape #deckOverlay .bb-card-art-canvas {
+  width: 26px;
+  height: 26px;
+  max-height: 44%;
+}
+html.bb-rot-landscape #deckOverlay .bb-card-name { font-size: 0.56rem; line-height: 1.05; }
+html.bb-rot-landscape #deckOverlay .bb-card-tag { font-size: 0.46rem; line-height: 1.05; }
+html.bb-rot-landscape #deckOverlay .bb-card-desc { display: none; }
+html.bb-rot-landscape #btnDeckClose {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 0.68rem;
+  flex-shrink: 0;
+}
+
+/* Shop & Forge (#shopOverlay, #forgeOverlay) */
+html.bb-rot-landscape #shopOverlay .bb-shop-grid,
+html.bb-rot-landscape #forgeOverlay .bb-shop-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  overflow: hidden;
+}
+html.bb-rot-landscape #shopOverlay .bb-shop-card,
+html.bb-rot-landscape #forgeOverlay .bb-shop-card {
+  min-height: 0;
+  padding: 6px 5px;
+  gap: 2px;
+}
+html.bb-rot-landscape #shopOverlay .bb-shop-icon,
+html.bb-rot-landscape #forgeOverlay .bb-shop-icon { height: 48px; }
+html.bb-rot-landscape #shopOverlay .bb-shop-name,
+html.bb-rot-landscape #forgeOverlay .bb-shop-name { font-size: 0.72rem; }
+html.bb-rot-landscape #shopOverlay .bb-shop-sub,
+html.bb-rot-landscape #forgeOverlay .bb-shop-sub { font-size: 0.58rem; }
+html.bb-rot-landscape #shopOverlay .bb-shop-delta,
+html.bb-rot-landscape #forgeOverlay .bb-shop-delta { font-size: 0.54rem; }
+html.bb-rot-landscape #shopOverlay .bb-shop-price,
+html.bb-rot-landscape #forgeOverlay .bb-shop-price { font-size: 0.76rem; }
+html.bb-rot-landscape #shopOverlay .bb-shop-close,
+html.bb-rot-landscape #forgeOverlay .bb-shop-close {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 0.68rem;
+  flex-shrink: 0;
+}
+
+/* Native short-landscape phones (e.g. 852x393) match the exact compact RPG modal layouts */
+@media (max-height: 460px) and (min-width: 680px) and (orientation: landscape) {
+  #inventoryOverlay,
+  #upgradeOverlay,
+  #deckOverlay,
+  #shopOverlay,
+  #forgeOverlay {
+    gap: 5px;
+    overflow: hidden;
+  }
+  #inventoryOverlay .bb-inv-header,
+  #upgradeOverlay .bb-inv-header,
+  #deckOverlay .bb-inv-header,
+  #shopOverlay .bb-inv-header,
+  #forgeOverlay .bb-inv-header {
+    font-size: 0.84rem;
+    padding: 1px 0;
+    line-height: 1.15;
+  }
+
+  #invMobileTabs,
+  #techMobileTabs,
+  #deckMobileTabs { display: none; }
+
+  #inventoryOverlay .bb-inv-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 48fr 52fr;
+    gap: 8px;
+    overflow: hidden;
+  }
+  #inventoryOverlay .bb-inv-grid .bb-inv-left,
+  #inventoryOverlay .bb-inv-grid .bb-inv-right {
+    display: flex !important;
+    flex-direction: column;
+    min-height: 0;
+    padding: 6px 8px;
+    gap: 4px;
+    overflow: hidden;
+  }
+  #inventoryOverlay .bb-inv-top {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 8px;
+    align-items: stretch;
+    justify-items: stretch;
+    text-align: left;
+    flex-shrink: 0;
+  }
+  #inventoryOverlay .bb-inv-top .bb-preview-canvas {
+    width: 108px;
+    height: 88px;
+    aspect-ratio: auto;
+  }
+  #inventoryOverlay .bb-pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+  }
+  #inventoryOverlay .bb-pillar-card { padding: 3px 5px; gap: 1px; }
+  #inventoryOverlay .bb-pillar-head { font-size: 0.56rem; }
+  #inventoryOverlay .bb-pillar-val { font-size: 0.72rem; }
+  #inventoryOverlay .bb-pillar-sub { font-size: 0.52rem; }
+  #inventoryOverlay .bb-trait-bar { display: none; }
+  #inventoryOverlay .bb-equipped-list {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  #inventoryOverlay .bb-eq-card { flex: 1 1 0; min-height: 0; padding: 3px 7px; gap: 1px; }
+  #inventoryOverlay .bb-eq-name { font-size: 0.70rem; line-height: 1.1; }
+  #inventoryOverlay .bb-eq-sub { font-size: 0.56rem; line-height: 1.1; }
+  #inventoryOverlay .bb-bag-header { font-size: 0.68rem; flex-shrink: 0; }
+  #inventoryOverlay .bb-bag-grid-compact {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    gap: 4px;
+    overflow: hidden;
+  }
+  #inventoryOverlay .bb-bag-tile { padding: 3px 6px; gap: 1px; min-height: 0; }
+  #inventoryOverlay .bb-bag-tile-top { font-size: 0.58rem; }
+  #inventoryOverlay .bb-bag-tile-name { font-size: 0.66rem; }
+  #inventoryOverlay .bb-bag-tile-arch { font-size: 0.54rem; }
+  #inventoryOverlay .bb-inv-compare { margin-top: 3px; padding: 3px 6px; font-size: 0.62rem; line-height: 1.15; flex-shrink: 0; }
+  #inventoryOverlay .bb-inv-footer { flex-shrink: 0; gap: 6px; }
+  #inventoryOverlay .bb-inv-footer > span { display: none; }
+  #inventoryOverlay .bb-inv-actions { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  #inventoryOverlay .bb-inv-actions .bb-mini-btn { min-height: 28px; padding: 3px 10px; font-size: 0.68rem; }
+
+  #upgradeOverlay .bb-hybrid-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; flex-shrink: 0; }
+  #upgradeOverlay .bb-hybrid-chip { flex-direction: row; align-items: center; padding: 2px 6px; font-size: 0.58rem; }
+  #upgradeOverlay .bb-hybrid-state { font-size: 0.54rem; }
+  #upgradeOverlay .bb-tech-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    overflow: hidden;
+  }
+  #upgradeOverlay .bb-tech-grid .bb-tech-col {
+    display: flex !important;
+    flex-direction: column;
+    padding: 5px 6px;
+    gap: 3px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #upgradeOverlay .bb-tech-col-title { display: block; font-size: 0.68rem; margin: 0 0 1px; flex-shrink: 0; }
+  #upgradeOverlay .bb-tech-node { min-height: 0; flex: 1 1 0; padding: 3px 6px; gap: 1px; }
+  #upgradeOverlay .bb-tech-node-row { grid-template-columns: 22px minmax(0, 1fr); gap: 5px; }
+  #upgradeOverlay .bb-skill-ico { width: 22px; height: 22px; font-size: 0.75rem; }
+  #upgradeOverlay .bb-tech-node-top { font-size: 0.66rem; }
+  #upgradeOverlay .bb-tech-node-line { font-size: 0.54rem; line-height: 1.1; }
+  #upgradeOverlay .bb-tech-link { height: 3px; margin: -2px auto; flex-shrink: 0; }
+  #upgradeOverlay .bb-tech-metrics { padding: 3px 8px; font-size: 0.62rem; flex-shrink: 0; }
+  #upgradeOverlay .bb-tech-footer { gap: 6px; flex-shrink: 0; }
+  #upgradeOverlay .bb-tech-footer .bb-shop-close { min-height: 28px; padding: 4px 8px; font-size: 0.68rem; }
+
+  #deckOverlay .bb-deck-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 6px;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    overflow: visible;
+  }
+  #deckOverlay .bb-deck-title { font-size: 0.68rem; white-space: nowrap; flex-shrink: 0; }
+  #deckOverlay .bb-deck-mode-tabs,
+  #deckOverlay .bb-deck-actions {
+    width: auto;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  #deckOverlay .bb-preset-tabs { flex-wrap: nowrap; gap: 3px; min-width: 0; overflow-x: auto; }
+  #deckOverlay .bb-preset-tab,
+  #deckOverlay .bb-deck-actions .bb-mini-btn { min-height: 22px; padding: 2px 5px; font-size: 0.54rem; white-space: nowrap; }
+  #deckOverlay .bb-deck-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 42fr 58fr;
+    gap: 6px;
+    overflow: hidden;
+  }
+  #deckOverlay .bb-deck-grid .bb-deck-left,
+  #deckOverlay .bb-deck-grid .bb-deck-right {
+    display: flex !important;
+    flex-direction: column;
+    padding: 5px 6px;
+    gap: 4px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #deckOverlay .bb-deck-synergy { font-size: 0.60rem; padding: 3px 6px; flex-shrink: 0; }
+  #deckOverlay #deckCollectionHeader { font-size: 0.60rem; flex-shrink: 0; }
+  #deckOverlay .bb-deck-slots {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    gap: 4px;
+  }
+  #deckOverlay .bb-deck-collection {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    gap: 4px;
+  }
+  #deckOverlay .bb-card-tile { padding: 2px 3px; gap: 1px; justify-content: center; min-height: 0; }
+  #deckOverlay .bb-card-art-canvas { width: 26px; height: 26px; max-height: 44%; }
+  #deckOverlay .bb-card-name { font-size: 0.56rem; line-height: 1.05; }
+  #deckOverlay .bb-card-tag { font-size: 0.46rem; line-height: 1.05; }
+  #deckOverlay .bb-card-desc { display: none; }
+  #btnDeckClose { min-height: 28px; padding: 4px 8px; font-size: 0.68rem; flex-shrink: 0; }
+
+  #shopOverlay .bb-shop-grid,
+  #forgeOverlay .bb-shop-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    overflow: hidden;
+  }
+  #shopOverlay .bb-shop-card,
+  #forgeOverlay .bb-shop-card { min-height: 0; padding: 6px 5px; gap: 2px; }
+  #shopOverlay .bb-shop-icon,
+  #forgeOverlay .bb-shop-icon { height: 48px; }
+  #shopOverlay .bb-shop-name,
+  #forgeOverlay .bb-shop-name { font-size: 0.72rem; }
+  #shopOverlay .bb-shop-sub,
+  #forgeOverlay .bb-shop-sub { font-size: 0.58rem; }
+  #shopOverlay .bb-shop-delta,
+  #forgeOverlay .bb-shop-delta { font-size: 0.54rem; }
+  #shopOverlay .bb-shop-price,
+  #forgeOverlay .bb-shop-price { font-size: 0.76rem; }
+  #shopOverlay .bb-shop-close,
+  #forgeOverlay .bb-shop-close { min-height: 28px; padding: 4px 8px; font-size: 0.68rem; flex-shrink: 0; }
+}
