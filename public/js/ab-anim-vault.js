@@ -5,9 +5,9 @@
   const esc = (v) => String(v == null ? "" : v)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-  const isPropPack = (p) => Boolean(p && (p.sourceType === "glb-prop-bake" || /^prop-|^biome-/.test(String(p.id || ""))));
-  const srcCls = (s) => (s === "glb-toon-bake" || s === "glb-prop-bake" ? "is-glb" : (s === "premade-2d-import" ? "is-premade" : (s === "omni-director" ? "is-omni" : "is-nano")));
-  const srcLbl = (s) => (s === "glb-toon-bake" ? "GLB" : (s === "glb-prop-bake" ? "PROP" : (s === "premade-2d-import" ? "2D" : (s === "omni-director" ? "OMNI" : "NANO"))));
+  const isPropPack = (p) => Boolean(p && (p.sourceType === "glb-prop-bake" || p.sourceType === "glb-prop-nano" || /^prop-|^biome-/.test(String(p.id || ""))));
+  const srcCls = (s) => (s === "glb-nano-restyle" ? "is-nano3d" : (s === "glb-toon-bake" || s === "glb-prop-bake" || s === "glb-prop-nano" ? "is-glb" : (s === "premade-2d-import" ? "is-premade" : (s === "omni-director" ? "is-omni" : "is-nano"))));
+  const srcLbl = (s) => (s === "glb-nano-restyle" ? "NANO 3D" : (s === "glb-prop-nano" || s === "glb-prop-bake" ? "PROP" : (s === "glb-toon-bake" ? "GLB" : (s === "premade-2d-import" ? "2D" : (s === "omni-director" ? "OMNI" : "NANO")))));
   const isCompactViewport = () => (typeof window !== "undefined" ? (window.innerWidth < 960 || window.innerHeight < 540) : false);
   const FAMILY_ORDER = ["all", "quadruped", "aquatic", "biped", "mech", "arachnid", "insect", "serpentine", "crustacean", "hopper", "avian", "vfx", "props"];
   const FAMILY_LABELS = { all: "ALL", quadruped: "QUADRUPED", aquatic: "AQUATIC", biped: "BIPED", mech: "MECH", arachnid: "ARACHNID", insect: "INSECT", serpentine: "SERPENTINE", crustacean: "CRUSTACEAN", hopper: "HOPPER", avian: "AVIAN", vfx: "VFX", props: "PROPS" };

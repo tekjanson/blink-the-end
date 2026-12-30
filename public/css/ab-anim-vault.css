@@ -216,6 +216,7 @@
   background: rgba(15, 23, 42, 0.9);
   color: #e2e8f0;
 }
+.bb-vault-tile-src.is-nano3d { border-color: rgba(250, 204, 21, 0.85); color: #fef08a; background: linear-gradient(135deg, rgba(6, 78, 59, 0.92), rgba(120, 53, 15, 0.88)); }
 .bb-vault-tile-src.is-glb { border-color: rgba(52, 211, 153, 0.75); color: #a7f3d0; background: rgba(6, 78, 59, 0.85); }
 .bb-vault-tile-src.is-nano { border-color: rgba(245, 158, 11, 0.75); color: #fde68a; background: rgba(120, 53, 15, 0.82); }
 .bb-vault-tile-src.is-premade { border-color: rgba(56, 189, 248, 0.75); color: #bae6fd; background: rgba(8, 47, 73, 0.82); }
@@ -252,6 +253,7 @@
   background: rgba(30, 41, 59, 0.9);
   color: #cbd5e1;
 }
+.bb-vault-badge.is-nano3d { border-color: rgba(250, 204, 21, 0.8); color: #fef08a; background: linear-gradient(135deg, rgba(6, 78, 59, 0.78), rgba(120, 53, 15, 0.72)); }
 .bb-vault-badge.is-glb { border-color: rgba(52, 211, 153, 0.65); color: #a7f3d0; background: rgba(6, 78, 59, 0.55); }
 .bb-vault-badge.is-nano { border-color: rgba(245, 158, 11, 0.65); color: #fde68a; background: rgba(120, 53, 15, 0.45); }
 .bb-vault-badge.is-premade { border-color: rgba(56, 189, 248, 0.65); color: #bae6fd; background: rgba(8, 47, 73, 0.55); }
