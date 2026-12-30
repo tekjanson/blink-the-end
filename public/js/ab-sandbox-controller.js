@@ -7,7 +7,7 @@
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
   const SPECIES_PROFILES = {
-    quadruped: { scaleMult: 1.24, speedMult: 1.15, jumpVz: 500, ringCol: "#34d399" },
+    quadruped: { scaleMult: 1.44, speedMult: 1.15, jumpVz: 500, ringCol: "#34d399" },
     arachnid:  { scaleMult: 1.18, speedMult: 1.05, jumpVz: 440, ringCol: "#fb923c" },
     insect:    { scaleMult: 1.12, speedMult: 1.22, jumpVz: 520, ringCol: "#facc15" },
     biped:     { scaleMult: 1.18, speedMult: 1.00, jumpVz: 520, ringCol: "#38bdf8" },
@@ -40,14 +40,14 @@
   };
 
   const PROP_RING_SLOTS = [
-    { x: 250, y: 270, s: 1.08 },
-    { x: 580, y: 235, s: 0.92 },
-    { x: 1340, y: 235, s: 0.94 },
-    { x: 1670, y: 275, s: 1.12 },
-    { x: 230, y: 740, s: 1.16 },
-    { x: 1690, y: 750, s: 1.18 },
-    { x: 640, y: 845, s: 0.86 },
-    { x: 1280, y: 845, s: 0.86 },
+    { x: 560, y: 390, s: 1.05 },
+    { x: 760, y: 350, s: 0.92 },
+    { x: 1160, y: 350, s: 0.92 },
+    { x: 1360, y: 395, s: 1.08 },
+    { x: 520, y: 585, s: 1.00 },
+    { x: 1400, y: 590, s: 1.02 },
+    { x: 720, y: 695, s: 0.86 },
+    { x: 1200, y: 695, s: 0.86 },
   ];
 
   function getProfile(family, packId) {
@@ -509,7 +509,7 @@
           kind: "entity", y: rc.g.py + 20, z: 80, order: seq++,
           draw: () => {
             ctx.save();
-            ctx.globalAlpha = Math.min(1, moveBannerT * 1.4);
+            ctx.globalAlpha = Math.min(1, moveBannerT * 2.2);
             ctx.font = "900 " + Math.max(11, Math.round(14 * rc.sc)) + "px ui-sans-serif, system-ui, sans-serif";
             ctx.textAlign = "center";
             ctx.strokeStyle = "#080c16"; ctx.lineWidth = 4;

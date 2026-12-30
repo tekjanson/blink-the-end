@@ -423,7 +423,7 @@
     }
 
     // 4. Subtle hand-blade glint on swing (full directional crescent renders in world space)
-    if (slashing) {
+    if (slashing && !sbHero) {
       A.drawGlowOn(c, baseX + dir * 20 * sc, baseY - 6 * sc, 16 * sc, heroColor, 0.55);
       A.drawDiscOn(c, baseX + dir * 22 * sc, baseY - 6 * sc, 4 * sc, "#fef9c3", 0.88);
     }
