@@ -100,9 +100,14 @@
 
 .bb-title-secondary-row .bb-hub-btn {
   min-height: clamp(36px, 5.6vh, 46px);
-  font-size: clamp(0.72rem, 1.15vw, 0.86rem);
+  min-width: 0;
+  padding: 0 4px;
+  font-size: clamp(0.68rem, 1.1vw, 0.86rem);
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   opacity: 0.88;
 }
 
@@ -397,6 +402,8 @@
   .bb-hero-brief-unlocks { font-size: 0.58rem; }
   .bb-title-nav-hub { gap: 7px; padding: 10px 12px; }
   .bb-hub-btn { min-height: 40px; font-size: 0.9rem; }
+  .bb-title-secondary-row { gap: 6px; }
+  .bb-title-secondary-row .bb-hub-btn { min-height: 36px; padding: 0 4px; font-size: 0.64rem; letter-spacing: 0.02em; }
 
   .bb-sub-panel {
     width: min(820px, calc(100vw - 16px));
@@ -473,6 +480,8 @@ html.bb-rot-landscape .bb-hero-brief-line { font-size: 0.64rem; }
 html.bb-rot-landscape .bb-hero-brief-unlocks { font-size: 0.58rem; }
 html.bb-rot-landscape .bb-title-nav-hub { gap: 7px; padding: 10px 12px; }
 html.bb-rot-landscape .bb-hub-btn { min-height: 40px; font-size: 0.9rem; }
+html.bb-rot-landscape .bb-title-secondary-row { gap: 6px; }
+html.bb-rot-landscape .bb-title-secondary-row .bb-hub-btn { min-height: 36px; padding: 0 4px; font-size: 0.64rem; letter-spacing: 0.02em; }
 html.bb-rot-landscape .bb-sub-panel {
   width: min(820px, calc(100% - 16px));
   max-height: calc(100% - 12px);
