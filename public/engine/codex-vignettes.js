@@ -165,17 +165,15 @@
       map[k] = cur;
       const nextTier = typeof getCodexEntryTier === "function" ? getCodexEntryTier(entry, cur) : 0;
       if (nextTier > prevTier) {
-        if (ctx.pushRewardToast) {
-          ctx.pushRewardToast({
-            kind: "codex",
-            title: "CODEX DISCOVERED: " + entry.name.toUpperCase(),
-            subtitle: "TIER I ENTRY UNLOCKED · [C] CODEX",
-            stats: [entry.designation],
-            rarity: entry.isBoss ? 3 : 1,
-            isUpgrade: false,
-            color: "#d99b52",
-          });
-        }
+        g.codexNoticeUid = (g.codexNoticeUid || 0) + 1;
+        g.codexNotice = {
+          id: g.codexNoticeUid,
+          enemyKind: kind,
+          name: entry.name,
+          tier: 1,
+          life: 3.4,
+          maxLife: 3.4,
+        };
         ctx.notifyProgression();
       }
       return nextTier;
@@ -194,18 +192,15 @@
       map[k] = cur;
       const nextTier = typeof getCodexEntryTier === "function" ? getCodexEntryTier(entry, cur) : 0;
       if (nextTier > prevTier) {
-        const tierLabel = nextTier === 3 ? "III" : (nextTier === 2 ? "II" : "I");
-        if (ctx.pushRewardToast) {
-          ctx.pushRewardToast({
-            kind: "codex",
-            title: "CODEX TIER " + tierLabel + ": " + entry.name.toUpperCase(),
-            subtitle: "NEW ARCHIVE STORY UNLOCKED · [C]",
-            stats: ["Slain: " + cur.kills + " · " + entry.chapterRef],
-            rarity: nextTier === 3 ? 3 : 2,
-            isUpgrade: true,
-            color: "#facc15",
-          });
-        }
+        g.codexNoticeUid = (g.codexNoticeUid || 0) + 1;
+        g.codexNotice = {
+          id: g.codexNoticeUid,
+          enemyKind: kind,
+          name: entry.name,
+          tier: nextTier,
+          life: 3.8,
+          maxLife: 3.8,
+        };
         ctx.notifyProgression();
       }
       return nextTier;
@@ -231,10 +226,38 @@
       };
     }
 
-    // ── Environmental Vignette Dwell Barks & Inspection (Row 54) ────
+    function getCodexDamageMult(enemyKind) {
+      const entry = findCodexEntry(enemyKind);
+      if (!entry) return 1.0;
+      const map = ensureCodexMap();
+      const st = map[String(enemyKind)];
+      if (!st) return 1.0;
+      const tier = typeof getCodexEntryTier === "function" ? getCodexEntryTier(entry, st) : 0;
+      if (tier >= 3) return 1.08;
+      if (tier >= 2) return 1.04;
+      return 1.0;
+    }
+
+    // ── Environmental Vignette Dwell Barks & Inspection (Rows 54 & 58) ──
+    function getRoomVignettesCached(rm) {
+      if (!rm || typeof computeRoomVignettes !== "function") return [];
+      if (Array.isArray(rm._vignettes)) return rm._vignettes;
+      const snap = Array.isArray(g.floorInspectedSnapshot)
+        ? g.floorInspectedSnapshot
+        : (g.progression && Array.isArray(g.progression.vignettesInspected) ? g.progression.vignettesInspected : []);
+      const exclude = Array.isArray(g.runSeenVignettes) ? g.runSeenVignettes : [];
+      const list = computeRoomVignettes(g.runSeed, g.floorNum, g.roomX, g.roomY, rm.type, { inspectedKeys: snap, excludeKeys: exclude });
+      rm._vignettes = list || [];
+      if (!Array.isArray(g.runSeenVignettes)) g.runSeenVignettes = [];
+      for (let i = 0; i < rm._vignettes.length; i += 1) {
+        const vk = rm._vignettes[i] && rm._vignettes[i].key;
+        if (vk && g.runSeenVignettes.indexOf(vk) < 0) g.runSeenVignettes.push(vk);
+      }
+      return rm._vignettes;
+    }
+
     function getNearestRoomVignette(rm, maxDist) {
-      if (!rm || typeof computeRoomVignettes !== "function") return null;
-      const list = computeRoomVignettes(g.runSeed, g.floorNum, g.roomX, g.roomY, rm.type);
+      const list = getRoomVignettesCached(rm);
       if (!list || !list.length) return null;
       let best = null;
       let bestD = maxDist || 135;
@@ -282,15 +305,25 @@
           const barkText = (meta.barks && meta.barks[hero.id]) || (meta.barks && meta.barks["rift-assassin"]) || meta.story;
           g.activeVignetteBark = {
             key: near.key,
+            heroId: hero.id,
             title: meta.title,
             speaker: hero.name.split(" (")[1] ? hero.name.split(" (")[1].replace(")", "") : hero.name,
             color: hero.color || "#fde047",
             text: barkText,
             x: near.x,
             y: near.y,
-            timer: 5.0,
-            maxTimer: 5.0,
+            timer: 5.5,
+            maxTimer: 5.5,
+            voiceTriggered: false,
           };
+          if (typeof ctx.onBarkVoice === "function") {
+            const clipDur = ctx.onBarkVoice(hero.id, near.key);
+            if (clipDur > 0) {
+              g.activeVignetteBark.timer = Math.max(4.5, clipDur + 0.75);
+              g.activeVignetteBark.maxTimer = g.activeVignetteBark.timer;
+            }
+            g.activeVignetteBark.voiceTriggered = true;
+          }
           onSfx("scrap");
         }
       }
@@ -303,10 +336,11 @@
       const isNew = g.progression.vignettesInspected.indexOf(meta.key) < 0;
       if (isNew) {
         g.progression.vignettesInspected.push(meta.key);
-        g.gold += 3;
-        g.totalGoldEarned += 3;
-        if (ctx.gainBladeXp) ctx.gainBladeXp(2);
-        if (ctx.gainBlinkXp) ctx.gainBlinkXp(2);
+        g.gold += 4;
+        g.totalGoldEarned += 4;
+        if (ctx.addFlaskCharge) ctx.addFlaskCharge(35);
+        if (ctx.gainBladeXp) ctx.gainBladeXp(4);
+        if (ctx.gainBlinkXp) ctx.gainBlinkXp(4);
         ctx.notifyProgression();
       }
       const hero = HEROES[g.heroIdx] || HEROES[0];
@@ -321,15 +355,16 @@
           author: hero.name,
           location: meta.chapterRef,
           dateTag: "Environmental Memory",
+          bookChapterIdx: typeof meta.bookChapterIdx === "number" ? meta.bookChapterIdx : -1,
           story: meta.story,
         },
-        powerup: isNew ? { name: "Quiet Observation", desc: "+3G & +2 Mastery XP" } : null,
+        powerup: isNew ? { name: "Field Insight", desc: "+35% Thermos · +4G · +4 Mastery XP" } : null,
       };
       ctx.spawnRing(v.x, v.y, 110, "#d99b52", 0.38, 0);
       if (!g.demoMode && !ctx.opts.skipCutscenes) {
         ctx.setPhase("journalNote");
       } else {
-        ctx.setBanner(meta.title.toUpperCase() + (isNew ? " (+3G)" : ""), 2.6);
+        ctx.setBanner(meta.title.toUpperCase() + (isNew ? " (+35% THERMOS · +4G)" : ""), 2.6);
       }
       onSfx("shrine");
       return true;
@@ -345,6 +380,8 @@
     ctx.recordEnemySeen = recordEnemySeen;
     ctx.recordEnemyKill = recordEnemyKill;
     ctx.getCodexProgress = getCodexProgress;
+    ctx.getCodexDamageMult = getCodexDamageMult;
+    ctx.getRoomVignettesCached = getRoomVignettesCached;
     ctx.getNearestRoomVignette = getNearestRoomVignette;
     ctx.stepVignetteDwell = stepVignetteDwell;
     ctx.inspectVignette = inspectVignette;

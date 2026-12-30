@@ -20,8 +20,8 @@ fun adProp(envKey: String, propKey: String, fallback: String): String =
         ?: adsProps.getProperty(propKey)?.takeIf { it.isNotBlank() }
         ?: fallback
 
-val appVersionName: String = (project.findProperty("appVersionName") as String?) ?: "3.0.40"
-val appVersionCode: Int = ((project.findProperty("appVersionCode") as String?) ?: "30040").toInt()
+val appVersionName: String = (project.findProperty("appVersionName") as String?) ?: "3.0.42"
+val appVersionCode: Int = ((project.findProperty("appVersionCode") as String?) ?: "30042").toInt()
 val adsDefaultEnabled: String = (project.findProperty("adsEnabledDefault") as String?) ?: "false"
 
 val releaseKeystorePath: String? = System.getenv("PLAY_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }

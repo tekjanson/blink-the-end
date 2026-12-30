@@ -228,18 +228,42 @@
     A.ctx.fillStyle = hasPts ? "#6ee7b7" : "#fef08a";
     A.ctx.fillText(rTxt, rightX + 20, rightY + rightH * 0.52);
 
+    // Row 57: Inline Salvage Thermos Flask pill inside the single top HUD band (NEVER hangs below leftH!)
+    const flaskActive = g.phase === "playing" && ((g.flaskCharges || 0) > 0 || (g.flaskCharge || 0) > 0);
+    const baseAvailW = rightX - (padL + leftW) - gap * 2;
+    let showInlineFlask = false;
+    let centerStart = padL + leftW;
+    if (flaskActive) {
+      const flW = Math.min(76, Math.max(54, Math.round(baseAvailW * 0.28)));
+      if (rightX - (padL + leftW + gap + flW) - gap * 2 >= 62) {
+        showInlineFlask = true;
+        const flX = padL + leftW + gap;
+        const flY = rightY;
+        const flH = rightH;
+        const fc = g.flaskCharges || 0;
+        const fFill = fc >= (g.flaskMaxCharges || 2) ? 1 : ((g.flaskCharge || 0) / 100);
+        drawGlassPill(flX, flY, flW, flH, fc > 0 ? "rgba(52,211,153,0.82)" : "rgba(148,163,184,0.40)");
+        bar(flX + 24, flY + flH * 0.5 - 3, flW - 31, 6, fFill, fc > 0 ? "#34d399" : "#6ee7b7");
+        A.ctx.textAlign = "left"; A.ctx.textBaseline = "middle";
+        A.ctx.font = `800 ${Math.max(9, Math.min(11, Math.round(leftH * 0.26)))}px ui-sans-serif, system-ui, sans-serif`;
+        A.ctx.fillStyle = fc > 0 ? "#6ee7b7" : "#94a3b8";
+        A.ctx.fillText("⚗" + String(fc), flX + 6, flY + flH * 0.52);
+        centerStart = flX + flW;
+      }
+    }
+
     // Center Pill: compact Floor · Room (+ Seals only when active)
     const rmTag = rm.type === ROOM_BOSS ? (rm.cleared ? "PORTAL" : "BOSS") : (rm.isEliteRoom && !rm.cleared ? "ELITE" : (rm.hasSeal && !rm.sealBroken ? "SEAL" : (rm.type === ROOM_HEAL ? "HEAL" : (rm.type === ROOM_SHRINE ? "SHRINE" : (rm.type === ROOM_FORGE ? "FORGE" : (rm.type === ROOM_SHOP ? "SHOP" : (rm.type === ROOM_TREASURE ? "RELIC" : (rm.type === ROOM_START ? "START" : "FIGHT"))))))));
     const sealTxt = ((g.floorSealsRequired || 0) > 0 && (g.floorSealsBroken || 0) < g.floorSealsRequired) ? ` ♦${g.floorSealsBroken}/${g.floorSealsRequired}` : "";
     const cTxt = `F${g.floorNum} · ${rmTag}${sealTxt}`;
     const cFont = `800 ${Math.max(10, Math.min(13, Math.round(leftH * 0.30)))}px ui-sans-serif, system-ui, sans-serif`;
     A.ctx.font = cFont;
-    const availCenterW = rightX - (padL + leftW) - gap * 2;
+    const availCenterW = rightX - centerStart - gap * 2;
     if (availCenterW >= 62) {
       const cDisp = fit([cTxt, `F${g.floorNum}${sealTxt}`], availCenterW - 16);
       const centerW = Math.min(availCenterW, Math.max(60, Math.round(tw(cDisp) + 20)));
       const centerH = rightH;
-      const centerX = padL + leftW + Math.round((availCenterW + gap * 2 - centerW) * 0.5);
+      const centerX = centerStart + Math.round((availCenterW + gap * 2 - centerW) * 0.5);
       drawGlassPill(centerX, rightY, centerW, centerH, biome.accent);
       A.ctx.textAlign = "center"; A.ctx.fillStyle = "#f8fafc"; A.ctx.font = cFont;
       A.ctx.fillText(cDisp, centerX + centerW * 0.5, rightY + centerH * 0.52);
@@ -320,35 +344,78 @@
       }
     }
     A.ctx.restore();
-    // Row 51: compact Salvage Thermos flask indicator beneath left HUD pill
-    if (g.phase === "playing" && ((g.flaskCharges || 0) > 0 || (g.flaskCharge || 0) > 0)) {
-      const flW = Math.min(118, leftW * 0.62), flH = 16, flX = padL, flY = py + leftH + 4;
-      drawGlassPill(flX, flY, flW, flH, (g.flaskCharges || 0) > 0 ? "rgba(52,211,153,0.8)" : "rgba(148,163,184,0.38)");
-      const fFill = (g.flaskCharges || 0) >= (g.flaskMaxCharges || 2) ? 1 : ((g.flaskCharge || 0) / 100);
-      bar(flX + 26, flY + 5.5, flW - 34, 5, fFill, (g.flaskCharges || 0) > 0 ? "#34d399" : "#6ee7b7");
-      A.ctx.textAlign = "left"; A.ctx.font = `800 9px ui-sans-serif, system-ui, sans-serif`;
-      A.ctx.fillStyle = (g.flaskCharges || 0) > 0 ? "#6ee7b7" : "#94a3b8";
-      A.ctx.fillText("⚗" + String(g.flaskCharges || 0), flX + 7, flY + flH * 0.54);
+    // Row 57: Ultra-narrow fallback only when inline pill didn't fit & touch topbar isn't showing flask
+    const touchShowsFlask = A.isTouchUiActive && A.isTouchUiActive();
+    if (flaskActive && !showInlineFlask && !touchShowsFlask) {
+      const fW = 36, fH = 14, fX = padL + leftW - fW - 4, fY = py + leftH - fH - 2;
+      const fc = g.flaskCharges || 0;
+      A.ctx.save();
+      rrect(fX, fY, fW, fH, 4);
+      A.ctx.fillStyle = "rgba(8,12,22,0.88)";
+      A.ctx.fill();
+      A.ctx.strokeStyle = fc > 0 ? "rgba(52,211,153,0.85)" : "rgba(148,163,184,0.45)";
+      A.ctx.lineWidth = 1;
+      A.ctx.stroke();
+      A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle";
+      A.ctx.font = `800 8.5px ui-sans-serif, system-ui, sans-serif`;
+      A.ctx.fillStyle = fc > 0 ? "#6ee7b7" : "#94a3b8";
+      A.ctx.fillText("⚗" + String(fc), fX + fW * 0.5, fY + fH * 0.52);
+      A.ctx.restore();
     }
-    // Row 54: diegetic environmental storytelling dwell-bark speech bubble
+    // Row 54 & 63: diegetic environmental storytelling dwell-bark speech bubble with word-wrap & clip
     if (g.phase === "playing" && g.activeVignetteBark && g.activeVignetteBark.timer > 0) {
       const bk = g.activeVignetteBark;
       const alpha = Math.min(1, bk.timer / 0.5);
-      const bW = Math.min(W - padL - padR - 20, 310), bH = 44;
-      const bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, pex - bW * 0.5));
-      const bY = Math.max(py + leftH + 26, Math.min(H - pb - bH - 18, pey - 108 * hudSc));
+      const bW = Math.min(W - padL - padR - 20, 340);
+      const innerW = Math.max(120, bW - 20);
       A.ctx.save();
       A.ctx.globalAlpha = alpha;
+      A.ctx.font = `600 10.5px ui-sans-serif, system-ui, sans-serif`;
+      const rawTxt = String(bk.text || "").replace(/\s+/g, " ").trim();
+      const words = rawTxt ? rawTxt.split(" ") : [];
+      const lines = [];
+      let cur = "";
+      for (let wi = 0; wi < words.length; wi += 1) {
+        const wd = words[wi];
+        const cand = cur ? (cur + " " + wd) : wd;
+        if (A.ctx.measureText(cand).width <= innerW) {
+          cur = cand;
+        } else {
+          if (cur) lines.push(cur);
+          cur = wd;
+          if (lines.length >= 2) break;
+        }
+      }
+      if (cur && lines.length < 3) lines.push(cur);
+      const usedWords = lines.join(" ").split(" ").filter(Boolean).length;
+      if (lines.length > 0 && usedWords < words.length) {
+        let last = lines[lines.length - 1];
+        while (last.length > 1 && A.ctx.measureText(last + "…").width > innerW) {
+          const sp = last.lastIndexOf(" ");
+          last = sp > 0 ? last.slice(0, sp) : last.slice(0, -1);
+        }
+        lines[lines.length - 1] = last.replace(/[.,;:\s]+$/, "") + "…";
+      }
+      if (!lines.length) lines.push("");
+      const lineH = 14;
+      const bH = 22 + lines.length * lineH + 8;
+      const bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, pex - bW * 0.5));
+      const bMinY = (A.isTouchUiActive && A.isTouchUiActive()) ? (py + leftH + 48) : (py + leftH + 14);
+      const bY = Math.max(bMinY, Math.min(H - pb - bH - 18, pey - (bH + 64) * hudSc));
       drawGlassPill(bX, bY, bW, bH, "rgba(217,155,82,0.78)");
+      A.ctx.beginPath();
+      A.ctx.rect(bX + 4, bY + 2, bW - 8, bH - 4);
+      A.ctx.clip();
       A.ctx.textAlign = "left"; A.ctx.textBaseline = "middle";
       A.ctx.font = `900 9px ui-sans-serif, system-ui, sans-serif`;
       A.ctx.fillStyle = bk.color || "#fde68a";
-      A.ctx.fillText(String(bk.speaker || "MARCY").toUpperCase() + " · " + String(bk.title || ""), bX + 10, bY + 12);
+      const headerTxt = String(bk.speaker || "MARCY").toUpperCase() + " · " + String(bk.title || "");
+      A.ctx.fillText(headerTxt, bX + 10, bY + 12, innerW);
       A.ctx.font = `600 10.5px ui-sans-serif, system-ui, sans-serif`;
       A.ctx.fillStyle = "#f1f5f9";
-      const txt = String(bk.text || "");
-      const clipped = txt.length > 62 ? txt.slice(0, 60) + "…" : txt;
-      A.ctx.fillText(clipped, bX + 10, bY + 29);
+      for (let li = 0; li < lines.length; li += 1) {
+        A.ctx.fillText(lines[li], bX + 10, bY + 27 + li * lineH, innerW);
+      }
       A.ctx.restore();
     }
     // Centered Objective Mini-Game HUD Bar (active combat rooms only)

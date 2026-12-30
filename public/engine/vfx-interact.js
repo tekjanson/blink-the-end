@@ -197,6 +197,12 @@
       if (rm.type === ROOM_TREASURE && !rm.rewardTaken && Math.hypot(g.px - ROOM_W * 0.5, g.py - ROOM_H * 0.5) < 120) {
         return { text: "[A] CLAIM RELIC + GEAR", x: ROOM_W * 0.5, y: ROOM_H * 0.5, z: 18, kind: "treasure" };
       }
+      if (ctx.getNearestGroundLoot) {
+        const loot = ctx.getNearestGroundLoot(rm, 86);
+        if (loot && loot.item) {
+          return { text: "[A] PICK UP " + loot.item.name.toUpperCase(), x: loot.x, y: loot.y, z: 16, kind: "groundLoot", loot };
+        }
+      }
       if (rm.lorePuzzle && rm.lorePuzzle.active && !rm.lorePuzzle.collected && Math.hypot(g.px - rm.lorePuzzle.x, g.py - rm.lorePuzzle.y) < 118 && g.pz >= rm.lorePuzzle.z - 42) {
         return { text: "[A] COLLECT LORE RELIC", x: rm.lorePuzzle.x, y: rm.lorePuzzle.y, z: rm.lorePuzzle.z + 24, kind: "lore" };
       }
@@ -322,11 +328,18 @@
         const chestG = (ctx.BAL.economy && ctx.BAL.economy.treasureGold != null) ? ctx.BAL.economy.treasureGold : 12;
         g.gold += chestG;
         g.totalGoldEarned += chestG;
-        ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, g.floorNum >= 3 ? RAR_RARE : RAR_COMMON));
+        const chestGear = ctx.rollGear(-1, g.floorNum, g.floorNum >= 3 ? RAR_RARE : RAR_COMMON);
+        if (ctx.spawnGroundLoot) ctx.spawnGroundLoot(chestGear, ROOM_W * 0.5 + 48, ROOM_H * 0.5 + 16); else ctx.addGearToBag(chestGear);
         spawnRing(ROOM_W * 0.5, ROOM_H * 0.5, 160, "#facc15", 0.42);
-        ctx.setBanner("TREASURE CHEST: +" + chestG + "G + GEAR!", 2.4);
+        ctx.setBanner("TREASURE CHEST: +" + chestG + "G + GEAR DROP!", 2.4);
         onSfx("levelUp");
         return true;
+      }
+      if (ctx.getNearestGroundLoot) {
+        const loot = ctx.getNearestGroundLoot(rm, 86);
+        if (loot && loot.item && ctx.pickupGroundLoot) {
+          return ctx.pickupGroundLoot(loot.uid, true);
+        }
       }
       if (rm.lorePuzzle && rm.lorePuzzle.active && !rm.lorePuzzle.collected && Math.hypot(g.px - rm.lorePuzzle.x, g.py - rm.lorePuzzle.y) < 118 && g.pz >= rm.lorePuzzle.z - 42) {
         rm.lorePuzzle.collected = true;

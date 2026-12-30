@@ -119,6 +119,10 @@
       g.activeVignetteBark = null;
       g.vignetteDwellKey = "";
       g.vignetteDwellT = 0;
+      g.runSeenVignettes = [];
+      g.codexNotice = null;
+      g.floorEntrySnapshot = null;
+      g.floorRetries = 0;
       g.flaskCharge = 50;
       g.flaskCharges = 0;
       g.flaskMaxCharges = 2;

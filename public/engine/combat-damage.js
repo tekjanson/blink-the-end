@@ -68,6 +68,38 @@
       else if (ctx.hasRoomCard(16) && g.hp < g.maxHp * 0.65) ctx.triggerRoomTrap("low-hp");
     }
 
+    function applyEnemyStun(e, rawDur, optsStun) {
+      if (!e || e.hp <= 0) return 0;
+      const d = Number(rawDur) || 0;
+      if (d <= 0) return 0;
+      const o = optsStun || {};
+      if (e.kind >= 7) {
+        if ((e.bossPoiseT || 0) > 0) {
+          if ((e.poiseTxtCd || 0) <= 0 && !o.silent) {
+            e.poiseTxtCd = 0.7;
+            ctx.spawnText(e.x, e.y - e.radius - 26, "POISE!", "#fbbf24");
+          }
+          return 0;
+        }
+        const count = e.bossStunCount || 0;
+        if (count >= 3) {
+          e.bossPoiseT = 3.0;
+          e.bossStunCount = 0;
+          e.bossStunDecayT = 0;
+          if (!o.silent) ctx.spawnText(e.x, e.y - e.radius - 30, "UNSTOPPABLE!", "#f97316");
+          return 0;
+        }
+        const scaled = Math.min(0.55, d * 0.35 * Math.pow(0.5, count));
+        if (scaled < 0.08) return 0;
+        e.stunT = Math.max(e.stunT || 0, scaled);
+        e.bossStunCount = count + 1;
+        e.bossStunDecayT = 4.5;
+        return scaled;
+      }
+      e.stunT = Math.max(e.stunT || 0, d);
+      return d;
+    }
+
     function damageEnemy(e, raw, kb, kbAng, label, fromBlink, srcX = g.px, srcY = g.py, isPlunge = false, allowChain = true) {
       if (!e || e.hp <= 0 || e.spawnT > 0) return;
       if (e.dashOnly && !fromBlink && ctx.hasMechanic("blink")) {
@@ -97,7 +129,7 @@
         }
       }
       if (isPlunge && !guarded) {
-        d *= 1.35; e.stunT = Math.max(e.stunT, 1.1);
+        d *= 1.35; applyEnemyStun(e, 1.1);
         if (e.hasShield) e.shieldBrokenT = 2.4;
         g.plungeCrits += 1; tag = "PLUNGE CRIT!";
       }
@@ -127,6 +159,7 @@
         ctx.applyBurnStack(e, 1);
       }
       if (e.kind === 10 && g.cores.some((c) => c.hp > 0)) d *= 0.35;
+      if (ctx.getCodexDamageMult) d *= ctx.getCodexDamageMult(e.kind);
       if (kb > 0 && g.techs[6]) kb *= 1.75;
 
       if (!Number.isFinite(d)) d = 0;
@@ -349,7 +382,10 @@
         const idx = g.crates.indexOf(c); if (idx >= 0) g.crates.splice(idx, 1);
         g.cratesSmashed += 1; ctx.spawnParts(c.x, c.y, "#d99b52", 12, 180); const ECc = ctx.BAL.economy || {}; ctx.spawnPickup(c.x, c.y, 0, (ECc.goldCrateMin != null ? ECc.goldCrateMin : 5) + randInt(ECc.goldCrateSpread || 5));
         if (ctx.addFlaskCharge) ctx.addFlaskCharge(8);
-        if (randInt(100) < 10) ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, RAR_COMMON));
+        if (randInt(100) < 10) {
+          const dropIt = ctx.rollGear(-1, g.floorNum, RAR_COMMON);
+          if (ctx.spawnGroundLoot) ctx.spawnGroundLoot(dropIt, c.x, c.y); else ctx.addGearToBag(dropIt);
+        }
         else if (randInt(100) < (g.hp < g.maxHp * 0.85 ? 38 : 25)) ctx.spawnPickup(c.x + 12, c.y, 1, 14);
         onSfx("scrap");
       } else if (c.kind === CRATE_TNT) {
@@ -377,7 +413,16 @@
       }
       let len = Math.hypot(ax, ay); if (len < 0.05) { ax = Math.cos(g.pAngle); ay = Math.sin(g.pAngle); len = 1; }
       ax /= len; ay /= len;
-      const pt = { x: clamp(g.px + ax * maxR, WALL_T + 34, ROOM_W - WALL_T - 34), y: clamp(g.py + ay * maxR, WALL_T + 34, ROOM_H - WALL_T - 34) };
+      // Row 62: Precision Fold (Phantom Tech T2, g.techs[1]) enables variable-distance Blink via stick deflection
+      const varActive = Boolean(g.techs && g.techs[1]);
+      let desiredR = maxR;
+      if (varActive && moveMag > 0.15) {
+        const stickFrac = clamp((moveMag - 0.15) / 0.85, 0, 1);
+        desiredR = maxR * (0.28 + 0.72 * stickFrac);
+      }
+      g.blinkVariableActive = varActive;
+      g.blinkDesiredR = desiredR;
+      const pt = { x: clamp(g.px + ax * desiredR, WALL_T + 34, ROOM_W - WALL_T - 34), y: clamp(g.py + ay * desiredR, WALL_T + 34, ROOM_H - WALL_T - 34) };
       g.blinkSnapUid = 0;
       g.blinkSnapAnchorIdx = -1;
       let bestD = 9999;
@@ -389,6 +434,7 @@
         const effMax = e.isFlying ? maxR + 78 : maxR + 56;
         const minDot = e.isFlying ? 0.54 : 0.62;
         if (d > effMax || d < 0.01) continue;
+        if (varActive && moveMag > 0.15 && Math.abs(d - desiredR) > 95) continue;
         const align = d < 8 ? 1.0 : (vx * ax + vy * ay) / d;
         if (align > minDot && d < bestD) {
           bestD = d;
@@ -444,6 +490,6 @@
       }
     }
 
-    ctx.triggerPlayerDeath = triggerPlayerDeath; ctx.hurtPlayer = hurtPlayer; ctx.damageEnemy = damageEnemy; ctx.detonateTnt = detonateTnt; ctx.hitCrate = hitCrate; ctx.updateBlinkTarget = updateBlinkTarget;
+    ctx.triggerPlayerDeath = triggerPlayerDeath; ctx.hurtPlayer = hurtPlayer; ctx.applyEnemyStun = applyEnemyStun; ctx.damageEnemy = damageEnemy; ctx.detonateTnt = detonateTnt; ctx.hitCrate = hitCrate; ctx.updateBlinkTarget = updateBlinkTarget;
   };
 });

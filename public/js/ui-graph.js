@@ -24,9 +24,86 @@
     "tech-tree": "Spend skill points across 3 branches (12 upgrades) to reshape Blink and combat power.",
     "shop-forge": "Spend gold to buy gear upgrades, auto-equip better slots, or forge items from +1 to +5.",
     "gear-inv": "Equip weapons, cores, and charms to scale HP, damage, speed, and visible hero gear growth.",
-    "boss-portal": "Descend floors F1–F5 to face the Boss and unlock new progression tiers and deck presets.",
+    "boss-portal": "Descend floors F1–F10 to face each warden & The Steward AI, unlocking runners and deck presets.",
     "deck-presets": "Save custom Season and Eternal decks between runs to shape your next climb from Room 1.",
+    "flask-sustain": "Salvage Thermos charges from stylish kills, backstabs, crates, and vignettes — tap [R]/Flask or auto-sip at <=25% HP.",
+    "barrel-hazard": "Fuel drums spawn randomly: interact [A]/ARM for a safe 2s fuse, or slash them directly for a lethal blast.",
+    "env-story": "30 rare End of Us artifacts across Prologue–Epilogue trigger dwell barks, +35% Thermos, +4G, and +4 Mastery XP.",
+    "enemy-codex": "Machine Field Codex tracks Seen/Slain tiers across 10 foes, unlocking 3 lore cards and +4%/+8% tactical damage.",
+    "hero-unlocks": "Story-driven unlocks: start as Marcy, then meet Lexi (Ch. 2), Arthur (Ch. 5), and Dr. Miller (Summit).",
   };
+  A.DOMAIN_COLORS = {
+    combat: "#38bdf8",
+    sustain: "#34d399",
+    world: "#f97316",
+    progression: "#fbbf24",
+    narrative: "#d99b52",
+    meta: "#c084fc",
+  };
+
+  // WebView 74 safe shape grammar renderer for distinct system roles
+  function drawNodeShapePath(gc, shape, cx, cy, w, h) {
+    const hw = w * 0.5, hh = h * 0.5;
+    if (shape === "diamond") {
+      gc.beginPath();
+      gc.moveTo(cx, cy - hh - 4);
+      gc.lineTo(cx + hw + 6, cy);
+      gc.lineTo(cx, cy + hh + 4);
+      gc.lineTo(cx - hw - 6, cy);
+      gc.closePath();
+    } else if (shape === "hex") {
+      const cut = Math.min(18, hw * 0.34);
+      gc.beginPath();
+      gc.moveTo(cx - hw + cut, cy - hh);
+      gc.lineTo(cx + hw - cut, cy - hh);
+      gc.lineTo(cx + hw, cy);
+      gc.lineTo(cx + hw - cut, cy + hh);
+      gc.lineTo(cx - hw + cut, cy + hh);
+      gc.lineTo(cx - hw, cy);
+      gc.closePath();
+    } else if (shape === "octagon") {
+      const c = 10;
+      gc.beginPath();
+      gc.moveTo(cx - hw + c, cy - hh);
+      gc.lineTo(cx + hw - c, cy - hh);
+      gc.lineTo(cx + hw, cy - hh + c);
+      gc.lineTo(cx + hw, cy + hh - c);
+      gc.lineTo(cx + hw - c, cy + hh);
+      gc.lineTo(cx - hw + c, cy + hh);
+      gc.lineTo(cx - hw, cy + hh - c);
+      gc.lineTo(cx - hw, cy - hh + c);
+      gc.closePath();
+    } else if (shape === "shield") {
+      gc.beginPath();
+      gc.moveTo(cx - hw, cy - hh);
+      gc.lineTo(cx + hw, cy - hh);
+      gc.lineTo(cx + hw, cy + hh * 0.15);
+      gc.lineTo(cx, cy + hh + 5);
+      gc.lineTo(cx - hw, cy + hh * 0.15);
+      gc.closePath();
+    } else if (shape === "triangle") {
+      gc.beginPath();
+      gc.moveTo(cx, cy - hh - 5);
+      gc.lineTo(cx + hw + 4, cy + hh + 2);
+      gc.lineTo(cx - hw - 4, cy + hh + 2);
+      gc.closePath();
+    } else if (shape === "star") {
+      const nPts = 6;
+      gc.beginPath();
+      for (let i = 0; i < nPts * 2; i += 1) {
+        const ang = (i * Math.PI) / nPts - Math.PI * 0.5;
+        const rx = i % 2 === 0 ? hw + 6 : hw - 6;
+        const ry = i % 2 === 0 ? hh + 6 : hh - 4;
+        const px = cx + Math.cos(ang) * rx;
+        const py = cy + Math.sin(ang) * ry;
+        if (i === 0) gc.moveTo(px, py);
+        else gc.lineTo(px, py);
+      }
+      gc.closePath();
+    } else {
+      A.drawRoundedRectPath(gc, cx - hw, cy - hh, w, h, Math.min(18, hh));
+    }
+  }
   A.GRAPH_TIER_META = [
     ["micro", "MICRO LOOP — Seconds"],
     ["room", "ROOM DUEL LOOP — 30–60s"],
@@ -77,7 +154,7 @@
           "data-node-id": n.id,
         }, [
           A.el("span", { className: `bb-graph-dot bb-dot-${st}` }),
-          A.el("span", { textContent: n.label }),
+          A.el("span", { textContent: (n.symbol ? (n.symbol + " ") : "") + n.label }),
         ]);
         chip.addEventListener("click", () => {
           selectGraphNode(n.id);
@@ -105,13 +182,21 @@
       A.graphDetailTier.textContent = node.tier.toUpperCase();
       A.graphDetailTier.className = `bb-graph-tier-pill bb-tier-${node.tier}`;
     }
-    if (A.graphDetailTitle) A.graphDetailTitle.textContent = node.label;
+    const incomingEdges = edges.filter((e) => e.to === node.id);
+    const outgoingEdges = edges.filter((e) => e.from === node.id);
+    if (A.graphDetailTitle) {
+      A.graphDetailTitle.textContent = (node.symbol ? (node.symbol + " ") : "") + node.label;
+    }
     if (A.graphDetailStatus) {
-      A.graphDetailStatus.textContent = st.toUpperCase();
+      A.graphDetailStatus.textContent = `${(node.domain || node.tier).toUpperCase()} · ${incomingEdges.length} IN · ${outgoingEdges.length} OUT · ${st.toUpperCase()}`;
       A.graphDetailStatus.className = `bb-graph-status-pill bb-status-${st}`;
     }
     if (A.graphDetailDesc) {
-      A.graphDetailDesc.textContent = A.GRAPH_NODE_DOCS[node.id] || "Part of the interlocking Blink the End gameplay loop.";
+      const baseDesc = A.GRAPH_NODE_DOCS[node.id] || "Part of the interlocking Blink the End gameplay loop.";
+      const anchor = data.immersionCoverage && data.immersionCoverage.anchors && data.immersionCoverage.anchors[node.id];
+      A.graphDetailDesc.textContent = anchor
+        ? `${baseDesc} [${anchor.loreChapter}: ${anchor.signifier}]`
+        : baseDesc;
     }
     const buildEdgeChips = (container, list, isIncoming) => {
       if (!container) return;
@@ -231,26 +316,27 @@
     }
     gc.globalAlpha = 1;
 
-    // Nodes (rounded rectangles via drawRoundedRectPath — WebView 74 safe!)
+    // Nodes with domain-specific shape & symbol grammar (WebView 74 safe!)
     gc.textAlign = "center";
     gc.textBaseline = "middle";
     for (const n of data.nodes || []) {
       const nx = n.x * gw, ny = n.y * gh;
       const isSel = n.id === activeId;
       const isConn = !activeId || connected.has(n.id);
-      const bw = isSel ? 150 : 138;
-      const bh = isSel ? 46 : 40;
-      const bc = n.tier === "micro" ? "#38bdf8" : (n.tier === "room" ? "#f97316" : (n.tier === "run" ? "#34d399" : "#facc15"));
+      const bw = isSel ? 132 : 118;
+      const bh = isSel ? 40 : 34;
+      const bc = (A.DOMAIN_COLORS && A.DOMAIN_COLORS[n.domain]) || (n.tier === "micro" ? "#38bdf8" : (n.tier === "room" ? "#f97316" : (n.tier === "run" ? "#34d399" : "#facc15")));
       gc.globalAlpha = isConn ? 1 : 0.62;
       gc.fillStyle = isSel ? "#2c220a" : "#0f172a";
-      A.drawRoundedRectPath(gc, nx - bw * 0.5, ny - bh * 0.5, bw, bh, 8);
+      drawNodeShapePath(gc, n.shape || "pill", nx, ny, bw, bh);
       gc.fill();
       gc.strokeStyle = isSel ? "#facc15" : bc;
-      gc.lineWidth = isSel ? 4 : 2;
+      gc.lineWidth = isSel ? 3.5 : 2;
       gc.stroke();
       gc.fillStyle = isSel ? "#fef08a" : "#f8fafc";
-      gc.font = isSel ? "900 14px ui-sans-serif, system-ui, sans-serif" : "700 14px ui-sans-serif, system-ui, sans-serif";
-      gc.fillText(n.label, nx, ny);
+      gc.font = isSel ? "900 11.5px ui-sans-serif, system-ui, sans-serif" : "700 11px ui-sans-serif, system-ui, sans-serif";
+      const lbl = (n.symbol ? (n.symbol + " ") : "") + n.label;
+      gc.fillText(lbl, nx, n.shape === "triangle" ? ny + 4 : ny);
     }
     gc.globalAlpha = 1;
 
@@ -290,6 +376,7 @@
       A.clearEl(A.graphSubScores);
       const labels = [
         ["loopClosure", "Loop Closure"],
+        ["systemAlignment", "System Alignment"],
         ["mechanicActivation", "Mechanics"],
         ["feedbackBalance", "Duel Balance"],
         ["buildDiversity", "Build Diversity"],

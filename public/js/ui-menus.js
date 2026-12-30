@@ -10,7 +10,7 @@
   }
 
   function syncVersionBadges() {
-    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.40";
+    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.42";
     const label = "v" + String(ver).replace(/^v/i, "");
     if (A.titleVersionBadge) A.titleVersionBadge.textContent = label;
     if (A.pauseVersionBadge) A.pauseVersionBadge.textContent = label;
@@ -50,6 +50,7 @@
         player: HEROES[g.heroIdx].name, hero: HEROES[g.heroIdx].id, mode: "blink-v8",
         wave: g.floorNum, score: g.score, kills: g.kills, bonks: g.backstabs,
         strategistDefeated: g.strategistDefeated, mrDataDefeated: g.strategistDefeated,
+        retryAssisted: (g.floorRetries || 0) > 0,
         durationSec: Math.round(g.time), weapons: [SIDEARMS[A.engine.currentGunId()].name],
         perks: TECHS.filter((_, idx) => g.techs[idx]).map((e) => e.name),
       }),
@@ -143,7 +144,20 @@
         A.uiFocus.endZone = "buttons";
       }
     }
-    const endBtns = [A.btnEndRestart, A.btnEndBoss, A.btnEndTitle].filter((b) => b && !b.classList.contains("hidden"));
+    const btnEndRetry = document.getElementById("btnEndRetryFloor");
+    if (btnEndRetry) {
+      const canRetry = g.phase === "gameover" && (g.runRule === "retry-floor" || A.runRulePref === "retry-floor") && Boolean(g.floorEntrySnapshot);
+      btnEndRetry.classList.toggle("hidden", !canRetry);
+      if (canRetry) btnEndRetry.textContent = "RETRY FLOOR " + String(g.floorEntrySnapshot.floorNum || g.floorNum);
+      if (!btnEndRetry.dataset.boundRetry) {
+        btnEndRetry.dataset.boundRetry = "1";
+        btnEndRetry.addEventListener("click", () => {
+          A.audio.unlock();
+          if (A.engine.retryCurrentFloor && A.engine.retryCurrentFloor()) syncPhaseOverlays();
+        });
+      }
+    }
+    const endBtns = [btnEndRetry, A.btnEndRestart, A.btnEndBoss, A.btnEndTitle].filter((b) => b && !b.classList.contains("hidden"));
     if (endBtns.length > 0 && g.menuSel >= endBtns.length) g.menuSel = 0;
     endBtns.forEach((b, i) => {
       const active = A.uiFocus.endZone === "buttons" && i === g.menuSel;

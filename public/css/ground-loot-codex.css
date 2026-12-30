@@ -1,0 +1,112 @@
+/* Row 70: Non-blocking diegetic Ground Loot inline compare card & tiny clickable Codex Pill */
+.bb-ground-loot-card {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bb-hud-pad-b, 12px) + 56px);
+  transform: translateX(-50%);
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(92%, 410px);
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(217, 155, 82, 0.72);
+  background: rgba(8, 12, 22, 0.86);
+  color: #f8fafc;
+  pointer-events: auto;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.bb-gl-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.bb-gl-title {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bb-gl-sub {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bb-gl-delta-up { color: #34d399; }
+.bb-gl-delta-down { color: #f87171; }
+
+.bb-gl-actions {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.bb-gl-btn {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: rgba(30, 41, 59, 0.9);
+  color: #f8fafc;
+  font-size: 9.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bb-gl-btn-equip {
+  border-color: rgba(250, 204, 21, 0.8);
+  background: rgba(180, 120, 20, 0.35);
+  color: #fef08a;
+}
+
+.bb-codex-pill {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--bb-hud-top, 10px) + 48px);
+  transform: translateX(-50%);
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: min(82%, 280px);
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 155, 82, 0.78);
+  background: rgba(12, 16, 26, 0.88);
+  color: #fde68a;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.bb-codex-pill:hover {
+  border-color: #facc15;
+  background: rgba(28, 32, 46, 0.94);
+}
+
+html.bb-rot-landscape .bb-ground-loot-card {
+  bottom: calc(var(--bb-hud-pad-b, 10px) + 16px);
+  max-width: min(76%, 360px);
+}
+
+.bb-retry-floor-btn {
+  border-color: rgba(250, 204, 21, 0.85);
+  background: rgba(180, 118, 22, 0.32);
+  color: #fef08a;
+}

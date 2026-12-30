@@ -293,7 +293,7 @@
       const sampled = A.celPlayer.sampleCelClip(celSheet.meta, clipName, clipTime, { speedScale: 1 });
       const celH = targetH * 1.08;
       drewCel = A.celPlayer.drawCelFrame(c, celSheet, sampled.frame, 0, 30 * sc + glideFloatY, celH, {
-        facing: 1, flash: flash ? 0.8 : 0,
+        facing: 1, flash: flash ? 0.8 : 0, normalizeHeight: true, clipName,
         rimColor: A.paperRimEnabled ? "#f8f4e8" : "", rimAlpha: A.paperRimEnabled ? 0.9 : 0, rimBlur: 6,
       });
       if (slashing && A.celPlayer.isSheetReady("fx-slash-arc")) {

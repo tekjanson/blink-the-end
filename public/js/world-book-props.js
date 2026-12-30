@@ -280,9 +280,11 @@
       return res;
     }
 
-    function getBookCrateCanvas(pack) {
+    function getBookCrateCanvas(pack, customTag) {
       const pName = pack || "courtyard";
-      if (crateCache.has(pName)) return crateCache.get(pName);
+      const tagText = customTag || getPackStyle(pName).crateTag;
+      const ck = pName + "::" + tagText;
+      if (crateCache.has(ck)) return crateCache.get(ck);
       const st = getPackStyle(pName);
       const c = makeCanvas(96, 96);
       if (!c) return null;
@@ -323,13 +325,13 @@
       cx.fillStyle = "rgba(245,222,175,0.72)";
       cx.font = "900 10px ui-sans-serif, system-ui, sans-serif";
       cx.textAlign = "center"; cx.textBaseline = "middle";
-      cx.fillText(st.crateTag, 48, 61);
-      crateCache.set(pName, c);
+      cx.fillText(tagText, 48, 61);
+      crateCache.set(ck, c);
       return c;
     }
 
-    function drawBookSalvageCrate(ctx, cx, cy, s, sc, pack, hitFlash) {
-      const sprite = getBookCrateCanvas(pack);
+    function drawBookSalvageCrate(ctx, cx, cy, s, sc, pack, hitFlash, customTag) {
+      const sprite = getBookCrateCanvas(pack, customTag);
       if (!sprite) return false;
       ctx.save();
       ctx.fillStyle = "rgba(8,10,16,0.40)";

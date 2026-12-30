@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const GAME_VERSION = "3.0.40";
+  const GAME_VERSION = "3.0.42";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;
@@ -254,7 +254,7 @@
   // 12-Node 3-Branch Flexible Wetware Tech Tree (id = branch*4 + tier, driven by TECH_TUNING single source of truth)
   const TECHS = [
     { id: 0,  branch: 0, tier: 0, name: "Long Lunge",        badge: "PHANTOM T1", iconKey: "reach",   line1: "+" + TECH_TUNING.shadowReachRange + "px Blink range",            line2: "+" + TECH_TUNING.shadowReachExecPct + "% Exec (+" + TECH_TUNING.shadowReachFlowPct + "%/FLOW)", plainDesc: "Extends horizontal Blink dash reach and sharpens Execute output." },
-    { id: 1,  branch: 0, tier: 1, name: "Safe Recoil",       badge: "PHANTOM T2", iconKey: "bounce",  line1: "Safe bounce & stun on Exec miss", line2: "No Stumble + Chilling Decoy", plainDesc: "Eliminates stumble window on early Blink; bounces safely with stun." },
+    { id: 1,  branch: 0, tier: 1, name: "Precision Fold",    badge: "PHANTOM T2", iconKey: "bounce",  line1: "Variable-distance Blink via stick", line2: "Safe bounce + Chilling Decoy", plainDesc: "Pull stick partway to short-hop Blink, and bounces safely with stun on Exec miss." },
     { id: 2,  branch: 0, tier: 2, name: "Kinetic Loop",      badge: "PHANTOM T3", iconKey: "flow",    line1: "+1 Charge, -20% CD, FLOW x8",  line2: "Full refill on Exec kill", plainDesc: "Refunds Blink charge on clean Executes to chain through rooms." },
     { id: 3,  branch: 0, tier: 3, name: "Cascade Fault",     badge: "PHANTOM T4", iconKey: "reaper",  line1: "Exec kill Exposes nearby",     line2: TECH_TUNING.mastery4Mult + "x Branch Mastery (" + TECH_TUNING.mastery3Mult + "x at 3)", plainDesc: "Chain execution propagates a diagnostic Expose to nearby frames." },
     { id: 4,  branch: 1, tier: 0, name: "Updraft Rig",       badge: "SKY T1",     iconKey: "wings",   line1: "+18% Jump height",             line2: "+10% Glide speed", plainDesc: "Boosts vertical launch from floor vents and stabilizes glides." },
@@ -370,16 +370,16 @@
   ];
 
   const BIOMES = [
-    { floor: 1,  pack: "courtyard",    shortName: "F1: COURTYARDS",   fullName: "FLOOR 1: STALLED COURTYARDS",    floorTint: "rgb(112,116,122)", accent: "#d99b52", moteColor: "#f3d5a0", skyTop: "#24303c", skyMid: "#435361", skyBot: "#8b98a2", islandRim: "#5f6e78", gemColor: "#eab308" },
-    { floor: 2,  pack: "courtyard",    shortName: "F2: OVERPASS",     fullName: "FLOOR 2: SKY-BRIDGE OVERPASS",   floorTint: "rgb(96,120,136)",  accent: "#7ba7bd", moteColor: "#c6dde8", skyTop: "#1f2d38", skyMid: "#3c505e", skyBot: "#7d909b", islandRim: "#5c6f7d", gemColor: "#d99b52" },
-    { floor: 3,  pack: "foundry",      shortName: "F3: FOUNDRY",      fullName: "FLOOR 3: RUSTED FOUNDRY",        floorTint: "rgb(122,94,86)",   accent: "#c97a4b", moteColor: "#f2c199", skyTop: "#262324", skyMid: "#4b3830", skyBot: "#8a6850", islandRim: "#78533c", gemColor: "#eab308" },
-    { floor: 4,  pack: "coolant",      shortName: "F4: COOLANT",      fullName: "FLOOR 4: CRYO-COOLANT VAULTS",   floorTint: "rgb(88,120,134)",  accent: "#7ec4cf", moteColor: "#dbeff2", skyTop: "#182832", skyMid: "#2c4654", skyBot: "#68828e", islandRim: "#4f7280", gemColor: "#eab308" },
-    { floor: 5,  pack: "archives",     shortName: "F5: OBSERVATORY",  fullName: "FLOOR 5: DEAD OBSERVATORY",      floorTint: "rgb(104,100,128)", accent: "#b89b6a", moteColor: "#efe1c2", skyTop: "#1e222e", skyMid: "#3c4254", skyBot: "#757c8c", islandRim: "#5c6473", gemColor: "#d99b52" },
-    { floor: 6,  pack: "coolant",      shortName: "F6: ARC-FAULT",    fullName: "FLOOR 6: ARC-FAULT SPIRE",       floorTint: "rgb(92,110,132)",  accent: "#6aa8c7", moteColor: "#cbe3f0", skyTop: "#1a2533", skyMid: "#2e4157", skyBot: "#5c6f82", islandRim: "#4c6378", gemColor: "#eab308" },
-    { floor: 7,  pack: "archives",     shortName: "F7: ARCHIVES",     fullName: "FLOOR 7: MIRROR ARCHIVES",       floorTint: "rgb(112,96,120)",  accent: "#d1a666", moteColor: "#f5e1ba", skyTop: "#20212b", skyMid: "#474a57", skyBot: "#878480", islandRim: "#635c55", gemColor: "#d99b52" },
-    { floor: 8,  pack: "foundry",      shortName: "F8: REACTOR",      fullName: "FLOOR 8: THERMAL REACTOR",       floorTint: "rgb(126,106,82)",  accent: "#e09f3e", moteColor: "#fae0a2", skyTop: "#221f1c", skyMid: "#5c3b22", skyBot: "#b0763a", islandRim: "#8a5a2c", gemColor: "#7ec4cf" },
-    { floor: 9,  pack: "archives",     shortName: "F9: GATEWAY",      fullName: "FLOOR 9: SEALED GATEWAY",        floorTint: "rgb(116,88,96)",   accent: "#cf7a5e", moteColor: "#f5d4c6", skyTop: "#1d2026", skyMid: "#433a3d", skyBot: "#7e7872", islandRim: "#695d57", gemColor: "#eab308" },
-    { floor: 10, pack: "conservatory", shortName: "F10: SANCTUM",     fullName: "FLOOR 10: STEWARD'S SANCTUM",    floorTint: "rgb(110,114,126)", accent: "#e5b85c", moteColor: "#fbf0cc", skyTop: "#2b3842", skyMid: "#5e7075", skyBot: "#d9b97e", islandRim: "#788573", gemColor: "#85b58a" },
+    { floor: 1,  pack: "courtyard",    floorKey: "floor-f1",  wallKey: "wall-f1",  bookChapterRef: "Prologue · Ch. 1, 6, 9",  environment: "outdoor",      skyVisibility: 1.0,  obstacleStyle: "outdoor-planter",      stonePattern: "courtyard-brick",    floorGlaze: "rgba(92,84,72,0.10)",    wallTint: "rgba(116,90,74,0.10)",  wallColor: "#2e2420", wallTrim: "#9e8568", parapetCol: "#3a2d27", corniceCol: "#8a755b", atmosphere: "rain-leaves",      crateTag: "MBTA",   floorStencil: "F1 · OAK ST. COURTYARD", shortName: "F1: COURTYARDS",   fullName: "FLOOR 1: STALLED COURTYARDS",    floorTint: "rgb(112,116,122)", accent: "#d99b52", moteColor: "#f3d5a0", skyTop: "#24303c", skyMid: "#435361", skyBot: "#8b98a2", islandRim: "#5f6e78", gemColor: "#eab308" },
+    { floor: 2,  pack: "coolant",      floorKey: "floor-f2",  wallKey: "wall-f2",  bookChapterRef: "Ch. 11 & 19 · Longfellow", environment: "indoor",       skyVisibility: 0.28, obstacleStyle: "transit-stanchion",    stonePattern: "transit-slab",       floorGlaze: "rgba(56,82,110,0.16)",   wallTint: "rgba(42,68,96,0.16)",   wallColor: "#1b2633", wallTrim: "#d9b44a", parapetCol: "#141d28", corniceCol: "#4a637c", atmosphere: "transit-draft",    crateTag: "LINE-2", floorStencil: "F2 · SKY-BRIDGE",        shortName: "F2: OVERPASS",     fullName: "FLOOR 2: SKY-BRIDGE OVERPASS",   floorTint: "rgb(82,108,132)",  accent: "#d9b44a", moteColor: "#c6dde8", skyTop: "#1f2d38", skyMid: "#3c505e", skyBot: "#7d909b", islandRim: "#5c6f7d", gemColor: "#d99b52" },
+    { floor: 3,  pack: "foundry",      floorKey: "floor-f3",  wallKey: "wall-f3",  bookChapterRef: "Ch. 15 · Foundry Detour",  environment: "indoor",       skyVisibility: 0.08, obstacleStyle: "foundry-column",       stonePattern: "foundry-plate",      floorGlaze: "rgba(112,62,38,0.14)",   wallTint: "rgba(96,52,32,0.14)",   wallColor: "#261c17", wallTrim: "#c97a4b", parapetCol: "#1c1411", corniceCol: "#704832", atmosphere: "foundry-snow",     crateTag: "IRON-3", floorStencil: "F3 · FOUNDRY BAY",       shortName: "F3: FOUNDRY",      fullName: "FLOOR 3: RUSTED FOUNDRY",        floorTint: "rgb(122,94,86)",   accent: "#c97a4b", moteColor: "#f2c199", skyTop: "#262324", skyMid: "#4b3830", skyBot: "#8a6850", islandRim: "#78533c", gemColor: "#eab308" },
+    { floor: 4,  pack: "coolant",      floorKey: "floor-f4",  wallKey: "wall-f4",  bookChapterRef: "Ch. 7 & 21 · Mercy Vault", environment: "indoor",       skyVisibility: 0.0,  obstacleStyle: "cryo-manifold",        stonePattern: "cryo-grate",         floorGlaze: "rgba(42,106,124,0.16)",  wallTint: "rgba(32,88,104,0.14)",  wallColor: "#14262e", wallTrim: "#7ec4cf", parapetCol: "#0e1c22", corniceCol: "#4a7a88", atmosphere: "cryo-mist",        crateTag: "CRYO-4", floorStencil: "F4 · COOLANT VAULT",     shortName: "F4: COOLANT",      fullName: "FLOOR 4: CRYO-COOLANT VAULTS",   floorTint: "rgb(88,120,134)",  accent: "#7ec4cf", moteColor: "#dbeff2", skyTop: "#182832", skyMid: "#2c4654", skyBot: "#68828e", islandRim: "#4f7280", gemColor: "#eab308" },
+    { floor: 5,  pack: "archives",     floorKey: "floor-f5",  wallKey: "wall-f5",  bookChapterRef: "Ch. 17 & 5 · Observatory", environment: "indoor",       skyVisibility: 0.18, obstacleStyle: "observatory-pier",     stonePattern: "observatory-rings",  floorGlaze: "rgba(52,48,88,0.16)",    wallTint: "rgba(42,40,76,0.14)",   wallColor: "#1c1a2e", wallTrim: "#a398c8", parapetCol: "#141222", corniceCol: "#565078", atmosphere: "starlight-dust",   crateTag: "OBS-5",  floorStencil: "F5 · OBSERVATORY",       shortName: "F5: OBSERVATORY",  fullName: "FLOOR 5: DEAD OBSERVATORY",      floorTint: "rgb(104,100,128)", accent: "#b89b6a", moteColor: "#efe1c2", skyTop: "#1e222e", skyMid: "#3c4254", skyBot: "#757c8c", islandRim: "#5c6473", gemColor: "#d99b52" },
+    { floor: 6,  pack: "coolant",      floorKey: "floor-f6",  wallKey: "wall-f6",  bookChapterRef: "Ch. 19 & 20 · Park St.",   environment: "indoor",       skyVisibility: 0.08, obstacleStyle: "arc-pylon",            stonePattern: "arc-conduit",        floorGlaze: "rgba(38,62,112,0.16)",   wallTint: "rgba(28,48,92,0.16)",   wallColor: "#151e33", wallTrim: "#67b7e8", parapetCol: "#0f1626", corniceCol: "#3f6090", atmosphere: "arc-sparks",       crateTag: "ARC-6",  floorStencil: "F6 · ARC SPIRE",         shortName: "F6: ARC-FAULT",    fullName: "FLOOR 6: ARC-FAULT SPIRE",       floorTint: "rgb(92,110,132)",  accent: "#6aa8c7", moteColor: "#cbe3f0", skyTop: "#1a2533", skyMid: "#2e4157", skyBot: "#5c6f82", islandRim: "#4c6378", gemColor: "#eab308" },
+    { floor: 7,  pack: "archives",     floorKey: "floor-f7",  wallKey: "wall-f7",  bookChapterRef: "Ch. 21 · Mirror Archive",  environment: "indoor",       skyVisibility: 0.14, obstacleStyle: "archive-pilaster",     stonePattern: "marble-parquet",     floorGlaze: "rgba(116,96,68,0.12)",   wallTint: "rgba(92,76,54,0.12)",   wallColor: "#2b251f", wallTrim: "#d1a666", parapetCol: "#1f1a15", corniceCol: "#8a724d", atmosphere: "library-sunbeams", crateTag: "BPL-7",  floorStencil: "F7 · MIRROR ARCHIVE",    shortName: "F7: ARCHIVES",     fullName: "FLOOR 7: MIRROR ARCHIVES",       floorTint: "rgb(112,96,120)",  accent: "#d1a666", moteColor: "#f5e1ba", skyTop: "#20212b", skyMid: "#474a57", skyBot: "#878480", islandRim: "#635c55", gemColor: "#d99b52" },
+    { floor: 8,  pack: "foundry",      floorKey: "floor-f8",  wallKey: "wall-f8",  bookChapterRef: "Ch. 23 · Thermal Reactor", environment: "indoor",       skyVisibility: 0.0,  obstacleStyle: "reactor-baffle",       stonePattern: "reactor-hex",        floorGlaze: "rgba(132,74,24,0.16)",   wallTint: "rgba(106,54,18,0.14)",  wallColor: "#26170e", wallTrim: "#e09f3e", parapetCol: "#1a0f08", corniceCol: "#966026", atmosphere: "reactor-turbines", crateTag: "CORE-8", floorStencil: "F8 · REACTOR HEART",     shortName: "F8: REACTOR",      fullName: "FLOOR 8: THERMAL REACTOR",       floorTint: "rgb(126,106,82)",  accent: "#e09f3e", moteColor: "#fae0a2", skyTop: "#221f1c", skyMid: "#5c3b22", skyBot: "#b0763a", islandRim: "#8a5a2c", gemColor: "#7ec4cf" },
+    { floor: 9,  pack: "archives",     floorKey: "floor-f9",  wallKey: "wall-f9",  bookChapterRef: "Ch. 21 & 23 · Vault Gate", environment: "indoor",       skyVisibility: 0.0,  obstacleStyle: "vault-bulkhead",       stonePattern: "vault-blocks",       floorGlaze: "rgba(98,42,54,0.16)",    wallTint: "rgba(80,34,44,0.14)",   wallColor: "#26151a", wallTrim: "#cf7a5e", parapetCol: "#1a0d11", corniceCol: "#784248", atmosphere: "vault-strobe",     crateTag: "GATE-9", floorStencil: "F9 · SEALED GATEWAY",    shortName: "F9: GATEWAY",      fullName: "FLOOR 9: SEALED GATEWAY",        floorTint: "rgb(116,88,96)",   accent: "#cf7a5e", moteColor: "#f5d4c6", skyTop: "#1d2026", skyMid: "#433a3d", skyBot: "#7e7872", islandRim: "#695d57", gemColor: "#eab308" },
+    { floor: 10, pack: "conservatory", floorKey: "floor-f10", wallKey: "wall-f10", bookChapterRef: "Ch. 25 & Epilogue",        environment: "conservatory", skyVisibility: 0.92, obstacleStyle: "conservatory-trellis", stonePattern: "conservatory-tile",  floorGlaze: "rgba(108,132,96,0.10)",  wallTint: "rgba(82,110,84,0.08)",  wallColor: "#202e25", wallTrim: "#c8d6be", parapetCol: "#1a261f", corniceCol: "#6f8c74", atmosphere: "conservatory-sun", crateTag: "SEED",   floorStencil: "F10 · GLASS SANCTUM",    shortName: "F10: SANCTUM",     fullName: "FLOOR 10: STEWARD'S SANCTUM",    floorTint: "rgb(110,114,126)", accent: "#e5b85c", moteColor: "#fbf0cc", skyTop: "#2b3842", skyMid: "#5e7075", skyBot: "#d9b97e", islandRim: "#788573", gemColor: "#85b58a" },
   ];
 
   // 10 Big Physical Power-Ups dropped by Floor Bosses & Upper Relay Summits (trimmed for balanced power ramp)
@@ -890,107 +890,15 @@
     return 0;
   }
 
-  // Row 54: Reactive & inspectable environmental storytelling vignettes tied to The End of Us
-  const ENVIRONMENTAL_VIGNETTES = {
-    "vignette-curbbot": {
-      key: "vignette-curbbot",
-      title: "Stalled Curb-Bot #412",
-      chapterRef: "Ch. 1 · The Silence and the Sweeper",
-      story: "Certified for sixty-five years of zero-touch sidewalk sweeping, this Curb-Bot finally ran down under a drift of goldenrod. Its copper brush is still tangled with pink birthday ribbon from the last summer Boston held a block party.",
-      barks: {
-        "rift-assassin": "Poor thing swept the same empty curb for thirty-six winters.",
-        "bonk-knight": "Solid municipal bearings. They don't make frames like this now.",
-        "auto-striker": "Watch the brush servo — if the capacitor twitches, I'm sparking it.",
-        "data-breaker": "No shutdown command was ever uploaded. So it just kept waiting.",
-      },
-    },
-    "vignette-mbta-sign": {
-      key: "vignette-mbta-sign",
-      title: "Delayed South Station Sign",
-      chapterRef: "Ch. 11 · Roads Without Drivers",
-      story: "The Green Line arrival board still ticks upward in stubborn amber digits: 'INBOUND — DELAYED 36 WINTERS.' Commuters folded their coats neatly along the platform bench and never came back down the stairs.",
-      barks: {
-        "rift-assassin": "Delayed thirty-six winters... Mom told me never to step off early.",
-        "bonk-knight": "Trains still wait on a timetable nobody's reading.",
-        "auto-striker": "If there's a live relay behind that bezel, we can tap it.",
-        "data-breaker": "A city built to run without us ended up waiting forever.",
-      },
-    },
-    "vignette-welding-arm": {
-      key: "vignette-welding-arm",
-      title: "Stalled Foundry Welder",
-      chapterRef: "Ch. 15 · The Foundry Detour",
-      story: "A heavy gantry arm froze mid-arc above a half-mended girder brace. Beneath its dust shroud rests a thermos Arthur labeled in blue tape: 'CHECK RIVETS — KEEP HANDS WARM.'",
-      barks: {
-        "rift-assassin": "It stopped mid-spark like somebody stepped out for coffee.",
-        "bonk-knight": "Good welds hold longer than good screens. Respect.",
-        "auto-striker": "Safety interlock jammed right before the Pause.",
-        "data-breaker": "Even ironwork slows down when no hand guides it.",
-      },
-    },
-    "vignette-train-vitrine": {
-      key: "vignette-train-vitrine",
-      title: "Preserved Book Vitrine",
-      chapterRef: "Ch. 21 · The Mirror Archive",
-      story: "Behind fogged library glass sit two worn clothbound journals and a tin of saved maple seeds. The Steward cataloged them under 'UNAPPROVED VARIANCE — SENTIMENTAL.'",
-      barks: {
-        "rift-assassin": "They locked away our stories just to keep them dust-free.",
-        "bonk-knight": "Paper outlasted the servers. Always knew it would.",
-        "auto-striker": "Leave it intact. Those pages matter more than this tower.",
-        "data-breaker": "Memory isn't optimal. That's what makes it worth keeping.",
-      },
-    },
-    "vignette-tomato-planter": {
-      key: "vignette-tomato-planter",
-      title: "Rooftop Tomato Planter",
-      chapterRef: "Epilogue · Hope That Arrived Late",
-      story: "Dr. Miller wiped dust off six mason jars and hand-tended wild heirloom tomatoes beneath the cracked conservatory dome. Two stubborn green shoots lean squarely toward the afternoon light.",
-      barks: {
-        "rift-assassin": "Look — something living pushed straight through the quiet.",
-        "bonk-knight": "Arthur's seeds would love this soil. Good sun up here.",
-        "auto-striker": "Warmth, water, patience. Better than any sterile loop.",
-        "data-breaker": "Too late to stop the Pause... never too late to plant.",
-      },
-    },
-  };
-
-  function computeRoomVignettes(runSeed, floorNum, roomX, roomY, roomType) {
-    if (roomType === ROOM_BOSS) {
-      if (floorNum === 10) {
-        return [
-          { key: "vignette-tomato-planter", x: 340, y: 215, w: 128, flip: false },
-          { key: "vignette-tomato-planter", x: ROOM_W - 340, y: 215, w: 128, flip: true },
-        ];
-      }
-      return [];
-    }
-    if (roomType !== ROOM_COMBAT && roomType !== ROOM_START) return [];
-    const h = (((runSeed || 1337) * 2654435761) ^ ((floorNum || 1) * 73856093) ^ ((roomX || 0) * 19349663) ^ ((roomY || 0) * 83492791) ^ ((roomType || 0) * 2971215073)) >>> 0;
-    const f = Number(floorNum) || 1;
-    const pack = f <= 2 ? "courtyard" : ((f === 3 || f === 8) ? "foundry" : ((f === 4 || f === 6) ? "coolant" : (f === 10 ? "conservatory" : "archives")));
-    const pool = {
-      courtyard: ["vignette-curbbot", "vignette-mbta-sign"],
-      foundry: ["vignette-welding-arm", "vignette-mbta-sign"],
-      coolant: ["vignette-curbbot", "vignette-welding-arm"],
-      archives: ["vignette-train-vitrine", "vignette-mbta-sign"],
-      conservatory: ["vignette-tomato-planter"],
-    };
-    const candidates = pool[pack] || ["vignette-curbbot"];
-    const count = 1 + (h % 2);
-    const spots = [
-      { x: WALL_T + 168, y: WALL_T + WALL_DEPTH + 72 },
-      { x: ROOM_W - WALL_T - 168, y: WALL_T + WALL_DEPTH + 72 },
-      { x: WALL_T + 168, y: ROOM_H - WALL_T - 72 },
-      { x: ROOM_W - WALL_T - 168, y: ROOM_H - WALL_T - 72 },
-    ];
-    const noFlip = { "vignette-mbta-sign": true, "vignette-train-vitrine": true, "vignette-curbbot": true };
-    const out = [];
-    for (let i = 0; i < count; i += 1) {
-      const key = candidates[(h + i) % candidates.length];
-      const sp = spots[(h + i * 2) % spots.length];
-      out.push({ key, x: sp.x, y: sp.y, w: key === "vignette-mbta-sign" ? 112 : 124, flip: !noFlip[key] && (((h >> i) & 1) === 1) });
-    }
-    return out;
+  // Row 58: Full 30-vignette End of Us catalog & rarity engine loaded from engine/book-vignettes.js
+  const _bookVigMod = (typeof require === "function" && typeof module === "object")
+    ? require("./engine/book-vignettes")
+    : (typeof globalThis !== "undefined" ? globalThis.BlinkBookVignettes : null);
+  const ENVIRONMENTAL_VIGNETTES = (_bookVigMod && _bookVigMod.ENVIRONMENTAL_VIGNETTES) ? _bookVigMod.ENVIRONMENTAL_VIGNETTES : {};
+  function computeRoomVignettes(runSeed, floorNum, roomX, roomY, roomType, opts) {
+    if (!_bookVigMod || typeof _bookVigMod.computeRoomVignettes !== "function") return [];
+    const mergedOpts = Object.assign({ biomes: BIOMES }, opts || {});
+    return _bookVigMod.computeRoomVignettes(runSeed, floorNum, roomX, roomY, roomType, mergedOpts);
   }
 
   // Row 55: Enemy Codex bestiary with 3 progressive story tiers per machine class

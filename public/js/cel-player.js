@@ -87,8 +87,44 @@
       return isSheetReady(id) ? sheets.get(id) : null;
     }
 
+    function computeRefHeight(meta) {
+      if (!meta || !Array.isArray(meta.frames) || !meta.frames.length) {
+        return Math.round((meta && meta.frameH ? meta.frameH : 224) * 0.82);
+      }
+      const idleFrames = (meta.clips && meta.clips.idle && Array.isArray(meta.clips.idle.frames))
+        ? meta.clips.idle.frames
+        : [];
+      const heights = [];
+      for (let i = 0; i < idleFrames.length; i += 1) {
+        const fi = idleFrames[i];
+        const fr = meta.frames[fi];
+        if (fr && Number(fr.h) > 24) heights.push(Number(fr.h));
+      }
+      if (!heights.length) {
+        const f0 = meta.frames[0];
+        if (f0 && Number(f0.h) > 24) return Number(f0.h);
+        return Math.round((meta.frameH || 224) * 0.82);
+      }
+      heights.sort(function (a, b) { return a - b; });
+      return heights[Math.floor(heights.length * 0.5)];
+    }
+
+    function getNormalizedScale(sheet, frameIndex, clipHint) {
+      if (!sheet || !sheet.meta) return 1;
+      const meta = sheet.meta;
+      const fi = clamp(Math.floor(Number(frameIndex) || 0), 0, (meta.frameCount || 12) - 1);
+      const fr = meta.frames && meta.frames[fi];
+      const fh = fr ? Number(fr.h) : 0;
+      const refH = Number(sheet.refHeight) || computeRefHeight(meta);
+      if (!(fh > 24) || !(refH > 24)) return 1;
+      const rawRatio = refH / fh;
+      const isImpactClip = clipHint === "blink" || clipHint === "hit" || clipHint === "ko";
+      return isImpactClip ? clamp(rawRatio, 0.95, 1.12) : clamp(rawRatio, 0.90, 1.46);
+    }
+
     function registerSheet(id, meta, img) {
-      const rec = { id, meta, img, ready: Boolean(meta && img) };
+      const refHeight = computeRefHeight(meta);
+      const rec = { id, meta, img, refHeight, ready: Boolean(meta && img) };
       sheets.set(id, rec);
       states.set(id, rec.ready ? "ready" : "error");
       return rec;
@@ -151,8 +187,10 @@
       const sx = (fi % cols) * fw;
       const sy = Math.floor(fi / cols) * fh;
       const o = optsDraw || {};
-      const scale = (Number(drawH) || fh) / fh;
+      const normFactor = o.normalizeHeight ? getNormalizedScale(sheet, fi, o.clipName || "") : 1;
+      const scale = ((Number(drawH) || fh) * normFactor) / fh;
       const drawW = fw * scale;
+      const scaledDrawH = fh * scale;
       const anchorX = meta.anchor ? meta.anchor.x : 0.5;
       const anchorY = meta.anchor ? meta.anchor.y : 0.92;
       const facing = Number(o.facing) < 0 ? -1 : 1;
@@ -169,7 +207,7 @@
       ctx.globalAlpha *= alpha;
 
       const dx = -drawW * anchorX;
-      const dy = -drawH * anchorY;
+      const dy = -scaledDrawH * anchorY;
 
       if (o.rimColor && Number(o.rimAlpha) > 0.01) {
         ctx.save();
@@ -177,10 +215,10 @@
         ctx.shadowBlur = Number(o.rimBlur) || 12;
         ctx.shadowOffsetX = 0;
         ctx.shadowOffsetY = 0;
-        ctx.drawImage(sheet.img, sx, sy, fw, fh, dx, dy, drawW, drawH);
+        ctx.drawImage(sheet.img, sx, sy, fw, fh, dx, dy, drawW, scaledDrawH);
         ctx.restore();
       } else {
-        ctx.drawImage(sheet.img, sx, sy, fw, fh, dx, dy, drawW, drawH);
+        ctx.drawImage(sheet.img, sx, sy, fw, fh, dx, dy, drawW, scaledDrawH);
       }
 
       if (o.flash > 0.01 || o.tintColor) {
@@ -195,7 +233,7 @@
           tintCache.set(key, tc);
         }
         if (tc) {
-          ctx.drawImage(tc, 0, 0, fw, fh, dx, dy, drawW, drawH);
+          ctx.drawImage(tc, 0, 0, fw, fh, dx, dy, drawW, scaledDrawH);
         }
       }
 
@@ -232,6 +270,7 @@
       registerSheet,
       requestSheet,
       sampleCelClip,
+      getNormalizedScale,
       drawCelFrame,
       drawCelEffect,
     };

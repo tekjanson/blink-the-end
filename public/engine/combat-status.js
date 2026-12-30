@@ -111,7 +111,7 @@
         }
       } else if (trapId === 13) {
         for (const e of g.enemies.slice()) if (e && e.hp > 0 && e.spawnT <= 0 && Math.hypot(e.x - g.px, e.y - g.py) < 220) {
-          e.slowT = 3.5; e.stunT = Math.max(e.stunT, 1.2); e.exposedT = 4.0;
+          e.slowT = 3.5; if (ctx.applyEnemyStun) ctx.applyEnemyStun(e, 1.2); else e.stunT = Math.max(e.stunT, 1.2); e.exposedT = 4.0;
           ctx.damageEnemy(e, Math.round(35 * trapMult), 160, Math.atan2(e.y - g.py, e.x - g.px), "SNARED!", false, g.px, g.py, false, false);
         }
       } else if (trapId === 14) {
@@ -128,7 +128,7 @@
       } else if (trapId === 16) {
         g.roomShieldHp += 25;
         for (const e of g.enemies.slice()) if (e && e.hp > 0 && e.spawnT <= 0 && Math.hypot(e.x - g.px, e.y - g.py) < 210) {
-          e.stunT = Math.max(e.stunT, 1.5); e.exposedT = 4.0;
+          if (ctx.applyEnemyStun) ctx.applyEnemyStun(e, 1.5); else e.stunT = Math.max(e.stunT, 1.5); e.exposedT = 4.0;
         }
         if (ctx.hasAegisThorns()) triggerAegisThorns(g.px, g.py);
       } else if (trapId === 17) {

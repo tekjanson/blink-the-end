@@ -29,6 +29,7 @@
     const btnSettingsTouch = document.getElementById("btnSettingsTouch");
     const btnSettingsTips = document.getElementById("btnSettingsTips");
     const btnSettingsOrient = document.getElementById("btnSettingsOrient");
+    const btnSettingsRunRule = document.getElementById("btnSettingsRunRule");
     const btnSettingsAds = document.getElementById("btnSettingsAds");
     const btnSettingsTestAd = document.getElementById("btnSettingsTestAd");
 
@@ -142,6 +143,10 @@
         btnSettingsTips.textContent = "TIPS: " + String(A.coachTipsMode || "on").toUpperCase();
       }
       if (A.syncOrientationLabels) A.syncOrientationLabels();
+      if (btnSettingsRunRule) {
+        const rr = A.runRulePref || "roguelite";
+        btnSettingsRunRule.textContent = rr === "retry-floor" ? "RULES: RETRY FLOOR" : "RULES: ROGUELITE";
+      }
       if (btnSettingsAds && A.adManager) {
         btnSettingsAds.textContent = A.adManager.getStatusLabel();
       }
@@ -201,6 +206,11 @@
     if (btnSettingsOrient) btnSettingsOrient.addEventListener("click", () => {
       A.audio.unlock();
       if (A.cycleOrientationPref) A.cycleOrientationPref();
+      syncSettingsLabels();
+    });
+    if (btnSettingsRunRule) btnSettingsRunRule.addEventListener("click", () => {
+      A.audio.unlock();
+      if (A.cycleRunRulePref) A.cycleRunRulePref();
       syncSettingsLabels();
     });
     if (btnSettingsAds) btnSettingsAds.addEventListener("click", () => {

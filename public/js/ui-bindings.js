@@ -357,9 +357,10 @@
     if (showTouch) {
       const bFl = document.getElementById("btnMobFlask"), flBg = document.getElementById("mobFlaskBadge");
       if (bFl) {
-        const fc = g.flaskCharges || 0;
-        bFl.classList.toggle("hidden", fc <= 0 || g.hp >= g.maxHp - 0.5);
-        if (flBg) { flBg.classList.toggle("hidden", fc <= 0); flBg.textContent = String(fc); }
+        const fc = g.flaskCharges || 0, pct = Math.max(0, Math.min(99, Math.round(g.flaskCharge || 0))), showFl = fc > 0 || pct > 0;
+        bFl.classList.toggle("hidden", !showFl); bFl.classList.toggle("bb-mob-flask-ready", fc > 0 && g.hp < g.maxHp - 0.5);
+        bFl.setAttribute("aria-label", fc > 0 ? ("Use Salvage Thermos Flask (" + fc + " ready)") : ("Salvage Thermos charging " + pct + "%"));
+        if (flBg) { flBg.classList.toggle("hidden", !showFl); flBg.classList.toggle("bb-mob-badge-charging", fc <= 0); flBg.textContent = fc > 0 ? String(fc) : (pct + "%"); }
       }
       if (A.btnMobDeck) A.btnMobDeck.classList.toggle("hidden", !A.engine.hasMechanic("deck"));
       if (A.btnMobTech) A.btnMobTech.classList.toggle("hidden", !A.engine.hasMechanic("techForge"));

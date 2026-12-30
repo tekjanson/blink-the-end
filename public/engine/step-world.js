@@ -156,7 +156,18 @@
       for (const e of g.enemies.slice()) {
         if (!e || e.hp <= 0) continue;
         if (e.spawnT > 0) { e.spawnT = Math.max(0, e.spawnT - dt); continue; }
-        e.hitFlash = Math.max(0, e.hitFlash - rawDt); e.stunT = Math.max(0, e.stunT - dt);
+        e.hitFlash = Math.max(0, e.hitFlash - rawDt);
+        const prevStunT = e.stunT || 0;
+        e.stunT = Math.max(0, prevStunT - dt);
+        if (e.kind >= 7) {
+          if (e.bossPoiseT > 0) e.bossPoiseT = Math.max(0, e.bossPoiseT - dt);
+          if (e.poiseTxtCd > 0) e.poiseTxtCd = Math.max(0, e.poiseTxtCd - dt);
+          if (prevStunT > 0 && e.stunT <= 0) e.bossPoiseT = Math.max(e.bossPoiseT || 0, 2.2);
+          if (e.bossStunDecayT > 0) {
+            e.bossStunDecayT = Math.max(0, e.bossStunDecayT - dt);
+            if (e.bossStunDecayT <= 0) e.bossStunCount = 0;
+          }
+        }
         e.shieldBrokenT = Math.max(0, e.shieldBrokenT - dt);
         e.exposedT = Math.max(0, e.exposedT - dt);
         e.slowT = Math.max(0, e.slowT - dt);
@@ -421,7 +432,8 @@
           else e.stuckT = Math.max(0, (e.stuckT || 0) - dt);
         }
         if (sl) {
-          e.stunT = 0.55; e.exposedT = 4.0;
+          if (ctx.applyEnemyStun) ctx.applyEnemyStun(e, 0.55); else e.stunT = 0.55;
+          e.exposedT = 4.0;
           if (g.heroIdx === 1 && ctx.hasHeroTrait()) {
             g.roomShieldHp = Math.min(80, (g.roomShieldHp || 0) + 8);
           }
@@ -434,7 +446,7 @@
             ctx.spawnRing(e.x, e.y, 145, "#f97316", 0.34);
             for (const o of g.enemies.slice()) {
               if (o && o !== e && o.hp > 0 && o.spawnT <= 0 && Math.hypot(o.x - e.x, o.y - e.y) < 145 + o.radius) {
-                o.stunT = Math.max(o.stunT, 0.45);
+                if (ctx.applyEnemyStun) ctx.applyEnemyStun(o, 0.45); else o.stunT = Math.max(o.stunT, 0.45);
                 o.exposedT = 4.0;
                 ctx.damageEnemy(o, Math.round(wallDmg * 0.65), 260, Math.atan2(o.y - e.y, o.x - e.x), "PINBALL!", false, e.x, e.y, false, false);
               }

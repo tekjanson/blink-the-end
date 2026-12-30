@@ -40,6 +40,7 @@
   if (BC.attachUiCodex) BC.attachUiCodex(A);
   BC.attachUiMenus(A);
   BC.attachWorldAtmosphere(A);
+  if (BC.attachWorldFloorCraft) BC.attachWorldFloorCraft(A);
   if (BC.attachWorldBookProps) BC.attachWorldBookProps(A);
   BC.attachRig25d(A);
   A.STANDARD_CEL_IDS = [
@@ -73,7 +74,12 @@
   if (BC.attachAbTestCell) BC.attachAbTestCell(A);
   BC.attachWorldRendererBg(A);
   BC.attachWorldRendererPlatforms(A);
+  if (BC.attachWorldGroundLoot) BC.attachWorldGroundLoot(A);
   BC.attachWorldRendererEntities(A);
+  if (BC.attachVoiceBarkPlayer) BC.attachVoiceBarkPlayer(A);
+  if (A.engine && A.engine.setBarkVoiceHook && A.voiceBarkPlayer) {
+    A.engine.setBarkVoiceHook((heroId, vigKey) => A.voiceBarkPlayer.playBark(heroId, vigKey));
+  }
   BC.attachHudTop(A);
   BC.attachHudMap(A);
   BC.attachInputNav(A);
@@ -219,6 +225,7 @@
       }
     }
     A.syncRewardToastsDom();
+    if (A.syncGroundLootUi) A.syncGroundLootUi();
     A.syncTouchHudAndCoach();
     const phDraw = A.engine.state.phase;
     const isActiveWorld = phDraw === "playing" || A.engine.state.demoMode || abActive;

@@ -253,9 +253,12 @@
     A.ctx.fillStyle = "rgba(8,10,14,0.65)";
     A.ctx.fillRect(WX(0), WY(ROOM_H), ROOM_W * sxScale, 8 * syScale);
 
-    // Painted Grounded Boston Biome Floor Tile (5 distinct low-contrast gouache packs!)
+    // Painted Grounded Boston Biome Floor Tile + Per-Floor Architectural Compositor (Row 60 & 72)
     const floorPack = (biome && biome.pack) || (A.worldAtmo ? A.worldAtmo.packForFloor(g.floorNum) : "courtyard");
-    const biomeFloorImg = A.sprites.get("floor-" + floorPack) || A.sprites.getBiomeFloorTile("f" + g.floorNum, biome.floorTint);
+    const rawFloorImg = (biome && biome.floorKey && A.sprites.get(biome.floorKey)) || A.sprites.get("floor-" + floorPack) || A.sprites.getBiomeFloorTile("f" + g.floorNum, biome.floorTint);
+    const biomeFloorImg = (A.worldFloorCraft && A.worldFloorCraft.getFloorCompositeTile)
+      ? A.worldFloorCraft.getFloorCompositeTile(g.floorNum, biome, rawFloorImg)
+      : rawFloorImg;
     A.ctx.save();
     A.ctx.beginPath(); A.ctx.rect(WX(0), WY(0), ROOM_W * sxScale, ROOM_H * syScale); A.ctx.clip();
     const TILE_SZ = 512;
@@ -269,6 +272,9 @@
       }
     } else { A.ctx.fillStyle = "#222730"; A.ctx.fillRect(WX(0), WY(0), ROOM_W * sxScale, ROOM_H * syScale); }
     A.ctx.restore();
+    if (A.worldFloorCraft && A.worldFloorCraft.drawFloorStencil) {
+      A.worldFloorCraft.drawFloorStencil(A.ctx, g, biome, WX, WY, sc);
+    }
 
     // Subtle grounded architectural center seam (no loud neon circles!)
     A.ctx.strokeStyle = "rgba(212,175,115,0.08)"; A.ctx.lineWidth = 1;
@@ -299,9 +305,11 @@
     } else {
       A.ctx.fillStyle = "#262c36"; A.ctx.fillRect(WX(0), WY(0), ROOM_W * sxScale, (WALL_T + WALL_DEPTH) * syScale);
     }
+    const pWallFill = (biome && biome.wallColor) || "#1c2028";
+    const pWallStroke = (biome && biome.wallTrim) || "rgba(148,163,184,0.28)";
     for (const [wx, wy, ww, wh] of [[WX(0), WY(ROOM_H - WALL_T), ROOM_W * sxScale, WALL_T * syScale + 8], [WX(0), WY(0), WALL_T * sxScale, ROOM_H * syScale], [WX(ROOM_W - WALL_T), WY(0), WALL_T * sxScale + 8, ROOM_H * syScale]]) {
-      A.ctx.fillStyle = "#1c2028"; A.ctx.fillRect(wx, wy, ww, wh);
-      A.ctx.strokeStyle = "rgba(148,163,184,0.28)"; A.ctx.lineWidth = 2; A.ctx.strokeRect(wx, wy, ww, wh);
+      A.ctx.fillStyle = pWallFill; A.ctx.fillRect(wx, wy, ww, wh);
+      A.ctx.strokeStyle = pWallStroke; A.ctx.globalAlpha = 0.48; A.ctx.lineWidth = 2; A.ctx.strokeRect(wx, wy, ww, wh); A.ctx.globalAlpha = 1;
     }
     // Row 23: draw environmental storytelling props AFTER walls so they never clip behind wall art
     if (A.worldAtmo) A.worldAtmo.drawRoomVignettes(A.ctx, g, rm, WX, WY, sc);

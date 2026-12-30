@@ -1,0 +1,141 @@
+(function (root) {
+  "use strict";
+  root.BlinkClient = root.BlinkClient || {};
+
+  // Lazy-loading expressive AI voice-bark player for The End of Us world objects.
+  // Ducks BGM via A.audio.setMusicDuck() while speaking to preserve 17-18.5 dB speech SNR.
+  // WebView 74 clean: no optional chaining or nullish coalescing syntax.
+  root.BlinkClient.attachVoiceBarkPlayer = function attachVoiceBarkPlayer(A) {
+    const BASE_URL = "./assets/voice/barks";
+    let manifest = null;
+    let manifestRequested = false;
+    const bufferCache = {};
+    const htmlAudioCache = {};
+    let activeSrc = null;
+    let activeHtmlAudio = null;
+    let activeDuckTimer = null;
+    let playGen = 0;
+
+    function loadManifest() {
+      if (manifestRequested || typeof fetch !== "function") return;
+      manifestRequested = true;
+      fetch(BASE_URL + "/manifest.json")
+        .then(function (res) { return res && res.ok ? res.json() : null; })
+        .then(function (data) { if (data && data.clips) manifest = data; })
+        .catch(function () {});
+    }
+
+    function stopCurrent() {
+      playGen += 1;
+      if (activeDuckTimer) { clearTimeout(activeDuckTimer); activeDuckTimer = null; }
+      if (activeSrc) {
+        try { activeSrc.stop(); } catch (e) {}
+        try { activeSrc.disconnect(); } catch (e) {}
+        activeSrc = null;
+      }
+      if (activeHtmlAudio) {
+        try { activeHtmlAudio.pause(); activeHtmlAudio.currentTime = 0; } catch (e) {}
+        activeHtmlAudio = null;
+      }
+      if (A.audio && A.audio.setMusicDuck && !A.voiceMicActive) {
+        A.audio.setMusicDuck(false);
+      }
+    }
+
+    function releaseDuckSoon(delayMs, gen) {
+      if (activeDuckTimer) clearTimeout(activeDuckTimer);
+      activeDuckTimer = setTimeout(function () {
+        if (gen !== playGen) return;
+        activeDuckTimer = null;
+        if (A.audio && A.audio.setMusicDuck && !A.voiceMicActive) {
+          A.audio.setMusicDuck(false);
+        }
+      }, Math.max(200, delayMs || 4000));
+    }
+
+    function playClipUrl(clipKey, url, durSec) {
+      stopCurrent();
+      const myGen = playGen;
+      if (A.audio && A.audio.isMuted && A.audio.isMuted()) return 0;
+      if (A.audio && A.audio.setMusicDuck) A.audio.setMusicDuck(true);
+
+      const ctx = A.audio && A.audio.getAudioContext ? A.audio.getAudioContext() : null;
+      if (ctx && typeof fetch === "function") {
+        const playBuf = function (buf) {
+          if (myGen !== playGen) return;
+          try {
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            const g = ctx.createGain();
+            g.gain.value = 0.92;
+            src.connect(g);
+            g.connect(ctx.destination);
+            src.onended = function () {
+              if (myGen === playGen) {
+                activeSrc = null;
+                releaseDuckSoon(180, myGen);
+              }
+            };
+            activeSrc = src;
+            src.start(0);
+            releaseDuckSoon(Math.ceil(((buf.duration || durSec || 4) + 0.35) * 1000), myGen);
+          } catch (e) {
+            releaseDuckSoon(250, myGen);
+          }
+        };
+        if (bufferCache[clipKey]) {
+          playBuf(bufferCache[clipKey]);
+          return durSec || bufferCache[clipKey].duration || 4;
+        }
+        fetch(url)
+          .then(function (r) { if (!r || !r.ok) throw new Error("bark"); return r.arrayBuffer(); })
+          .then(function (arr) {
+            if (myGen !== playGen) return;
+            ctx.decodeAudioData(arr, function (decoded) {
+              bufferCache[clipKey] = decoded;
+              playBuf(decoded);
+            }, function () { releaseDuckSoon(200, myGen); });
+          })
+          .catch(function () { releaseDuckSoon(200, myGen); });
+        return durSec || 4;
+      }
+
+      if (typeof Audio === "function") {
+        let el = htmlAudioCache[clipKey];
+        if (!el) {
+          el = new Audio(url);
+          el.preload = "auto";
+          htmlAudioCache[clipKey] = el;
+        }
+        el.volume = 0.9;
+        el.onended = function () { if (myGen === playGen) { activeHtmlAudio = null; releaseDuckSoon(180, myGen); } };
+        activeHtmlAudio = el;
+        try {
+          const p = el.play();
+          if (p && typeof p.catch === "function") p.catch(function () { releaseDuckSoon(200, myGen); });
+        } catch (e) { releaseDuckSoon(200, myGen); }
+        releaseDuckSoon(Math.ceil(((durSec || 4) + 0.6) * 1000), myGen);
+        return durSec || 4;
+      }
+
+      releaseDuckSoon(200, myGen);
+      return 0;
+    }
+
+    function playBark(heroId, vignetteKey) {
+      if (!heroId || !vignetteKey) return 0;
+      loadManifest();
+      const clipKey = String(heroId) + "/" + String(vignetteKey);
+      const entry = manifest && manifest.clips ? manifest.clips[clipKey] : null;
+      if (!entry || !entry.file) return 0;
+      return playClipUrl(clipKey, BASE_URL + "/" + entry.file, Number(entry.dur) || 4.0);
+    }
+
+    loadManifest();
+    A.voiceBarkPlayer = {
+      playBark: playBark,
+      stop: stopCurrent,
+      isReady: function () { return Boolean(manifest && manifest.clips); },
+    };
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);

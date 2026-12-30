@@ -78,17 +78,20 @@
         return true;
       };
 
+      const biomeForFloor = (content.BIOMES && content.BIOMES[Math.max(0, Math.min(content.BIOMES.length - 1, (floorNum || 1) - 1))]) || null;
+      const isOutdoorFloor = Boolean(biomeForFloor && biomeForFloor.environment === "outdoor");
       const addRandomPillars = (targetCount, keepCenter) => {
         let added = 0;
         for (let attempt = 0; attempt < 90 && added < targetCount; attempt += 1) {
-          const pw = Math.round(rf(64, 86));
-          const ph = Math.round(rf(64, 86));
+          const pw = Math.round(rf(64, isOutdoorFloor ? 94 : 86));
+          const ph = Math.round(rf(64, isOutdoorFloor ? 78 : 86));
           const px = Math.round(rf(MIN_X + 70, MAX_X - pw - 70));
           const py = Math.round(rf(MIN_Y + 60, MAX_Y - ph - 60));
           if (blockedByDoorOrCenter(px, py, pw, ph, keepCenter)) continue;
           if (overlapsBoxes(px, py, pw, ph, solidBoxes(), 64)) continue;
-          // Also keep pillar away from StairUp/StairDown edges
-          rm.pillars.push({ x: px, y: py, w: pw, h: ph, height: Math.round(rf(104, 132)) });
+          // Row 59: Outdoor floors use low brick planters/bollards; indoor floors use full structural columns
+          const colH = isOutdoorFloor ? Math.round(rf(58, 72)) : Math.round(rf(108, 134));
+          rm.pillars.push({ x: px, y: py, w: pw, h: ph, height: colH, style: biomeForFloor ? biomeForFloor.obstacleStyle : "" });
           added += 1;
         }
       };
@@ -414,9 +417,11 @@
         rm.pads = [];
         rm.skyAnchors = [];
         rm.skyCoins = [];
+        const healH = isOutdoorFloor ? 66 : 120;
+        const healStyle = biomeForFloor ? biomeForFloor.obstacleStyle : "";
         rm.pillars = [
-          { x: 520, y: ROOM_H * 0.5, r: 36, h: 120, color: "#10b981" },
-          { x: ROOM_W - 520, y: ROOM_H * 0.5, r: 36, h: 120, color: "#10b981" },
+          { x: 486, y: ROOM_H * 0.5 - 34, w: 68, h: 68, height: healH, style: healStyle },
+          { x: ROOM_W - 554, y: ROOM_H * 0.5 - 34, w: 68, h: 68, height: healH, style: healStyle },
         ];
         applyStairs();
         return;

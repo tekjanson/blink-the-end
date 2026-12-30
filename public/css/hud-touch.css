@@ -35,11 +35,11 @@
   50% { transform: scale(1.18); }
 }
 
-/* Pure Mobile Top Quick-Bar */
+/* Pure Mobile Top Quick-Bar (rotation-aware --bb-hud-left, Row 57) */
 .bb-mobile-topbar {
   position: absolute;
   top: calc(var(--bb-hud-bottom, 50px) + 8px);
-  left: max(8px, calc(var(--bb-sal, 0px) + 6px));
+  left: max(8px, var(--bb-hud-left, 8px));
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: auto;
@@ -76,6 +76,25 @@
 .bb-mob-pill:active {
   background: rgba(14, 48, 74, 0.96);
   border-color: #facc15;
+}
+
+.bb-mob-flask {
+  border-color: rgba(148, 163, 184, 0.55);
+  overflow: visible;
+}
+
+.bb-mob-flask.bb-mob-flask-ready {
+  border-color: #34d399;
+  color: #6ee7b7;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.42);
+}
+
+.bb-mob-flask .bb-mob-badge-charging {
+  background: #334155;
+  color: #e2e8f0;
+  border-color: #94a3b8;
+  animation: none;
+  font-size: 0.56rem;
 }
 
 .bb-mob-badge {

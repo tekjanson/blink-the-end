@@ -388,37 +388,101 @@
       };
     }
 
-    function addGearToBag(it) {
+    function spawnGroundLoot(it, x, y) {
+      if (!it) return null;
+      const rm = ctx.curRoom ? ctx.curRoom() : null;
+      if (!rm) { addGearToBag(it); return null; }
+      if (!it.uid) it.uid = ctx.nextGearUid++;
+      if (!Array.isArray(rm.groundLoot)) rm.groundLoot = [];
+      const lx = clamp(Number(x) || g.px, 84, content.ROOM_W - 84);
+      const ly = clamp(Number(y) || g.py, 124, content.ROOM_H - 84);
+      const drop = { uid: it.uid, item: it, x: lx, y: ly, spawnT: g.time || 0 };
+      rm.groundLoot.push(drop);
+      g.gearDropped += 1;
+      ctx.spawnRing(lx, ly, 62, RARITY_COLORS[it.rarity] || "#38bdf8", 0.35);
+      return drop;
+    }
+
+    function getNearestGroundLoot(rm, maxDist) {
+      if (!rm || !Array.isArray(rm.groundLoot) || !rm.groundLoot.length) return null;
+      let best = null, bestD = maxDist || 86;
+      for (let i = 0; i < rm.groundLoot.length; i += 1) {
+        const dr = rm.groundLoot[i];
+        if (!dr || !dr.item) continue;
+        const d = Math.hypot((g.px || 0) - dr.x, (g.py || 0) - dr.y);
+        if (d < bestD) { bestD = d; best = dr; }
+      }
+      return best;
+    }
+
+    function pickupGroundLoot(uid, equipNow) {
+      const rm = ctx.curRoom ? ctx.curRoom() : null;
+      if (!rm || !Array.isArray(rm.groundLoot)) return false;
+      const idx = rm.groundLoot.findIndex((d) => d && d.uid === uid);
+      if (idx < 0) return false;
+      const drop = rm.groundLoot[idx];
+      const it = drop.item;
+      rm.groundLoot.splice(idx, 1);
+      if (equipNow) {
+        const prev = g.equipped[it.slot];
+        g.equipped[it.slot] = it;
+        if (prev && prev.valid) {
+          if (g.bag.length < BAG_SIZE) g.bag.push(prev);
+          else { g.gold += prev.salvageVal; g.totalGoldEarned += prev.salvageVal; }
+        }
+        g.gearEquipped += 1;
+        recomputeStats(false);
+        ctx.spawnText(g.px, g.py - 46, "EQUIPPED " + it.name.toUpperCase(), RARITY_COLORS[it.rarity] || "#38bdf8");
+        onSfx("shopBuy");
+      } else if (g.bag.length < BAG_SIZE) {
+        g.bag.push(it);
+        ctx.spawnText(g.px, g.py - 46, "BAGGED " + it.name.toUpperCase(), RARITY_COLORS[it.rarity] || "#cbd5e1");
+        onSfx("scrap");
+      } else {
+        g.gold += it.salvageVal;
+        g.totalGoldEarned += it.salvageVal;
+        ctx.spawnText(g.px, g.py - 46, "SALVAGED +" + it.salvageVal + "G", "#facc15");
+        onSfx("scrap");
+      }
+      return true;
+    }
+
+    function addGearToBag(it, optsBag) {
       g.gearDropped += 1;
       if (!it.uid) it.uid = ctx.nextGearUid++;
       const eq = g.equipped[it.slot];
       const delta = it.score - (eq ? eq.score : 0);
       const stats = formatGearDiffParts(it, null);
+      const silent = Boolean(optsBag && optsBag.silent);
       if (g.bag.length < BAG_SIZE) {
         g.bag.push(it);
-        pushRewardToast({
-          kind: "loot",
-          title: it.name,
-          subtitle: RARITY_NAMES[it.rarity] + " " + SLOT_NAMES[it.slot],
-          stats: stats.length ? stats : ["PWR " + it.score],
-          rarity: it.rarity,
-          isUpgrade: delta > 0,
-          powerDelta: delta,
-          bagItemUid: it.uid,
-          color: RARITY_COLORS[it.rarity] || "#38bdf8",
-        });
+        if (!silent) {
+          pushRewardToast({
+            kind: "loot",
+            title: it.name,
+            subtitle: RARITY_NAMES[it.rarity] + " " + SLOT_NAMES[it.slot],
+            stats: stats.length ? stats : ["PWR " + it.score],
+            rarity: it.rarity,
+            isUpgrade: delta > 0,
+            powerDelta: delta,
+            bagItemUid: it.uid,
+            color: RARITY_COLORS[it.rarity] || "#38bdf8",
+          });
+        }
       } else {
         g.gold += it.salvageVal;
         g.totalGoldEarned += it.salvageVal;
-        pushRewardToast({
-          kind: "salvage",
-          title: "AUTO-SALVAGED +" + it.salvageVal + "G",
-          subtitle: "BAG FULL (" + it.name + ")",
-          stats: ["+" + it.salvageVal + " GOLD"],
-          rarity: it.rarity,
-          color: "#facc15",
-          life: 3.4,
-        });
+        if (!silent) {
+          pushRewardToast({
+            kind: "salvage",
+            title: "AUTO-SALVAGED +" + it.salvageVal + "G",
+            subtitle: "BAG FULL (" + it.name + ")",
+            stats: ["+" + it.salvageVal + " GOLD"],
+            rarity: it.rarity,
+            color: "#facc15",
+            life: 3.4,
+          });
+        }
       }
     }
 
@@ -468,6 +532,6 @@
     }
 
     /* 2.5D Elevation & Pillar Collision */
-    ctx.recomputeStats = recomputeStats; ctx.getBlinkRange = getBlinkRange; ctx.getBlinkDmg = getBlinkDmg; ctx.BAL = BAL; ctx.getExecMult = getExecMult; ctx.isEnemyExecReady = isEnemyExecReady; ctx.isFlyerAttacking = isFlyerAttacking; ctx.spawnBloodBurst = spawnBloodBurst; ctx.getGoldFindPct = getGoldFindPct; ctx.getExpectedBlinkDmg = getExpectedBlinkDmg; ctx.getBlinkRechargeDur = getBlinkRechargeDur; ctx.getMoveSpeed = getMoveSpeed; ctx.getGlideMult = getGlideMult; ctx.getSidearmDmg = getSidearmDmg; ctx.getHeroKit = getHeroKit; ctx.getSlashDmg = getSlashDmg; ctx.getSlashCooldown = getSlashCooldown; ctx.getSlashReach = getSlashReach; ctx.getDrPct = getDrPct; ctx.forgeCostFor = forgeCostFor; ctx.formatGearDiffParts = formatGearDiffParts; ctx.pushRewardToast = pushRewardToast; ctx.flushPendingRewards = flushPendingRewards; ctx.dismissRewardToast = dismissRewardToast; ctx.previewForgeUpgrade = previewForgeUpgrade; ctx.forgeUpgradeEquipped = forgeUpgradeEquipped; ctx.rollGear = rollGear; ctx.makeStarterGear = makeStarterGear; ctx.addGearToBag = addGearToBag; ctx.equipBagItemByUid = equipBagItemByUid; ctx.equipBagItem = equipBagItem; ctx.salvageBagItem = salvageBagItem;
+    ctx.recomputeStats = recomputeStats; ctx.getBlinkRange = getBlinkRange; ctx.getBlinkDmg = getBlinkDmg; ctx.BAL = BAL; ctx.getExecMult = getExecMult; ctx.isEnemyExecReady = isEnemyExecReady; ctx.isFlyerAttacking = isFlyerAttacking; ctx.spawnBloodBurst = spawnBloodBurst; ctx.getGoldFindPct = getGoldFindPct; ctx.getExpectedBlinkDmg = getExpectedBlinkDmg; ctx.getBlinkRechargeDur = getBlinkRechargeDur; ctx.getMoveSpeed = getMoveSpeed; ctx.getGlideMult = getGlideMult; ctx.getSidearmDmg = getSidearmDmg; ctx.getHeroKit = getHeroKit; ctx.getSlashDmg = getSlashDmg; ctx.getSlashCooldown = getSlashCooldown; ctx.getSlashReach = getSlashReach; ctx.getDrPct = getDrPct; ctx.forgeCostFor = forgeCostFor; ctx.formatGearDiffParts = formatGearDiffParts; ctx.pushRewardToast = pushRewardToast; ctx.flushPendingRewards = flushPendingRewards; ctx.dismissRewardToast = dismissRewardToast; ctx.previewForgeUpgrade = previewForgeUpgrade; ctx.forgeUpgradeEquipped = forgeUpgradeEquipped; ctx.rollGear = rollGear; ctx.makeStarterGear = makeStarterGear; ctx.spawnGroundLoot = spawnGroundLoot; ctx.getNearestGroundLoot = getNearestGroundLoot; ctx.pickupGroundLoot = pickupGroundLoot; ctx.addGearToBag = addGearToBag; ctx.equipBagItemByUid = equipBagItemByUid; ctx.equipBagItem = equipBagItem; ctx.salvageBagItem = salvageBagItem;
   };
 });

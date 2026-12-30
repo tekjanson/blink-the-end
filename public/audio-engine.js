@@ -64,6 +64,8 @@
     var trackGen = 0;
     var bufferCache = {};
     var bufferLoading = {};
+    var preloadScheduled = false;
+    var idleHysteresisTimer = null;
     // Row 40: dynamic combat playbackRate + subtle eerie tension drone & heartbeat pulse
     var tensionOscA = null;
     var tensionOscB = null;
@@ -71,9 +73,20 @@
     var tensionGain = null;
     var heartbeatTimer = null;
 
+    function makeEqCurve(isIn) {
+      var n = 32, a = new Float32Array(n);
+      for (var i = 0; i < n; i += 1) {
+        var ang = (i / (n - 1)) * Math.PI * 0.5;
+        a[i] = isIn ? Math.max(0.0001, Math.sin(ang)) : Math.max(0.0, Math.cos(ang));
+      }
+      return a;
+    }
+    var EQ_FADE_IN_CURVE = makeEqCurve(true);
+    var EQ_FADE_OUT_CURVE = makeEqCurve(false);
+
     function targetPlaybackRate() {
-      if (beatIntensity === "battle") return 1.09;
-      if (beatIntensity === "boss") return 1.06;
+      if (beatIntensity === "battle") return 1.07;
+      if (beatIntensity === "boss") return 1.05;
       return 1.0;
     }
 
@@ -84,7 +97,7 @@
       try {
         activeSource.playbackRate.cancelScheduledValues(now);
         activeSource.playbackRate.setValueAtTime(activeSource.playbackRate.value, now);
-        activeSource.playbackRate.linearRampToValueAtTime(rate, now + (typeof rampSec === "number" ? rampSec : 0.85));
+        activeSource.playbackRate.linearRampToValueAtTime(rate, now + (typeof rampSec === "number" ? rampSec : 1.8));
       } catch (e) {
         activeSource.playbackRate.value = rate;
       }
@@ -238,25 +251,31 @@
       if (muted || !musicEnabled || musicLevel === "off") return;
       var c = ensureContext();
       if (!c || !bgmGain) return;
-      var fadeSec = 0.65;
+      var fadeSec = 2.0;
       var now = c.currentTime;
 
-      // Crossfade out previous source smoothly
+      // Row 63: 2.0s equal-power (cos/sin) crossfade so volume never dips or jumps
       if (activeSource && activeFadeGain) {
         var prevSrc = activeSource;
         var prevGain = activeFadeGain;
         try {
           prevGain.gain.cancelScheduledValues(now);
-          prevGain.gain.setValueAtTime(prevGain.gain.value, now);
-          prevGain.gain.linearRampToValueAtTime(0.0, now + fadeSec);
-          prevSrc.stop(now + fadeSec + 0.04);
+          var startVal = Math.max(0.0001, prevGain.gain.value || 1.0);
+          var outCurve = new Float32Array(EQ_FADE_OUT_CURVE.length);
+          for (var oi = 0; oi < outCurve.length; oi += 1) outCurve[oi] = EQ_FADE_OUT_CURVE[oi] * startVal;
+          prevGain.gain.setValueCurveAtTime(outCurve, now, fadeSec);
+          prevSrc.stop(now + fadeSec + 0.08);
         } catch (e) {
-          try { prevSrc.stop(); } catch (e2) {}
+          try {
+            prevGain.gain.setValueAtTime(prevGain.gain.value, now);
+            prevGain.gain.linearRampToValueAtTime(0.0, now + fadeSec);
+            prevSrc.stop(now + fadeSec + 0.06);
+          } catch (e2) { try { prevSrc.stop(); } catch (e3) {} }
         }
         setTimeout(function () {
           try { prevSrc.disconnect(); } catch (e) {}
           try { prevGain.disconnect(); } catch (e) {}
-        }, Math.ceil((fadeSec + 0.12) * 1000));
+        }, Math.ceil((fadeSec + 0.16) * 1000));
       }
 
       var src = c.createBufferSource();
@@ -264,8 +283,13 @@
       src.loop = true;
       if (src.playbackRate) src.playbackRate.value = targetPlaybackRate();
       var fg = c.createGain();
-      fg.gain.setValueAtTime(0.0001, now);
-      fg.gain.linearRampToValueAtTime(1.0, now + fadeSec);
+      try {
+        fg.gain.setValueAtTime(0.0001, now);
+        fg.gain.setValueCurveAtTime(EQ_FADE_IN_CURVE, now, fadeSec);
+      } catch (e) {
+        fg.gain.setValueAtTime(0.0001, now);
+        fg.gain.linearRampToValueAtTime(1.0, now + fadeSec);
+      }
       src.connect(fg);
       fg.connect(bgmGain);
       try {
@@ -276,8 +300,35 @@
       activeSource = src;
       activeFadeGain = fg;
       activeTrack = trackKey;
-      applyBgmGain(0.35);
+      applyBgmGain(0.45);
       syncTensionLayer();
+    }
+
+    function preloadTrackBuffer(trackKey) {
+      if (!trackKey || !MUSIC_TRACKS[trackKey] || bufferCache[trackKey] || bufferLoading[trackKey]) return;
+      if (typeof fetch !== "function" || !ctx) return;
+      bufferLoading[trackKey] = true;
+      fetch(MUSIC_TRACKS[trackKey])
+        .then(function (resp) { if (!resp || !resp.ok) throw new Error("BGM"); return resp.arrayBuffer(); })
+        .then(function (arrBuf) {
+          var cc = ensureContext();
+          if (!cc) { bufferLoading[trackKey] = false; return; }
+          cc.decodeAudioData(arrBuf, function (decoded) {
+            bufferLoading[trackKey] = false;
+            bufferCache[trackKey] = decoded;
+          }, function () { bufferLoading[trackKey] = false; });
+        })
+        .catch(function () { bufferLoading[trackKey] = false; });
+    }
+
+    function scheduleLazyPreload() {
+      if (preloadScheduled || typeof setTimeout !== "function") return;
+      preloadScheduled = true;
+      setTimeout(function () {
+        if (muted || !musicEnabled || musicLevel === "off") return;
+        var keys = Object.keys(MUSIC_TRACKS);
+        for (var i = 0; i < keys.length; i += 1) preloadTrackBuffer(keys[i]);
+      }, 1500);
     }
 
     function startTrackPlayback(trackKey) {
@@ -380,6 +431,7 @@
       if (c && desiredTrack && activeTrack !== desiredTrack && !muted && musicEnabled && musicLevel !== "off") {
         startTrackPlayback(desiredTrack);
       }
+      if (c) scheduleLazyPreload();
       applyBgmGain(0.35);
     }
 
@@ -434,117 +486,44 @@
       if (muted) return;
       var pitch = (opts && opts.pitch) || 1;
       switch (name) {
-        case "shoot":
-          if (!throttle("shoot", 42)) return;
-          tone(520 * pitch, 190 * pitch, 0.06, "square", 0.065);
-          break;
-        case "shotgun":
-          if (!throttle("shotgun", 85)) return;
-          noise(0.12, 0.16, 1600);
-          tone(180, 65, 0.11, "sawtooth", 0.11);
-          break;
-        case "railgun":
-          if (!throttle("railgun", 80)) return;
-          tone(1100, 140, 0.22, "sawtooth", 0.12);
-          tone(660, 110, 0.18, "triangle", 0.08);
-          break;
-        case "bonk":
-          if (!throttle("bonk", 55)) return;
-          tone(210 * pitch, 58, 0.16, "triangle", 0.22);
-          noise(0.07, 0.11, 900);
-          break;
-        case "wallSlam":
-          if (!throttle("wallSlam", 55)) return;
-          tone(135, 38, 0.2, "sawtooth", 0.24);
-          noise(0.11, 0.16, 700);
-          break;
-        case "zap":
-          if (!throttle("zap", 60)) return;
-          tone(980, 320, 0.09, "sawtooth", 0.07);
-          tone(1420, 560, 0.06, "square", 0.04, 0.02);
-          break;
-        case "explosion":
-          if (!throttle("explosion", 70)) return;
-          noise(0.28, 0.22, 620);
-          tone(120, 34, 0.26, "sine", 0.22);
-          break;
-        case "ricochet":
-          if (!throttle("ricochet", 45)) return;
-          tone(760 * pitch, 1480 * pitch, 0.055, "triangle", 0.055);
-          break;
-        case "dash":
-          if (!throttle("dash", 90)) return;
-          noise(0.14, 0.1, 2400);
-          tone(260, 620, 0.11, "triangle", 0.09);
-          break;
-        case "hit":
-          if (!throttle("hit", 32)) return;
-          tone(290 * pitch, 120, 0.045, "triangle", 0.045);
-          break;
-        case "crit":
-          if (!throttle("crit", 45)) return;
-          tone(880 * pitch, 1320 * pitch, 0.075, "triangle", 0.09);
-          break;
-        case "xp":
-          if (!throttle("xp", 35)) return;
-          tone(520 * Math.min(2.1, pitch), 760 * Math.min(2.2, pitch), 0.065, "sine", 0.06);
-          break;
-        case "scrap":
-          if (!throttle("scrap", 45)) return;
-          tone(740, 1080, 0.07, "square", 0.045);
-          break;
-        case "levelUp":
-          tone(440, 440, 0.12, "triangle", 0.12, 0);
-          tone(554, 554, 0.12, "triangle", 0.12, 0.07);
-          tone(659, 659, 0.14, "triangle", 0.13, 0.14);
-          tone(880, 990, 0.26, "triangle", 0.15, 0.22);
-          break;
-        case "shopBuy":
-          tone(587, 880, 0.09, "triangle", 0.11);
-          tone(880, 1175, 0.14, "sine", 0.1, 0.06);
-          break;
-        case "merge":
-          tone(330, 660, 0.14, "sawtooth", 0.1);
-          tone(660, 1320, 0.22, "triangle", 0.12, 0.08);
-          break;
-        case "shrine":
-          tone(392, 587, 0.2, "sine", 0.12);
-          tone(587, 784, 0.28, "triangle", 0.12, 0.1);
-          break;
-        case "hurt":
-          if (!throttle("hurt", 120)) return;
-          tone(160, 52, 0.16, "sawtooth", 0.2);
-          noise(0.08, 0.12, 520);
-          break;
-        case "bossAlert":
-          tone(110, 98, 0.3, "sawtooth", 0.16, 0);
-          tone(146, 110, 0.35, "sawtooth", 0.18, 0.26);
-          tone(220, 82, 0.52, "sawtooth", 0.2, 0.55);
-          break;
-        case "bossPhase":
-          noise(0.32, 0.22, 1100);
-          tone(220, 55, 0.35, "sawtooth", 0.18);
-          tone(440, 880, 0.26, "triangle", 0.12, 0.15);
-          break;
-        case "victory": {
-          var notes = [523, 659, 784, 1046];
-          for (var ni = 0; ni < notes.length; ni += 1) {
-            tone(notes[ni], notes[ni] * 1.02, 0.28, "triangle", 0.14, ni * 0.11);
-          }
-          break;
-        }
-        case "gameOver":
-          tone(330, 260, 0.24, "sawtooth", 0.12, 0);
-          tone(246, 185, 0.26, "sawtooth", 0.12, 0.18);
-          tone(164, 73, 0.48, "sawtooth", 0.14, 0.36);
-          break;
-        default:
-          break;
+        case "shoot": if (!throttle("shoot", 42)) return; tone(520 * pitch, 190 * pitch, 0.06, "square", 0.065); break;
+        case "shotgun": if (!throttle("shotgun", 85)) return; noise(0.12, 0.16, 1600); tone(180, 65, 0.11, "sawtooth", 0.11); break;
+        case "railgun": if (!throttle("railgun", 80)) return; tone(1100, 140, 0.22, "sawtooth", 0.12); tone(660, 110, 0.18, "triangle", 0.08); break;
+        case "bonk": if (!throttle("bonk", 55)) return; tone(210 * pitch, 58, 0.16, "triangle", 0.22); noise(0.07, 0.11, 900); break;
+        case "wallSlam": if (!throttle("wallSlam", 55)) return; tone(135, 38, 0.2, "sawtooth", 0.24); noise(0.11, 0.16, 700); break;
+        case "zap": if (!throttle("zap", 60)) return; tone(980, 320, 0.09, "sawtooth", 0.07); tone(1420, 560, 0.06, "square", 0.04, 0.02); break;
+        case "explosion": if (!throttle("explosion", 70)) return; noise(0.28, 0.22, 620); tone(120, 34, 0.26, "sine", 0.22); break;
+        case "ricochet": if (!throttle("ricochet", 45)) return; tone(760 * pitch, 1480 * pitch, 0.055, "triangle", 0.055); break;
+        case "dash": if (!throttle("dash", 90)) return; noise(0.14, 0.1, 2400); tone(260, 620, 0.11, "triangle", 0.09); break;
+        case "hit": if (!throttle("hit", 32)) return; tone(290 * pitch, 120, 0.045, "triangle", 0.045); break;
+        case "crit": if (!throttle("crit", 45)) return; tone(880 * pitch, 1320 * pitch, 0.075, "triangle", 0.09); break;
+        case "xp": if (!throttle("xp", 35)) return; tone(520 * Math.min(2.1, pitch), 760 * Math.min(2.2, pitch), 0.065, "sine", 0.06); break;
+        case "scrap": if (!throttle("scrap", 45)) return; tone(740, 1080, 0.07, "square", 0.045); break;
+        case "levelUp": tone(440, 440, 0.12, "triangle", 0.12, 0); tone(554, 554, 0.12, "triangle", 0.12, 0.07); tone(659, 659, 0.14, "triangle", 0.13, 0.14); tone(880, 990, 0.26, "triangle", 0.15, 0.22); break;
+        case "shopBuy": tone(587, 880, 0.09, "triangle", 0.11); tone(880, 1175, 0.14, "sine", 0.1, 0.06); break;
+        case "merge": tone(330, 660, 0.14, "sawtooth", 0.1); tone(660, 1320, 0.22, "triangle", 0.12, 0.08); break;
+        case "shrine": tone(392, 587, 0.2, "sine", 0.12); tone(587, 784, 0.28, "triangle", 0.12, 0.1); break;
+        case "hurt": if (!throttle("hurt", 120)) return; tone(160, 52, 0.16, "sawtooth", 0.2); noise(0.08, 0.12, 520); break;
+        case "bossAlert": tone(110, 98, 0.3, "sawtooth", 0.16, 0); tone(146, 110, 0.35, "sawtooth", 0.18, 0.26); tone(220, 82, 0.52, "sawtooth", 0.2, 0.55); break;
+        case "bossPhase": noise(0.32, 0.22, 1100); tone(220, 55, 0.35, "sawtooth", 0.18); tone(440, 880, 0.26, "triangle", 0.12, 0.15); break;
+        case "victory": { var notes = [523, 659, 784, 1046]; for (var ni = 0; ni < notes.length; ni += 1) tone(notes[ni], notes[ni] * 1.02, 0.28, "triangle", 0.14, ni * 0.11); break; }
+        case "gameOver": tone(330, 260, 0.24, "sawtooth", 0.12, 0); tone(246, 185, 0.26, "sawtooth", 0.12, 0.18); tone(164, 73, 0.48, "sawtooth", 0.14, 0.36); break;
+        default: break;
       }
     }
 
-    function setBeatIntensity(mode) {
+    function setBeatIntensity(mode, immediate) {
       var norm = mode === "boss" ? "boss" : (mode === "battle" || mode === "wave" ? "battle" : "idle");
+      if (norm === "idle" && beatIntensity !== "idle" && ctx && !immediate) {
+        if (!idleHysteresisTimer && typeof setTimeout === "function") {
+          idleHysteresisTimer = setTimeout(function () {
+            idleHysteresisTimer = null;
+            if (beatIntensity !== "idle") { beatIntensity = "idle"; syncTensionLayer(); }
+          }, 1500);
+        }
+        return beatIntensity;
+      }
+      if (idleHysteresisTimer) { clearTimeout(idleHysteresisTimer); idleHysteresisTimer = null; }
       if (norm === beatIntensity) return beatIntensity;
       beatIntensity = norm;
       syncTensionLayer();
@@ -614,6 +593,7 @@
       setMusicTrack: setMusicTrack,
       getMusicTrack: function () { return desiredTrack; },
       getActiveTrack: function () { return activeTrack; },
+      getAudioContext: function () { return ctx; },
       setMusicDuck: setMusicDuck,
       isMusicDucked: function () { return musicDucked; },
       setMusicLevel: setMusicLevel,

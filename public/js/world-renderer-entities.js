@@ -337,9 +337,36 @@
       });
     }
 
+    // Row 70: Physical world-dropped gear items
+    if (A.renderGroundLoot) {
+      A.renderGroundLoot(rc);
+    }
+
     const sortedDepth = A.content.sortDepthItems ? A.content.sortDepthItems(depthItems) : depthItems;
     for (let di = 0; di < sortedDepth.length; di += 1) {
       sortedDepth[di].draw();
+    }
+
+    // Row 62: Precision Fold (Phantom Tech T2) min->max range ticks on Blink aim line
+    if (g.blinkAiming && g.blinkVariableActive && A.engine && A.engine.getBlinkRange) {
+      const maxR = A.engine.getBlinkRange();
+      const dxB = (g.blinkTx || g.px) - g.px;
+      const dyB = (g.blinkTy || g.py) - g.py;
+      const lenB = Math.hypot(dxB, dyB);
+      if (lenB > 1) {
+        const ux = dxB / lenB, uy = dyB / lenB;
+        const [minX, minY] = P3(g.px + ux * maxR * 0.28, g.py + uy * maxR * 0.28, g.pz);
+        const [endX, endY] = P3(g.px + ux * maxR, g.py + uy * maxR, g.pz);
+        A.ctx.save();
+        A.ctx.strokeStyle = "rgba(103,232,249,0.52)";
+        A.ctx.lineWidth = Math.max(1.5, 2.2 * sc);
+        A.ctx.setLineDash([5 * sc, 5 * sc]);
+        A.ctx.beginPath(); A.ctx.moveTo(minX, minY); A.ctx.lineTo(endX, endY); A.ctx.stroke();
+        A.ctx.setLineDash([]);
+        A.ctx.fillStyle = "#67e8f9";
+        A.ctx.beginPath(); A.ctx.arc(minX, minY, 3.5 * sc, 0, Math.PI * 2); A.ctx.arc(endX, endY, 3.5 * sc, 0, Math.PI * 2); A.ctx.fill();
+        A.ctx.restore();
+      }
     }
 
     // Batched projectile pass (zero per-projectile closures or depth-graph overhead)

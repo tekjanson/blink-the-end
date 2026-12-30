@@ -21,8 +21,11 @@
           const sideC = "#1f2329";
           const trimC = pack === "conservatory" ? "#8ba388" : (pack === "foundry" ? "#b87a4e" : (tier === 2 ? "#c9a86a" : "#7b8a96"));
           const floorPackImg = A.sprites.get("floor-" + pack);
+          const compFloorImg = (A.worldFloorCraft && A.worldFloorCraft.getFloorCompositeTile)
+            ? A.worldFloorCraft.getFloorCompositeTile(g.floorNum, biome, floorPackImg)
+            : floorPackImg;
           const texPack = (A.worldBookProps && A.worldBookProps.buildBookPlatformTextures)
-            ? A.worldBookProps.buildBookPlatformTextures("f" + g.floorNum, pack, floorPackImg, tier, biome.accent, trimC)
+            ? A.worldBookProps.buildBookPlatformTextures("f" + g.floorNum, pack, compFloorImg, tier, biome.accent, (biome && biome.wallTrim) || trimC)
             : (A.sprites.getPlatformTextures ? A.sprites.getPlatformTextures("f" + g.floorNum, tier, biome.accent, trimC) : null);
           // Grounded structural steel I-beams / masonry piers (NO floating hover-thrusters!)
           if (pl.floating && A.worldAtmo) {
@@ -219,19 +222,22 @@
       }
     }
 
-    // Tall Impassable Cover Pillars (pre-baked riveted steel texture)
+    // Cover Obstacles: low brick planters/bollards outdoors (F1), full structural columns indoors (F2-F10)
     for (const pl of rm.pillars) {
-      const sb = getBoxScreenBounds(pl.x, pl.y, pl.w, pl.h, 0, pl.height);
+      const obsH = pl.height || pl.h || 112;
+      const sb = getBoxScreenBounds(pl.x, pl.y, pl.w, pl.h, 0, obsH);
       depthItems.push({
-        kind: "box", x0: pl.x, y0: pl.y, x1: pl.x + pl.w, y1: pl.y + pl.h, z0: 0, z1: pl.height,
+        kind: "box", x0: pl.x, y0: pl.y, x1: pl.x + pl.w, y1: pl.y + pl.h, z0: 0, z1: obsH,
         sxMin: sb.sxMin, sxMax: sb.sxMax, syMin: sb.syMin, syMax: sb.syMax, order: orderSeq++,
         draw: () => {
           const pack = (biome && biome.pack) || (A.worldAtmo ? A.worldAtmo.packForFloor(g.floorNum) : "courtyard");
-          const pTex = (A.worldBookProps && A.worldBookProps.buildBookPillarTextures)
-            ? A.worldBookProps.buildBookPillarTextures("f" + g.floorNum, pack, biome.accent)
-            : (A.sprites.getPillarTextures ? A.sprites.getPillarTextures("f" + g.floorNum, biome.accent) : null);
+          const pTex = (A.worldFloorCraft && A.worldFloorCraft.buildFloorObstacleTextures)
+            ? A.worldFloorCraft.buildFloorObstacleTextures(g.floorNum, biome)
+            : ((A.worldBookProps && A.worldBookProps.buildBookPillarTextures)
+              ? A.worldBookProps.buildBookPillarTextures("f" + g.floorNum, pack, biome.accent)
+              : (A.sprites.getPillarTextures ? A.sprites.getPillarTextures("f" + g.floorNum, biome.accent) : null));
           const bs = (A.worldBookProps && A.worldBookProps.getPackStyle) ? A.worldBookProps.getPackStyle(pack) : null;
-          drawFacetedBox3D(pl.x, pl.y, pl.w, pl.h, pl.height, bs ? bs.colA : "#475569", bs ? bs.colB : "#1e293b", "#141210", bs ? bs.colTrim : "#b89b6e", true, 0, pTex);
+          drawFacetedBox3D(pl.x, pl.y, pl.w, pl.h, obsH, (biome && biome.wallColor) || (bs ? bs.colA : "#475569"), bs ? bs.colB : "#1e293b", "#141210", (biome && biome.wallTrim) || (bs ? bs.colTrim : "#b89b6e"), true, 0, pTex);
         },
       });
     }
@@ -365,7 +371,7 @@
         draw: () => {
           const pack = (biome && biome.pack) || (A.worldAtmo ? A.worldAtmo.packForFloor(g.floorNum) : "courtyard");
           if (c.kind === CRATE_GOLD && A.worldBookProps && A.worldBookProps.drawBookSalvageCrate) {
-            A.worldBookProps.drawBookSalvageCrate(A.ctx, cx, cy, s, sc, pack, c.hitFlash);
+            A.worldBookProps.drawBookSalvageCrate(A.ctx, cx, cy, s, sc, pack, c.hitFlash, biome && biome.crateTag);
             return;
           }
           const sp = A.sprites.get(c.kind === CRATE_GOLD ? "prop-crate" : "prop-oil-drum");

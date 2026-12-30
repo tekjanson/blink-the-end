@@ -133,10 +133,10 @@
   }
   .bb-coach-pill {
     top: calc(var(--bb-hud-bottom, 50px) + 52px);
-    left: max(8px, calc(var(--bb-sal, 0px) + 6px));
+    left: max(8px, var(--bb-hud-left, 8px));
     transform: none;
     width: auto;
-    max-width: calc(100vw - var(--bb-sal, 0px) - var(--bb-sar, 0px) - 170px);
+    max-width: calc(100vw - var(--bb-hud-left, 8px) - var(--bb-hud-right, 8px) - 170px);
     white-space: normal;
     line-height: 1.18;
     padding: 3px 6px;

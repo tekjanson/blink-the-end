@@ -105,6 +105,10 @@
             className: "bb-codex-weakness",
             textContent: unseen ? "Seen: 0 · Slain: 0" : ("Seen: " + cur.seen + " · Slain: " + cur.kills + " · " + entry.weaknessTip),
           }),
+          A.el("p", {
+            className: "bb-codex-detail-desig",
+            textContent: tier >= 3 ? "MASTERED EDGE: +8% DMG vs this unit" : (tier >= 2 ? "TACTICAL EDGE: +4% DMG vs this unit" : "SLAY TO UNLOCK TACTICAL EDGE (+4%/+8%)"),
+          }),
         ]),
       ]));
 

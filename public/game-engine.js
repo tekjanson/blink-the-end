@@ -136,6 +136,10 @@
           if (g.rewardToasts[ti].life <= 0) g.rewardToasts.splice(ti, 1);
         }
       }
+      if (g.codexNotice && g.codexNotice.life > 0) {
+        g.codexNotice.life -= rawDt;
+        if (g.codexNotice.life <= 0) g.codexNotice = null;
+      }
       if (g.swingKillResetT > 0) {
         g.swingKillResetT -= rawDt;
         if (g.swingKillResetT <= 0) g.swingKillCount = 0;
@@ -180,6 +184,27 @@
       }
     };
 
+    ctx.captureFloorEntrySnapshot = () => {
+      const gs = ctx.g;
+      if (!gs || gs.demoMode || !gs.roomCount) return null;
+      gs.floorEntrySnapshot = JSON.parse(JSON.stringify({
+        floorNum: gs.floorNum, runSeed: gs.runSeed, heroIdx: gs.heroIdx, danger: gs.danger,
+        gold: gs.gold, totalGoldEarned: gs.totalGoldEarned, score: gs.score, kills: gs.kills,
+        equipped: gs.equipped, bag: gs.bag, techs: gs.techs, evos: gs.evos, skillPts: gs.skillPts,
+        blinkLvl: gs.blinkLvl, blinkXp: gs.blinkXp, blinkXpNext: gs.blinkXpNext,
+        bladeLvl: gs.bladeLvl, bladeXp: gs.bladeXp, bladeXpNext: gs.bladeXpNext,
+        activeDeck: gs.activeDeck, deckMode: gs.deckMode, presetIdUsed: gs.presetIdUsed,
+        floorPowerups: gs.floorPowerups || [], bonusBlinkCharges: gs.bonusBlinkCharges || 0,
+        bonusBlinkDmg: gs.bonusBlinkDmg || 0, bonusHp: gs.bonusHp || 0, bonusArmor: gs.bonusArmor || 0,
+        bonusGunDmg: gs.bonusGunDmg || 0, bonusCrit: gs.bonusCrit || 0, bonusSpd: gs.bonusSpd || 0,
+        bonusJump: gs.bonusJump || 0, bonusGlide: gs.bonusGlide || 0,
+        bonusSwingSpdPct: gs.bonusSwingSpdPct || 0, bonusSlashReach: gs.bonusSlashReach || 0,
+        flaskCharge: gs.flaskCharge || 50, flaskCharges: gs.flaskCharges || 0, flaskMaxCharges: gs.flaskMaxCharges || 2,
+        runBossUnlockLevel: gs.runBossUnlockLevel || 0, bossesDefeatedRun: gs.bossesDefeatedRun || 0,
+      }));
+      return gs.floorEntrySnapshot;
+    };
+
     ctx.initBgMotes();
 
     const g = ctx.g;
@@ -193,7 +218,36 @@
       resolvePlatformWalls: ctx.resolvePlatformWalls, navBfsDir: ctx.navBfsDir, spawnEnemy: ctx.spawnEnemy,
       damageEnemy: ctx.damageEnemy, hurtPlayer: ctx.hurtPlayer, updateBlinkTarget: ctx.updateBlinkTarget,
       executeBlink: ctx.executeBlink, tryTriggerQte: ctx.tryTriggerQte, executeQteCounter: ctx.executeQteCounter,
-      rollGear: ctx.rollGear, addGearToBag: ctx.addGearToBag, equipBagItem: ctx.equipBagItem,
+      rollGear: ctx.rollGear, spawnGroundLoot: ctx.spawnGroundLoot, getNearestGroundLoot: ctx.getNearestGroundLoot, pickupGroundLoot: ctx.pickupGroundLoot, addGearToBag: ctx.addGearToBag, equipBagItem: ctx.equipBagItem,
+      dismissCodexNotice: () => { ctx.g.codexNotice = null; },
+      setRunRule: (rule) => { ctx.g.runRule = rule === "retry-floor" ? "retry-floor" : "roguelite"; return ctx.g.runRule; },
+      setBarkVoiceHook: (fn) => { ctx.onBarkVoice = typeof fn === "function" ? fn : null; },
+      captureFloorEntrySnapshot: ctx.captureFloorEntrySnapshot,
+      retryCurrentFloor: () => {
+        const gs = ctx.g;
+        const snap = gs && gs.floorEntrySnapshot;
+        if (!snap || typeof snap.floorNum !== "number") return false;
+        const copy = JSON.parse(JSON.stringify(snap));
+        const keys = Object.keys(copy);
+        for (let i = 0; i < keys.length; i += 1) gs[keys[i]] = copy[keys[i]];
+        gs.floorRetries = (gs.floorRetries || 0) + 1;
+        gs.roundRecorded = false;
+        gs.scoreSubmitted = false;
+        gs.execStumbleT = 0;
+        gs.pendingRewards = [];
+        gs.rewardToasts = [];
+        gs.codexNotice = null;
+        gs.runSeenVignettes = [];
+        ctx.syncComplexityTier();
+        ctx.recomputeStats(true);
+        ctx.syncBlinkCaps();
+        gs.hp = gs.maxHp;
+        gs.blinkCharges = gs.blinkMaxCharges;
+        ctx.generateFloor(gs.floorNum, ((gs.runSeed || 1337) + gs.floorNum * 101 + gs.floorRetries * 997) >>> 0);
+        ctx.setPhase("playing");
+        ctx.setBanner("RETRYING FLOOR " + gs.floorNum + " (FULL HP)", 2.2);
+        return true;
+      },
       equipBagItemByUid: ctx.equipBagItemByUid, salvageBagItem: ctx.salvageBagItem, forgeCostFor: ctx.forgeCostFor,
       forgeUpgradeEquipped: ctx.forgeUpgradeEquipped, previewForgeUpgrade: ctx.previewForgeUpgrade,
       pushRewardToast: ctx.pushRewardToast, dismissRewardToast: ctx.dismissRewardToast,
@@ -225,7 +279,8 @@
       isHeroUnlocked: ctx.isHeroUnlocked, getUnlockedHeroes: ctx.getUnlockedHeroes,
       unlockHero: ctx.unlockHero, addFlaskCharge: ctx.addFlaskCharge, useFieldFlask: ctx.useFieldFlask,
       recordEnemySeen: ctx.recordEnemySeen, recordEnemyKill: ctx.recordEnemyKill,
-      getCodexProgress: ctx.getCodexProgress, getNearestRoomVignette: ctx.getNearestRoomVignette,
+      getCodexProgress: ctx.getCodexProgress, getCodexDamageMult: ctx.getCodexDamageMult,
+      getRoomVignettesCached: ctx.getRoomVignettesCached, getNearestRoomVignette: ctx.getNearestRoomVignette,
       inspectVignette: ctx.inspectVignette,
       getPowerSummary: () => ({
         floorNum: g.floorNum, danger: g.danger, slashDmg: Math.round(ctx.getSlashDmg()),

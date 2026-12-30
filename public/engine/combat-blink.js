@@ -43,8 +43,9 @@
         const eliteG = EC.eliteGold != null ? EC.eliteGold : 12;
         g.gold += eliteG; g.totalGoldEarned += eliteG;
         const minRar = g.floorNum >= 5 ? RAR_EPIC : (g.floorNum >= 2 ? RAR_RARE : RAR_COMMON);
-        ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, minRar));
-        if (!sealBanner) sealBanner = "★ ELITE GUARDIAN SLAIN! +" + eliteG + "G + " + RARITY_NAMES[minRar] + " GEAR!";
+        const eliteGear = ctx.rollGear(-1, g.floorNum, minRar);
+        if (ctx.spawnGroundLoot) ctx.spawnGroundLoot(eliteGear, g.px + 42, g.py); else ctx.addGearToBag(eliteGear);
+        if (!sealBanner) sealBanner = "★ ELITE GUARDIAN SLAIN! +" + eliteG + "G + " + RARITY_NAMES[minRar] + " DROP!";
       }
       if (sealBanner) ctx.setBanner(sealBanner, 3.0);
       else if (objType === OBJ_KOTH) { g.kothClears += 1; ctx.setBanner("HILL CAPTURED! +" + clearG + "G  DOORS OPEN", 2.2); }
@@ -54,10 +55,14 @@
       else if (rm.type === ROOM_SHRINE) {
         rm.rewardTaken = true; g.shrinesCleared += 1; if (ctx.hasMechanic("techForge")) g.skillPts += 1; const shrineG = EC.shrineGold != null ? EC.shrineGold : 8; g.gold += shrineG; g.totalGoldEarned += shrineG;
         const shrineMinRar = g.floorNum >= 4 ? RAR_EPIC : RAR_RARE;
-        ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, shrineMinRar));
-        ctx.setBanner("SHRINE CONQUERED!" + (ctx.hasMechanic("techForge") ? " +1 TECH PT +" : " +") + " " + RARITY_NAMES[shrineMinRar] + "!", 2.4);
+        const shrineGear = ctx.rollGear(-1, g.floorNum, shrineMinRar);
+        if (ctx.spawnGroundLoot) ctx.spawnGroundLoot(shrineGear, g.px + 48, g.py); else ctx.addGearToBag(shrineGear);
+        ctx.setBanner("SHRINE CONQUERED!" + (ctx.hasMechanic("techForge") ? " +1 TECH PT +" : " +") + " " + RARITY_NAMES[shrineMinRar] + " DROP!", 2.4);
       } else ctx.setBanner("ROOM CLEARED! +" + clearG + "G  DOORS OPEN", 1.8);
-      if (randInt(100) < 18 && rm.type !== ROOM_SHRINE && !rm.isEliteRoom) ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, RAR_COMMON));
+      if (randInt(100) < 18 && rm.type !== ROOM_SHRINE && !rm.isEliteRoom) {
+        const dropIt = ctx.rollGear(-1, g.floorNum, RAR_COMMON);
+        if (ctx.spawnGroundLoot) ctx.spawnGroundLoot(dropIt, g.px - 38, g.py + 22); else ctx.addGearToBag(dropIt);
+      }
       ctx.spawnRing(g.px, g.py, 260, sealBanner ? "#22d3ee" : "#facc15", 0.45);
       onSfx("shrine");
     }
@@ -98,7 +103,7 @@
           const cxT = ox + u * sdx, cyT = oy + u * sdy;
           if (Math.hypot(foe.x - cxT, foe.y - cyT) <= 155 + foe.radius) {
             foe.exposedT = Math.max(foe.exposedT, 4.5);
-            foe.stunT = Math.max(foe.stunT, 0.35);
+            if (ctx.applyEnemyStun) ctx.applyEnemyStun(foe, 0.35); else foe.stunT = Math.max(foe.stunT, 0.35);
             ctx.spawnRing(foe.x, foe.y, 70, "#67e8f9", 0.28, 0);
           }
         }
@@ -183,7 +188,7 @@
             wasExposed = true;
             e.flyState = "recover";
             e.flyT = 0.65;
-            e.stunT = Math.max(e.stunT, 0.65);
+            if (ctx.applyEnemyStun) ctx.applyEnemyStun(e, 0.65); else e.stunT = Math.max(e.stunT, 0.65);
             g.blinkCharges = Math.min(g.blinkMaxCharges, g.blinkCharges + 1);
             g.invuln = Math.max(g.invuln, 0.34);
             g.aerialClashes = (g.aerialClashes || 0) + 1;
@@ -193,7 +198,7 @@
           }
           const wasStun = e.stunT > 0.46;
           if (safeBounce || wasPlunge) {
-            e.stunT = Math.max(e.stunT, 0.48);
+            if (ctx.applyEnemyStun) ctx.applyEnemyStun(e, 0.48, { silent: true }); else e.stunT = Math.max(e.stunT, 0.48);
           }
           let mult = wasExposed ? ctx.getExecMult() : 1.0;
           if (isAerialClash) mult *= 1.25;
@@ -318,7 +323,8 @@
       const qRad = g.techs[9] ? 210 : 175;
       const qDmg = Math.round((g.techs[9] ? 64 : 42) * (1 + (g.floorNum - 1) * 0.20) * ctx.getBranchMasteryMult(2));
       for (const e of g.enemies.slice()) if (e && e.hp > 0 && (e.uid === uid || Math.hypot(e.x - g.px, e.y - g.py) < qRad)) {
-        e.stunT = 1.85; e.exposedT = 4.0; if (e.hasShield) e.shieldBrokenT = 3.0;
+        if (ctx.applyEnemyStun) ctx.applyEnemyStun(e, 1.85); else e.stunT = 1.85;
+        e.exposedT = 4.0; if (e.hasShield) e.shieldBrokenT = 3.0;
         ctx.damageEnemy(e, qDmg, 440, Math.atan2(e.y - g.py, e.x - g.px), "SHATTER!", false, g.px, g.py, true);
       }
       if (ctx.hasAegisThorns()) ctx.triggerAegisThorns(g.px, g.py);

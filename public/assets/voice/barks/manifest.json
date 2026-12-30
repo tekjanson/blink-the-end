@@ -1,0 +1,726 @@
+{
+  "version": "3.0.42",
+  "generatedAt": "2026-12-30T11:39:48.010Z",
+  "clips": {
+    "rift-assassin/vignette-curbbot": {
+      "file": "rift-assassin/vignette-curbbot.mp3",
+      "dur": 3.111,
+      "emotion": "sad",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-mbta-sign": {
+      "file": "rift-assassin/vignette-mbta-sign.mp3",
+      "dur": 3.506,
+      "emotion": "sad",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-porch-notebook": {
+      "file": "rift-assassin/vignette-porch-notebook.mp3",
+      "dur": 2.522,
+      "emotion": "sad",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-channel-four-tv": {
+      "file": "rift-assassin/vignette-channel-four-tv.mp3",
+      "dur": 1.908,
+      "emotion": "skeptical",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-cookie-tin": {
+      "file": "rift-assassin/vignette-cookie-tin.mp3",
+      "dur": 2.167,
+      "emotion": "warm",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-wiring-diagram": {
+      "file": "rift-assassin/vignette-wiring-diagram.mp3",
+      "dur": 2.904,
+      "emotion": "curious",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-rumor-board": {
+      "file": "rift-assassin/vignette-rumor-board.mp3",
+      "dur": 2.408,
+      "emotion": "passionate",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-drone-reel": {
+      "file": "rift-assassin/vignette-drone-reel.mp3",
+      "dur": 2.233,
+      "emotion": "skeptical",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-triage-placard": {
+      "file": "rift-assassin/vignette-triage-placard.mp3",
+      "dur": 3.485,
+      "emotion": "sad",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-porch-lantern": {
+      "file": "rift-assassin/vignette-porch-lantern.mp3",
+      "dur": 2.24,
+      "emotion": "sad",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-calendar-wall": {
+      "file": "rift-assassin/vignette-calendar-wall.mp3",
+      "dur": 2.887,
+      "emotion": "sad",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-freight-gate": {
+      "file": "rift-assassin/vignette-freight-gate.mp3",
+      "dur": 3.049,
+      "emotion": "whisper",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-library-stack": {
+      "file": "rift-assassin/vignette-library-stack.mp3",
+      "dur": 3.333,
+      "emotion": "sad",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-gantry-badge": {
+      "file": "rift-assassin/vignette-gantry-badge.mp3",
+      "dur": 3.434,
+      "emotion": "excited",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-chess-table": {
+      "file": "rift-assassin/vignette-chess-table.mp3",
+      "dur": 2.646,
+      "emotion": "warm",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-welding-arm": {
+      "file": "rift-assassin/vignette-welding-arm.mp3",
+      "dur": 2.62,
+      "emotion": "curious",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-ice-splice": {
+      "file": "rift-assassin/vignette-ice-splice.mp3",
+      "dur": 2.661,
+      "emotion": "serious",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-seed-jar": {
+      "file": "rift-assassin/vignette-seed-jar.mp3",
+      "dur": 2.374,
+      "emotion": "warm",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-tin-twine": {
+      "file": "rift-assassin/vignette-tin-twine.mp3",
+      "dur": 2.492,
+      "emotion": "warm",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-bridge-plaque": {
+      "file": "rift-assassin/vignette-bridge-plaque.mp3",
+      "dur": 2.502,
+      "emotion": "calm",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-clover-sketch": {
+      "file": "rift-assassin/vignette-clover-sketch.mp3",
+      "dur": 2.642,
+      "emotion": "warm",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-train-vitrine": {
+      "file": "rift-assassin/vignette-train-vitrine.mp3",
+      "dur": 2.434,
+      "emotion": "sad",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-oat-tin": {
+      "file": "rift-assassin/vignette-oat-tin.mp3",
+      "dur": 2.541,
+      "emotion": "sad",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-reactor-fin": {
+      "file": "rift-assassin/vignette-reactor-fin.mp3",
+      "dur": 2.828,
+      "emotion": "serious",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-sealed-letter": {
+      "file": "rift-assassin/vignette-sealed-letter.mp3",
+      "dur": 2.535,
+      "emotion": "passionate",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-rain-barrel": {
+      "file": "rift-assassin/vignette-rain-barrel.mp3",
+      "dur": 2.675,
+      "emotion": "warm",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-silent-transformer": {
+      "file": "rift-assassin/vignette-silent-transformer.mp3",
+      "dur": 2.941,
+      "emotion": "sad",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-tomato-planter": {
+      "file": "rift-assassin/vignette-tomato-planter.mp3",
+      "dur": 2.686,
+      "emotion": "excited",
+      "voiceId": "blink_marcy"
+    },
+    "rift-assassin/vignette-two-books": {
+      "file": "rift-assassin/vignette-two-books.mp3",
+      "dur": 3.317,
+      "emotion": "sad",
+      "voiceId": "blink_marcy"
+    },
+    "auto-striker/vignette-curbbot": {
+      "file": "auto-striker/vignette-curbbot.mp3",
+      "dur": 3.225,
+      "emotion": "curious",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-mbta-sign": {
+      "file": "auto-striker/vignette-mbta-sign.mp3",
+      "dur": 3.364,
+      "emotion": "curious",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-porch-notebook": {
+      "file": "auto-striker/vignette-porch-notebook.mp3",
+      "dur": 2.751,
+      "emotion": "whisper",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-channel-four-tv": {
+      "file": "auto-striker/vignette-channel-four-tv.mp3",
+      "dur": 2.84,
+      "emotion": "serious",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-cookie-tin": {
+      "file": "auto-striker/vignette-cookie-tin.mp3",
+      "dur": 3.062,
+      "emotion": "warm",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-wiring-diagram": {
+      "file": "auto-striker/vignette-wiring-diagram.mp3",
+      "dur": 2.719,
+      "emotion": "excited",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-rumor-board": {
+      "file": "auto-striker/vignette-rumor-board.mp3",
+      "dur": 2.443,
+      "emotion": "serious",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-drone-reel": {
+      "file": "auto-striker/vignette-drone-reel.mp3",
+      "dur": 2.767,
+      "emotion": "skeptical",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-triage-placard": {
+      "file": "auto-striker/vignette-triage-placard.mp3",
+      "dur": 3.268,
+      "emotion": "skeptical",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-garcia-wrench": {
+      "file": "auto-striker/vignette-garcia-wrench.mp3",
+      "dur": 2.833,
+      "emotion": "curious",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-porch-lantern": {
+      "file": "auto-striker/vignette-porch-lantern.mp3",
+      "dur": 2.49,
+      "emotion": "warm",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-calendar-wall": {
+      "file": "auto-striker/vignette-calendar-wall.mp3",
+      "dur": 3.249,
+      "emotion": "serious",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-freight-gate": {
+      "file": "auto-striker/vignette-freight-gate.mp3",
+      "dur": 3.457,
+      "emotion": "skeptical",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-library-stack": {
+      "file": "auto-striker/vignette-library-stack.mp3",
+      "dur": 3.236,
+      "emotion": "skeptical",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-gantry-badge": {
+      "file": "auto-striker/vignette-gantry-badge.mp3",
+      "dur": 2.856,
+      "emotion": "warm",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-chess-table": {
+      "file": "auto-striker/vignette-chess-table.mp3",
+      "dur": 5,
+      "emotion": "warm",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-welding-arm": {
+      "file": "auto-striker/vignette-welding-arm.mp3",
+      "dur": 2.322,
+      "emotion": "curious",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-ice-splice": {
+      "file": "auto-striker/vignette-ice-splice.mp3",
+      "dur": 3.199,
+      "emotion": "excited",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-seed-jar": {
+      "file": "auto-striker/vignette-seed-jar.mp3",
+      "dur": 3.219,
+      "emotion": "warm",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-tin-twine": {
+      "file": "auto-striker/vignette-tin-twine.mp3",
+      "dur": 2.771,
+      "emotion": "curious",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-bridge-plaque": {
+      "file": "auto-striker/vignette-bridge-plaque.mp3",
+      "dur": 3.593,
+      "emotion": "curious",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-clover-sketch": {
+      "file": "auto-striker/vignette-clover-sketch.mp3",
+      "dur": 4.125,
+      "emotion": "warm",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-train-vitrine": {
+      "file": "auto-striker/vignette-train-vitrine.mp3",
+      "dur": 3.294,
+      "emotion": "serious",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-oat-tin": {
+      "file": "auto-striker/vignette-oat-tin.mp3",
+      "dur": 2.947,
+      "emotion": "sad",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-reactor-fin": {
+      "file": "auto-striker/vignette-reactor-fin.mp3",
+      "dur": 3.186,
+      "emotion": "curious",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-sealed-letter": {
+      "file": "auto-striker/vignette-sealed-letter.mp3",
+      "dur": 3.18,
+      "emotion": "whisper",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-rain-barrel": {
+      "file": "auto-striker/vignette-rain-barrel.mp3",
+      "dur": 2.439,
+      "emotion": "warm",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-silent-transformer": {
+      "file": "auto-striker/vignette-silent-transformer.mp3",
+      "dur": 3.445,
+      "emotion": "calm",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-tomato-planter": {
+      "file": "auto-striker/vignette-tomato-planter.mp3",
+      "dur": 3.508,
+      "emotion": "warm",
+      "voiceId": "blink_lexi"
+    },
+    "auto-striker/vignette-two-books": {
+      "file": "auto-striker/vignette-two-books.mp3",
+      "dur": 3.196,
+      "emotion": "warm",
+      "voiceId": "blink_lexi"
+    },
+    "bonk-knight/vignette-curbbot": {
+      "file": "bonk-knight/vignette-curbbot.mp3",
+      "dur": 3.527,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-mbta-sign": {
+      "file": "bonk-knight/vignette-mbta-sign.mp3",
+      "dur": 3.694,
+      "emotion": "sad",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-porch-notebook": {
+      "file": "bonk-knight/vignette-porch-notebook.mp3",
+      "dur": 2.725,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-channel-four-tv": {
+      "file": "bonk-knight/vignette-channel-four-tv.mp3",
+      "dur": 3.068,
+      "emotion": "skeptical",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-cookie-tin": {
+      "file": "bonk-knight/vignette-cookie-tin.mp3",
+      "dur": 3.477,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-wiring-diagram": {
+      "file": "bonk-knight/vignette-wiring-diagram.mp3",
+      "dur": 3.961,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-rumor-board": {
+      "file": "bonk-knight/vignette-rumor-board.mp3",
+      "dur": 3.324,
+      "emotion": "serious",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-drone-reel": {
+      "file": "bonk-knight/vignette-drone-reel.mp3",
+      "dur": 2.739,
+      "emotion": "skeptical",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-triage-placard": {
+      "file": "bonk-knight/vignette-triage-placard.mp3",
+      "dur": 2.668,
+      "emotion": "sad",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-garcia-wrench": {
+      "file": "bonk-knight/vignette-garcia-wrench.mp3",
+      "dur": 3.582,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-porch-lantern": {
+      "file": "bonk-knight/vignette-porch-lantern.mp3",
+      "dur": 2.52,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-calendar-wall": {
+      "file": "bonk-knight/vignette-calendar-wall.mp3",
+      "dur": 2.564,
+      "emotion": "serious",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-freight-gate": {
+      "file": "bonk-knight/vignette-freight-gate.mp3",
+      "dur": 3.712,
+      "emotion": "whisper",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-library-stack": {
+      "file": "bonk-knight/vignette-library-stack.mp3",
+      "dur": 3.094,
+      "emotion": "sad",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-gantry-badge": {
+      "file": "bonk-knight/vignette-gantry-badge.mp3",
+      "dur": 2.95,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-chess-table": {
+      "file": "bonk-knight/vignette-chess-table.mp3",
+      "dur": 4.141,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-welding-arm": {
+      "file": "bonk-knight/vignette-welding-arm.mp3",
+      "dur": 2.963,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-ice-splice": {
+      "file": "bonk-knight/vignette-ice-splice.mp3",
+      "dur": 3.231,
+      "emotion": "serious",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-seed-jar": {
+      "file": "bonk-knight/vignette-seed-jar.mp3",
+      "dur": 3.132,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-tin-twine": {
+      "file": "bonk-knight/vignette-tin-twine.mp3",
+      "dur": 4.205,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-bridge-plaque": {
+      "file": "bonk-knight/vignette-bridge-plaque.mp3",
+      "dur": 4.086,
+      "emotion": "calm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-clover-sketch": {
+      "file": "bonk-knight/vignette-clover-sketch.mp3",
+      "dur": 2.485,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-train-vitrine": {
+      "file": "bonk-knight/vignette-train-vitrine.mp3",
+      "dur": 2.652,
+      "emotion": "serious",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-oat-tin": {
+      "file": "bonk-knight/vignette-oat-tin.mp3",
+      "dur": 3.9,
+      "emotion": "calm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-reactor-fin": {
+      "file": "bonk-knight/vignette-reactor-fin.mp3",
+      "dur": 3.909,
+      "emotion": "serious",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-sealed-letter": {
+      "file": "bonk-knight/vignette-sealed-letter.mp3",
+      "dur": 3.051,
+      "emotion": "whisper",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-rain-barrel": {
+      "file": "bonk-knight/vignette-rain-barrel.mp3",
+      "dur": 3.351,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-silent-transformer": {
+      "file": "bonk-knight/vignette-silent-transformer.mp3",
+      "dur": 3.03,
+      "emotion": "calm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-tomato-planter": {
+      "file": "bonk-knight/vignette-tomato-planter.mp3",
+      "dur": 3.071,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "bonk-knight/vignette-two-books": {
+      "file": "bonk-knight/vignette-two-books.mp3",
+      "dur": 3.805,
+      "emotion": "warm",
+      "voiceId": "blink_arthur"
+    },
+    "data-breaker/vignette-curbbot": {
+      "file": "data-breaker/vignette-curbbot.mp3",
+      "dur": 4.218,
+      "emotion": "sad",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-mbta-sign": {
+      "file": "data-breaker/vignette-mbta-sign.mp3",
+      "dur": 4.323,
+      "emotion": "sad",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-porch-notebook": {
+      "file": "data-breaker/vignette-porch-notebook.mp3",
+      "dur": 4.184,
+      "emotion": "warm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-channel-four-tv": {
+      "file": "data-breaker/vignette-channel-four-tv.mp3",
+      "dur": 3.574,
+      "emotion": "skeptical",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-cookie-tin": {
+      "file": "data-breaker/vignette-cookie-tin.mp3",
+      "dur": 3.573,
+      "emotion": "warm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-wiring-diagram": {
+      "file": "data-breaker/vignette-wiring-diagram.mp3",
+      "dur": 3.584,
+      "emotion": "curious",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-rumor-board": {
+      "file": "data-breaker/vignette-rumor-board.mp3",
+      "dur": 3.501,
+      "emotion": "calm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-drone-reel": {
+      "file": "data-breaker/vignette-drone-reel.mp3",
+      "dur": 2.77,
+      "emotion": "sad",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-triage-placard": {
+      "file": "data-breaker/vignette-triage-placard.mp3",
+      "dur": 3.321,
+      "emotion": "sad",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-garcia-wrench": {
+      "file": "data-breaker/vignette-garcia-wrench.mp3",
+      "dur": 3.661,
+      "emotion": "warm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-porch-lantern": {
+      "file": "data-breaker/vignette-porch-lantern.mp3",
+      "dur": 3.336,
+      "emotion": "sad",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-calendar-wall": {
+      "file": "data-breaker/vignette-calendar-wall.mp3",
+      "dur": 3.961,
+      "emotion": "calm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-freight-gate": {
+      "file": "data-breaker/vignette-freight-gate.mp3",
+      "dur": 3.128,
+      "emotion": "sad",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-library-stack": {
+      "file": "data-breaker/vignette-library-stack.mp3",
+      "dur": 2.863,
+      "emotion": "serious",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-gantry-badge": {
+      "file": "data-breaker/vignette-gantry-badge.mp3",
+      "dur": 3.286,
+      "emotion": "sad",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-chess-table": {
+      "file": "data-breaker/vignette-chess-table.mp3",
+      "dur": 3.464,
+      "emotion": "warm",
+      "voiceId": "blink_miller"
+    },
+    "rift-assassin/vignette-garcia-wrench": {
+      "file": "rift-assassin/vignette-garcia-wrench.mp3",
+      "dur": 2.03,
+      "emotion": "warm",
+      "voiceId": "blink_marcy"
+    },
+    "data-breaker/vignette-welding-arm": {
+      "file": "data-breaker/vignette-welding-arm.mp3",
+      "dur": 3.661,
+      "emotion": "calm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-ice-splice": {
+      "file": "data-breaker/vignette-ice-splice.mp3",
+      "dur": 2.861,
+      "emotion": "warm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-seed-jar": {
+      "file": "data-breaker/vignette-seed-jar.mp3",
+      "dur": 3.609,
+      "emotion": "warm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-tin-twine": {
+      "file": "data-breaker/vignette-tin-twine.mp3",
+      "dur": 4.234,
+      "emotion": "warm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-bridge-plaque": {
+      "file": "data-breaker/vignette-bridge-plaque.mp3",
+      "dur": 3.872,
+      "emotion": "sad",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-clover-sketch": {
+      "file": "data-breaker/vignette-clover-sketch.mp3",
+      "dur": 3.333,
+      "emotion": "warm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-train-vitrine": {
+      "file": "data-breaker/vignette-train-vitrine.mp3",
+      "dur": 3.819,
+      "emotion": "passionate",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-oat-tin": {
+      "file": "data-breaker/vignette-oat-tin.mp3",
+      "dur": 3.517,
+      "emotion": "sad",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-reactor-fin": {
+      "file": "data-breaker/vignette-reactor-fin.mp3",
+      "dur": 3.809,
+      "emotion": "sad",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-sealed-letter": {
+      "file": "data-breaker/vignette-sealed-letter.mp3",
+      "dur": 4.364,
+      "emotion": "warm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-rain-barrel": {
+      "file": "data-breaker/vignette-rain-barrel.mp3",
+      "dur": 3.479,
+      "emotion": "calm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-silent-transformer": {
+      "file": "data-breaker/vignette-silent-transformer.mp3",
+      "dur": 3.475,
+      "emotion": "calm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-tomato-planter": {
+      "file": "data-breaker/vignette-tomato-planter.mp3",
+      "dur": 3.33,
+      "emotion": "warm",
+      "voiceId": "blink_miller"
+    },
+    "data-breaker/vignette-two-books": {
+      "file": "data-breaker/vignette-two-books.mp3",
+      "dur": 3.368,
+      "emotion": "passionate",
+      "voiceId": "blink_miller"
+    }
+  }
+}

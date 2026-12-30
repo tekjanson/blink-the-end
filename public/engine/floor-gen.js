@@ -38,6 +38,7 @@
       g.roomZ = 0;
       g.rooms = g.rooms3d[0];
       g.floorNum = floorNum;
+      g.floorInspectedSnapshot = (g.progression && Array.isArray(g.progression.vignettesInspected)) ? g.progression.vignettesInspected.slice() : [];
       ctx.syncComplexityTier();
       g.floorShopRolled = false;
       g.bossDefeatedFloor = false;
@@ -301,6 +302,8 @@
       g.bloodDrops = []; g.bloodPuddles = [];
       g.groundCampT = 0;
       g.qte = { active: false, btn: 0, timer: 0, srcUid: 0 };
+      // Row 68: Capture clean floor-entry snapshot for optional Retry-Floor mode
+      if (!g.demoMode && !g.instantBossMode && ctx.captureFloorEntrySnapshot) ctx.captureFloorEntrySnapshot();
     }
 
     function spawnEnemy(kind, x, y) {
@@ -327,6 +330,7 @@
         shockStacks: 0, burnStacks: 0, burnT: 0,
         attackT: 0, shockT: 0, tntDropT: 0, windupT: 0, chargeT: 0, cdx: 0, cdy: 0,
         hitFlash: 0, stunT: 0, spin: 0,
+        bossStunCount: 0, bossStunDecayT: 0, bossPoiseT: 0, poiseTxtCd: 0,
       };
       if (kind === 0) e.attackT = 0.6;
       if (kind === 1) { e.radius = 30; e.speed = 92; e.hp = eb.brute.hp * dm; e.dmg = Math.floor(eb.brute.dmg * ddmg); e.gold = goldOf("brute", 2); e.shockT = 3.2; e.hasShield = true; }
@@ -635,9 +639,7 @@
       return true;
     }
 
-    function rollEvoChoices() {
-      g.evoChoices = [0, 4, 8];
-    }
+    function rollEvoChoices() { g.evoChoices = [0, 4, 8]; }
     function applyEvo(eid) { return ctx.unlockTech(eid); }
 
     ctx.tryTriggerQte = tryTriggerQte; ctx.generateFloor = generateFloor; ctx.waveCountFor = waveCountFor; ctx.reinforceMinZone = reinforceMinZone; ctx.spawnEnemy = spawnEnemy; ctx.spawnWaveEnemies = spawnWaveEnemies; ctx.enterRoom = enterRoom; ctx.SHOP_TONICS = SHOP_TONICS; ctx.shopPriceFor = shopPriceFor; ctx.rollShopSlots = rollShopSlots; ctx.openShop = openShop; ctx.buyShopSlot = buyShopSlot; ctx.rollEvoChoices = rollEvoChoices; ctx.applyEvo = applyEvo;

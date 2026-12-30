@@ -157,7 +157,7 @@
               ctx.applyBurnStack(e, 1);
             }
             if (atkStyle === "seismic-cleave" && isFinisher) {
-              e.stunT = Math.max(e.stunT, 0.45);
+              if (ctx.applyEnemyStun) ctx.applyEnemyStun(e, 0.45); else e.stunT = Math.max(e.stunT, 0.45);
             } else if (atkStyle === "volt-lance") {
               g.lastShotT = g.time;
               if (isFinisher) {

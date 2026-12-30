@@ -223,6 +223,19 @@
     const tm = window.localStorage.getItem("bb.coachTips.v1");
     if (tm === "on" || tm === "bubble" || tm === "off") A.coachTipsMode = tm;
   } catch (e) {}
+  A.runRulePref = "roguelite";
+  try {
+    const rr = window.localStorage.getItem("bb.runRule.v1");
+    if (rr === "roguelite" || rr === "retry-floor") A.runRulePref = rr;
+  } catch (e) {}
+  if (A.engine && A.engine.setRunRule) A.engine.setRunRule(A.runRulePref);
+  function cycleRunRulePref() {
+    A.runRulePref = A.runRulePref === "retry-floor" ? "roguelite" : "retry-floor";
+    try { window.localStorage.setItem("bb.runRule.v1", A.runRulePref); } catch (e) {}
+    if (A.engine && A.engine.setRunRule) A.engine.setRunRule(A.runRulePref);
+    if (A.syncTitleSettingsLabels) A.syncTitleSettingsLabels();
+    return A.runRulePref;
+  }
   function saveCoach() {
     try { window.localStorage.setItem("bb.coach.v1", JSON.stringify(A.coachState)); } catch (e) {}
   }
@@ -476,6 +489,7 @@
     A.persistProgression = persistProgression;
     A.loadProgression = loadProgression;
     A.saveCoach = saveCoach;
+    A.cycleRunRulePref = cycleRunRulePref;
     A.hasExternalControls = hasExternalControls;
     A.isTouchUiActive = isTouchUiActive;
     A.cycleTouchModePref = cycleTouchModePref;
