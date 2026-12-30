@@ -330,12 +330,22 @@
       A.ctx.save();
       A.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (isFull) {
-        const sbHero = A._abSandboxHero;
-        const sbBiome = A._abSandboxBiome;
-        const pillParts = [sbHero ? sbHero.label : "FULL VIEW", sbBiome ? sbBiome.label : "PLAYABLE"];
-        if (state.paused) pillParts.unshift("PAUSED");
-        else if (Math.abs(state.zoom - 1) > 0.04) pillParts.push(fmtZoom(state.zoom) + " ZOOM");
-        drawPill(A.ctx, pillParts.join(" · "), Math.floor(origViewW * 0.5), 12, "rgba(8,12,22,0.86)", "rgba(52,211,153,0.75)", "#a7f3d0", "center");
+        if (!A._abSandboxHero && !A._abSandboxBiome) {
+          const pillParts = ["FULL VIEW", "PLAYABLE"];
+          if (state.paused) pillParts.unshift("PAUSED");
+          else if (Math.abs(state.zoom - 1) > 0.04) pillParts.push(fmtZoom(state.zoom) + " ZOOM");
+          drawPill(A.ctx, pillParts.join(" · "), Math.floor(origViewW * 0.5), 12, "rgba(8,12,22,0.86)", "rgba(52,211,153,0.75)", "#a7f3d0", "center");
+        }
+        if (A.touchStick && A.touchStick.active) {
+          A.ctx.save();
+          A.ctx.globalAlpha = 0.45;
+          A.ctx.strokeStyle = "#34d399";
+          A.ctx.lineWidth = 2;
+          A.ctx.beginPath(); A.ctx.arc(A.touchStick.ox, A.touchStick.oy, 44, 0, Math.PI * 2); A.ctx.stroke();
+          A.ctx.fillStyle = "rgba(52,211,153,0.35)";
+          A.ctx.beginPath(); A.ctx.arc(A.touchStick.cx, A.touchStick.cy, 19, 0, Math.PI * 2); A.ctx.fill();
+          A.ctx.restore();
+        }
         A.ctx.restore();
         return;
       }
@@ -518,7 +528,7 @@
           const splitX = p.w * clamp(state.curtainFrac, 0.12, 0.88);
           if (state.viewMode === "curtain" && Math.abs(p.x - splitX) <= 28) {
             state.draggingCurtain = true; state.curtainFrac = clamp(p.x / p.w, 0.12, 0.88);
-          } else { startPan(p); }
+          } else if (curActA().id !== "playable") { startPan(p); }
         });
         root.addEventListener && root.addEventListener("pointermove", (e) => {
           if (!state.active || (!state.draggingCurtain && !state.draggingPan)) return;
@@ -544,7 +554,7 @@
           const splitX = p.w * clamp(state.curtainFrac, 0.12, 0.88);
           if (state.viewMode === "curtain" && Math.abs(p.x - splitX) <= 34) {
             state.draggingCurtain = true; state.curtainFrac = clamp(p.x / p.w, 0.12, 0.88);
-          } else { startPan(p); }
+          } else if (curActA().id !== "playable") { startPan(p); }
         }, { passive: true });
         cv.addEventListener("touchmove", (e) => {
           if (!state.active) return;

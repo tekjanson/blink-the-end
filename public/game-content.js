@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const GAME_VERSION = "3.0.47";
+  const GAME_VERSION = "3.0.48";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;

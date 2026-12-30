@@ -1,94 +1,117 @@
-/* Live Playable Vault Sandbox move bar above A/B Test Cell dock.
-   Zero raw vw/vh units, zero inset: 0, zero inline styles. */
+/* Mobile-first Live Playable Vault Sandbox HUD.
+   Auto-collapses #abTestCellHud so >= 78% of phone/desktop screens remain playable arena.
+   Zero raw vw/vh units, explicit top/right/bottom/left, zero inline styles. */
+
+body.bb-sandbox-active:not(.bb-sandbox-show-ab) #abTestCellHud {
+  display: none !important;
+}
 
 .bb-sandbox-bar {
   position: fixed;
-  left: 10px;
-  right: 10px;
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 49;
+  pointer-events: none;
+}
+.bb-sandbox-bar.hidden { display: none; }
+
+/* Ultra-slim top loadout pill + VAULT / A/B / EXIT */
+.bb-sb-top {
+  position: absolute;
+  top: calc(6px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 7px 10px;
-  border-radius: 14px;
-  border: 1px solid rgba(52, 211, 153, 0.55);
-  background: rgba(6, 10, 20, 0.90);
-  backdrop-filter: blur(8px);
-}
-
-.bb-sandbox-bar.hidden {
-  display: none;
-}
-
-.bb-sb-row,
-.bb-sb-moves {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
-  width: 100%;
-}
-
-.bb-sb-tag {
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.66rem;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  padding: 3px 8px;
+  gap: 4px;
+  padding: 3px 6px;
   border-radius: 999px;
-  border: 1px solid rgba(148, 163, 184, 0.4);
-  background: rgba(15, 23, 42, 0.9);
-  color: #e2e8f0;
+  border: 1px solid rgba(52, 211, 153, 0.62);
+  background: rgba(6, 10, 20, 0.88);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+.bb-sb-pill {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  color: #a7f3d0;
+  padding: 0 6px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 340px;
 }
 
-.bb-sb-tag.is-hero { border-color: rgba(52, 211, 153, 0.78); color: #a7f3d0; }
-.bb-sb-tag.is-foe { border-color: rgba(251, 146, 60, 0.78); color: #fed7aa; }
-.bb-sb-tag.is-biome { border-color: rgba(56, 189, 248, 0.78); color: #bae6fd; }
+/* Single horizontally scrollable bottom move dock (<= 46px tall) */
+.bb-sb-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, rgba(6, 10, 20, 0.94), rgba(6, 10, 20, 0.72));
+  border-top: 1px solid rgba(52, 211, 153, 0.42);
+  pointer-events: auto;
+}
+.bb-sb-dock::-webkit-scrollbar { display: none; }
+
+body.bb-sandbox-show-ab .bb-sb-dock {
+  bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+}
 
 .bb-sb-btn {
   appearance: none;
-  min-height: 29px;
+  flex: 0 0 auto;
+  min-height: 32px;
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid rgba(148, 163, 184, 0.45);
   background: rgba(15, 23, 42, 0.94);
   color: #e2e8f0;
   font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.03em;
-  cursor: pointer;
   white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
 }
-
-.bb-sb-btn.is-attack { border-color: rgba(248, 113, 113, 0.8); color: #fecaca; }
-.bb-sb-btn.is-jump { border-color: rgba(56, 189, 248, 0.8); color: #bae6fd; }
-.bb-sb-btn.is-stance { border-color: rgba(250, 204, 21, 0.8); color: #fef08a; }
-.bb-sb-btn.is-special { border-color: rgba(192, 132, 252, 0.8); color: #e9d5ff; }
-.bb-sb-btn.is-util { border-color: rgba(167, 139, 250, 0.8); color: #ddd6fe; }
-.bb-sb-btn.is-clear { border-color: rgba(244, 63, 94, 0.8); background: rgba(76, 5, 25, 0.9); color: #fecdd3; }
-
+.bb-sb-top .bb-sb-btn {
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: 0.62rem;
+}
+.bb-sb-btn.is-attack { border-color: rgba(248, 113, 113, 0.85); color: #fecaca; }
+.bb-sb-btn.is-jump { border-color: rgba(56, 189, 248, 0.85); color: #bae6fd; }
+.bb-sb-btn.is-stance { border-color: rgba(250, 204, 21, 0.85); color: #fef08a; }
+.bb-sb-btn.is-special { border-color: rgba(192, 132, 252, 0.85); color: #e9d5ff; }
+.bb-sb-btn.is-util { border-color: rgba(167, 139, 250, 0.85); background: rgba(46, 16, 101, 0.92); color: #ddd6fe; }
+.bb-sb-btn.is-clear { border-color: rgba(244, 63, 94, 0.85); background: rgba(76, 5, 25, 0.92); color: #fecdd3; }
 .bb-sb-btn.is-active,
 .bb-sb-btn:hover,
 .bb-sb-btn:focus-visible {
   border-color: #34d399;
-  background: rgba(6, 78, 59, 0.92);
+  background: rgba(6, 78, 59, 0.94);
   color: #f0fdf4;
   outline: none;
 }
 
-@media (max-width: 900px) {
-  .bb-sandbox-bar {
-    bottom: calc(132px + env(safe-area-inset-bottom, 0px));
-    padding: 5px 6px;
-  }
-  .bb-sb-btn {
-    min-height: 27px;
-    padding: 3px 8px;
-    font-size: 0.62rem;
-  }
+@media (max-width: 960px), (max-height: 540px) {
+  .bb-sb-pill { max-width: 210px; font-size: 0.60rem; }
+  .bb-sb-btn { min-height: 34px; padding: 4px 10px; font-size: 0.64rem; }
+  .bb-sb-dock { justify-content: flex-start; padding: 5px 8px calc(5px + env(safe-area-inset-bottom, 0px)); }
+  body.bb-sandbox-show-ab .bb-sb-dock { bottom: calc(130px + env(safe-area-inset-bottom, 0px)); }
 }

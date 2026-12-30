@@ -7,25 +7,41 @@
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
   const SPECIES_PROFILES = {
-    quadruped: { scaleMult: 1.44, speedMult: 1.15, jumpVz: 500, ringCol: "#34d399" },
-    arachnid:  { scaleMult: 1.18, speedMult: 1.05, jumpVz: 440, ringCol: "#fb923c" },
-    insect:    { scaleMult: 1.12, speedMult: 1.22, jumpVz: 520, ringCol: "#facc15" },
-    biped:     { scaleMult: 1.18, speedMult: 1.00, jumpVz: 520, ringCol: "#38bdf8" },
-    avian:     { scaleMult: 1.16, speedMult: 1.26, jumpVz: 610, ringCol: "#7dd3fc" },
-    aquatic:   { scaleMult: 1.22, speedMult: 1.12, jumpVz: 480, ringCol: "#22d3ee" },
-    hopper:    { scaleMult: 1.14, speedMult: 1.20, jumpVz: 580, ringCol: "#fde047" },
-    mech:      { scaleMult: 1.32, speedMult: 0.90, jumpVz: 420, ringCol: "#a78bfa" },
-    vfx:       { scaleMult: 1.30, speedMult: 1.05, jumpVz: 460, ringCol: "#f472b6" },
-    prop:      { scaleMult: 1.28, speedMult: 0.85, jumpVz: 400, ringCol: "#94a3b8" },
+    quadruped:  { scaleMult: 1.44, speedMult: 1.15, jumpVz: 500, ringCol: "#34d399" },
+    arachnid:   { scaleMult: 1.18, speedMult: 1.05, jumpVz: 440, ringCol: "#fb923c" },
+    insect:     { scaleMult: 1.12, speedMult: 1.22, jumpVz: 520, ringCol: "#facc15" },
+    crustacean: { scaleMult: 1.22, speedMult: 1.02, jumpVz: 450, ringCol: "#f97316" },
+    serpentine: { scaleMult: 1.26, speedMult: 1.14, jumpVz: 430, ringCol: "#4ade80" },
+    cephalopod: { scaleMult: 1.24, speedMult: 1.10, jumpVz: 490, ringCol: "#c084fc" },
+    biped:      { scaleMult: 1.18, speedMult: 1.00, jumpVz: 520, ringCol: "#38bdf8" },
+    avian:      { scaleMult: 1.16, speedMult: 1.26, jumpVz: 610, ringCol: "#7dd3fc" },
+    aquatic:    { scaleMult: 1.24, speedMult: 1.12, jumpVz: 480, ringCol: "#22d3ee" },
+    hopper:     { scaleMult: 1.14, speedMult: 1.20, jumpVz: 580, ringCol: "#fde047" },
+    mech:       { scaleMult: 1.32, speedMult: 0.90, jumpVz: 420, ringCol: "#a78bfa" },
+    vfx:        { scaleMult: 1.30, speedMult: 1.05, jumpVz: 460, ringCol: "#f472b6" },
+    prop:       { scaleMult: 1.28, speedMult: 0.85, jumpVz: 400, ringCol: "#94a3b8" },
   };
 
   const PACK_OVERRIDES = {
-    "glb-trex": { scaleMult: 1.48, speedMult: 0.92, jumpVz: 460, ringCol: "#f97316" },
+    "glb-trex": { scaleMult: 1.52, speedMult: 0.92, jumpVz: 460, ringCol: "#f97316" },
+    "glb-triceratops": { scaleMult: 1.48, speedMult: 0.90, jumpVz: 440, ringCol: "#f59e0b" },
+    "glb-stegosaurus": { scaleMult: 1.46, speedMult: 0.88, jumpVz: 430, ringCol: "#84cc16" },
+    "glb-apatosaurus": { scaleMult: 1.60, speedMult: 0.82, jumpVz: 400, ringCol: "#34d399" },
     "glb-velociraptor": { scaleMult: 1.30, speedMult: 1.24, jumpVz: 560, ringCol: "#fb923c" },
-    "glb-horse": { scaleMult: 1.36, speedMult: 1.30, jumpVz: 540 },
-    "glb-stag": { scaleMult: 1.34, speedMult: 1.18, jumpVz: 540 },
-    "glb-bull": { scaleMult: 1.38, speedMult: 1.06, jumpVz: 450 },
+    "glb-whale": { scaleMult: 1.58, speedMult: 0.92, jumpVz: 450, ringCol: "#38bdf8" },
+    "glb-great-shark": { scaleMult: 1.46, speedMult: 1.20, jumpVz: 500, ringCol: "#22d3ee" },
+    "glb-manta-ray": { scaleMult: 1.38, speedMult: 1.18, jumpVz: 520, ringCol: "#67e8f9" },
+    "glb-spider": { scaleMult: 1.24, speedMult: 1.14, jumpVz: 490, ringCol: "#f43f5e" },
+    "glb-crab": { scaleMult: 1.20, speedMult: 1.06, jumpVz: 460, ringCol: "#fb7185" },
+    "glb-snake": { scaleMult: 1.26, speedMult: 1.16, jumpVz: 440, ringCol: "#4ade80" },
+    "glb-cobra": { scaleMult: 1.30, speedMult: 1.18, jumpVz: 460, ringCol: "#facc15" },
+    "glb-horse": { scaleMult: 1.38, speedMult: 1.30, jumpVz: 540 },
+    "glb-stag": { scaleMult: 1.36, speedMult: 1.18, jumpVz: 540 },
+    "glb-bull": { scaleMult: 1.40, speedMult: 1.06, jumpVz: 450 },
     "glb-george-mech": { scaleMult: 1.36, speedMult: 0.88, jumpVz: 410 },
+    "glb-leela-mech": { scaleMult: 1.34, speedMult: 0.92, jumpVz: 430 },
+    "glb-mike-mech": { scaleMult: 1.38, speedMult: 0.86, jumpVz: 410 },
+    "glb-stan-mech": { scaleMult: 1.36, speedMult: 0.88, jumpVz: 420 },
   };
 
   const CLIP_CANDIDATES = {
@@ -187,34 +203,40 @@
 
     function renderBar() {
       const bar = getEl("abSandboxBar");
-      if (!bar) return;
       const hero = A._abSandboxHero;
       const foe = A._abSandboxFoe;
       const biome = A._abSandboxBiome;
       const active = Boolean(hero || foe || biome);
+      if (typeof document !== "undefined" && document.body && document.body.classList) {
+        document.body.classList.toggle("bb-sandbox-active", active);
+        if (!active) document.body.classList.remove("bb-sandbox-show-ab");
+      }
+      if (!bar) return;
       bar.classList.toggle("hidden", !active);
       if (!active) { bar.innerHTML = ""; return; }
 
       const activeClip = (A._abSandboxManualMove && A._abSandboxManualMove.clipName) || (A._abSandboxStalk ? "stalk" : "");
       const moves = hero ? getAvailableMoves(hero.id) : [];
       const moveBtns = moves.map((m) => {
-        const keyTxt = m.index < 9 ? "[" + (m.index + 1) + "] " : "";
+        const keyTxt = m.index < 9 ? (m.index + 1) + "·" : "";
         const isOn = m.clipName === activeClip || (m.category === "stance" && A._abSandboxStalk);
         return '<button type="button" class="bb-sb-btn is-' + esc(m.category) + (isOn ? " is-active" : "") + '" data-sb-move="' + esc(m.clipName) + '" aria-label="Trigger move ' + esc(m.label) + '">' + esc(keyTxt + m.label) + "</button>";
       }).join("");
 
-      const tags = [];
-      if (hero) tags.push('<span class="bb-sb-tag is-hero">HERO: ' + esc(hero.label) + "</span>");
-      if (foe) tags.push('<span class="bb-sb-tag is-foe">FOE: ' + esc(foe.label) + "</span>");
-      if (biome) tags.push('<span class="bb-sb-tag is-biome">BIOME: ' + esc(biome.label) + "</span>");
+      const summaryParts = [];
+      if (hero) summaryParts.push(hero.label.replace(/\s*\(GLB[^)]*\)/i, ""));
+      if (foe) summaryParts.push("vs " + foe.label.replace(/\s*\(GLB[^)]*\)/i, ""));
+      if (biome) summaryParts.push(biome.label.replace(/^(New England|Boston|Coastal)\s+/i, ""));
+      const showAb = Boolean(typeof document !== "undefined" && document.body && document.body.classList && document.body.classList.contains("bb-sandbox-show-ab"));
 
       bar.innerHTML =
-        '<div class="bb-sb-row">' +
-          tags.join("") +
-          '<button type="button" class="bb-sb-btn is-util" data-sb-action="vault" aria-label="Open Animation Vault">SWAP</button>' +
-          '<button type="button" class="bb-sb-btn is-clear" data-sb-action="clear" aria-label="Clear Sandbox overrides">EXIT SANDBOX</button>' +
+        '<div class="bb-sb-top">' +
+          '<span class="bb-sb-pill">' + esc(summaryParts.join(" · ") || "SANDBOX") + "</span>" +
+          '<button type="button" class="bb-sb-btn is-util" data-sb-action="vault" aria-label="Open Vault">VAULT</button>' +
+          '<button type="button" class="bb-sb-btn ' + (showAb ? "is-active" : "") + '" data-sb-action="toggle-ab" aria-label="Toggle A/B test controls">A/B</button>' +
+          '<button type="button" class="bb-sb-btn is-clear" data-sb-action="clear" aria-label="Exit Sandbox">✕</button>' +
         "</div>" +
-        (moveBtns ? '<div class="bb-sb-moves">' + moveBtns + "</div>" : "");
+        (moveBtns ? '<div class="bb-sb-dock">' + moveBtns + "</div>" : "");
 
       bar.querySelectorAll("[data-sb-move]").forEach((btn) => {
         btn.addEventListener("click", (ev) => {
@@ -227,7 +249,10 @@
           ev.stopPropagation();
           const act = btn.getAttribute("data-sb-action");
           if (act === "vault" && A.abAnimVault) A.abAnimVault.open();
-          else if (act === "clear") clearAll();
+          else if (act === "toggle-ab" && typeof document !== "undefined" && document.body && document.body.classList) {
+            document.body.classList.toggle("bb-sandbox-show-ab");
+            renderBar();
+          } else if (act === "clear") clearAll();
         });
       });
     }
