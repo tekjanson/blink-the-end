@@ -525,6 +525,48 @@
   padding: 16px;
 }
 
+.bb-vault-props-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 10px;
+}
+
+.bb-vault-prop-card {
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.9);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bb-vault-prop-img {
+  width: 100%;
+  height: 130px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #1e293b;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.bb-vault-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bb-vault-swatch-pill {
+  font-family: ui-monospace, monospace;
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(2, 6, 23, 0.75);
+  color: #e2e8f0;
+}
+
 @media (max-width: 900px) {
   .bb-vault-body {
     grid-template-columns: 1fr;

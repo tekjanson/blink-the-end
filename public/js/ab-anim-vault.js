@@ -5,8 +5,8 @@
   const esc = (v) => String(v == null ? "" : v)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-  const srcCls = (s) => (s === "glb-toon-bake" ? "is-glb" : (s === "premade-2d-import" ? "is-premade" : (s === "omni-director" ? "is-omni" : "is-nano")));
-  const srcLbl = (s) => (s === "glb-toon-bake" ? "GLB TOON" : (s === "premade-2d-import" ? "PREMADE 2D" : (s === "omni-director" ? "OMNI" : "NANO BANANA")));
+  const srcCls = (s) => (s === "glb-toon-bake" || s === "glb-prop-bake" ? "is-glb" : (s === "premade-2d-import" ? "is-premade" : (s === "omni-director" ? "is-omni" : "is-nano")));
+  const srcLbl = (s) => (s === "glb-toon-bake" ? "GLB TOON" : (s === "glb-prop-bake" ? "GLB PROP" : (s === "premade-2d-import" ? "PREMADE 2D" : (s === "omni-director" ? "OMNI" : "NANO BANANA"))));
 
   root.BlinkClient.attachAbAnimVault = function attachAbAnimVault(A) {
     const state = {
@@ -15,7 +15,7 @@
       showLandmarks: true, showQa: false,
       sourceFilter: "all", familyFilter: "all", phaseFilter: "all", search: "",
       sideAId: "", sideBId: "", clipA: "", clipB: "",
-      selectedOmniId: "", selectedMovesetId: "paired-clash",
+      selectedOmniId: "", selectedMovesetId: "paired-clash", selectedBiomeId: "boston-industrial",
       animTime: 0, lastFrameMs: 0, rafId: 0,
       graph: null, omniIndex: null,
       sheetCache: new Map(), omniProfileCache: new Map(),
@@ -309,6 +309,35 @@
       }
 
       const g = state.graph || {}, fams = g.families || [], msList = g.movesets || [];
+      if (state.tab === "biomes") {
+        const bList = g.biomes || [];
+        const b = bList.find((x) => x.id === state.selectedBiomeId) || bList[0];
+        if (!b) { main.innerHTML = `<div class="bb-vault-empty">Biome &amp; World Prop Vault is live on http://pocket-cloud.local:8080/blink-breaker/?dev=1&amp;vault=1.</div>`; return; }
+        const props = (g.worldProps || []).filter((wp) => wp.biome === b.id);
+        const chars = (g.packs || []).filter((p) => (b.families || []).includes(p.family) && p.family !== "prop");
+        const floorTags = (b.blinkFloors || []).map((fl) => `<span class="bb-vault-badge is-omni">${esc(fl)}</span>`).join("");
+        const sw = (b.palette || []).map((hex) => `<span class="bb-vault-swatch-pill">${esc(hex)}</span>`).join("");
+        const propCards = props.map((wp) => `<div class="bb-vault-prop-card">
+          <img class="bb-vault-prop-img" src="${esc(state.celBaseUrl)}/${encodeURIComponent(wp.id)}/seed.png" alt="${esc(wp.label)}" />
+          <div class="bb-vault-item-name">${esc(wp.label)}</div>
+          <div class="bb-vault-item-meta"><span class="bb-vault-badge ${srcCls(wp.sourceType)}">${esc(srcLbl(wp.sourceType))}</span><span>${wp.frameW}px · ${wp.frameCount}f</span></div>
+          <button type="button" class="bb-vault-btn is-a" data-vault-open-pack="${esc(wp.id)}" aria-label="Open ${esc(wp.label)} in A/B canvas">OPEN IN A/B</button>
+        </div>`).join("");
+        const charChips = chars.slice(0, 12).map((p) => `<button type="button" class="bb-vault-chip is-pack" data-vault-open-pack="${esc(p.id)}" aria-label="Open character ${esc(p.label)}">${esc(p.label)}</button>`).join("");
+        main.innerHTML = `<div class="bb-vault-card">
+          <div class="bb-vault-card-head"><h3 class="bb-vault-card-title">${esc(b.label)}</h3><div class="bb-vault-item-meta">${floorTags || '<span class="bb-vault-badge">Video Studio</span>'}</div></div>
+          <div class="bb-vault-item-meta">${esc(b.summary || "")}</div>
+          <div class="bb-vault-section-lbl">Palette Tokens</div><div class="bb-vault-palette">${sw}</div>
+          <div class="bb-vault-section-lbl">Compatible Cast (${chars.length})</div><div class="bb-vault-chips">${charChips || '<span class="bb-vault-item-meta">No cast packs yet</span>'}</div>
+        </div>
+        <div class="bb-vault-card">
+          <div class="bb-vault-section-lbl">World Props &amp; Parallax Layers (${props.length})</div>
+          <div class="bb-vault-props-grid">${propCards || '<div class="bb-vault-empty">No prop packs imported for this biome yet.</div>'}</div>
+        </div>`;
+        bindDynamicEvents(main);
+        return;
+      }
+
       const ms = msList.find((m) => m.id === state.selectedMovesetId) || msList[0];
       if (!ms) { main.innerHTML = `<div class="bb-vault-empty">Moveset Knowledge Graph is live on http://pocket-cloud.local:8080/blink-breaker/?dev=1&amp;vault=1.</div>`; return; }
       const famHtml = fams.map((f) => `<div class="bb-vault-fam-card ${!(f.celPackCount > 0) ? "is-gap" : ""}"><div class="bb-vault-fam-name">${esc(f.label)}</div><div>${f.celPackCount} packs · ${f.motionRefCount} refs</div>${!(f.celPackCount > 0) ? `<span class="bb-vault-badge is-gap">GAP</span>` : ""}</div>`).join("");
@@ -347,6 +376,12 @@
       } else if (state.tab === "omni") {
         const items = filteredOmnis();
         list.innerHTML = items.length ? items.map((o) => `<button type="button" class="bb-vault-item ${o.id === state.selectedOmniId ? "is-selected" : ""}" data-vault-select-omni="${esc(o.id)}" aria-label="Select Omni study ${esc(o.id)}"><div class="bb-vault-item-top"><span class="bb-vault-item-name">${esc(o.creatureA || o.id)} vs ${esc(o.creatureB || "")}</span><span class="bb-vault-badge is-omni">${esc(o.family || "")}</span></div><div class="bb-vault-item-meta">${esc(o.action || "")}${o.costUsd ? ` · $${Number(o.costUsd).toFixed(2)}` : ""}</div></button>`).join("") : `<div class="bb-vault-empty">No matching Omni studies.</div>`;
+      } else if (state.tab === "biomes") {
+        const items = (state.graph && state.graph.biomes) || [];
+        list.innerHTML = items.length ? items.map((b) => {
+          const isGap = !(b.propCount > 0);
+          return `<button type="button" class="bb-vault-item ${b.id === state.selectedBiomeId ? "is-selected" : ""}" data-vault-select-biome="${esc(b.id)}" aria-label="Select biome ${esc(b.label)}"><div class="bb-vault-item-top"><span class="bb-vault-item-name">${esc(b.label)}</span><span class="bb-vault-badge ${isGap ? "is-gap" : "is-pass"}">${b.propCount || 0} props</span></div><div class="bb-vault-item-meta">${esc((b.blinkFloors || []).join(", ") || "Video Studio")}</div></button>`;
+        }).join("") : `<div class="bb-vault-empty">No biomes loaded.</div>`;
       } else {
         const items = filteredMovesets();
         list.innerHTML = items.length ? items.map((m) => `<button type="button" class="bb-vault-item ${m.id === state.selectedMovesetId ? "is-selected" : ""}" data-vault-select-moveset="${esc(m.id)}" aria-label="Select moveset ${esc(m.label)}"><div class="bb-vault-item-top"><span class="bb-vault-item-name">${esc(m.label)}</span><span class="bb-vault-badge">${esc(m.phase)}</span></div><div class="bb-vault-item-meta">${esc(m.id)} · ${esc(m.cameraGrammar || "")}</div></button>`).join("") : `<div class="bb-vault-empty">No matching movesets.</div>`;
@@ -362,6 +397,7 @@
       onAll("[data-vault-clip-side]", (el) => { if (el.getAttribute("data-vault-clip-side") === "A") state.clipA = el.getAttribute("data-vault-clip"); else state.clipB = el.getAttribute("data-vault-clip"); renderStageCards(); });
       onAll("[data-vault-select-omni]", (el) => { state.selectedOmniId = el.getAttribute("data-vault-select-omni"); ensureOmniProfile(state.selectedOmniId); renderList(); renderMain(); });
       onAll("[data-vault-select-moveset],[data-vault-jump-moveset]", (el) => { state.selectedMovesetId = el.getAttribute("data-vault-select-moveset") || el.getAttribute("data-vault-jump-moveset"); if (state.tab !== "kg") { state.tab = "kg"; render(); } else { renderList(); renderMain(); } });
+      onAll("[data-vault-select-biome]", (el) => { state.selectedBiomeId = el.getAttribute("data-vault-select-biome"); renderList(); renderMain(); });
       onAll("[data-vault-open-pack]", (el) => { state.sideAId = el.getAttribute("data-vault-open-pack"); state.clipA = ""; state.tab = "cel"; ensureSheet(state.sideAId).then(() => { if (state.open && state.tab === "cel") renderStageCards(); }); render(); });
       onAll("[data-vault-open-omni]", (el) => { state.selectedOmniId = el.getAttribute("data-vault-open-omni"); state.tab = "omni"; ensureOmniProfile(state.selectedOmniId); render(); });
       onAll("[data-vault-action]", (el) => {
@@ -383,15 +419,16 @@
       if (!state.open) return;
       const s = (state.graph && state.graph.summary) || {}, fams = (state.graph && state.graph.families) || [];
       const famOpts = `<option value="all">All Families</option>` + fams.map((f) => `<option value="${esc(f.id)}" ${state.familyFilter === f.id ? "selected" : ""}>${esc(f.label)} (${f.celPackCount})</option>`).join("");
-      const sourceRow = state.tab === "cel" ? `<select id="vaultSourceSel" class="bb-vault-select" aria-label="Filter cel packs by source"><option value="all" ${state.sourceFilter === "all" ? "selected" : ""}>All Sources</option><option value="glb-toon-bake" ${state.sourceFilter === "glb-toon-bake" ? "selected" : ""}>GLB Toon Bake</option><option value="nano-banana" ${state.sourceFilter === "nano-banana" ? "selected" : ""}>Nano Banana</option><option value="premade-2d-import" ${state.sourceFilter === "premade-2d-import" ? "selected" : ""}>Premade 2D</option></select>` : "";
+      const sourceRow = state.tab === "cel" ? `<select id="vaultSourceSel" class="bb-vault-select" aria-label="Filter cel packs by source"><option value="all" ${state.sourceFilter === "all" ? "selected" : ""}>All Sources</option><option value="glb-toon-bake" ${state.sourceFilter === "glb-toon-bake" ? "selected" : ""}>GLB Toon Bake</option><option value="glb-prop-bake" ${state.sourceFilter === "glb-prop-bake" ? "selected" : ""}>GLB Prop Bake</option><option value="nano-banana" ${state.sourceFilter === "nano-banana" ? "selected" : ""}>Nano Banana</option><option value="premade-2d-import" ${state.sourceFilter === "premade-2d-import" ? "selected" : ""}>Premade 2D</option></select>` : "";
       const filterSecond = state.tab === "kg"
         ? `<select id="vaultPhaseSel" class="bb-vault-select" aria-label="Filter movesets by phase">${["all", "anticipation", "locomotion", "engagement", "contact", "recovery", "payoff", "vfx"].map((ph) => `<option value="${ph}" ${state.phaseFilter === ph ? "selected" : ""}>${ph === "all" ? "All Phases" : ph}</option>`).join("")}</select>`
-        : `<select id="vaultFamilySel" class="bb-vault-select" aria-label="Filter by family">${famOpts}</select>`;
-      const offlineBanner = !state.liveConnected && state.loaded ? `<div class="bb-vault-banner">Local bundled view (${s.celPackCount || 0} Blink packs). Open <strong>http://pocket-cloud.local:8080/blink-breaker/?dev=1&amp;vault=1</strong> for all 31 Cel Packs, 31 Omni Directors &amp; Moveset KG.</div>` : "";
+        : (state.tab === "biomes" ? "" : `<select id="vaultFamilySel" class="bb-vault-select" aria-label="Filter by family">${famOpts}</select>`);
+      const offlineBanner = !state.liveConnected && state.loaded ? `<div class="bb-vault-banner">Local bundled view (${s.celPackCount || 0} Blink packs). Open <strong>http://pocket-cloud.local:8080/blink-breaker/?dev=1&amp;vault=1</strong> for full Vault, Biomes, Omni Directors &amp; Moveset KG.</div>` : "";
       overlay.innerHTML = `<header class="bb-vault-header">
-        <div class="bb-vault-brand"><h2 class="bb-vault-title">ANIMATION VAULT</h2><span class="bb-vault-stats">${s.celPackCount || 0} packs · ${s.totalCelFrames || 0}f · ${s.omniDirectorCount || 0} Omni · ${s.movesetCount || 0} movesets</span></div>
+        <div class="bb-vault-brand"><h2 class="bb-vault-title">ANIMATION VAULT</h2><span class="bb-vault-stats">${s.celPackCount || 0} packs · ${s.worldPropCount || 0} props · ${s.omniDirectorCount || 0} Omni · ${s.movesetCount || 0} movesets</span></div>
         <nav class="bb-vault-tabs" aria-label="Animation Vault sections">
           <button type="button" class="bb-vault-tab ${state.tab === "cel" ? "is-active" : ""}" data-vault-tab="cel" aria-label="Browse Cel Packs">CEL PACKS</button>
+          <button type="button" class="bb-vault-tab ${state.tab === "biomes" ? "is-active" : ""}" data-vault-tab="biomes" aria-label="Browse Biomes and World Props">BIOMES</button>
           <button type="button" class="bb-vault-tab ${state.tab === "omni" ? "is-active" : ""}" data-vault-tab="omni" aria-label="Browse Omni Directors">OMNI DIRECTORS</button>
           <button type="button" class="bb-vault-tab ${state.tab === "kg" ? "is-active" : ""}" data-vault-tab="kg" aria-label="Browse Moveset Knowledge Graph">MOVESET KG</button>
           <button type="button" class="bb-vault-close" id="btnVaultClose" aria-label="Close Animation Vault">CLOSE</button>
