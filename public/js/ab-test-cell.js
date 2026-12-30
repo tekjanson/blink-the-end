@@ -131,7 +131,7 @@
       setTxt("btnAbHero", "HERO: " + shortHeroName(hero));
       setTxt("btnAbFoes", "FOES: " + curFoe().label);
       setTxt("btnAbSpeed", "SPD: " + curSpeed() + "x", curSpeed() < 1);
-      setTxt("btnAbView", state.viewMode === "mirror" ? "VIEW: SPLIT" : "VIEW: CURTAIN", state.viewMode === "curtain");
+      setTxt("btnAbView", state.viewMode === "mirror" ? "VIEW: SPLIT" : (state.viewMode === "curtain" ? "VIEW: CURTAIN" : "VIEW: FULL"), state.viewMode !== "mirror");
       setTxt("btnAbZoom", "ZOOM: " + fmtZoom(state.zoom), Math.abs(state.zoom - 1) > 0.04);
       setTxt("btnAbResetView", "1:1", Math.abs(state.zoom - 1) > 0.04 || Math.abs(state.panX) > 2 || Math.abs(state.panY) > 2);
       syncScrubber();
@@ -173,7 +173,7 @@
           applyExpVariantIndices(o.expId);
         }
       }
-      if (o.viewMode === "curtain" || o.viewMode === "mirror") state.viewMode = o.viewMode;
+      if (o.viewMode === "curtain" || o.viewMode === "mirror" || o.viewMode === "full") state.viewMode = o.viewMode;
       A.titleSubmenu = "";
       A.engine.startRun({ skipCutscene: true });
       if (A.engine.setPhase) A.engine.setPhase("playing");
@@ -204,6 +204,7 @@
     function close() {
       if (!state.active) return false;
       if (A.abAnimVault && A.abAnimVault.active) A.abAnimVault.close();
+      if (A.abSandbox && A.abSandbox.clearAll) A.abSandbox.clearAll();
       const exp = curExp();
       if (exp && exp.restore) exp.restore(A); else restoreAll(A);
       state.active = false; state.draggingCurtain = false; state.draggingPan = false;
@@ -225,7 +226,10 @@
       g.hp = g.maxHp; g.invuln = 9999; g.blinkCharges = g.blinkMaxCharges;
       if (curActA().id === "playable") {
         state.beatLabelA = "PLAYABLE"; state.beatLabelB = "PLAYABLE";
-        if (!state.paused) A.engine.step(Math.min(FIXED_DT, sdt));
+        if (!state.paused) {
+          A.engine.step(Math.min(FIXED_DT, sdt));
+          if (A.abSandbox && A.abSandbox.step) A.abSandbox.step(sdt, g);
+        }
         for (let i = 0; i < g.enemies.length; i += 1) g.enemies[i].hp = Math.max(g.enemies[i].maxHp * 0.5, g.enemies[i].hp);
         return;
       }
@@ -262,14 +266,15 @@
       const viewH = A.viewH || 720;
       const dpr = A.dpr || 1;
       const exp = curExp();
+      const isFull = state.viewMode === "full";
       const isCurtain = state.viewMode === "curtain";
-      const splitX = isCurtain
+      const splitX = isFull ? origViewW : (isCurtain
         ? Math.round(origViewW * clamp(state.curtainFrac, 0.12, 0.88))
-        : Math.floor(origViewW * 0.5);
+        : Math.floor(origViewW * 0.5));
       const rightW = Math.max(1, origViewW - splitX);
       const actA = curActA().id;
       const actB = curActB().id;
-      const splitActions = actB !== "sync" && actA !== "playable";
+      const splitActions = !isFull && actB !== "sync" && actA !== "playable";
       const g = A.engine && A.engine.state;
       const hero = g ? (HEROES[g.heroIdx] || HEROES[0]) : HEROES[0];
       const poseSnap = splitActions && g ? P.snapshotHeroPose(g) : null;
@@ -285,8 +290,8 @@
         A.ctx.save();
         A.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         A.ctx.beginPath(); A.ctx.rect(x, 0, w, viewH); A.ctx.clip();
-        A.viewW = isCurtain ? origViewW : w;
-        A._abViewportOffsetX = isCurtain ? 0 : x;
+        A.viewW = (isCurtain || isFull) ? origViewW : w;
+        A._abViewportOffsetX = (isCurtain || isFull) ? 0 : x;
         A._abPassTag = tag;
         A._abViewMode = state.viewMode;
         A._abCamZoom = state.zoom;
@@ -308,8 +313,12 @@
       };
 
       try {
-        runPass(0, splitX, "A", applyA, splitActions ? { mode: actA, walkPhase: state.walkPhaseA } : null);
-        runPass(splitX, rightW, "B", applyB, splitActions ? { mode: actB, walkPhase: state.walkPhaseB } : null);
+        if (isFull) {
+          runPass(0, origViewW, "B", applyB, null);
+        } else {
+          runPass(0, splitX, "A", applyA, splitActions ? { mode: actA, walkPhase: state.walkPhaseA } : null);
+          runPass(splitX, rightW, "B", applyB, splitActions ? { mode: actB, walkPhase: state.walkPhaseB } : null);
+        }
       } finally {
         if (poseSnap && g) P.restoreHeroPose(g, poseSnap);
         A.viewW = origViewW; A._abViewportOffsetX = 0; A._abPassTag = "";
@@ -320,6 +329,16 @@
 
       A.ctx.save();
       A.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (isFull) {
+        const sbHero = A._abSandboxHero;
+        const sbBiome = A._abSandboxBiome;
+        const pillParts = [sbHero ? sbHero.label : "FULL VIEW", sbBiome ? sbBiome.label : "PLAYABLE"];
+        if (state.paused) pillParts.unshift("PAUSED");
+        else if (Math.abs(state.zoom - 1) > 0.04) pillParts.push(fmtZoom(state.zoom) + " ZOOM");
+        drawPill(A.ctx, pillParts.join(" · "), Math.floor(origViewW * 0.5), 12, "rgba(8,12,22,0.86)", "rgba(52,211,153,0.75)", "#a7f3d0", "center");
+        A.ctx.restore();
+        return;
+      }
       A.ctx.strokeStyle = isCurtain ? "#fde047" : "#38bdf8";
       A.ctx.lineWidth = 2;
       A.ctx.beginPath(); A.ctx.moveTo(splitX, 0); A.ctx.lineTo(splitX, viewH); A.ctx.stroke();
@@ -421,7 +440,14 @@
     }
     function cycleFoes() { state.foeIdx = (state.foeIdx + 1) % FOE_PRESETS.length; P.spawnFoePreset(A, curFoe().id); applyChoreographyAt(state.t); syncHud(); return curFoe().id; }
     function cycleSpeed() { state.speedIdx = (state.speedIdx + 1) % SPEED_STEPS.length; syncHud(); return curSpeed(); }
-    function toggleView() { state.viewMode = state.viewMode === "mirror" ? "curtain" : "mirror"; syncHud(); return state.viewMode; }
+    function setViewMode(m) {
+      if (m !== "mirror" && m !== "curtain" && m !== "full") return state.viewMode;
+      state.viewMode = m; syncHud(); return state.viewMode;
+    }
+    function toggleView() {
+      state.viewMode = state.viewMode === "mirror" ? "curtain" : (state.viewMode === "curtain" ? "full" : "mirror");
+      syncHud(); return state.viewMode;
+    }
     function getState() {
       const exp = curExp();
       return {
@@ -555,7 +581,7 @@
       cycleActionA, cycleActionB, setActionA, setActionB,
       cycleVariantA, cycleVariantB, setVariantA, setVariantB,
       setZoom, cycleZoom, setPan, resetView, seekTo, stepFrame, togglePause,
-      cycleSpeed, toggleView,
+      cycleSpeed, toggleView, setViewMode,
     };
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

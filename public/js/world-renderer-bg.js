@@ -281,6 +281,9 @@
     for (let gx = 512; gx < ROOM_W; gx += 512) { A.ctx.beginPath(); A.ctx.moveTo(WX(gx), WY(WALL_T)); A.ctx.lineTo(WX(gx), WY(ROOM_H - WALL_T)); A.ctx.stroke(); }
 
     drawLivingBg(L, g, wy0, sxScale, syScale);
+    if (A._abSandboxBiome && A.abSandbox && A.abSandbox.drawBiomeBackdrop) {
+      A.abSandbox.drawBiomeBackdrop({ ctx: A.ctx, g, WX, WY, W, H, wy0, sxScale, syScale, sc, ROOM_W, ROOM_H });
+    }
     // Floor oil/hydraulic-drip decals beneath bleeding / executed machines (Ch. 15 & 21!)
     if (g.bloodPuddles && g.bloodPuddles.length > 0) {
       A.ctx.save();

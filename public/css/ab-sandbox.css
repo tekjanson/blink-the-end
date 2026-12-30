@@ -1,0 +1,94 @@
+/* Live Playable Vault Sandbox move bar above A/B Test Cell dock.
+   Zero raw vw/vh units, zero inset: 0, zero inline styles. */
+
+.bb-sandbox-bar {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  z-index: 49;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  background: rgba(6, 10, 20, 0.90);
+  backdrop-filter: blur(8px);
+}
+
+.bb-sandbox-bar.hidden {
+  display: none;
+}
+
+.bb-sb-row,
+.bb-sb-moves {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.bb-sb-tag {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.bb-sb-tag.is-hero { border-color: rgba(52, 211, 153, 0.78); color: #a7f3d0; }
+.bb-sb-tag.is-foe { border-color: rgba(251, 146, 60, 0.78); color: #fed7aa; }
+.bb-sb-tag.is-biome { border-color: rgba(56, 189, 248, 0.78); color: #bae6fd; }
+
+.bb-sb-btn {
+  appearance: none;
+  min-height: 29px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.94);
+  color: #e2e8f0;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bb-sb-btn.is-attack { border-color: rgba(248, 113, 113, 0.8); color: #fecaca; }
+.bb-sb-btn.is-jump { border-color: rgba(56, 189, 248, 0.8); color: #bae6fd; }
+.bb-sb-btn.is-stance { border-color: rgba(250, 204, 21, 0.8); color: #fef08a; }
+.bb-sb-btn.is-special { border-color: rgba(192, 132, 252, 0.8); color: #e9d5ff; }
+.bb-sb-btn.is-util { border-color: rgba(167, 139, 250, 0.8); color: #ddd6fe; }
+.bb-sb-btn.is-clear { border-color: rgba(244, 63, 94, 0.8); background: rgba(76, 5, 25, 0.9); color: #fecdd3; }
+
+.bb-sb-btn.is-active,
+.bb-sb-btn:hover,
+.bb-sb-btn:focus-visible {
+  border-color: #34d399;
+  background: rgba(6, 78, 59, 0.92);
+  color: #f0fdf4;
+  outline: none;
+}
+
+@media (max-width: 900px) {
+  .bb-sandbox-bar {
+    bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+    padding: 5px 6px;
+  }
+  .bb-sb-btn {
+    min-height: 27px;
+    padding: 3px 8px;
+    font-size: 0.62rem;
+  }
+}

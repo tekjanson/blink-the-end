@@ -25,11 +25,13 @@
         if (gb && gb.role === "hero" && gb.spriteKey === hero.spriteKey) { celId = cid; break; }
       }
     }
-    if (!celId) celId = celKeyMap[hero.spriteKey] || null;
+    const sbHero = A._abSandboxHero && A._abSandboxHero.id ? A._abSandboxHero : null;
+    if (sbHero) celId = sbHero.id;
+    else if (!celId) celId = celKeyMap[hero.spriteKey] || null;
     if (!A.celPlayer && root.PocketCelPlayer && root.PocketCelPlayer.createCelPlayer) {
       A.celPlayer = root.PocketCelPlayer.createCelPlayer({ baseUrl: "./assets/cel-sheets" });
     }
-    if (A.celPlayer && celId) {
+    if (A.celPlayer && celId && !sbHero) {
       A.celPlayer.requestSheet(celId);
       A.celPlayer.requestSheet("fx-slash-arc");
       A.celPlayer.requestSheet("fx-blink-burst");
@@ -155,7 +157,7 @@
     c.restore();
 
     // 2. Mechanical Folding Steel-Strut Glider Harness Wings (Row 10 — replaces flat diamonds!)
-    if (gliding) {
+    if (gliding && !sbHero) {
       const wingFlap = Math.sin(t * 7.5) * 5;
       const wx = baseX - dir * 2 * rigSc;
       const wy = baseY - 18 * rigSc;
@@ -232,7 +234,7 @@
     c.scale((flipScaleX / Math.sqrt(Math.max(0.75, syStretch))) * lungeX, syStretch);
 
     // 3a. Folded Glide Harness aero-fins mounted on back (unfolds into wings when gliding!)
-    if (vg.hasGlide && !gliding) {
+    if (!sbHero && vg.hasGlide && !gliding) {
       c.save();
       c.fillStyle = "#0f172a";
       c.strokeStyle = heroColor;
@@ -262,41 +264,53 @@
       let clipName = "idle";
       let clipTime = t;
       let glideFloatY = 0;
-      if (aimingBlink || (g.blinkFlashT || 0) > 0) {
-        clipName = "blink";
+      const sbManual = sbHero && A._abSandboxManualMove ? A._abSandboxManualMove : null;
+      const sbPick = (wanted) => (sbHero && A.abSandbox ? A.abSandbox.resolveClipForState(celSheet.meta, wanted) : wanted);
+      if (sbManual) {
+        clipName = sbManual.clipName;
+        clipTime = sbManual.t;
+      } else if (sbHero && A._abSandboxStalk) {
+        clipName = sbPick("stalk");
+        clipTime = moving ? ((g.walkPhase || 0) / 7.8) * 1.15 : t;
+      } else if (aimingBlink || (g.blinkFlashT || 0) > 0) {
+        clipName = sbPick("blink");
         clipTime = aimingBlink ? 0 : Math.max(0, 0.24 - (g.blinkFlashT || 0));
       } else if (slashing) {
         const sDur = Math.max(0.08, g.slashDur || 0.42);
-        clipName = "slash";
+        clipName = sbHero ? sbPick("attack") : "slash";
         clipTime = Math.max(0, sDur - g.slashT);
       } else if (gliding) {
-        clipName = "glide";
+        clipName = sbHero ? sbPick("jump") : "glide";
         clipTime = t;
         glideFloatY = Math.sin(t * 4.2) * 3.5 * sc;
       } else if (isAirborne) {
-        clipName = "jump";
-        const jObj = celSheet.meta.clips.jump;
+        clipName = sbPick("jump");
+        const jObj = celSheet.meta.clips[clipName] || celSheet.meta.clips.jump;
         const jLen = (jObj && jObj.frames && jObj.frames.length) || 1;
         const jFps = (jObj && jObj.fps) || 10;
         const airU = Math.max(0, Math.min(1, airH / 118));
         const jIdx = jLen <= 1 ? 0 : ((g.pvz || 0) < -20 ? Math.min(jLen - 1, Math.round(2 + (1 - airU))) : Math.min(1, Math.round(airU)));
         clipTime = jIdx / Math.max(1, jFps) + 0.001;
       } else if (moving) {
-        clipName = speedRatio > 0.65 ? "run" : "walk";
+        const wantMove = speedRatio > 0.65 ? "run" : "walk";
+        clipName = sbPick(wantMove);
         const clipObj = celSheet.meta.clips[clipName] || celSheet.meta.clips.run || celSheet.meta.clips.idle;
         const nFrames = (clipObj && clipObj.frames && clipObj.frames.length) || 4;
         const clipFps = (clipObj && clipObj.fps) || 12;
-        const phaseRate = clipName === "run" ? 13.0 : 7.8;
-        const cyclesPerSec = clipName === "run" ? 1.85 : 1.35;
+        const phaseRate = wantMove === "run" ? 13.0 : 7.8;
+        const cyclesPerSec = wantMove === "run" ? 1.85 : 1.35;
         clipTime = ((g.walkPhase || 0) / phaseRate) * cyclesPerSec * (nFrames / Math.max(1, clipFps));
+      } else if (sbHero) {
+        clipName = sbPick("idle");
+        clipTime = t;
       }
       const sampled = A.celPlayer.sampleCelClip(celSheet.meta, clipName, clipTime, { speedScale: 1 });
-      const celH = targetH * 1.08;
+      const celH = targetH * (sbHero && sbHero.scaleMult ? sbHero.scaleMult : 1.08);
       drewCel = A.celPlayer.drawCelFrame(c, celSheet, sampled.frame, 0, 30 * sc + glideFloatY, celH, {
         facing: 1, flash: flash ? 0.8 : 0, normalizeHeight: true, clipName,
         rimColor: A.paperRimEnabled ? "#f8f4e8" : "", rimAlpha: A.paperRimEnabled ? 0.9 : 0, rimBlur: 6,
       });
-      if (slashing && A.celPlayer.isSheetReady("fx-slash-arc")) {
+      if (slashing && (!sbHero || (sbManual && sbManual.category === "attack")) && A.celPlayer.isSheetReady("fx-slash-arc")) {
         const sDur = Math.max(0.08, g.slashDur || 0.42);
         const fxAge = Math.max(0, sDur - g.slashT);
         const isCyanHero = hero.spriteKey === "hero-glass-phantom";
@@ -325,7 +339,7 @@
     }
 
     // 3b. Subtle Armor shoulder-mantle & contour rim (hugs the painted sprite — never covers the chest!)
-    if (vg.armorRar >= 1 || vg.armorUpg >= 1) {
+    if (!sbHero && (vg.armorRar >= 1 || vg.armorUpg >= 1)) {
       const aCol = RARITY_COLORS[vg.armorRar] || heroColor;
       c.save();
       // Crisp trailing back-shoulder mantle arc (subtle rarity silhouette accent)
@@ -349,7 +363,7 @@
     }
 
     // 3c. Attached Boot ankle stabilizer fins & Blink phase glint near feet
-    if (vg.bootsRar >= 1 || vg.bootsUpg >= 1 || vg.hasBlink) {
+    if (!sbHero && (vg.bootsRar >= 1 || vg.bootsUpg >= 1 || vg.hasBlink)) {
       const bCol = vg.bootsRar >= 1 ? RARITY_COLORS[vg.bootsRar] : "#38bdf8";
       c.save();
       c.fillStyle = bCol;
@@ -368,7 +382,7 @@
     }
 
     // 3d. Subtle belt-tucked talisman keepsake (attached to waist, zero floating orb!)
-    if (vg.charmRar >= 1 || vg.charmUpg >= 1) {
+    if (!sbHero && (vg.charmRar >= 1 || vg.charmUpg >= 1)) {
       const cCol = RARITY_COLORS[vg.charmRar] || "#facc15";
       const sway = moving ? Math.sin(g.walkPhase * 2.2) * 1.8 * sc : Math.sin(t * 2.6) * 0.7 * sc;
       const cxT = -11 * sc + sway;

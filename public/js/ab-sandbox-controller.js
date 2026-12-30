@@ -1,0 +1,568 @@
+(function (root) {
+  "use strict";
+  root.BlinkClient = root.BlinkClient || {};
+
+  const esc = (v) => String(v == null ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+  const SPECIES_PROFILES = {
+    quadruped: { scaleMult: 1.24, speedMult: 1.15, jumpVz: 500, ringCol: "#34d399" },
+    arachnid:  { scaleMult: 1.18, speedMult: 1.05, jumpVz: 440, ringCol: "#fb923c" },
+    insect:    { scaleMult: 1.12, speedMult: 1.22, jumpVz: 520, ringCol: "#facc15" },
+    biped:     { scaleMult: 1.18, speedMult: 1.00, jumpVz: 520, ringCol: "#38bdf8" },
+    avian:     { scaleMult: 1.16, speedMult: 1.26, jumpVz: 610, ringCol: "#7dd3fc" },
+    aquatic:   { scaleMult: 1.22, speedMult: 1.12, jumpVz: 480, ringCol: "#22d3ee" },
+    hopper:    { scaleMult: 1.14, speedMult: 1.20, jumpVz: 580, ringCol: "#fde047" },
+    mech:      { scaleMult: 1.32, speedMult: 0.90, jumpVz: 420, ringCol: "#a78bfa" },
+    vfx:       { scaleMult: 1.30, speedMult: 1.05, jumpVz: 460, ringCol: "#f472b6" },
+    prop:      { scaleMult: 1.28, speedMult: 0.85, jumpVz: 400, ringCol: "#94a3b8" },
+  };
+
+  const PACK_OVERRIDES = {
+    "glb-trex": { scaleMult: 1.48, speedMult: 0.92, jumpVz: 460, ringCol: "#f97316" },
+    "glb-velociraptor": { scaleMult: 1.30, speedMult: 1.24, jumpVz: 560, ringCol: "#fb923c" },
+    "glb-horse": { scaleMult: 1.36, speedMult: 1.30, jumpVz: 540 },
+    "glb-stag": { scaleMult: 1.34, speedMult: 1.18, jumpVz: 540 },
+    "glb-bull": { scaleMult: 1.38, speedMult: 1.06, jumpVz: 450 },
+    "glb-george-mech": { scaleMult: 1.36, speedMult: 0.88, jumpVz: 410 },
+  };
+
+  const CLIP_CANDIDATES = {
+    idle: ["idle", "stand", "breathe", "hover", "swimming-fast", "play", "views"],
+    walk: ["walk", "stalk", "swimming-fast", "move", "run", "play", "views"],
+    stalk: ["stalk", "sneak", "crouch", "walk", "idle"],
+    run: ["run", "sprint", "gallop", "swimming-fast", "swimming-impulse", "charge", "walk", "play", "views"],
+    attack: ["attack", "slash", "bite", "strike", "clash", "burst", "kick", "shoot", "charge", "howl"],
+    jump: ["jump", "hop", "leap", "out-of-water", "swimming-impulse", "fly", "run", "views"],
+    blink: ["blink", "dash", "swimming-impulse", "burst", "jump", "run", "attack"],
+    hurt: ["hit", "hurt", "death", "ko", "stagger", "defeat", "idle"],
+  };
+
+  const PROP_RING_SLOTS = [
+    { x: 250, y: 270, s: 1.08 },
+    { x: 580, y: 235, s: 0.92 },
+    { x: 1340, y: 235, s: 0.94 },
+    { x: 1670, y: 275, s: 1.12 },
+    { x: 230, y: 740, s: 1.16 },
+    { x: 1690, y: 750, s: 1.18 },
+    { x: 640, y: 845, s: 0.86 },
+    { x: 1280, y: 845, s: 0.86 },
+  ];
+
+  function getProfile(family, packId) {
+    const base = SPECIES_PROFILES[family] || SPECIES_PROFILES.biped;
+    const ov = packId && PACK_OVERRIDES[packId];
+    return ov ? Object.assign({}, base, ov) : Object.assign({}, base);
+  }
+
+  function resolveClipForState(meta, wantedState) {
+    const clips = (meta && meta.clips) || {};
+    const keys = Object.keys(clips);
+    if (!keys.length) return "idle";
+    const want = String(wantedState || "idle").toLowerCase();
+    if (clips[want]) return want;
+    const cands = CLIP_CANDIDATES[want] || [want, "idle"];
+    for (let i = 0; i < cands.length; i += 1) {
+      if (clips[cands[i]]) return cands[i];
+    }
+    for (let i = 0; i < cands.length; i += 1) {
+      const c = cands[i];
+      for (let k = 0; k < keys.length; k += 1) {
+        const kn = keys[k].toLowerCase();
+        if (kn.endsWith("-" + c) || kn.indexOf(c) >= 0) return keys[k];
+      }
+    }
+    return keys[0];
+  }
+
+  function classifyMove(clipName) {
+    const n = String(clipName || "").toLowerCase();
+    if (/stalk|sneak|crouch|guard|sit|rest/.test(n)) return "stance";
+    if (/jump|hop|leap|out-of-water|fly|impulse/.test(n)) return "jump";
+    if (/attack|slash|bite|strike|clash|charge|kick|punch|shoot|burst|stomp|roar/.test(n)) return "attack";
+    if (/idle|walk|run|sprint|gallop|swim|move|hover|views/.test(n)) return "locomotion";
+    return "special";
+  }
+
+  function formatMoveLabel(clipName) {
+    const raw = String(clipName || "idle").replace(/^(trex|velociraptor|hero|enemy)-/i, "");
+    return raw.replace(/[-_]+/g, " ").toUpperCase();
+  }
+
+  root.BlinkClient.attachAbSandboxController = function attachAbSandboxController(A) {
+    const getEl = (id) => (typeof document !== "undefined" ? document.getElementById(id) : null);
+    const ringPulses = [];
+    const propImgCache = new Map();
+    let moveBanner = "";
+    let moveBannerT = 0;
+
+    function ensureCelPlayer() {
+      if (!A.celPlayer && root.PocketCelPlayer && root.PocketCelPlayer.createCelPlayer) {
+        A.celPlayer = root.PocketCelPlayer.createCelPlayer({ baseUrl: "./assets/cel-sheets" });
+      }
+      return A.celPlayer;
+    }
+
+    function registerIfReady(packId, meta, img) {
+      const cp = ensureCelPlayer();
+      if (!cp || !packId) return false;
+      if (meta && img) {
+        cp.registerSheet(packId, meta, img);
+        return true;
+      }
+      return cp.isSheetReady(packId);
+    }
+
+    function ensurePackLoaded(packId, celBaseUrl, meta, img) {
+      const cp = ensureCelPlayer();
+      if (!cp || !packId) return Promise.resolve(false);
+      if (meta && img) {
+        cp.registerSheet(packId, meta, img);
+        return Promise.resolve(true);
+      }
+      if (cp.isSheetReady(packId)) return Promise.resolve(true);
+      const base = String(celBaseUrl || "/video-studio/api/cel-sheets").replace(/\/+$/, "");
+      if (typeof fetch !== "function" || typeof Image !== "function") return Promise.resolve(false);
+      const jsonUrl = base + "/" + encodeURIComponent(packId) + "/" + encodeURIComponent(packId) + "-cel12.json";
+      return fetch(jsonUrl, { cache: "no-cache" })
+        .then((r) => (r && r.ok ? r.json() : null))
+        .then((m) => {
+          if (!m || !m.image) return false;
+          return new Promise((resolve) => {
+            const im = new Image();
+            im.crossOrigin = "anonymous";
+            im.onload = () => { cp.registerSheet(packId, m, im); resolve(true); };
+            im.onerror = () => resolve(false);
+            im.src = base + "/" + encodeURIComponent(packId) + "/" + encodeURIComponent(m.image);
+          });
+        })
+        .catch(() => false);
+    }
+
+    function getAvailableMoves(packId) {
+      const cp = ensureCelPlayer();
+      const id = packId || (A._abSandboxHero && A._abSandboxHero.id);
+      if (!cp || !id || !cp.isSheetReady(id)) return [];
+      const sheet = cp.getSheet(id);
+      const clips = (sheet && sheet.meta && sheet.meta.clips) || {};
+      const keys = Object.keys(clips);
+      return keys.map((cn, idx) => {
+        const def = clips[cn] || {};
+        const frames = Array.isArray(def.frames) ? def.frames : [0];
+        const fps = Number(def.fps) || 10;
+        const durSec = Math.max(0.32, frames.length / Math.max(1, fps));
+        return {
+          index: idx,
+          clipName: cn,
+          label: formatMoveLabel(cn),
+          category: classifyMove(cn),
+          framesCount: frames.length,
+          fps,
+          loop: Boolean(def.loop),
+          durSec,
+        };
+      });
+    }
+
+    function ensureSparringFoe() {
+      if (!A.engine || !A.engine.state) return;
+      const g = A.engine.state;
+      if (g.enemies && g.enemies.length > 0) return;
+      const content = A.content || {};
+      const P = root.BlinkClient.createAbTestPresets ? root.BlinkClient.createAbTestPresets(content) : null;
+      const rw = content.ROOM_W || 1920;
+      const rh = content.ROOM_H || 1080;
+      if (P && P.makeEnemy) {
+        g.enemies = [P.makeEnemy(g, 1, rw * 0.5 + 220, rh * 0.56)];
+      } else {
+        g.enemies = [{
+          uid: 9001, kind: 1, x: rw * 0.5 + 220, y: rh * 0.56, z: 0,
+          vx: 0, vy: 0, kbX: 0, kbY: 0, radius: 30, speed: 90,
+          hp: 5000, maxHp: 5000, spawnT: 0, facingAng: Math.PI, hitFlash: 0, stunT: 0,
+          _homeX: rw * 0.5 + 220, _homeY: rh * 0.56,
+        }];
+      }
+    }
+
+    function renderBar() {
+      const bar = getEl("abSandboxBar");
+      if (!bar) return;
+      const hero = A._abSandboxHero;
+      const foe = A._abSandboxFoe;
+      const biome = A._abSandboxBiome;
+      const active = Boolean(hero || foe || biome);
+      bar.classList.toggle("hidden", !active);
+      if (!active) { bar.innerHTML = ""; return; }
+
+      const activeClip = (A._abSandboxManualMove && A._abSandboxManualMove.clipName) || (A._abSandboxStalk ? "stalk" : "");
+      const moves = hero ? getAvailableMoves(hero.id) : [];
+      const moveBtns = moves.map((m) => {
+        const keyTxt = m.index < 9 ? "[" + (m.index + 1) + "] " : "";
+        const isOn = m.clipName === activeClip || (m.category === "stance" && A._abSandboxStalk);
+        return '<button type="button" class="bb-sb-btn is-' + esc(m.category) + (isOn ? " is-active" : "") + '" data-sb-move="' + esc(m.clipName) + '" aria-label="Trigger move ' + esc(m.label) + '">' + esc(keyTxt + m.label) + "</button>";
+      }).join("");
+
+      const tags = [];
+      if (hero) tags.push('<span class="bb-sb-tag is-hero">HERO: ' + esc(hero.label) + "</span>");
+      if (foe) tags.push('<span class="bb-sb-tag is-foe">FOE: ' + esc(foe.label) + "</span>");
+      if (biome) tags.push('<span class="bb-sb-tag is-biome">BIOME: ' + esc(biome.label) + "</span>");
+
+      bar.innerHTML =
+        '<div class="bb-sb-row">' +
+          tags.join("") +
+          '<button type="button" class="bb-sb-btn is-util" data-sb-action="vault" aria-label="Open Animation Vault">SWAP</button>' +
+          '<button type="button" class="bb-sb-btn is-clear" data-sb-action="clear" aria-label="Clear Sandbox overrides">EXIT SANDBOX</button>' +
+        "</div>" +
+        (moveBtns ? '<div class="bb-sb-moves">' + moveBtns + "</div>" : "");
+
+      bar.querySelectorAll("[data-sb-move]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          triggerMove(btn.getAttribute("data-sb-move"));
+        });
+      });
+      bar.querySelectorAll("[data-sb-action]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const act = btn.getAttribute("data-sb-action");
+          if (act === "vault" && A.abAnimVault) A.abAnimVault.open();
+          else if (act === "clear") clearAll();
+        });
+      });
+    }
+
+    function enterPlayableFull() {
+      if (A.abAnimVault && A.abAnimVault.active) A.abAnimVault.close();
+      if (A.abTestCell) {
+        if (!A.abTestCell.active && typeof A.abTestCell.open === "function") A.abTestCell.open();
+        if (typeof A.abTestCell.setActionA === "function") A.abTestCell.setActionA("playable");
+        if (typeof A.abTestCell.setViewMode === "function") A.abTestCell.setViewMode("full");
+      }
+      ensureSparringFoe();
+    }
+
+    function setPlayableHero(packId, meta, img, packInfo) {
+      if (!packId) return false;
+      const info = packInfo || {};
+      const fam = info.family || "biped";
+      const prof = getProfile(fam, packId);
+      A._abSandboxHero = {
+        id: packId,
+        label: info.label || packId,
+        family: fam,
+        sourceType: info.sourceType || "vault",
+        scaleMult: prof.scaleMult,
+        speedMult: prof.speedMult,
+        jumpVz: prof.jumpVz,
+        ringCol: prof.ringCol,
+      };
+      A._abSandboxManualMove = null;
+      A._abSandboxStalk = false;
+      if (meta && img) registerIfReady(packId, meta, img);
+      else ensurePackLoaded(packId, info.celBaseUrl).then(() => renderBar());
+      enterPlayableFull();
+      renderBar();
+      return true;
+    }
+
+    function setSandboxFoe(packId, meta, img, packInfo) {
+      if (!packId) return false;
+      const info = packInfo || {};
+      const fam = info.family || "quadruped";
+      const prof = getProfile(fam, packId);
+      A._abSandboxFoe = {
+        id: packId,
+        label: info.label || packId,
+        family: fam,
+        scaleMult: prof.scaleMult,
+      };
+      if (meta && img) registerIfReady(packId, meta, img);
+      else ensurePackLoaded(packId, info.celBaseUrl).then(() => renderBar());
+      ensureSparringFoe();
+      renderBar();
+      return true;
+    }
+
+    function preloadPropImage(prop, celBaseUrl) {
+      const id = prop && prop.id;
+      if (!id) return null;
+      if (propImgCache.has(id)) return propImgCache.get(id);
+      if (typeof Image !== "function") return null;
+      const base = String(celBaseUrl || "/video-studio/api/cel-sheets").replace(/\/+$/, "");
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      const rec = { id, img, ready: false };
+      img.onload = () => { rec.ready = true; };
+      img.onerror = () => {
+        if (!rec.triedAtlas) {
+          rec.triedAtlas = true;
+          img.src = base + "/" + encodeURIComponent(id) + "/" + encodeURIComponent(id) + "-cel12.png";
+        }
+      };
+      img.src = base + "/" + encodeURIComponent(id) + "/seed.png";
+      propImgCache.set(id, rec);
+      return rec;
+    }
+
+    function setSandboxBiome(biomeObj, propPacks, celBaseUrl) {
+      if (!biomeObj || !biomeObj.id) return false;
+      const list = Array.isArray(propPacks) ? propPacks : [];
+      const placements = [];
+      if (list.length > 0) {
+        const count = Math.min(PROP_RING_SLOTS.length, Math.max(6, list.length * 2));
+        for (let i = 0; i < count; i += 1) {
+          const prop = list[i % list.length];
+          const slot = PROP_RING_SLOTS[i];
+          const asset = preloadPropImage(prop, celBaseUrl);
+          placements.push({
+            id: prop.id,
+            label: prop.label || prop.id,
+            x: slot.x,
+            y: slot.y,
+            scale: slot.s,
+            asset,
+          });
+        }
+      }
+      A._abSandboxBiome = {
+        id: biomeObj.id,
+        label: biomeObj.label || biomeObj.id,
+        palette: Array.isArray(biomeObj.palette) ? biomeObj.palette : ["#1e293b", "#475569", "#d97706", "#38bdf8"],
+        blinkFloors: Array.isArray(biomeObj.blinkFloors) ? biomeObj.blinkFloors : [],
+        placements,
+      };
+      enterPlayableFull();
+      renderBar();
+      return true;
+    }
+
+    function triggerMove(clipName) {
+      if (!A._abSandboxHero || !clipName) return false;
+      const g = A.engine && A.engine.state;
+      const moves = getAvailableMoves(A._abSandboxHero.id);
+      const found = moves.find((m) => m.clipName === clipName) || {
+        clipName, label: formatMoveLabel(clipName), category: classifyMove(clipName), durSec: 0.55,
+      };
+      const dur = found.category === "attack" ? Math.max(0.45, found.durSec)
+        : (found.category === "special" ? Math.max(0.85, found.durSec) : Math.max(0.55, found.durSec));
+
+      if (found.category === "stance") {
+        A._abSandboxStalk = !A._abSandboxStalk;
+        A._abSandboxManualMove = A._abSandboxStalk ? { clipName: found.clipName, t: 0, dur: 999, category: "stance", loop: true } : null;
+      } else {
+        A._abSandboxManualMove = { clipName: found.clipName, t: 0, dur, category: found.category, loop: found.loop && found.category === "locomotion" };
+      }
+
+      moveBanner = found.label;
+      moveBannerT = Math.max(0.85, Math.min(1.4, dur));
+
+      if (g) {
+        const dir = g.pFacing < 0 ? -1 : 1;
+        ringPulses.push({ x: g.px, y: g.py, r: 22, maxR: found.category === "attack" ? 135 : 96, t: 0, dur: 0.42, color: A._abSandboxHero.ringCol || "#38bdf8" });
+        if (found.category === "jump") {
+          g.pvz = Math.max(g.pvz || 0, A._abSandboxHero.jumpVz || 520);
+        } else if (found.category === "attack") {
+          g.pvx = (g.pvx || 0) + dir * 240;
+          g.slashDur = Math.max(0.32, dur);
+          g.slashT = g.slashDur;
+          g.slashDir = dir;
+          if (Array.isArray(g.enemies)) {
+            for (let i = 0; i < g.enemies.length; i += 1) {
+              const foe = g.enemies[i];
+              const dx = foe.x - g.px;
+              const dy = foe.y - g.py;
+              const dist = Math.hypot(dx, dy);
+              if (dist < 220) {
+                foe.hitFlash = 0.24;
+                foe.stunT = 0.28;
+                const nx = dist > 1 ? dx / dist : dir;
+                const ny = dist > 1 ? dy / dist : 0;
+                foe.kbX = (foe.kbX || 0) + nx * 240;
+                foe.kbY = (foe.kbY || 0) + ny * 110;
+              }
+            }
+          }
+        }
+      }
+      renderBar();
+      return true;
+    }
+
+    function step(dt, g) {
+      if (A._abSandboxManualMove) {
+        A._abSandboxManualMove.t += dt;
+        if (!A._abSandboxManualMove.loop && A._abSandboxManualMove.t >= A._abSandboxManualMove.dur) {
+          const sh = A.celPlayer && A._abSandboxHero && A.celPlayer.getSheet ? A.celPlayer.getSheet(A._abSandboxHero.id) : null;
+          A._abSandboxManualMove = A._abSandboxStalk ? { clipName: resolveClipForState(sh && sh.meta, "stalk"), t: 0, dur: 999, category: "stance", loop: true } : null;
+          renderBar();
+        }
+      }
+      if (moveBannerT > 0) moveBannerT = Math.max(0, moveBannerT - dt);
+      for (let i = ringPulses.length - 1; i >= 0; i -= 1) {
+        ringPulses[i].t += dt;
+        if (ringPulses[i].t >= ringPulses[i].dur) ringPulses.splice(i, 1);
+      }
+      if (g && A._abSandboxStalk) {
+        g.pvx = (g.pvx || 0) * 0.62;
+        g.pvy = (g.pvy || 0) * 0.62;
+      }
+      if (g && Array.isArray(g.enemies)) {
+        for (let i = 0; i < g.enemies.length; i += 1) {
+          const foe = g.enemies[i];
+          if (foe.hitFlash > 0) foe.hitFlash = Math.max(0, foe.hitFlash - dt);
+          if (foe.stunT > 0) foe.stunT = Math.max(0, foe.stunT - dt);
+          if (foe.kbX || foe.kbY) {
+            foe.x = Math.max(180, Math.min(1740, foe.x + (foe.kbX || 0) * dt));
+            foe.y = Math.max(220, Math.min(860, foe.y + (foe.kbY || 0) * dt));
+            foe.kbX = (foe.kbX || 0) * 0.84;
+            foe.kbY = (foe.kbY || 0) * 0.84;
+          }
+          foe.facingAng = Math.atan2(g.py - foe.y, g.px - foe.x);
+        }
+      }
+    }
+
+    function drawBiomeBackdrop(rc) {
+      const b = A._abSandboxBiome;
+      if (!b || !rc || !rc.ctx) return;
+      const ctx = rc.ctx;
+      const pal = b.palette;
+      const c0 = pal[0] || "#1e293b";
+      const c1 = pal[1] || "#334155";
+      const c2 = pal[2] || "#d97706";
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, rc.wy0 || 0, 0, rc.H || 720);
+      grad.addColorStop(0, c0);
+      grad.addColorStop(0.55, c1);
+      grad.addColorStop(1, c0);
+      ctx.globalAlpha = 0.58;
+      ctx.fillStyle = grad;
+      ctx.fillRect(rc.WX(0), rc.WY(0), rc.ROOM_W * rc.sxScale, rc.ROOM_H * rc.syScale);
+      const glow = ctx.createRadialGradient(
+        rc.WX(rc.ROOM_W * 0.5), rc.WY(rc.ROOM_H * 0.52), 40 * rc.sc,
+        rc.WX(rc.ROOM_W * 0.5), rc.WY(rc.ROOM_H * 0.52), 780 * rc.sc
+      );
+      glow.addColorStop(0, c2);
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = glow;
+      ctx.fillRect(rc.WX(0), rc.WY(0), rc.ROOM_W * rc.sxScale, rc.ROOM_H * rc.syScale);
+      ctx.restore();
+    }
+
+    function pushBiomeProps(rc, depthItems, orderSeq) {
+      const ctx = A.ctx;
+      let seq = orderSeq || 0;
+      const b = A._abSandboxBiome;
+      if (b && Array.isArray(b.placements) && rc) {
+        for (let i = 0; i < b.placements.length; i += 1) {
+          const p = b.placements[i];
+          const sx = rc.WX(p.x);
+          const sy = rc.WY(p.y);
+          const dh = 152 * p.scale * rc.sc;
+          depthItems.push({
+            kind: "entity", y: p.y, z: 0,
+            sxMin: sx - dh * 0.6, sxMax: sx + dh * 0.6, syMin: sy - dh, syMax: sy + 20 * rc.sc, order: seq++,
+            draw: () => {
+              if (!ctx) return;
+              ctx.save();
+              ctx.fillStyle = "rgba(2,6,23,0.42)";
+              ctx.beginPath(); ctx.ellipse(sx, sy + 6 * rc.sc, dh * 0.34, dh * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+              if (p.asset && p.asset.ready && p.asset.img && p.asset.img.naturalHeight > 0) {
+                const ar = p.asset.img.naturalWidth / Math.max(1, p.asset.img.naturalHeight);
+                const dw = dh * Math.max(0.55, Math.min(1.6, ar));
+                ctx.drawImage(p.asset.img, sx - dw * 0.5, sy - dh * 0.88, dw, dh);
+              } else {
+                ctx.fillStyle = (b.palette && b.palette[2]) || "#64748b";
+                ctx.globalAlpha = 0.4;
+                ctx.beginPath(); ctx.arc(sx, sy - dh * 0.4, dh * 0.28, 0, Math.PI * 2); ctx.fill();
+              }
+              ctx.restore();
+            },
+          });
+        }
+      }
+      if (ctx && rc && ringPulses.length > 0) {
+        for (let i = 0; i < ringPulses.length; i += 1) {
+          const rp = ringPulses[i];
+          const u = rp.t / Math.max(0.01, rp.dur);
+          const rx = rc.WX(rp.x), ry = rc.WY(rp.y);
+          const rad = (rp.r + (rp.maxR - rp.r) * u) * rc.sc;
+          depthItems.push({
+            kind: "entity", y: rp.y + 4, z: 0, order: seq++,
+            draw: () => {
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, 1 - u) * 0.85;
+              ctx.strokeStyle = rp.color;
+              ctx.lineWidth = Math.max(2, 4 * rc.sc);
+              ctx.beginPath(); ctx.ellipse(rx, ry + 18 * rc.sc, rad, rad * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
+              ctx.restore();
+            },
+          });
+        }
+      }
+      if (ctx && rc && moveBannerT > 0 && moveBanner && rc.g) {
+        const bx = rc.WX(rc.g.px);
+        const by = rc.WY(rc.g.py) - 108 * rc.sc;
+        depthItems.push({
+          kind: "entity", y: rc.g.py + 20, z: 80, order: seq++,
+          draw: () => {
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, moveBannerT * 1.4);
+            ctx.font = "900 " + Math.max(11, Math.round(14 * rc.sc)) + "px ui-sans-serif, system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.strokeStyle = "#080c16"; ctx.lineWidth = 4;
+            ctx.strokeText(moveBanner, bx, by);
+            ctx.fillStyle = "#fef08a";
+            ctx.fillText(moveBanner, bx, by);
+            ctx.restore();
+          },
+        });
+      }
+      return seq;
+    }
+
+    function clearHero() { A._abSandboxHero = null; A._abSandboxManualMove = null; A._abSandboxStalk = false; renderBar(); }
+    function clearFoe() { A._abSandboxFoe = null; renderBar(); }
+    function clearBiome() { A._abSandboxBiome = null; renderBar(); }
+    function clearAll() {
+      A._abSandboxHero = null; A._abSandboxFoe = null; A._abSandboxBiome = null;
+      A._abSandboxManualMove = null; A._abSandboxStalk = false;
+      ringPulses.length = 0; moveBanner = ""; moveBannerT = 0;
+      renderBar();
+    }
+
+    if (typeof root.addEventListener === "function") {
+      root.addEventListener("keydown", (e) => {
+        if (!A._abSandboxHero || !A.abTestCell || !A.abTestCell.active) return;
+        if (A.abAnimVault && A.abAnimVault.active) return;
+        const tag = e.target && e.target.tagName ? String(e.target.tagName).toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || tag === "select") return;
+        if (e.key >= "1" && e.key <= "9") {
+          const moves = getAvailableMoves(A._abSandboxHero.id);
+          const idx = Number(e.key) - 1;
+          if (moves[idx]) { e.preventDefault(); triggerMove(moves[idx].clipName); }
+        }
+      });
+    }
+
+    A.abSandbox = {
+      resolveClipForState,
+      getAvailableMoves,
+      getProfile,
+      setPlayableHero,
+      setSandboxFoe,
+      setSandboxBiome,
+      triggerMove,
+      step,
+      drawBiomeBackdrop,
+      pushBiomeProps,
+      renderBar,
+      clearHero,
+      clearFoe,
+      clearBiome,
+      clearAll,
+    };
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);

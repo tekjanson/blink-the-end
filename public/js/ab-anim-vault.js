@@ -235,6 +235,8 @@
             <span class="bb-vault-badge">${esc(pack.family)}</span>
             <span class="bb-vault-badge">${pack.frameW}×${pack.frameH} · ${pack.frameCount}f</span>
             <span class="bb-vault-badge ${pack.qaPass ? "is-pass" : "is-warn"}">${esc(qaTxt)}</span>
+            <button type="button" class="bb-vault-btn is-play" data-vault-play-hero="${esc(pack.id)}" aria-label="Play as ${esc(pack.label)} in live sandbox">PLAY</button>
+            <button type="button" class="bb-vault-btn is-foe" data-vault-spawn-foe="${esc(pack.id)}" aria-label="Spawn ${esc(pack.label)} as sparring foe">FOE</button>
           </div>
         </div>
         <div class="bb-vault-canvas-wrap"><canvas id="vaultCanvas${side}" class="bb-vault-canvas" width="400" height="400"></canvas></div>
@@ -325,7 +327,7 @@
         </div>`).join("");
         const charChips = chars.slice(0, 12).map((p) => `<button type="button" class="bb-vault-chip is-pack" data-vault-open-pack="${esc(p.id)}" aria-label="Open character ${esc(p.label)}">${esc(p.label)}</button>`).join("");
         main.innerHTML = `<div class="bb-vault-card">
-          <div class="bb-vault-card-head"><h3 class="bb-vault-card-title">${esc(b.label)}</h3><div class="bb-vault-item-meta">${floorTags || '<span class="bb-vault-badge">Video Studio</span>'}</div></div>
+          <div class="bb-vault-card-head"><h3 class="bb-vault-card-title">${esc(b.label)}</h3><div class="bb-vault-item-meta">${floorTags || '<span class="bb-vault-badge">Video Studio</span>'}<button type="button" class="bb-vault-btn is-play" data-vault-use-biome="${esc(b.id)}" aria-label="Play inside ${esc(b.label)} biome">PLAY IN THIS BIOME</button></div></div>
           <div class="bb-vault-item-meta">${esc(b.summary || "")}</div>
           <div class="bb-vault-section-lbl">Palette Tokens</div><div class="bb-vault-palette">${sw}</div>
           <div class="bb-vault-section-lbl">Compatible Cast (${chars.length})</div><div class="bb-vault-chips">${charChips || '<span class="bb-vault-item-meta">No cast packs yet</span>'}</div>
@@ -370,6 +372,8 @@
             <div class="bb-vault-item-actions">
               <button type="button" class="bb-vault-btn is-a ${isA ? "is-active" : ""}" data-vault-set-a="${esc(p.id)}" aria-label="Load ${esc(p.label)} in Side A">SIDE A</button>
               <button type="button" class="bb-vault-btn is-b ${isB ? "is-active" : ""}" data-vault-set-b="${esc(p.id)}" aria-label="Load ${esc(p.label)} in Side B">SIDE B</button>
+              <button type="button" class="bb-vault-btn is-play" data-vault-play-hero="${esc(p.id)}" aria-label="Play as ${esc(p.label)}">PLAY</button>
+              <button type="button" class="bb-vault-btn is-foe" data-vault-spawn-foe="${esc(p.id)}" aria-label="Spawn ${esc(p.label)} as foe">FOE</button>
             </div>
           </div>`;
         }).join("") : `<div class="bb-vault-empty">No matching cel packs.</div>`;
@@ -399,6 +403,31 @@
       onAll("[data-vault-select-moveset],[data-vault-jump-moveset]", (el) => { state.selectedMovesetId = el.getAttribute("data-vault-select-moveset") || el.getAttribute("data-vault-jump-moveset"); if (state.tab !== "kg") { state.tab = "kg"; render(); } else { renderList(); renderMain(); } });
       onAll("[data-vault-select-biome]", (el) => { state.selectedBiomeId = el.getAttribute("data-vault-select-biome"); renderList(); renderMain(); });
       onAll("[data-vault-open-pack]", (el) => { state.sideAId = el.getAttribute("data-vault-open-pack"); state.clipA = ""; state.tab = "cel"; ensureSheet(state.sideAId).then(() => { if (state.open && state.tab === "cel") renderStageCards(); }); render(); });
+      onAll("[data-vault-play-hero]", (el) => {
+        const id = el.getAttribute("data-vault-play-hero");
+        const pInfo = ((state.graph && state.graph.packs) || []).find((p) => p.id === id) || { id, label: id, family: "biped" };
+        const rec = state.sheetCache.get(id);
+        if (A.abSandbox && A.abSandbox.setPlayableHero) {
+          A.abSandbox.setPlayableHero(id, rec && rec.ready ? rec.meta : null, rec && rec.ready ? rec.img : null, Object.assign({}, pInfo, { celBaseUrl: state.celBaseUrl }));
+        }
+      });
+      onAll("[data-vault-spawn-foe]", (el) => {
+        const id = el.getAttribute("data-vault-spawn-foe");
+        const pInfo = ((state.graph && state.graph.packs) || []).find((p) => p.id === id) || { id, label: id, family: "quadruped" };
+        const rec = state.sheetCache.get(id);
+        if (A.abSandbox && A.abSandbox.setSandboxFoe) {
+          A.abSandbox.setSandboxFoe(id, rec && rec.ready ? rec.meta : null, rec && rec.ready ? rec.img : null, Object.assign({}, pInfo, { celBaseUrl: state.celBaseUrl }));
+        }
+      });
+      onAll("[data-vault-use-biome]", (el) => {
+        const bid = el.getAttribute("data-vault-use-biome");
+        const g = state.graph || {};
+        const bObj = (g.biomes || []).find((b) => b.id === bid);
+        const props = (g.worldProps || []).filter((wp) => wp.biome === bid);
+        if (bObj && A.abSandbox && A.abSandbox.setSandboxBiome) {
+          A.abSandbox.setSandboxBiome(bObj, props, state.celBaseUrl);
+        }
+      });
       onAll("[data-vault-open-omni]", (el) => { state.selectedOmniId = el.getAttribute("data-vault-open-omni"); state.tab = "omni"; ensureOmniProfile(state.selectedOmniId); render(); });
       onAll("[data-vault-action]", (el) => {
         const act = el.getAttribute("data-vault-action");

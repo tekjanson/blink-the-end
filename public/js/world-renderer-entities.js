@@ -157,8 +157,9 @@
             A.ctx.beginPath(); A.ctx.ellipse(0, th * 0.24, e.radius * 1.05 * sc, e.radius * 0.38 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
             A.ctx.restore();
           }
-          let enemyCelId = null;
-          if (A.castRegistry && A.castRegistry.entries && typeof A.castRegistry.entries === "object") {
+          const sbFoe = A._abSandboxFoe && A._abSandboxFoe.id ? A._abSandboxFoe : null;
+          let enemyCelId = sbFoe ? sbFoe.id : null;
+          if (!enemyCelId && A.castRegistry && A.castRegistry.entries && typeof A.castRegistry.entries === "object") {
             for (const [cid, ent] of Object.entries(A.castRegistry.entries)) {
               const gb = ent && ent.gameBinding;
               if (!gb || gb.role !== "enemy") continue;
@@ -172,14 +173,18 @@
             if (!A.celPlayer && root.PocketCelPlayer && root.PocketCelPlayer.createCelPlayer) {
               A.celPlayer = root.PocketCelPlayer.createCelPlayer({ baseUrl: "./assets/cel-sheets" });
             }
-            if (A.celPlayer && A.celPlayer.requestSheet) A.celPlayer.requestSheet(enemyCelId);
+            if (!sbFoe && A.celPlayer && A.celPlayer.requestSheet) A.celPlayer.requestSheet(enemyCelId);
             if (A.celPlayer && A.celPlayer.isSheetReady(enemyCelId)) {
               const eSheet = A.celPlayer.getSheet(enemyCelId);
-              const eClip = (foeStun || e.hitFlash > 0) ? "hit"
-                : ((foeWindup || foeCharging) ? (eSheet.meta.clips.attack ? "attack" : "charge")
-                : (foeSpeed > 16 ? (eSheet.meta.clips.run ? "run" : "walk") : "idle"));
+              const wantE = (foeStun || e.hitFlash > 0) ? "hurt" : ((foeWindup || foeCharging) ? "attack" : (foeSpeed > 16 ? "walk" : "idle"));
+              const eClip = (sbFoe && A.abSandbox)
+                ? A.abSandbox.resolveClipForState(eSheet.meta, wantE)
+                : ((foeStun || e.hitFlash > 0) ? "hit"
+                  : ((foeWindup || foeCharging) ? (eSheet.meta.clips.attack ? "attack" : "charge")
+                  : (foeSpeed > 16 ? (eSheet.meta.clips.run ? "run" : "walk") : "idle")));
               const eSampled = A.celPlayer.sampleCelClip(eSheet.meta, eClip, g.time + (e.uid || 0) * 0.17, { speedScale: 1 });
-              drewEnemyCel = A.celPlayer.drawCelFrame(A.ctx, eSheet, eSampled.frame, 0, (e.isFlying || e.kind === 11) ? -th * 0.14 : th * 0.24, th * 1.15, {
+              const eDrawH = th * (sbFoe && sbFoe.scaleMult ? sbFoe.scaleMult : 1.15);
+              drewEnemyCel = A.celPlayer.drawCelFrame(A.ctx, eSheet, eSampled.frame, 0, (e.isFlying || e.kind === 11) ? -th * 0.14 : th * 0.24, eDrawH, {
                 facing: foeCard.scaleX < 0 ? -1 : 1,
                 flash: e.hitFlash > 0 ? 0.8 : 0,
                 rimColor: A.paperRimEnabled ? "#f8f4e8" : "",
@@ -335,7 +340,7 @@
         }
         A.renderHeroRig(A.ctx, g, pex, pey, sc, g.pFacing, g.gunAim, g.gliding, Math.hypot(g.pvx, g.pvy) > 30, false, shyP + 26 * sc, heroAirH);
         // Ch. 13 Canon Companion: M-09 "Moth" hovers behind Marcy's shoulder from Floor 4+!
-        if (g.floorNum >= 4 && A.rig25d && A.rig25d.drawMothCompanion) {
+        if (g.floorNum >= 4 && !A._abSandboxHero && A.rig25d && A.rig25d.drawMothCompanion) {
           A.rig25d.drawMothCompanion(A.ctx, pex - (g.pFacing < 0 ? -38 : 38) * sc, pey - 36 * sc, sc, g.time, g.pFlash > 0, { vx: g.pvx || 0 });
         }
       },
@@ -376,6 +381,10 @@
     // Row 70: Physical world-dropped gear items
     if (A.renderGroundLoot) {
       A.renderGroundLoot(rc);
+    }
+
+    if (A.abSandbox && A.abSandbox.pushBiomeProps) {
+      orderSeq = A.abSandbox.pushBiomeProps(rc, depthItems, orderSeq);
     }
 
     const sortedDepth = A.content.sortDepthItems ? A.content.sortDepthItems(depthItems) : depthItems;

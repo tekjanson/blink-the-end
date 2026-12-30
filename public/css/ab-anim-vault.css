@@ -567,6 +567,18 @@
   color: #e2e8f0;
 }
 
+.bb-vault-btn.is-play {
+  border-color: rgba(52, 211, 153, 0.85);
+  background: rgba(6, 78, 59, 0.82);
+  color: #d1fae5;
+}
+
+.bb-vault-btn.is-foe {
+  border-color: rgba(251, 146, 60, 0.85);
+  background: rgba(124, 45, 18, 0.82);
+  color: #ffedd5;
+}
+
 @media (max-width: 900px) {
   .bb-vault-body {
     grid-template-columns: 1fr;
