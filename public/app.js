@@ -71,6 +71,7 @@
     }
   }
   if (BC.attachAbSatNoonRenderer) BC.attachAbSatNoonRenderer(A);
+  if (BC.attachAbAnimVault) BC.attachAbAnimVault(A);
   if (BC.attachAbTestCell) BC.attachAbTestCell(A);
   if (BC.attachGearVisuals) BC.attachGearVisuals(A);
   if (BC.attachWorldDoorways) BC.attachWorldDoorways(A);
@@ -92,6 +93,15 @@
   BC.attachWaymarkAuth(A);
   BC.attachVoiceFeedback(A);
   if (A.devMode && A.devMode.applyDom) A.devMode.applyDom();
+  if (A.devMode && A.devMode.isEnabled && A.devMode.isEnabled() && window.location && window.location.search) {
+    const qs = String(window.location.search);
+    if (/[?&]vault=1\b/i.test(qs) && A.abTestCell && A.abAnimVault) {
+      A.abTestCell.open();
+      A.abAnimVault.open();
+    } else if (/[?&]ab=1\b/i.test(qs) && A.abTestCell) {
+      A.abTestCell.open();
+    }
+  }
   if (A.rig25d && A.rig25d.preloadMotionClips) {
     A.rig25d.preloadMotionClips();
   }

@@ -203,6 +203,7 @@
 
     function close() {
       if (!state.active) return false;
+      if (A.abAnimVault && A.abAnimVault.active) A.abAnimVault.close();
       const exp = curExp();
       if (exp && exp.restore) exp.restore(A); else restoreAll(A);
       state.active = false; state.draggingCurtain = false; state.draggingPan = false;
@@ -444,7 +445,8 @@
       bind("btnAbSpeed", cycleSpeed); bind("btnAbView", toggleView);
       bind("btnAbPlayPause", togglePause); bind("btnAbStepBack", () => stepFrame(-1));
       bind("btnAbStepFwd", () => stepFrame(1)); bind("btnAbZoom", cycleZoom);
-      bind("btnAbResetView", resetView); bind("btnAbExit", close);
+      bind("btnAbResetView", resetView); bind("btnAbVault", () => { if (A.abAnimVault) A.abAnimVault.toggle(); });
+      bind("btnAbExit", close);
 
       const slider = getEl("abScrubSlider");
       if (slider) {
