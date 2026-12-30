@@ -299,30 +299,20 @@
   if (A.btnLoreTabDetails) A.btnLoreTabDetails.addEventListener("click", () => { A.uiFocus.loreMobileTab = "details"; A.uiFocus.loreZone = "cutscenes"; A.syncLoreDom(); });
   A.btnPauseTech.addEventListener("click", () => { A.tryOpenTech(); });
   A.btnPauseInv.addEventListener("click", () => { A.engine.state.invSel = 0; A.engine.setPhase("inventory"); A.syncPhaseOverlays(); });
-  A.btnPauseCtrl.addEventListener("click", () => {
-    A.activeGuideTab = A.isTouchUiActive() ? "touch" : (A.padInputSeen ? "pad" : "kb");
-    A.engine.setPhase("controls");
-    A.syncPhaseOverlays();
-  });
+  A.btnPauseCtrl.addEventListener("click", () => { A.activeGuideTab = A.isTouchUiActive() ? "touch" : (A.padInputSeen ? "pad" : "kb"); A.engine.setPhase("controls"); A.syncPhaseOverlays(); });
   A.btnPauseRestart.addEventListener("click", () => { A.engine.startRun({ instantBoss: false }); A.syncPhaseOverlays(); });
-  A.btnPauseTitle.addEventListener("click", () => {
-    if (A.saveMidRun) A.saveMidRun();
-    A.engine.setPhase("title");
-    A.syncPhaseOverlays();
-  });
+  A.btnPauseTitle.addEventListener("click", () => { if (A.saveMidRun) A.saveMidRun(); A.engine.setPhase("title"); A.syncPhaseOverlays(); });
   A.btnEndRestart.addEventListener("click", () => {
-    const startNext = () => {
-      A.engine.startRun({ instantBoss: false });
-      A.syncPhaseOverlays();
-    };
-    if (A.adManager && A.adManager.showIntermissionBreak && A.adManager.isEnabled()) {
-      A.adManager.showIntermissionBreak({ onDone: startNext });
-      return;
-    }
+    const startNext = () => { A.engine.startRun({ instantBoss: false }); A.syncPhaseOverlays(); };
+    if (A.adManager && A.adManager.showIntermissionBreak && A.adManager.isEnabled()) { A.adManager.showIntermissionBreak({ onDone: startNext }); return; }
     startNext();
   });
   A.btnEndBoss.addEventListener("click", () => { A.engine.startRun({ instantBoss: true }); A.syncPhaseOverlays(); });
-  A.btnEndTitle.addEventListener("click", () => { A.engine.setPhase("title"); A.syncPhaseOverlays(); });
+  A.btnEndTitle.addEventListener("click", () => {
+    const gn = A.engine.state;
+    if ((gn.runRule === "retry-floor" || A.runRulePref === "retry-floor") && gn.floorEntrySnapshot && A.saveMidRun) A.saveMidRun();
+    A.engine.setPhase("title"); A.syncPhaseOverlays();
+  });
 
   function syncTouchHudAndCoach() {
     const g = A.engine.state;

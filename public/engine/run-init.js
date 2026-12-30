@@ -114,6 +114,7 @@
       g.swingKillCount = 0;
       g.swingKillResetT = 0;
       g.bossIntroPending = false;
+      g.bossBanter = null;
       director.reset();
       g.activeJournalNote = null;
       g.activeVignetteBark = null;

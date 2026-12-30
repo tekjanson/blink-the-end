@@ -20,7 +20,7 @@
       const ez = e.isFlying ? (e.z || 0) : 0;
       const [ex, ey] = P3(e.x, e.y, ez);
       const [egx, egy] = P3(e.x, e.y, 0);
-      const th = (e.kind === 10 ? 185 : (e.kind >= 7 ? 132 : (e.kind === 1 ? 96 : (e.kind === 5 ? 86 : (e.kind === 4 ? 76 : 64))))) * sc;
+      const th = (e.kind === 10 ? 185 : (e.kind >= 7 && e.kind <= 9 ? 132 : (e.kind === 1 || e.kind === 13 ? 96 : (e.kind === 5 || e.kind === 12 ? 86 : (e.kind === 4 || e.kind === 11 ? 76 : (e.isSplitChild ? 46 : (e.kind === 6 ? 56 : 64))))))) * sc;
       depthItems.push({
         kind: "entity", y: e.y, z: ez,
         sxMin: ex - th * 0.65, sxMax: ex + th * 0.65, syMin: ey - th * 0.80, syMax: Math.max(ey, egy) + th * 0.38, order: orderSeq++,
@@ -69,7 +69,14 @@
             }
           }
           if (e.kind === 3 && e.windupT > 0) { A.ctx.strokeStyle = "#f43f5e"; A.ctx.lineWidth = 2.5; A.ctx.beginPath(); A.ctx.moveTo(ex, ey); A.ctx.lineTo(WX(e.x + e.cdx * 560), WY(e.y + e.cdy * 560)); A.ctx.stroke(); }
-          else if (e.kind === 2 && e.windupT > 0) { A.ctx.strokeStyle = "#f97316"; A.ctx.lineWidth = 3; A.ctx.beginPath(); A.ctx.moveTo(ex, ey); A.ctx.lineTo(WX(e.x + e.cdx * 290), WY(e.y + e.cdy * 290)); A.ctx.stroke(); }
+          else if ((e.kind === 2 || (e.kind >= 7 && e.kind <= 9)) && e.windupT > 0) {
+            A.ctx.save();
+            A.ctx.strokeStyle = e.kind >= 7 ? "#ef4444" : "#f97316";
+            A.ctx.lineWidth = e.kind >= 7 ? 4.5 : 3;
+            A.ctx.setLineDash(e.kind >= 7 ? [10 * sc, 6 * sc] : []);
+            A.ctx.beginPath(); A.ctx.moveTo(ex, ey); A.ctx.lineTo(WX(e.x + (e.cdx || 0) * (e.kind >= 7 ? 380 : 290)), WY(e.y + (e.cdy || 0) * (e.kind >= 7 ? 380 : 290))); A.ctx.stroke();
+            A.ctx.restore();
+          }
           const spKey = e.kind === 10 && e.bossPhase === 3 ? "boss-mr-data-overclock" : (ENEMY_SPRITES[e.kind] || "enemy-swarmer");
           const animFi = e.isFlying
             ? ((e.flyState === "dashing" || e.flyState === "diving") ? 3 : ((e.flyState === "dash_windup" || e.flyState === "dive_windup") ? 2 : Math.floor(g.time * 7.5 + e.uid) % 3))
@@ -120,7 +127,36 @@
           const stateFi = e.isFlying
             ? animFi
             : ((e.windupT > 0 || e.bossBlinkWindup > 0) ? 2 : ((e.chargeT > 0 || e.hitFlash > 0 || execReady) ? 3 : ((foeSpeed > 16) ? (1 + (Math.floor(g.time * 5.2 + (e.uid || 0)) % 2)) : 0)));
-          const enemyCelMap = { 0: "enemy-swarmer", 1: "enemy-brute", 2: "enemy-charger", 3: "enemy-sniper", 4: "enemy-sky-striker", 5: "enemy-dive-hawk", 7: "enemy-elite", 8: "enemy-orbiter", 9: "enemy-brute" };
+          if (g.floorNum >= 2 && !e.isFlying && e.kind < 7 && biome && biome.wallTrim) {
+            A.ctx.save();
+            A.ctx.strokeStyle = biome.wallTrim;
+            A.ctx.globalAlpha = 0.28;
+            A.ctx.lineWidth = Math.max(1.5, 2.2 * sc);
+            A.ctx.beginPath(); A.ctx.ellipse(ex, ey + th * 0.24, e.radius * 0.92 * sc, e.radius * 0.34 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
+            A.ctx.restore();
+          }
+          const enemyCelMap = { 0: "enemy-swarmer", 1: "enemy-brute", 2: "enemy-charger", 3: "enemy-sniper", 4: "enemy-sky-striker", 5: "enemy-dive-hawk", 6: "enemy-charger", 7: "enemy-elite", 8: "enemy-orbiter", 9: "enemy-brute", 11: "enemy-sky-striker", 12: "enemy-orbiter", 13: "enemy-elite" };
+          if (e.kind === 6) {
+            A.ctx.save();
+            A.ctx.strokeStyle = "rgba(245,158,11,0.52)";
+            A.ctx.lineWidth = Math.max(1.5, 2.2 * sc);
+            A.ctx.beginPath(); A.ctx.ellipse(0, th * 0.24, e.radius * 0.96 * sc, e.radius * 0.36 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
+            A.ctx.restore();
+          } else if (e.kind === 11) {
+            A.ctx.save();
+            A.ctx.fillStyle = "rgba(56,189,248,0.16)";
+            A.ctx.strokeStyle = "rgba(125,211,252,0.55)";
+            A.ctx.lineWidth = Math.max(1.4, 2.0 * sc);
+            A.ctx.beginPath(); A.ctx.ellipse(0, th * 0.28, e.radius * 1.15 * sc, e.radius * 0.44 * sc, 0, 0, Math.PI * 2); A.ctx.fill(); A.ctx.stroke();
+            A.ctx.restore();
+          } else if (e.kind === 13) {
+            A.ctx.save();
+            A.ctx.strokeStyle = "rgba(249,115,22,0.72)";
+            A.ctx.lineWidth = Math.max(1.6, 2.4 * sc);
+            A.ctx.setLineDash([5 * sc, 4 * sc]);
+            A.ctx.beginPath(); A.ctx.ellipse(0, th * 0.24, e.radius * 1.05 * sc, e.radius * 0.38 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
+            A.ctx.restore();
+          }
           let enemyCelId = null;
           if (A.castRegistry && A.castRegistry.entries && typeof A.castRegistry.entries === "object") {
             for (const [cid, ent] of Object.entries(A.castRegistry.entries)) {
@@ -143,7 +179,7 @@
                 : ((foeWindup || foeCharging) ? (eSheet.meta.clips.attack ? "attack" : "charge")
                 : (foeSpeed > 16 ? (eSheet.meta.clips.run ? "run" : "walk") : "idle"));
               const eSampled = A.celPlayer.sampleCelClip(eSheet.meta, eClip, g.time + (e.uid || 0) * 0.17, { speedScale: 1 });
-              drewEnemyCel = A.celPlayer.drawCelFrame(A.ctx, eSheet, eSampled.frame, 0, e.isFlying ? -th * 0.14 : th * 0.24, th * 1.15, {
+              drewEnemyCel = A.celPlayer.drawCelFrame(A.ctx, eSheet, eSampled.frame, 0, (e.isFlying || e.kind === 11) ? -th * 0.14 : th * 0.24, th * 1.15, {
                 facing: foeCard.scaleX < 0 ? -1 : 1,
                 flash: e.hitFlash > 0 ? 0.8 : 0,
                 rimColor: A.paperRimEnabled ? "#f8f4e8" : "",

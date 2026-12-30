@@ -60,6 +60,8 @@
       cutsceneReel: false,
       activeJournalNote: null,
       activeVignetteBark: null,
+      bossBanter: null,
+      bossIntroPending: false,
       vignetteDwellKey: "",
       vignetteDwellT: 0,
       runSeenVignettes: [],

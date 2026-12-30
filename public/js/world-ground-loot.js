@@ -7,6 +7,7 @@
   root.BlinkClient.attachWorldGroundLoot = function attachWorldGroundLoot(A) {
     const { RARITY_COLORS, RARITY_NAMES, SLOT_NAMES } = A.content;
     const lootCard = document.getElementById("groundLootCard");
+    const lootIcon = document.getElementById("groundLootIcon");
     const lootTitle = document.getElementById("groundLootTitle");
     const lootSub = document.getElementById("groundLootSub");
     const btnLootEquip = document.getElementById("btnGroundLootEquip");
@@ -86,18 +87,25 @@
             ctx.globalAlpha = 0.92;
             ctx.fillStyle = "rgba(8,10,16,0.45)";
             ctx.beginPath(); ctx.ellipse(gx, gy + 3 * sc, 14 * sc, 5 * sc, 0, 0, Math.PI * 2); ctx.fill();
-            // Diamond gear emblem
-            ctx.fillStyle = col;
-            ctx.strokeStyle = "#f8fafc";
-            ctx.lineWidth = Math.max(1.2, 1.8 * sc);
-            ctx.beginPath();
-            ctx.moveTo(sx, sy - 11 * sc);
-            ctx.lineTo(sx + 10 * sc, sy);
-            ctx.lineTo(sx, sy + 11 * sc);
-            ctx.lineTo(sx - 10 * sc, sy);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
+            // Row 77: Render real high-res paper-cut sticker gear asset in-world!
+            const stickerKey = A.getGearStickerKey ? A.getGearStickerKey(it) : "";
+            const sImg = (stickerKey && A.sprites) ? A.sprites.get(stickerKey) : null;
+            if (sImg) {
+              const sSz = 38 * sc;
+              ctx.drawImage(sImg, sx - sSz * 0.5, sy - sSz * 0.58, sSz, sSz);
+            } else {
+              ctx.fillStyle = col;
+              ctx.strokeStyle = "#f8fafc";
+              ctx.lineWidth = Math.max(1.2, 1.8 * sc);
+              ctx.beginPath();
+              ctx.moveTo(sx, sy - 11 * sc);
+              ctx.lineTo(sx + 10 * sc, sy);
+              ctx.lineTo(sx, sy + 11 * sc);
+              ctx.lineTo(sx - 10 * sc, sy);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+            }
             ctx.restore();
           },
         });
@@ -143,13 +151,25 @@
         const rarName = RARITY_NAMES[it.rarity] || "Common";
         const slotName = SLOT_NAMES[it.slot] || "Gear";
         const stats = A.engine.formatGearDiffParts ? A.engine.formatGearDiffParts(it, null) : [];
+        if (lootIcon && A.makeGearStickerEl && A.clearEl) {
+          A.clearEl(lootIcon);
+          lootIcon.appendChild(A.makeGearStickerEl(it, "bb-gs-sm"));
+        }
         if (lootTitle) {
           lootTitle.textContent = it.name;
-          lootTitle.style.color = RARITY_COLORS[it.rarity] || "#f8fafc";
+          lootTitle.dataset.rar = String(it.rarity || 0);
         }
         if (lootSub) {
-          const dTxt = delta > 0 ? ("+" + delta + " PWR") : (delta < 0 ? (delta + " PWR") : "EVEN");
-          lootSub.textContent = rarName + " " + slotName + " · " + dTxt + (stats.length ? " · " + stats.slice(0, 2).join(" ") : "");
+          if (A.clearEl && A.makeGearStatPills) {
+            A.clearEl(lootSub);
+            const dTxt = delta > 0 ? ("▲ +" + delta) : (delta < 0 ? ("▼ " + delta) : "=");
+            lootSub.appendChild(A.el("span", { className: delta > 0 ? "bb-stat-pill bb-pill-up" : (delta < 0 ? "bb-stat-pill bb-pill-down" : "bb-stat-pill"), textContent: dTxt + " PWR" }));
+            const pills = A.makeGearStatPills(it, null, 3);
+            for (let pi = 0; pi < pills.length; pi += 1) lootSub.appendChild(pills[pi]);
+          } else {
+            const dTxt = delta > 0 ? ("+" + delta + " PWR") : (delta < 0 ? (delta + " PWR") : "EVEN");
+            lootSub.textContent = rarName + " " + slotName + " · " + dTxt + (stats.length ? " · " + stats.slice(0, 2).join(" ") : "");
+          }
         }
       }
       lootCard.classList.remove("hidden");

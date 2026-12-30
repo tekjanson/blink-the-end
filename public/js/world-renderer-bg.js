@@ -314,28 +314,9 @@
     // Row 23: draw environmental storytelling props AFTER walls so they never clip behind wall art
     if (A.worldAtmo) A.worldAtmo.drawRoomVignettes(A.ctx, g, rm, WX, WY, sc);
 
-    // Doors
-    A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle";
-    A.ctx.font = `700 ${L.fXs}px ui-sans-serif, system-ui, sans-serif`;
-    for (let d = 0; d < 4; d += 1) {
-      if (!(rm.doors & (1 << d))) continue;
-      let dx = 0, dy = 0, dw = 0, dh = 0, lx = 0, ly = 0;
-      if (d === 0) { dx = WX(ROOM_W * 0.5 - DOOR_W * 0.5); dy = WY(0); dw = DOOR_W * sxScale; dh = (WALL_T + WALL_DEPTH * 0.5) * syScale; lx = WX(ROOM_W * 0.5); ly = WY(WALL_T + WALL_DEPTH + 14); }
-      else if (d === 2) { dx = WX(ROOM_W * 0.5 - DOOR_W * 0.5); dy = WY(ROOM_H - WALL_T); dw = DOOR_W * sxScale; dh = WALL_T * syScale; lx = WX(ROOM_W * 0.5); ly = WY(ROOM_H - WALL_T - 26); }
-      else if (d === 1) { dx = WX(ROOM_W - WALL_T); dy = WY(ROOM_H * 0.5 - DOOR_W * 0.5); dw = WALL_T * sxScale; dh = DOOR_W * syScale; lx = WX(ROOM_W - WALL_T - 44); ly = WY(ROOM_H * 0.5); }
-      else { dx = WX(0); dy = WY(ROOM_H * 0.5 - DOOR_W * 0.5); dw = WALL_T * sxScale; dh = DOOR_W * syScale; lx = WX(WALL_T + 44); ly = WY(ROOM_H * 0.5); }
-      const nrm = g.rooms[g.roomY + A.content.DY[d]] && g.rooms[g.roomY + A.content.DY[d]][g.roomX + A.content.DX[d]];
-      const bossSealed = Boolean(nrm && nrm.type === ROOM_BOSS && (g.floorSealsBroken || 0) < (g.floorSealsRequired || 0));
-      const isSealDoor = Boolean(nrm && nrm.hasSeal && !nrm.sealBroken);
-      const isEliteDoor = Boolean(nrm && nrm.isEliteRoom && !nrm.cleared);
-      const dc = !rm.cleared ? "#dc2626" : (bossSealed ? "#f59e0b" : (isSealDoor ? "#22d3ee" : (isEliteDoor ? "#facc15" : (nrm && nrm.type === ROOM_BOSS ? "#ef4444" : (nrm && nrm.type === ROOM_TREASURE ? "#facc15" : (nrm && nrm.type === ROOM_SHOP ? "#38bdf8" : (nrm && nrm.type === ROOM_FORGE ? "#f97316" : (nrm && nrm.type === ROOM_SHRINE ? "#c084fc" : (nrm && nrm.type === ROOM_HEAL ? "#34d399" : "#10b981")))))))));
-      A.ctx.fillStyle = dc; A.ctx.globalAlpha = rm.cleared ? 0.52 : 0.38; A.ctx.fillRect(dx, dy, dw, dh);
-      A.ctx.globalAlpha = 1; A.ctx.strokeStyle = dc; A.ctx.lineWidth = 2.5; A.ctx.strokeRect(dx, dy, dw, dh);
-      if (rm.cleared && nrm) {
-        A.ctx.fillStyle = dc;
-        const dLbl = bossSealed ? (`SEALED ${g.floorSealsBroken}/${g.floorSealsRequired}`) : (isSealDoor ? "♦ SEAL" : (isEliteDoor ? "★ ELITE" : (nrm.type === ROOM_BOSS ? "BOSS" : (nrm.type === ROOM_TREASURE ? "RELIC" : (nrm.type === ROOM_SHOP ? "SHOP" : (nrm.type === ROOM_FORGE ? "FORGE" : (nrm.type === ROOM_SHRINE ? "SHRINE" : (nrm.type === ROOM_HEAL ? "✚ HEAL" : "NEXT"))))))));
-        A.ctx.fillText(dLbl, lx, ly);
-      }
+    // Row 74A: Biome-matched architectural animated doorways (no raw green squares!)
+    if (A.worldDoorways && A.worldDoorways.drawRoomDoors) {
+      A.worldDoorways.drawRoomDoors(A.ctx, g, rm, biome, WX, WY, sxScale, syScale, sc, L);
     }
 
     // Grounded flooded shaft / deep architectural pit (ZERO sky-void label spam!)

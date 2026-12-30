@@ -40,6 +40,7 @@
     loadMod("stepPlayer", "./engine/step-player"),
     loadMod("stepMotion", "./engine/step-motion"),
     loadMod("stepWorld", "./engine/step-world"),
+    loadMod("enemyRoster", "./engine/enemy-roster"),
     loadMod("codexVignettes", "./engine/codex-vignettes"),
   ];
 
@@ -152,7 +153,45 @@
             title: liveBoss.kind === 10 ? "THE STEWARD AI" : (BOSS_NAMES[g.floorNum - 1] || "WARDEN"),
             sub: "FLOOR " + g.floorNum + " BOSS",
             accent: "#f97316",
+            dur: 1.8,
           });
+          // Row 81: Queue organic non-blocking 2-beat Hero ↔ Boss intro commentary
+          const banterTbl = content.BOSS_INTRO_BANTER || {};
+          const banterSpec = banterTbl[g.floorNum] || banterTbl[1];
+          if (banterSpec) {
+            const curHero = (content.HEROES && content.HEROES[g.heroIdx]) || (content.HEROES && content.HEROES[0]) || { id: "rift-assassin", name: "Marcy", color: "#38bdf8" };
+            const heroShort = curHero.name.indexOf(" (") >= 0 ? curHero.name.split(" (")[1].replace(")", "") : curHero.name;
+            const heroLine = (banterSpec.heroLines && banterSpec.heroLines[curHero.id]) || (banterSpec.heroLines && banterSpec.heroLines["rift-assassin"]) || "Step aside — I'm going up.";
+            g.bossBanter = {
+              idx: 0,
+              beats: [
+                { side: "boss", speaker: banterSpec.bossSpeaker || "WARDEN", text: banterSpec.bossLine || "", color: "#fb923c", timer: 3.0, maxTimer: 3.0 },
+                { side: "hero", speaker: heroShort.toUpperCase(), text: heroLine, color: curHero.color || "#38bdf8", timer: 3.0, maxTimer: 3.0 },
+              ],
+            };
+          }
+        }
+      }
+      if (g.bossBanter && Array.isArray(g.bossBanter.beats)) {
+        const rmNowB = ctx.curRoom ? ctx.curRoom() : null;
+        const bossAlive = g.enemies.some((en) => en && en.hp > 0 && en.kind >= 7);
+        if (!bossAlive || (rmNowB && rmNowB.cleared)) {
+          g.bossBanter = null;
+        } else {
+          const curBeat = g.bossBanter.beats[g.bossBanter.idx];
+          if (!curBeat) {
+            g.bossBanter = null;
+          } else {
+            curBeat.timer -= rawDt;
+            if (curBeat.timer <= 0) {
+              g.bossBanter.idx += 1;
+              if (g.bossBanter.idx >= g.bossBanter.beats.length) {
+                g.bossBanter = null;
+              } else {
+                onSfx("scrap");
+              }
+            }
+          }
         }
       }
       if (ctx.director.state.active && (g.slashReq || g.blinkExecReq || g.jumpReq)) {
@@ -220,6 +259,7 @@
       executeBlink: ctx.executeBlink, tryTriggerQte: ctx.tryTriggerQte, executeQteCounter: ctx.executeQteCounter,
       rollGear: ctx.rollGear, spawnGroundLoot: ctx.spawnGroundLoot, getNearestGroundLoot: ctx.getNearestGroundLoot, pickupGroundLoot: ctx.pickupGroundLoot, addGearToBag: ctx.addGearToBag, equipBagItem: ctx.equipBagItem,
       dismissCodexNotice: () => { ctx.g.codexNotice = null; },
+      setSkipCutscenes: (skip) => { opts.skipCutscenes = Boolean(skip); return opts.skipCutscenes; },
       setRunRule: (rule) => { ctx.g.runRule = rule === "retry-floor" ? "retry-floor" : "roguelite"; return ctx.g.runRule; },
       setBarkVoiceHook: (fn) => { ctx.onBarkVoice = typeof fn === "function" ? fn : null; },
       captureFloorEntrySnapshot: ctx.captureFloorEntrySnapshot,
@@ -238,6 +278,24 @@
         gs.rewardToasts = [];
         gs.codexNotice = null;
         gs.runSeenVignettes = [];
+        if (snap.resumeAsFloorRetry && gs.floorEntrySnapshot) {
+          ctx.syncComplexityTier();
+          const retryFn = () => {
+            const copy = JSON.parse(JSON.stringify(gs.floorEntrySnapshot));
+            const cKeys = Object.keys(copy);
+            for (let ci = 0; ci < cKeys.length; ci += 1) gs[cKeys[ci]] = copy[cKeys[ci]];
+            gs.floorRetries = (gs.floorRetries || 0) + 1;
+            gs.roundRecorded = false; gs.scoreSubmitted = false; gs.execStumbleT = 0;
+            gs.pendingRewards = []; gs.rewardToasts = []; gs.codexNotice = null; gs.runSeenVignettes = [];
+            ctx.recomputeStats(true); ctx.syncBlinkCaps();
+            gs.hp = gs.maxHp; gs.blinkCharges = gs.blinkMaxCharges;
+            ctx.generateFloor(gs.floorNum, ((gs.runSeed || 1337) + gs.floorNum * 101 + gs.floorRetries * 997) >>> 0);
+            ctx.setPhase("playing");
+            ctx.setBanner("RESUMED FLOOR " + gs.floorNum + " (FULL HP)", 2.2);
+          };
+          retryFn();
+          return true;
+        }
         ctx.syncComplexityTier();
         ctx.recomputeStats(true);
         ctx.syncBlinkCaps();
@@ -293,9 +351,15 @@
       getDerivedStats: ctx.buildDerivedStats,
       serializeRunState() {
         const gs = ctx.g;
-        if (!gs || gs.demoMode || !gs.roomCount || gs.phase === "title" || gs.phase === "victory" || gs.phase === "gameover") return null;
+        const canSaveRetryGameover = Boolean(gs && gs.phase === "gameover" && gs.runRule === "retry-floor" && gs.floorEntrySnapshot);
+        if (!gs || gs.demoMode || !gs.roomCount || gs.phase === "title" || gs.phase === "victory" || (gs.phase === "gameover" && !canSaveRetryGameover)) return null;
         return JSON.parse(JSON.stringify({
           v: 1, savedAt: Date.now(),
+          resumeAsFloorRetry: canSaveRetryGameover,
+          runRule: gs.runRule || "roguelite",
+          floorRetries: gs.floorRetries || 0,
+          floorEntrySnapshot: gs.floorEntrySnapshot || null,
+          runSeenVignettes: gs.runSeenVignettes || [],
           heroIdx: gs.heroIdx, danger: gs.danger, runSeed: gs.runSeed,
           deckMode: gs.deckMode, presetIdUsed: gs.presetIdUsed, activeDeck: gs.activeDeck,
           floorNum: gs.floorNum, roomZ: gs.roomZ, roomX: gs.roomX, roomY: gs.roomY, roomCount: gs.roomCount,
@@ -325,6 +389,7 @@
         if (!snap || typeof snap !== "object" || !Array.isArray(snap.rooms3d) || !snap.rooms3d.length) return false;
         const gs = ctx.g;
         const keys = [
+          "runRule", "floorRetries", "floorEntrySnapshot", "runSeenVignettes",
           "heroIdx", "danger", "runSeed", "deckMode", "presetIdUsed", "activeDeck",
           "floorNum", "roomZ", "roomX", "roomY", "roomCount", "rooms3d",
           "floorShopRolled", "bossDefeatedFloor", "floorSealsRequired", "floorSealsBroken",
@@ -349,6 +414,24 @@
         gs.pickups = []; gs.crates = []; gs.cores = []; gs.parts = []; gs.rings = []; gs.texts = []; gs.ghosts = [];
         gs.bloodDrops = []; gs.bloodPuddles = []; gs.rewardToasts = [];
         gs.roundRecorded = false; gs.scoreSubmitted = false;
+        if (snap.resumeAsFloorRetry && gs.floorEntrySnapshot) {
+          ctx.syncComplexityTier();
+          const retryFn = () => {
+            const copy = JSON.parse(JSON.stringify(gs.floorEntrySnapshot));
+            const cKeys = Object.keys(copy);
+            for (let ci = 0; ci < cKeys.length; ci += 1) gs[cKeys[ci]] = copy[cKeys[ci]];
+            gs.floorRetries = (gs.floorRetries || 0) + 1;
+            gs.roundRecorded = false; gs.scoreSubmitted = false; gs.execStumbleT = 0;
+            gs.pendingRewards = []; gs.rewardToasts = []; gs.codexNotice = null; gs.runSeenVignettes = [];
+            ctx.recomputeStats(true); ctx.syncBlinkCaps();
+            gs.hp = gs.maxHp; gs.blinkCharges = gs.blinkMaxCharges;
+            ctx.generateFloor(gs.floorNum, ((gs.runSeed || 1337) + gs.floorNum * 101 + gs.floorRetries * 997) >>> 0);
+            ctx.setPhase("playing");
+            ctx.setBanner("RESUMED FLOOR " + gs.floorNum + " (FULL HP)", 2.2);
+          };
+          retryFn();
+          return true;
+        }
         ctx.syncComplexityTier();
         ctx.recomputeStats(false);
         ctx.syncBlinkCaps();

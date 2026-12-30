@@ -87,6 +87,25 @@
   color: #cbd5e1;
 }
 
+.bb-title-decluttered {
+  display: none !important;
+}
+
+.bb-title-secondary-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.bb-title-secondary-row .bb-hub-btn {
+  min-height: clamp(36px, 5.6vh, 46px);
+  font-size: clamp(0.72rem, 1.15vw, 0.86rem);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  opacity: 0.88;
+}
+
 .bb-title-nav-hub {
   display: flex;
   flex-direction: column;
@@ -508,13 +527,12 @@ html.bb-rot-landscape .bb-coach-pill {
   max-width: 68%;
 }
 html.bb-rot-landscape .bb-toast-stack {
-  top: auto;
-  bottom: 12px;
-  left: 36%;
+  top: calc(var(--bb-hud-top, 10px) + 114px);
+  bottom: auto;
+  left: 50%;
   transform: translateX(-50%);
-  width: min(240px, calc(100% - 260px));
-  min-width: 180px;
+  max-width: min(64%, 300px);
 }
 html.bb-rot-landscape .bb-toast {
-  padding: 6px 8px;
+  padding: 4px 10px;
 }

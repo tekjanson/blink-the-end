@@ -277,7 +277,9 @@
         rm.bossDrop.claimed = true;
         g.bossDropsClaimed += 1;
         if (ctx.hasMechanic("techForge")) g.skillPts += 1;
-        ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, RAR_EPIC));
+        const bossGear = ctx.rollGear(-1, g.floorNum, RAR_EPIC);
+        if (ctx.spawnGroundLoot) ctx.spawnGroundLoot(bossGear, rm.bossDrop.x + 54, rm.bossDrop.y + 12);
+        else ctx.addGearToBag(bossGear);
         const pw = applyFloorPowerup(rm.bossDrop.powerupId);
         spawnRing(rm.bossDrop.x, rm.bossDrop.y, 180, "#facc15", 0.45);
         spawnParts(rm.bossDrop.x, rm.bossDrop.y, "#facc15", 22, 240);
@@ -347,11 +349,20 @@
         spawnRing(rm.lorePuzzle.x, rm.lorePuzzle.y, 175, "#facc15", 0.48);
         spawnParts(rm.lorePuzzle.x, rm.lorePuzzle.y, "#fde047", 24, 240);
         g.activeJournalNote = { relic: res.relic, isNew: res.isNew, powerup: res.powerup, floorNum: g.floorNum };
-        if (!g.demoMode && !opts.skipCutscenes) {
-          ctx.setPhase("journalNote");
-        } else {
-          ctx.setBanner(`${res.isNew ? "NEW NOTE" : "JOURNAL NOTE"}: ${res.relic.title.toUpperCase()}! [L] CODEX`, 3.4);
+        // Row 76: Never pause/block gameplay with journal modal on pickup — show non-blocking crystal pill!
+        if (ctx.pushRewardToast) {
+          ctx.pushRewardToast({
+            kind: "lore",
+            title: res.relic.title,
+            subtitle: res.isNew ? "NEW LORE RELIC" : "FIELD INSIGHT",
+            stats: [res.powerup.desc],
+            rarity: 2,
+            color: "#facc15",
+            life: 2.8,
+            deferDuringCombat: false,
+          });
         }
+        ctx.setBanner(`${res.isNew ? "NEW NOTE" : "JOURNAL NOTE"}: ${res.relic.title.toUpperCase()}! [L] CODEX`, 3.0);
         onSfx("victory");
         return true;
       }

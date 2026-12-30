@@ -15,7 +15,8 @@
     const lockBadge = document.getElementById("titleHeroLockBadge");
     if (lockBadge) lockBadge.classList.toggle("hidden", isUnlocked);
     if (A.titleHeroGlow) A.titleHeroGlow.className = "bb-hero-glow bb-hero-glow-" + String(g.heroIdx % 4);
-    A.titleHeroName.textContent = isUnlocked ? hd.name : ("LOCKED · " + hd.name);
+    const cleanTitleHero = hd.name.indexOf(" (") >= 0 ? hd.name.split(" (")[1].replace(")", "") : hd.name;
+    A.titleHeroName.textContent = isUnlocked ? cleanTitleHero : ("LOCKED · " + cleanTitleHero);
     A.titleHeroName.className = `bb-hero-name bb-txt-rar-${g.heroIdx === 0 ? 1 : (g.heroIdx === 3 ? 3 : (g.heroIdx === 2 ? 2 : 0))}`;
     A.titleHeroStats.textContent = `HP ${hd.hp}  |  SPD ${hd.speed}  |  ARMOR ${hd.armor}`;
     const setupImg = document.getElementById("setupHeroImg"), setupName = document.getElementById("setupHeroName");
@@ -106,7 +107,8 @@
       if (saved) {
         const sHero = HEROES[saved.heroIdx || 0] || HEROES[0];
         const sShort = sHero.name.split(" (")[1] ? sHero.name.split(" (")[1].replace(")", "") : sHero.name;
-        A.btnResumeRun.textContent = `RESUME RUN  (F${saved.floorNum || 1} · ${sShort} · ${Math.round(saved.hp || 0)} HP)`;
+        const sStatus = saved.resumeAsFloorRetry ? "RETRY FLOOR" : `${Math.round(saved.hp || 0)} HP`;
+        A.btnResumeRun.textContent = `RESUME RUN  (F${saved.floorNum || 1} · ${sShort} · ${sStatus})`;
         A.btnResumeRun.classList.remove("hidden");
       } else {
         A.btnResumeRun.classList.add("hidden");
@@ -158,16 +160,17 @@
     for (let s = 0; s < 4; s += 1) {
       const it = g.equipped[s];
       const rar = it ? it.rarity : 0;
-      const archTag = it && it.archetype && it.archetype !== "SALVAGE" ? ` [${it.archetype}]` : "";
-      const nm = it ? `${SLOT_NAMES[s]}: ${it.name}${it.upgradeLvl > 0 ? ` +${it.upgradeLvl}` : ""}${archTag}` : `${SLOT_NAMES[s]}: - empty -`;
-      const chips = A.gearRoleChips(it).map(([lbl, cls]) => A.el("span", { className: "bb-role-chip " + cls, textContent: lbl }));
-      const tradeTxt = it && it.tradeoff && it.tradeoff !== "Balanced" ? (" · " + it.tradeoff) : "";
+      const nm = it ? `${it.name}${it.upgradeLvl > 0 ? ` +${it.upgradeLvl}` : ""}` : `${SLOT_NAMES[s]}: —`;
+      const statPills = (it && A.makeGearStatPills) ? A.makeGearStatPills(it, null, 4) : [];
+      const stickerEl = (it && A.makeGearStickerEl) ? A.makeGearStickerEl(it, "") : null;
       A.invEquippedList.appendChild(A.el("div", { className: `bb-eq-card bb-rar-${rar}` }, [
-        A.el("div", { className: `bb-eq-name bb-txt-rar-${rar}`, textContent: nm }),
-        A.el("div", { className: "bb-eq-sub" }, [
-          A.el("span", { textContent: it ? `${RARITY_NAMES[rar]} · ${A.formatGearSummary(it)}${tradeTxt}` : "" }),
-          A.el("span", { className: "bb-role-chips" }, chips),
-        ]),
+        A.el("div", { className: "bb-eq-visual-row" }, [
+          stickerEl,
+          A.el("div", { className: "bb-eq-meta" }, [
+            A.el("div", { className: `bb-eq-name bb-txt-rar-${rar}`, textContent: nm }),
+            A.el("div", { className: "bb-stat-pills" }, statPills),
+          ]),
+        ].filter(Boolean)),
       ]));
     }
 
@@ -196,9 +199,14 @@
             A.el("span", { className: "bb-bag-slot", textContent: slotShort }),
             A.el("span", { className: delta > 0 ? "bb-c-green" : (delta < 0 ? "bb-c-red" : "bb-c-muted"), textContent: `${delta >= 0 ? "+" : ""}${delta}` }),
           ]),
-          A.el("div", { className: `bb-bag-tile-name bb-txt-rar-${it.rarity}`, textContent: it.name }),
-          A.el("div", { className: "bb-bag-tile-arch", textContent: archBadge }),
-        ]);
+          A.el("div", { className: "bb-bag-tile-body" }, [
+            A.makeGearStickerEl ? A.makeGearStickerEl(it, "bb-gs-sm") : null,
+            A.el("div", { className: "bb-bag-tile-info" }, [
+              A.el("div", { className: `bb-bag-tile-name bb-txt-rar-${it.rarity}`, textContent: it.name }),
+              A.el("div", { className: "bb-bag-tile-arch", textContent: it.weaponTag || archBadge }),
+            ]),
+          ].filter(Boolean)),
+        ].filter(Boolean));
         card.addEventListener("click", () => { if (g.invSel === i) A.engine.equipBagItem(i); else g.invSel = i; syncInventoryDom(); });
         A.invBagList.appendChild(card);
         if (sel) A.ensureVisible(card);
@@ -206,13 +214,17 @@
     }
     if (A.invCompareBar) {
       const selIt = g.bag[g.invSel];
+      A.clearEl(A.invCompareBar);
       if (selIt) {
         const eq = g.equipped[selIt.slot];
-        const diffParts = A.engine.formatGearDiffParts ? A.engine.formatGearDiffParts(selIt, eq) : [];
-        const trade = selIt.tradeoff ? `  [${selIt.archetype || "SALVAGE"}: ${selIt.tradeoff}]` : "";
-        A.invCompareBar.textContent = `${selIt.name}${trade}  ·  ${diffParts.length ? diffParts.slice(0, 4).join(" · ") : A.formatGearSummary(selIt)}`;
+        const diffPills = A.makeGearStatPills ? A.makeGearStatPills(selIt, eq, 5) : [];
+        const wrap = A.el("div", { className: "bb-inv-compare-pills" }, [
+          A.makeGearStickerEl ? A.makeGearStickerEl(selIt, "bb-gs-sm") : null,
+          A.el("strong", { className: `bb-txt-rar-${selIt.rarity}`, textContent: selIt.name }),
+        ].concat(diffPills).filter(Boolean));
+        A.invCompareBar.appendChild(wrap);
       } else {
-        A.invCompareBar.textContent = "Backpack empty — salvage drops or pick up loot after combat.";
+        A.invCompareBar.textContent = "Backpack empty — pick up ground loot drops in combat.";
       }
     }
     if (A.btnInvClose) A.btnInvClose.classList.toggle("bb-sel", g.bag.length === 0);
@@ -231,15 +243,18 @@
       const pv = A.engine.previewForgeUpgrade ? A.engine.previewForgeUpgrade(i) : null;
       const gainText = pv && !pv.maxed && pv.gains.length ? ("NEXT: " + pv.gains.slice(0, 3).join(" · ")) : (pv && pv.maxed ? "MAXED OUT" : "");
       const [icCol, icRow] = A.rigIconCoordsForSlot(i, it);
+      const forgeIcon = (it && A.makeGearStickerEl)
+        ? A.makeGearStickerEl(it, "bb-gs-lg")
+        : A.makeRigIconCanvas(icCol, icRow);
+      const forgePills = (it && A.makeGearStatPills) ? A.makeGearStatPills(it, null, 4) : [];
       const card = A.el("button", {
         type: "button",
         className: `bb-shop-card bb-rar-${rar}${sel ? " bb-shop-sel" : ""}`,
         "aria-label": `Upgrade ${SLOT_NAMES[i]}`,
       }, [
-        A.el("div", { className: "bb-shop-icon" }, [A.makeRigIconCanvas(icCol, icRow)]),
+        A.el("div", { className: "bb-shop-icon" }, [forgeIcon]),
         A.el("div", { className: "bb-shop-name", textContent: it ? `${it.name} +${it.upgradeLvl}` : SLOT_NAMES[i] }),
-        A.el("div", { className: `bb-shop-sub bb-txt-rar-${rar}`, textContent: `${SLOT_NAMES[i]}  |  PWR ${it ? it.score : 0}` }),
-        A.el("div", { className: "bb-shop-delta bb-c-cyan", textContent: A.formatGearSummary(it) }),
+        A.el("div", { className: "bb-stat-pills" }, forgePills),
         A.el("div", { className: "bb-forge-gains", textContent: gainText }),
         A.el("div", { className: "bb-shop-price", textContent: cost > 0 ? `FORGE  ${cost}G` : "MAXED (+5)" }),
       ]);
@@ -265,8 +280,12 @@
       } else if (sl.kind === 2) {
         iconWrap.appendChild(A.makeRigIconCanvas(2, 6));
       } else {
-        const [icCol, icRow] = A.rigIconCoordsForSlot(sl.gear.slot, sl.gear);
-        iconWrap.appendChild(A.makeRigIconCanvas(icCol, icRow));
+        if (sl.gear && A.makeGearStickerEl) {
+          iconWrap.appendChild(A.makeGearStickerEl(sl.gear, "bb-gs-lg"));
+        } else {
+          const [icCol, icRow] = A.rigIconCoordsForSlot(sl.gear.slot, sl.gear);
+          iconWrap.appendChild(A.makeRigIconCanvas(icCol, icRow));
+        }
       }
       let roleLine = sl.sub || "HEAL +35 HP";
       let deltaLine = "INSTANT RESTORE";

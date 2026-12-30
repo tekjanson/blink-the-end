@@ -332,7 +332,8 @@
         hitFlash: 0, stunT: 0, spin: 0,
         bossStunCount: 0, bossStunDecayT: 0, bossPoiseT: 0, poiseTxtCd: 0,
       };
-      if (kind === 0) e.attackT = 0.6;
+      if (ctx.configureVariantEnemy && ctx.configureVariantEnemy(e, kind, dm, ddmg, goldOf)) { /* configured */ }
+      else if (kind === 0) e.attackT = 0.6;
       if (kind === 1) { e.radius = 30; e.speed = 92; e.hp = eb.brute.hp * dm; e.dmg = Math.floor(eb.brute.dmg * ddmg); e.gold = goldOf("brute", 2); e.shockT = 3.2; e.hasShield = true; }
       else if (kind === 2) { e.radius = 24; e.speed = 128; e.hp = eb.charger.hp * dm; e.dmg = Math.floor(eb.charger.dmg * ddmg); e.gold = goldOf("charger", 1); e.attackT = 2.2; }
       else if (kind === 3) { e.radius = 22; e.speed = 96; e.hp = eb.sniper.hp * dm; e.dmg = Math.floor(eb.sniper.dmg * ddmg); e.gold = goldOf("sniper", 1); e.attackT = 2.4; }
@@ -404,24 +405,11 @@
 
       const maxBrutes = g.floorNum <= 1 ? (cnt >= 4 ? 1 : 0) : 2;
       const maxSnipers = g.floorNum <= 1 ? 1 : (g.floorNum <= 2 ? 2 : Math.max(2, Math.floor(cnt * 0.4)));
-      let brutes = 0, snipers = 0, chargers = 0;
-      const pickKind = (i) => {
-        const allowC = g.floorNum >= 2;
-        let k = 0;
-        if (archetype === "SWARM_PACK") k = i === cnt - 1 ? (er() < 0.5 && allowC ? 2 : 3) : 0;
-        else if (archetype === "PHALANX") k = i === 0 && maxBrutes > 0 ? 1 : (i === 1 && snipers < maxSnipers ? 3 : (g.floorNum >= 2 && er() < 0.35 && brutes < maxBrutes ? 1 : 0));
-        else if (archetype === "CROSSFIRE") k = (i < 2 && snipers < maxSnipers) ? 3 : (allowC && er() < 0.45 ? 2 : 0);
-        else if (archetype === "BLITZ_SQUAD") k = (allowC && i % 2 === 0 && chargers < (g.floorNum <= 1 ? 1 : 3)) ? 2 : (i === cnt - 1 && brutes < maxBrutes && g.floorNum >= 2 ? 1 : 0);
-        else if (archetype === "PINCER_AMBUSH") k = (i === 0 && brutes < maxBrutes) ? 1 : (i === 1 && snipers < maxSnipers ? 3 : (allowC && i === 2 ? 2 : 0));
-        else { const r = er(); k = (r < 0.22 && brutes < maxBrutes) ? 1 : (r < 0.46 && snipers < maxSnipers ? 3 : (r < 0.72 && allowC ? 2 : 0)); }
-        if (k === 1 && brutes >= maxBrutes) k = 0;
-        if (k === 3 && snipers >= maxSnipers) k = 0;
-        if (k === 2 && !allowC) k = 0;
-        if (k === 1) brutes += 1; else if (k === 3) snipers += 1; else if (k === 2) chargers += 1;
-        return k;
-      };
+      const counts = { brutes: 0, snipers: 0, chargers: 0, runners: 0, drones: 0, orbiters: 0, splitters: 0 };
       for (let i = 0; i < cnt; i += 1) {
-        const k = pickKind(i);
+        const k = ctx.pickFloorVariedKind
+          ? ctx.pickFloorVariedKind(er, g.floorNum, archetype, i, cnt, counts, maxBrutes, maxSnipers)
+          : 0;
         const [sx, sy] = spawnPos(false, i, k);
         spawnEnemy(k, sx, sy);
       }
@@ -446,6 +434,7 @@
       rm.visited = true;
       if (rm.type === ROOM_BOSS && !rm.cleared && rm.bossDefeated !== true) {
         g.bossIntroPending = true;
+        g.bossBanter = null;
       }
       g.pickups.forEach((pk) => {
         if (pk && pk.vacuum) {
@@ -530,8 +519,10 @@
         if (g.heroIdx === 0 && ctx.hasHeroTrait()) { g.flowStacks = Math.max(g.flowStacks, 1); g.flowT = Math.max(g.flowT, 5.0); }
         const [bb1x, bb1y] = pickRandomCrateSpot(rm, ROOM_W * 0.28, ROOM_H * 0.58);
         ctx.spawnCrate(bb1x, bb1y, CRATE_TNT, true);
-        const [bb2x, bb2y] = pickRandomCrateSpot(rm, ROOM_W * 0.72, ROOM_H * 0.58);
-        ctx.spawnCrate(bb2x, bb2y, CRATE_TNT, true);
+        if (g.floorNum === MAX_FLOORS) {
+          const [bb2x, bb2y] = pickRandomCrateSpot(rm, ROOM_W * 0.72, ROOM_H * 0.58);
+          ctx.spawnCrate(bb2x, bb2y, CRATE_TNT, true);
+        }
         if (g.floorNum === MAX_FLOORS) {
           spawnEnemy(10, ROOM_W * 0.5, ROOM_H * 0.3);
           g.strategistProto = PROTO_AEGIS;

@@ -72,6 +72,8 @@
   }
   if (BC.attachAbSatNoonRenderer) BC.attachAbSatNoonRenderer(A);
   if (BC.attachAbTestCell) BC.attachAbTestCell(A);
+  if (BC.attachGearVisuals) BC.attachGearVisuals(A);
+  if (BC.attachWorldDoorways) BC.attachWorldDoorways(A);
   BC.attachWorldRendererBg(A);
   BC.attachWorldRendererPlatforms(A);
   if (BC.attachWorldGroundLoot) BC.attachWorldGroundLoot(A);

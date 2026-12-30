@@ -72,7 +72,7 @@
 .bb-codex-pill {
   position: absolute;
   left: 50%;
-  top: calc(var(--bb-hud-top, 10px) + 48px);
+  top: calc(var(--bb-hud-top, 10px) + 92px);
   transform: translateX(-50%);
   z-index: 25;
   display: inline-flex;
@@ -101,12 +101,153 @@
 }
 
 html.bb-rot-landscape .bb-ground-loot-card {
-  bottom: calc(var(--bb-hud-pad-b, 10px) + 16px);
-  max-width: min(76%, 360px);
+  left: 42%;
+  bottom: 12px;
+  gap: 6px;
+  padding: 5px 8px;
+  max-width: min(54%, 296px);
 }
 
 .bb-retry-floor-btn {
   border-color: rgba(250, 204, 21, 0.85);
   background: rgba(180, 118, 22, 0.32);
   color: #fef08a;
+}
+
+/* Row 77 & 80: High-res paper-cut gear sticker frames, clipped-safe fit & visual icon-stat pills */
+.bb-gear-sticker {
+  box-sizing: border-box;
+  overflow: hidden;
+  width: clamp(32px, 4.4vw, 44px);
+  height: clamp(32px, 4.4vw, 44px);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  padding: 3px;
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  background: radial-gradient(circle at 50% 40%, rgba(51, 65, 85, 0.8), rgba(15, 23, 42, 0.94));
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.bb-gear-sticker.bb-gs-sm { width: clamp(24px, 3.2vw, 32px); height: clamp(24px, 3.2vw, 32px); border-radius: 7px; padding: 2px; }
+.bb-gear-sticker.bb-gs-lg { width: clamp(46px, 6vw, 60px); height: clamp(46px, 6vw, 60px); border-radius: 12px; padding: 4px; }
+
+.bb-gs-rar-1 { border-color: rgba(56, 189, 248, 0.88); box-shadow: 0 0 10px rgba(56, 189, 248, 0.25); }
+.bb-gs-rar-2 { border-color: rgba(192, 132, 252, 0.92); box-shadow: 0 0 10px rgba(192, 132, 252, 0.28); }
+.bb-gs-rar-3 { border-color: rgba(250, 204, 21, 0.95); box-shadow: 0 0 12px rgba(250, 204, 21, 0.34); }
+
+.bb-gear-sticker-img,
+.bb-gear-sticker-svg {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.bb-gl-icon { flex-shrink: 0; display: flex; align-items: center; }
+.bb-gl-title[data-rar="1"] { color: #38bdf8; }
+.bb-gl-title[data-rar="2"] { color: #c084fc; }
+.bb-gl-title[data-rar="3"] { color: #facc15; }
+.bb-gl-sub { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+
+.bb-eq-card {
+  overflow: hidden;
+}
+
+.bb-eq-visual-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.bb-eq-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+  flex: 1;
+}
+
+.bb-stat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: center;
+}
+
+.bb-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.bb-pill-mod {
+  background: rgba(56, 36, 12, 0.85);
+  border-color: rgba(250, 204, 21, 0.72);
+  color: #fde68a;
+}
+
+.bb-pill-up {
+  background: rgba(6, 78, 59, 0.72);
+  border-color: rgba(52, 211, 153, 0.78);
+  color: #6ee7b7;
+}
+
+.bb-pill-down {
+  background: rgba(127, 29, 29, 0.65);
+  border-color: rgba(248, 113, 113, 0.78);
+  color: #fca5a5;
+}
+
+.bb-bag-tile {
+  overflow: hidden;
+  align-items: stretch;
+  gap: 3px;
+}
+
+.bb-bag-tile-body {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.bb-bag-tile-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+
+.bb-bag-tile-arch {
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+
+.bb-inv-compare-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
 }

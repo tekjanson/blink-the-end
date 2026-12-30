@@ -66,9 +66,24 @@
           try {
             const src = ctx.createBufferSource();
             src.buffer = buf;
+            // Row 88: Gentle warm lowpass + softer fade-in so opt-in voices never sound harsh or jarring
+            const filter = ctx.createBiquadFilter ? ctx.createBiquadFilter() : null;
             const g = ctx.createGain();
-            g.gain.value = 0.92;
-            src.connect(g);
+            if (g.gain && g.gain.setValueAtTime && g.gain.linearRampToValueAtTime) {
+              g.gain.setValueAtTime(0.001, ctx.currentTime);
+              g.gain.linearRampToValueAtTime(0.52, ctx.currentTime + 0.035);
+            } else {
+              g.gain.value = 0.52;
+            }
+            if (filter) {
+              filter.type = "lowpass";
+              filter.frequency.value = 4600;
+              filter.Q.value = 0.7;
+              src.connect(filter);
+              filter.connect(g);
+            } else {
+              src.connect(g);
+            }
             g.connect(ctx.destination);
             src.onended = function () {
               if (myGen === playGen) {
@@ -107,7 +122,7 @@
           el.preload = "auto";
           htmlAudioCache[clipKey] = el;
         }
-        el.volume = 0.9;
+        el.volume = 0.52;
         el.onended = function () { if (myGen === playGen) { activeHtmlAudio = null; releaseDuckSoon(180, myGen); } };
         activeHtmlAudio = el;
         try {
@@ -123,6 +138,7 @@
     }
 
     function playBark(heroId, vignetteKey) {
+      if (A.voicePref !== "on") return 0;
       if (!heroId || !vignetteKey) return 0;
       loadManifest();
       const clipKey = String(heroId) + "/" + String(vignetteKey);

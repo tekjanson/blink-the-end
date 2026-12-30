@@ -262,6 +262,7 @@
             }
           }
         }
+        if (ctx.onVariantEnemyDeath) ctx.onVariantEnemyDeath(e, fromBlink);
         if (e.isVip && ctx.curRoom().objType === OBJ_VIP && !ctx.curRoom().cleared) {
           ctx.completeRoomObjective(ctx.curRoom(), OBJ_VIP);
         }
@@ -351,7 +352,19 @@
       ctx.spawnRing(c.x, c.y, R, "#f97316", 0.45); ctx.spawnParts(c.x, c.y, "#fb923c", 28, 320);
       ctx.spawnText(c.x, c.y - 28, "BOOM! 260", "#facc15"); onSfx("explosion");
       for (const e of [...g.enemies]) if (e.hp > 0 && e.spawnT <= 0 && Math.hypot(e.x - c.x, e.y - c.y) < R + e.radius) {
-        damageEnemy(e, 260, 520, Math.atan2(e.y - c.y, e.x - c.x), "TNT!", false, c.x, c.y, true);
+        const isBoss = e.kind >= 7;
+        const tntDmg = isBoss ? Math.min(125, Math.round(e.maxHp * 0.22)) : 260;
+        let tntTag = "TNT!";
+        if (isBoss) {
+          if (e.hasShield && e.shieldBrokenT <= 0) {
+            e.shieldBrokenT = 3.2;
+            tntTag = "SHIELD CRACKED!";
+          } else {
+            tntTag = "ARMOR RESIST!";
+          }
+          e.exposedT = Math.max(e.exposedT || 0, 3.0);
+        }
+        damageEnemy(e, tntDmg, isBoss ? 220 : 520, Math.atan2(e.y - c.y, e.x - c.x), tntTag, false, c.x, c.y, false);
       }
       // Rows 21 & 24: explosive barrels are high-risk/high-reward — face-tanking deals lethal self-damage!
       if (g.phase === "playing" && (g.blinkFlashT || 0) <= 0.05) {

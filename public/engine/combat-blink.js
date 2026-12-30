@@ -33,7 +33,9 @@
         g.floorSealsBroken = (g.floorSealsBroken || 0) + 1;
         const sealG = EC.sealGold != null ? EC.sealGold : 10;
         g.gold += sealG; g.totalGoldEarned += sealG;
-        ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, g.floorNum >= 4 ? RAR_RARE : RAR_COMMON));
+        const sealGear = ctx.rollGear(-1, g.floorNum, g.floorNum >= 4 ? RAR_RARE : RAR_COMMON);
+        if (ctx.spawnGroundLoot) ctx.spawnGroundLoot(sealGear, g.px + 44, g.py - 12);
+        else ctx.addGearToBag(sealGear);
         sealBanner = g.floorSealsBroken >= g.floorSealsRequired
           ? "★ ALL RELAY SEALS SHATTERED! BOSS CHAMBER UNSEALED!"
           : ("♦ RELAY SEAL " + String(g.floorSealsBroken) + "/" + String(g.floorSealsRequired) + " SHATTERED! +" + sealG + "G");

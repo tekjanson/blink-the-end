@@ -247,7 +247,29 @@
         : (g.progression && Array.isArray(g.progression.vignettesInspected) ? g.progression.vignettesInspected : []);
       const exclude = Array.isArray(g.runSeenVignettes) ? g.runSeenVignettes : [];
       const list = computeRoomVignettes(g.runSeed, g.floorNum, g.roomX, g.roomY, rm.type, { inspectedKeys: snap, excludeKeys: exclude });
-      rm._vignettes = list || [];
+      const safeSpots = [
+        [Math.round(content.ROOM_W * 0.30), Math.round(content.ROOM_H * 0.36)],
+        [Math.round(content.ROOM_W * 0.70), Math.round(content.ROOM_H * 0.36)],
+        [Math.round(content.ROOM_W * 0.28), Math.round(content.ROOM_H * 0.56)],
+        [Math.round(content.ROOM_W * 0.72), Math.round(content.ROOM_H * 0.56)],
+        [Math.round(content.ROOM_W * 0.42), Math.round(content.ROOM_H * 0.34)],
+        [Math.round(content.ROOM_W * 0.58), Math.round(content.ROOM_H * 0.62)],
+      ];
+      const blocked = (px, py) => {
+        if (rm.pillars && rm.pillars.some((pl) => px > pl.x - 44 && px < pl.x + pl.w + 44 && py > pl.y - 44 && py < pl.y + pl.h + 44)) return true;
+        if (rm.gaps && rm.gaps.some((gp) => px > gp.x - 36 && px < gp.x + gp.w + 36 && py > gp.y - 36 && py < gp.y + gp.h + 36)) return true;
+        return false;
+      };
+      rm._vignettes = (list || []).map((v) => {
+        if (v && blocked(v.x, v.y)) {
+          for (let si = 0; si < safeSpots.length; si += 1) {
+            if (!blocked(safeSpots[si][0], safeSpots[si][1])) {
+              return Object.assign({}, v, { x: safeSpots[si][0], y: safeSpots[si][1] });
+            }
+          }
+        }
+        return v;
+      });
       if (!Array.isArray(g.runSeenVignettes)) g.runSeenVignettes = [];
       for (let i = 0; i < rm._vignettes.length; i += 1) {
         const vk = rm._vignettes[i] && rm._vignettes[i].key;
@@ -256,13 +278,15 @@
       return rm._vignettes;
     }
 
-    function getNearestRoomVignette(rm, maxDist) {
+    function getNearestRoomVignette(rm, maxDist, optsVig) {
       const list = getRoomVignettesCached(rm);
       if (!list || !list.length) return null;
+      const includeInspected = Boolean(optsVig && optsVig.includeInspected);
       let best = null;
       let bestD = maxDist || 135;
       for (let i = 0; i < list.length; i += 1) {
         const v = list[i];
+        if (!includeInspected && (v.inspected || (rm._inspectedVignettes && rm._inspectedVignettes[v.key]))) continue;
         const d = Math.hypot(g.px - v.x, g.py - v.y);
         if (d < bestD) {
           bestD = d;
@@ -332,6 +356,13 @@
     function inspectVignette(v, meta) {
       if (!v || !meta) return false;
       if (!g.progression) return false;
+      const rm = ctx.curRoom ? ctx.curRoom() : null;
+      if (v.inspected || (rm && rm._inspectedVignettes && rm._inspectedVignettes[v.key])) return false;
+      v.inspected = true;
+      if (rm) {
+        if (!rm._inspectedVignettes) rm._inspectedVignettes = {};
+        rm._inspectedVignettes[v.key] = true;
+      }
       if (!Array.isArray(g.progression.vignettesInspected)) g.progression.vignettesInspected = [];
       const isNew = g.progression.vignettesInspected.indexOf(meta.key) < 0;
       if (isNew) {
@@ -361,11 +392,20 @@
         powerup: isNew ? { name: "Field Insight", desc: "+35% Thermos · +4G · +4 Mastery XP" } : null,
       };
       ctx.spawnRing(v.x, v.y, 110, "#d99b52", 0.38, 0);
-      if (!g.demoMode && !ctx.opts.skipCutscenes) {
-        ctx.setPhase("journalNote");
-      } else {
-        ctx.setBanner(meta.title.toUpperCase() + (isNew ? " (+35% THERMOS · +4G)" : ""), 2.6);
+      // Row 76: Never block active gameplay with a modal! Emit a crisp non-blocking crystal pill toast.
+      if (ctx.pushRewardToast) {
+        ctx.pushRewardToast({
+          kind: "lore",
+          title: meta.title,
+          subtitle: isNew ? "MEMORY LOGGED" : "FIELD MEMORY",
+          stats: isNew ? ["+35% Thermos", "+4G", "+4 XP"] : [],
+          rarity: 2,
+          color: "#d99b52",
+          life: 2.8,
+          deferDuringCombat: false,
+        });
       }
+      ctx.setBanner(meta.title.toUpperCase() + (isNew ? " (+35% THERMOS · +4G)" : ""), 2.6);
       onSfx("shrine");
       return true;
     }

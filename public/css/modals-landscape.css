@@ -82,7 +82,12 @@ html.bb-rot-landscape #inventoryOverlay .bb-eq-card {
   min-height: 0;
   padding: 3px 7px;
   gap: 1px;
+  overflow: hidden;
 }
+html.bb-rot-landscape #inventoryOverlay .bb-eq-card .bb-gear-sticker { width: 28px; height: 28px; padding: 2px; border-radius: 6px; }
+html.bb-rot-landscape #inventoryOverlay .bb-bag-tile .bb-gear-sticker { width: 24px; height: 24px; padding: 2px; border-radius: 6px; }
+html.bb-rot-landscape #inventoryOverlay .bb-inv-compare .bb-gear-sticker { width: 24px; height: 24px; padding: 2px; border-radius: 6px; }
+html.bb-rot-landscape #inventoryOverlay .bb-stat-pill { font-size: 8px; padding: 1px 4px; }
 html.bb-rot-landscape #inventoryOverlay .bb-eq-name { font-size: 0.70rem; line-height: 1.1; }
 html.bb-rot-landscape #inventoryOverlay .bb-eq-sub { font-size: 0.56rem; line-height: 1.1; }
 html.bb-rot-landscape #inventoryOverlay .bb-bag-header { font-size: 0.68rem; flex-shrink: 0; }
@@ -407,7 +412,11 @@ html.bb-rot-landscape #forgeOverlay .bb-shop-close {
     flex-direction: column;
     gap: 3px;
   }
-  #inventoryOverlay .bb-eq-card { flex: 1 1 0; min-height: 0; padding: 3px 7px; gap: 1px; }
+  #inventoryOverlay .bb-eq-card { flex: 1 1 0; min-height: 0; padding: 3px 7px; gap: 1px; overflow: hidden; }
+  #inventoryOverlay .bb-eq-card .bb-gear-sticker { width: 28px; height: 28px; padding: 2px; border-radius: 6px; }
+  #inventoryOverlay .bb-bag-tile .bb-gear-sticker { width: 24px; height: 24px; padding: 2px; border-radius: 6px; }
+  #inventoryOverlay .bb-inv-compare .bb-gear-sticker { width: 24px; height: 24px; padding: 2px; border-radius: 6px; }
+  #inventoryOverlay .bb-stat-pill { font-size: 8px; padding: 1px 4px; }
   #inventoryOverlay .bb-eq-name { font-size: 0.70rem; line-height: 1.1; }
   #inventoryOverlay .bb-eq-sub { font-size: 0.56rem; line-height: 1.1; }
   #inventoryOverlay .bb-bag-header { font-size: 0.68rem; flex-shrink: 0; }

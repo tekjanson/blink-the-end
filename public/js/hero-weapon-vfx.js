@@ -19,7 +19,8 @@
     const charmRar = (charm && charm.rarity) || 0;
     const charmUpg = (charm && charm.upgradeLvl) || 0;
     const gunId = A.engine.currentGunId();
-    const edgeColor = (SIDEARMS[gunId] && SIDEARMS[gunId].color) || heroColor;
+    const edgeColor = (sidearm && sidearm.weaponColor) || (SIDEARMS[gunId] && SIDEARMS[gunId].color) || heroColor;
+    const weaponMod = (sidearm && sidearm.weaponMod) || "";
     const baseRange = (hero.attackKit && hero.attackKit.range) || 118;
     const reachScale = Math.max(0.98, Math.min(1.55, A.engine.getSlashReach() / Math.max(1, baseRange)));
     const baseCd = (hero.attackKit && hero.attackKit.cd) || 0.26;
@@ -32,7 +33,7 @@
       Math.floor(techCount / 2) + ((g.bonusSlashReach || 0) > 0 ? 1 : 0) + ((g.bonusSwingSpdPct || 0) > 0 ? 1 : 0);
     return {
       heroColor, sidearmRar, sidearmUpg, armorRar, armorUpg, bootsRar, bootsUpg, charmRar, charmUpg,
-      gunId, edgeColor, reachScale, speedScale, weaponTier, hasGlide, hasBlink, techCount, growthScore,
+      gunId, edgeColor, weaponMod, reachScale, speedScale, weaponTier, hasGlide, hasBlink, techCount, growthScore,
     };
   }
 
@@ -251,7 +252,7 @@
       const baseY = pey - 8 * sc + sinA * 14 * sc;
       const tipX = baseX + cosA * len;
       const tipY = baseY + sinA * len;
-      const halfW = (isFin ? 14 : 10) * sc * (1 - progress * 0.45);
+      const halfW = (isFin ? 14 : 10) * sc * (vg.weaponMod === "halberd-sweep" ? 1.48 : 1.0) * (1 - progress * 0.45);
 
       // Outer violet plasma shaft
       c.beginPath();
@@ -599,7 +600,15 @@
     };
 
     drawSingleCrescent(dir, 0, heroColor, isUpgraded ? edgeCol : "#fde047");
-    if (isFin) {
+    if (isFin && vg.weaponMod === "whirlwind-fin") {
+      drawSingleCrescent(-dir, 14, "#fb923c", "#fef9c3");
+      c.beginPath();
+      c.arc(ox, oy, 108 * vsc, 0, Math.PI * 2);
+      c.strokeStyle = edgeCol;
+      c.lineWidth = Math.max(2.0, (4.0 - progress * 2.0) * sc);
+      c.globalAlpha = alpha * 0.72;
+      c.stroke();
+    } else if (isFin) {
       drawSingleCrescent(-dir, 14, "#67e8f9", "#fef9c3");
     }
     c.restore();

@@ -195,12 +195,15 @@
         const sx = WX(v.x), sy = WY(v.y);
         const dw = (v.w || 112) * sc;
         const dPlayer = Math.hypot((g.px || 0) - v.x, (g.py || 0) - v.y);
-        // Row 54: subtle warm amber inspection ring under nearby uninspected props in cleared rooms
+        // Row 54 & 84: subtle warm amber inspection ring under nearby uninspected props in cleared rooms
         if (rm && rm.cleared && dPlayer < 190) {
+          const isInspectedHere = Boolean(v.inspected || (rm._inspectedVignettes && rm._inspectedVignettes[v.key]));
           const isSeen = inspected.indexOf(v.key) >= 0;
           const pulse = 0.5 + 0.5 * Math.sin((g.time || 0) * 4.5);
           ctx.save();
-          ctx.strokeStyle = isSeen ? "rgba(148,163,184,0.34)" : ("rgba(217,155,82," + (0.38 + pulse * 0.42).toFixed(2) + ")");
+          ctx.strokeStyle = isInspectedHere
+            ? "rgba(148,163,184,0.20)"
+            : (isSeen ? "rgba(148,163,184,0.34)" : ("rgba(217,155,82," + (0.38 + pulse * 0.42).toFixed(2) + ")"));
           ctx.lineWidth = Math.max(1.5, 2.2 * sc);
           ctx.beginPath();
           ctx.ellipse(sx, sy + 6 * sc, dw * 0.52, 13 * sc, 0, 0, Math.PI * 2);

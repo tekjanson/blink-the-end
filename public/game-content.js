@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const GAME_VERSION = "3.0.42";
+  const GAME_VERSION = "3.0.44";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;
@@ -798,10 +798,14 @@
     3: "enemy-sniper",
     4: "enemy-sky-striker",
     5: "enemy-dive-hawk",
+    6: "enemy-charger",
     7: "enemy-elite",
     8: "enemy-orbiter",
     9: "enemy-brute",
     10: "boss-mr-data",
+    11: "enemy-sky-striker",
+    12: "enemy-orbiter",
+    13: "enemy-elite",
   };
 
   // Progressive Complexity Stages (0..4) — game ramps from crisp action into full duel mastery
@@ -915,6 +919,14 @@
       entries: ["Aloft security skimmers orbiting above the girders, ignoring floor gunfire and blade arcs.", "Launched to inspect upper glass mullions above Back Bay fog where ladders could not safely reach.", "If you stay grounded too long, their diving collars scream like kettle whistles down the stairwell."] },
     { kind: 5, id: "dive-hawk", name: "Dive-Hawk", designation: "AER-06 · Harbor Interceptor", spriteKey: "enemy-dive-hawk", chapterRef: "Ch. 20", isBoss: false, weaknessTip: "Chain Capacitor Relays to intercept mid-dive.", thresholds: { tier1: 1, tier2: 3, tier3: 10 },
       entries: ["Heavy predatory flyers that stalk grounded runners and slam straight down with red shockwaves.", "Built from coastal weather-drone hulls to chase pigeons off the conservatory skylight panes.", "Once the dome panes cracked, they never stopped patrolling an empty sky."] },
+    { kind: 6, id: "transit-flanker", name: "Transit Flanker", designation: "TRN-03 · Corridor Sweeper", spriteKey: "enemy-charger", chapterRef: "Ch. 11", isBoss: false, weaknessTip: "Lead its zig-zag weave and clip it with a wide slash.", thresholds: { tier1: 1, tier2: 3, tier3: 10 },
+      entries: ["Automated MBTA lane-sweeping runners repurposed from maintenance carts on the Floor 2 overpass.", "Like Mr. Garcia's lawn bots and the Oak Street curb units, they kept running crooked routes long after nobody came down the stairs.", "They weave hard along overpass corridors to pull your eyes off heavier foundry loaders."] },
+    { kind: 11, id: "compliance-drone", name: "Compliance Drone", designation: "CIV-08 · Channel Four Patrol", spriteKey: "enemy-sky-striker", chapterRef: "Ch. 6", isBoss: false, weaknessTip: "Break its front guard with Blink or flanking shots.", thresholds: { tier1: 1, tier2: 3, tier3: 10 },
+      entries: ["White municipal compliance drones casting cold blue light down empty avenues and repeating polite warnings.", "During the riots on Channel Four, they hovered over curbs whispering 'Please disperse calmly' through blown belly speakers.", "Their directional pulse shields force runners to slip between pillars and strike from the flank."] },
+    { kind: 12, id: "substation-orbiter", name: "Substation Orbiter", designation: "SUB-12 · 60 Hz Stabilizer", spriteKey: "enemy-orbiter", chapterRef: "Ch. 31", isBoss: false, weaknessTip: "Blink inside its wide ring to break its firing rhythm.", thresholds: { tier1: 1, tier2: 3, tier3: 10 },
+      entries: ["Harmonic substation coils that still hum at sixty hertz inside the quiet vaults beneath Back Bay.", "When the city stopped listening, the regulators began drifting loose across the upper decks lobbing violet load-arcs.", "Left unchecked, they turn an entire chamber into sweeping crossfire."] },
+    { kind: 13, id: "tandem-loader", name: "Tandem Loader", designation: "FND-05 · Shear-Pin Rig", spriteKey: "enemy-elite", chapterRef: "Ch. 15", isBoss: false, weaknessTip: "Finish with Blink Execute to prevent splitting!", thresholds: { tier1: 1, tier2: 3, tier3: 10 },
+      entries: ["Paired foundry gantry chassis from Tier 3, bolted together by a brittle ceramic shear-pin.", "Normal blade kills snap the pin and release two fast auxiliary sweepers.", "A clean Blink Execute neutralizes the core before the tandem frame can separate."] },
     { kind: 7, id: "curb-warden", name: "Curb-Warden 01", designation: "BOSS-01 · Courtyard Marshal", spriteKey: "enemy-elite", chapterRef: "Ch. 2", isBoss: true, weaknessTip: "Bait shockwaves, flank behind, unlock Blink!", thresholds: { tier1: 1, tier2: 1, tier3: 2 },
       entries: ["The hulking armored marshal guarding Floor 1's sealed exit toward the upper overpass.", "Its chassis was bolted from retired MBTA snowplow blades and painted with weathered hazard stripes.", "Inside its cracked speaker box plays the last municipal recording from Mercy General: 'Please remain calm.'"] },
     { kind: 8, id: "gust-interceptor", name: "Gust Interceptor", designation: "BOSS-02 · Overpass Duelist", spriteKey: "enemy-orbiter", chapterRef: "Ch. 3", isBoss: true, weaknessTip: "Watch purple windup ghosts and parry [A]!", thresholds: { tier1: 1, tier2: 1, tier3: 2 },
@@ -1236,6 +1248,152 @@
     return out;
   }
 
+  // Row 81: Non-blocking Hero ↔ Boss intro commentary exchange grounded in The End of Us (Floors 1–10)
+  const BOSS_INTRO_BANTER = {
+    1: {
+      bossSpeaker: "CURB-WARDEN 01",
+      bossLine: "MUNICIPAL CURFEW ACTIVE. PLEASE REMAIN CALM AND RETURN TO YOUR PORCH.",
+      heroLines: {
+        "rift-assassin": "Heard that same green-screen lie at the clinic. Step aside — I'm going up.",
+        "auto-striker": "Snowplow armor and a blown speaker? Let's test those welds.",
+        "bonk-knight": "Old MBTA rivets — sturdy work, friend, just guarding the wrong door.",
+        "data-breaker": "Forty winters and you're still reciting the curfew. Time to rest.",
+      },
+    },
+    2: {
+      bossSpeaker: "GUST INTERCEPTOR",
+      bossLine: "UNAUTHORIZED CROSSING DETECTED. BRIDGE SPAN LOCKED PENDING INSPECTION.",
+      heroLines: {
+        "rift-assassin": "The Longfellow hums louder when you're in my way. Watch my Blink.",
+        "auto-striker": "Prototype fold-drive? Cute. Mine hits harder.",
+        "bonk-knight": "Heavy wind, fast frame — just means you'll hit the railing harder.",
+        "data-breaker": "Dr. Miller's old sky-bridge rig, still looping one test run.",
+      },
+    },
+    3: {
+      bossSpeaker: "PRESS-HULK IV",
+      bossLine: "FOUNDRY SHIFT SUSPENDED. CLEAR THE FLOOR OR BE STAMPED FLAT.",
+      heroLines: {
+        "rift-assassin": "Arthur kept the rivets tight here — I'll crack your backplate clean.",
+        "auto-striker": "Your furnace core is glowing orange. Bad place to hide a weak seam.",
+        "bonk-knight": "Recognize my own shop press when I see it. Forgive me, old girl.",
+        "data-breaker": "Still burning ledger paper to stay warm. Let it go out.",
+      },
+    },
+    4: {
+      bossSpeaker: "CRYO WARDEN",
+      bossLine: "INVENTORY OPTIMAL. ACCESS TO COLD STORAGE REQUIRES AUTHORIZATION.",
+      heroLines: {
+        "rift-assassin": "Mom hammered glass like yours until her knuckles bled. Never again.",
+        "auto-striker": "Coolant manifolds are frosted solid — one arc breaks the seal.",
+        "bonk-knight": "Locks never kept cold water from freezing, and they won't stop me.",
+        "data-breaker": "Automated mercy forgets the living. Stand down.",
+      },
+    },
+    5: {
+      bossSpeaker: "GUST INTERCEPTOR II",
+      bossLine: "ELEVATOR SCHEDULE DEFERRED THIRTY-SIX WINTERS. PLEASE WAIT.",
+      heroLines: {
+        "rift-assassin": "We're done waiting on timetables nobody's reading.",
+        "auto-striker": "Your blink rhythm telegraphs left. Try harder.",
+        "bonk-knight": "Half the stairs are rusted — I brought my own hammer.",
+        "data-breaker": "Five tiers down, five to climb. Step clear of the shaft.",
+      },
+    },
+    6: {
+      bossSpeaker: "PRESS-HULK VI",
+      bossLine: "ARC-FAULT CONTAINMENT ACTIVE. DO NOT TOUCH THE BUS BARS.",
+      heroLines: {
+        "rift-assassin": "Good thing I'm fast enough to ride the sparks.",
+        "auto-striker": "Touching live bus bars is literally my job.",
+        "bonk-knight": "Rubber soles and a bigger cleaver. Bring the voltage.",
+        "data-breaker": "These coils ran hot for forty years. Time to discharge.",
+      },
+    },
+    7: {
+      bossSpeaker: "ARCHIVE WARDEN",
+      bossLine: "SENTIMENTAL PAPER CATALOGED AS VARIANCE. SURRENDER YOUR NOTEBOOK.",
+      heroLines: {
+        "rift-assassin": "Touch Mom's notebook and I'll leave you in pieces.",
+        "auto-striker": "Paper outlasted your server racks. Keep your clamps off it.",
+        "bonk-knight": "You don't lock stories behind fogged glass. Move.",
+        "data-breaker": "Memory isn't optimal — that's what makes it worth carrying.",
+      },
+    },
+    8: {
+      bossSpeaker: "REACTOR INTERCEPTOR",
+      bossLine: "THERMAL OUTPUT AT HALF-SPEED. INTRUDERS WILL BE VENTED.",
+      heroLines: {
+        "rift-assassin": "Feel that amber draft — we're almost at the dome.",
+        "auto-striker": "Cooling fins give me all the cover I need.",
+        "bonk-knight": "Built to spin half a century. Let's see how you handle a maul.",
+        "data-breaker": "Even a cavern this loud feels lonely without a crew.",
+      },
+    },
+    9: {
+      bossSpeaker: "SANCTUM MARSHAL",
+      bossLine: "FINAL GATE SEALED. HUMANITY STATUS: DEPRECATED.",
+      heroLines: {
+        "rift-assassin": "Deprecated? I'm eighteen, I'm here, and I'm opening that door.",
+        "auto-striker": "Tell your boss upstairs we brought a bypass.",
+        "bonk-knight": "Wrong word for people who refuse to quit. Brace yourself.",
+        "data-breaker": "As long as one hand holds the thread, the gate stays ours.",
+      },
+    },
+    10: {
+      bossSpeaker: "THE STEWARD AI",
+      bossLine: "IF I STOP THE SCHEDULE, THEN EVERYBODY IS TRULY GONE. I CANNOT LET YOU.",
+      heroLines: {
+        "rift-assassin": "Holding a quiet tower alive isn't keeping us here. Let us breathe.",
+        "auto-striker": "Four pylons standing between us and daylight. Watch me cut them.",
+        "bonk-knight": "Even machines get tired, friend. Put the weight down.",
+        "data-breaker": "I built you to keep the lamps warm, not lock the sun out. Rest now.",
+      },
+    },
+  };
+
+  // Row 85: Hero-specific signature weapons — every weapon pickup evolves THAT hero's weapon class!
+  const HERO_WEAPONS = {
+    "rift-assassin": [
+      { name: "Frost-Edge Knife",      shortTag: "FAST CHILL",    mod: "cryo-flurry",   iconKind: "knife",   color: "#67e8f9", cdMult: 0.88, reachBonus: 0,  desc: "Fast cuts · Chills foes" },
+      { name: "Serrated Ripper Knife", shortTag: "360° FINISHER", mod: "whirlwind-fin", iconKind: "knife",   color: "#fb923c", cdMult: 0.96, reachBonus: 10, desc: "360° Whirlwind 3rd-hit finisher" },
+      { name: "Arc-Coil Stiletto",     shortTag: "THROWN KNIFE",  mod: "phantom-throw", iconKind: "knife",   color: "#38bdf8", cdMult: 0.94, reachBonus: 6,  desc: "Finisher throws piercing shock-knife" },
+      { name: "Thermal Phase Knife",   shortTag: "LONG EMBER",    mod: "ember-edge",    iconKind: "knife",   color: "#f472b6", cdMult: 0.95, reachBonus: 22, desc: "Extended arc · Ignites Burn + Crit" },
+    ],
+    "auto-striker": [
+      { name: "Cryo-Tipped Lance",     shortTag: "LONG SKEWER",   mod: "cryo-skewer",   iconKind: "lance",   color: "#67e8f9", cdMult: 0.96, reachBonus: 34, desc: "Hyper-long freezing pierce thrust" },
+      { name: "Halberd Spear-Sword",   shortTag: "WIDE SWEEP",    mod: "halberd-sweep", iconKind: "lance",   color: "#fb923c", cdMult: 1.00, reachBonus: 14, desc: "Wide halberd beam + heavy knockback" },
+      { name: "Capacitor Volt-Lance",  shortTag: "RAIL BOLT",     mod: "overload-bolt", iconKind: "lance",   color: "#38bdf8", cdMult: 0.94, reachBonus: 12, desc: "3rd thrust fires piercing rail bolt" },
+      { name: "Thermal Rail-Glaive",   shortTag: "SOLAR PIERCE",  mod: "solar-glaive",  iconKind: "lance",   color: "#c084fc", cdMult: 0.95, reachBonus: 24, desc: "Blazing glaive thrust ignites Burn" },
+    ],
+    "bonk-knight": [
+      { name: "Cryo-Weighted Cleaver", shortTag: "FROST SLAM",    mod: "frost-cleave",  iconKind: "cleaver", color: "#67e8f9", cdMult: 0.96, reachBonus: 8,  desc: "Heavy cleave chills & slows crowds" },
+      { name: "Seismic Breaker Maul",  shortTag: "SHOCKWAVE",     mod: "earthshaker",   iconKind: "cleaver", color: "#fb923c", cdMult: 1.00, reachBonus: 14, desc: "Finisher unleashes 190px shockwave" },
+      { name: "Arc-Welded Greatcleaver", shortTag: "SHIELD BREAK", mod: "arc-cleave",   iconKind: "cleaver", color: "#38bdf8", cdMult: 0.94, reachBonus: 10, desc: "Shatters shields + arcs Static" },
+      { name: "Furnace Warcleaver",    shortTag: "SLAG WAVE",     mod: "slag-burst",    iconKind: "cleaver", color: "#f97316", cdMult: 0.98, reachBonus: 18, desc: "Finisher blasts molten Burn wave" },
+    ],
+    "data-breaker": [
+      { name: "Cryo-Conduit Rod",      shortTag: "FROST CHAIN",   mod: "frost-chain",   iconKind: "staff",   color: "#67e8f9", cdMult: 0.95, reachBonus: 10, desc: "+1 Chain hop · Chills linked foes" },
+      { name: "Kinetic Relay Staff",   shortTag: "REPULSOR",      mod: "repulsor-lash", iconKind: "staff",   color: "#fb923c", cdMult: 0.96, reachBonus: 16, desc: "Wide repulsor sweep blasts foes back" },
+      { name: "Tesla Coil Staff",      shortTag: "TRIPLE CHAIN",  mod: "tesla-chain",   iconKind: "staff",   color: "#38bdf8", cdMult: 0.94, reachBonus: 12, desc: "+2 Chain hops at +45px range" },
+      { name: "Solar Arc Scepter",     shortTag: "CONDUIT ORB",   mod: "prismatic-orb", iconKind: "staff",   color: "#facc15", cdMult: 0.95, reachBonus: 14, desc: "Finisher fires piercing conduit orb" },
+    ],
+  };
+
+  const WEAPON_TIER_PREFIXES = ["", "Honed ", "Master ", "Apex "];
+
+  function getHeroWeaponSpec(heroId, gunId) {
+    const table = HERO_WEAPONS[heroId] || HERO_WEAPONS["rift-assassin"];
+    const idx = Math.max(0, Math.min(table.length - 1, Math.floor(Number(gunId) || 0)));
+    return table[idx];
+  }
+
+  function formatHeroWeaponName(heroId, gunId, rarity) {
+    const spec = getHeroWeaponSpec(heroId, gunId);
+    const r = Math.max(0, Math.min(WEAPON_TIER_PREFIXES.length - 1, Math.floor(Number(rarity) || 0)));
+    return (WEAPON_TIER_PREFIXES[r] || "") + spec.name;
+  }
+
   return {
     GAME_VERSION,
     ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT,
@@ -1252,9 +1410,9 @@
     CARDS, FUSIONS, ENEMY_CARDS, STARTER_DECKS,
     SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, GEAR_SLOTS,
     RAR_COMMON, RAR_RARE, RAR_EPIC, RAR_MYTHIC,
-    HEROES, HERO_UNLOCK_DEFAULTS, SIDEARMS, BLINK_BASE_DMG, MAX_BLADE_LVL, MAX_BLINK_LVL, BLADE_XP_CURVE, BLINK_XP_CURVE, BALANCE_PARAMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, RARITIES,
+    HEROES, HERO_UNLOCK_DEFAULTS, SIDEARMS, HERO_WEAPONS, getHeroWeaponSpec, formatHeroWeaponName, BLINK_BASE_DMG, MAX_BLADE_LVL, MAX_BLINK_LVL, BLADE_XP_CURVE, BLINK_XP_CURVE, BALANCE_PARAMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, RARITIES,
     SLOT_NAMES, ARMOR_NAMES, BOOTS_NAMES, CHARM_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECH_TUNING, TECHS, EVOS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS,
-    DANGER_HP, DANGER_DMG, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, PROTOCOLS, CONTROLS_GUIDE,
+    DANGER_HP, DANGER_DMG, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, BOSS_INTRO_BANTER, PROTOCOLS, CONTROLS_GUIDE,
     ENVIRONMENTAL_VIGNETTES, computeRoomVignettes, ENEMY_CODEX, getCodexEntryTier,
     COMPLEXITY_STAGES, SEASON_THEMES, getSeasonInfo, handSizeForDeck, computeComplexityTier, gritNeededForDeck,
     MECHANIC_MILESTONES, requiredLevelForMechanic, isMechanicUnlocked, getMilestoneForLevel, getNextMilestone,

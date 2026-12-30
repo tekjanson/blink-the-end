@@ -118,16 +118,26 @@
         const isPlunge = airHSlash >= 34;
         const skySlashBoost = (isPlunge && g.skyChargeT > 0) ? 1.40 : 1.0;
         if (skySlashBoost > 1) g.skyChargeT = 0;
+        const eqWpn = g.equipped && g.equipped[content.SLOT_SIDEARM];
+        const wMod = (eqWpn && eqWpn.weaponMod) || "";
         const blv = g.bladeLvl || 1;
-        const finBonus = (blv >= 5 ? 0.15 : 0) + (blv >= 10 ? 0.20 : 0);
+        const finBonus = (blv >= 5 ? 0.15 : 0) + (blv >= 10 ? 0.20 : 0) + ((isFinisher && (wMod === "ember-edge" || wMod === "solar-glaive")) ? 0.18 : 0);
         const finMult = isFinisher ? ((ak.finisherMult || 1.25) + finBonus) : 1.0;
         const sdmg = ctx.getSlashDmg() * skySlashBoost * finMult;
         const slashWpnId = ctx.currentGunId();
         const closeR = ak.closeR != null ? ak.closeR : 56;
         const dynRange = ctx.getSlashReach();
         const reach = dynRange + (ak.pierceBeam ? (isFinisher ? 30 : 0) : (isFinisher ? 18 : 0));
-        const coneDot = ak.coneDot != null ? ak.coneDot : -0.08;
-        const beamHalfW = ak.beamHalfW || 34;
+        let coneDot = ak.coneDot != null ? ak.coneDot : -0.08;
+        let beamHalfW = ak.beamHalfW || 34;
+        if (wMod === "whirlwind-fin" && isFinisher) {
+          coneDot = -1.0;
+          g.spinT = 0.28;
+          ctx.spawnRing(g.px, g.py, reach * 0.92, "#fb923c", 0.28, g.pz);
+        } else if (wMod === "repulsor-lash") {
+          coneDot = Math.min(coneDot, -0.35);
+        }
+        if (wMod === "halberd-sweep") beamHalfW += 22;
         const hitEnemies = [];
         let slashHits = 0;
         let slashKills = 0;
@@ -148,12 +158,14 @@
             hitEnemies.push(e);
             if (!e.dashOnly) e.exposedT = 4.0;
             let sKb = ak.kb || 380;
-            if (slashWpnId === 0 || ctx.hasRoomCard(7)) e.slowT = Math.max(e.slowT, 2.0);
+            if (wMod === "halberd-sweep") sKb += 140;
+            else if (wMod === "repulsor-lash") sKb += 180;
+            if (slashWpnId === 0 || ctx.hasRoomCard(7) || wMod === "cryo-flurry" || wMod === "cryo-skewer" || wMod === "frost-cleave" || wMod === "frost-chain") e.slowT = Math.max(e.slowT, 2.0);
             else if (slashWpnId === 1) sKb += 120;
-            else if (slashWpnId === 2) {
+            else if (slashWpnId === 2 || wMod === "arc-cleave") {
               if (e.hasShield) e.shieldBrokenT = 2.6;
               ctx.applyStaticStack(e, 1, true);
-            } else if (slashWpnId === 3 && randInt(100) < 35) {
+            } else if (slashWpnId === 3 && (randInt(100) < 35 || (isFinisher && (wMod === "ember-edge" || wMod === "solar-glaive")))) {
               ctx.applyBurnStack(e, 1);
             }
             if (atkStyle === "seismic-cleave" && isFinisher) {
@@ -190,9 +202,40 @@
         if (atkStyle === "arc-whip" && isFinisher) {
           g.elemCycle = (g.elemCycle + 1) % 3;
         }
-        if (atkStyle === "arc-whip" && hitEnemies.length > 0 && (ak.chainCount || 0) > 0) {
-          const maxChains = (ak.chainCount || 1) + (isFinisher ? 1 : 0);
-          const chainRange = ak.chainRange || 135;
+        // Row 85: Evolved hero-weapon finisher behaviors (player-triggered 3rd combo hit ONLY — zero passive auto-fire!)
+        if (isFinisher && wMod === "earthshaker") {
+          ctx.spawnRing(g.px, g.py, 190, "#fb923c", 0.36, g.pz);
+          g.shake = Math.max(g.shake, 8);
+          for (const eo of [...g.enemies]) {
+            if (!eo || eo.hp <= 0 || eo.spawnT > 0 || hitEnemies.indexOf(eo) >= 0) continue;
+            if (Math.hypot(eo.x - g.px, eo.y - g.py) <= 190 + eo.radius) {
+              ctx.damageEnemy(eo, sdmg * 0.65, 480, Math.atan2(eo.y - g.py, eo.x - g.px), "QUAKE!", false, g.px, g.py, false, false);
+            }
+          }
+        } else if (isFinisher && (wMod === "phantom-throw" || wMod === "overload-bolt" || wMod === "slag-burst" || wMod === "prismatic-orb")) {
+          if (g.projs.length < 140) {
+            const pSpd = wMod === "overload-bolt" ? 900 : (wMod === "phantom-throw" ? 840 : 780);
+            const pCol = (eqWpn && eqWpn.weaponColor) || (wMod === "slag-burst" ? "#f97316" : (wMod === "prismatic-orb" ? "#facc15" : "#38bdf8"));
+            g.projs.push({
+              x: g.px + sfCos * 26, y: g.py + sfSin * 26,
+              vx: sfCos * pSpd, vy: sfSin * pSpd,
+              r: wMod === "prismatic-orb" ? 13 : 10,
+              life: 0.72,
+              dmg: Math.round(sdmg * 0.72),
+              pierce: wMod === "overload-bolt" ? 3 : 2,
+              hitUid: 0,
+              gunId: slashWpnId,
+              isWeaponFinisher: true,
+              applyStatic: wMod === "phantom-throw" || wMod === "overload-bolt",
+              applyBurn: wMod === "slag-burst" || wMod === "prismatic-orb",
+              color: pCol,
+            });
+          }
+        }
+        if (atkStyle === "arc-whip" && hitEnemies.length > 0 && ((ak.chainCount || 0) > 0 || wMod === "frost-chain" || wMod === "tesla-chain")) {
+          const extraChains = wMod === "tesla-chain" ? 2 : (wMod === "frost-chain" ? 1 : 0);
+          const maxChains = (ak.chainCount || 1) + (isFinisher ? 1 : 0) + extraChains;
+          const chainRange = (ak.chainRange || 135) + ((wMod === "tesla-chain" || wMod === "frost-chain") ? 45 : 0);
           const primary = hitEnemies[0];
           const chained = new Set(hitEnemies);
           let curSrc = primary;
@@ -207,7 +250,8 @@
             if (!bestN) break;
             chained.add(bestN);
             g.slashArcChain.push({ x1: curSrc.x, y1: curSrc.y, x2: bestN.x, y2: bestN.y, z: Math.max(g.pz || 0, bestN.z || 0) });
-            ctx.applyStaticStack(bestN, 1, true);
+            if (wMod === "frost-chain") bestN.slowT = Math.max(bestN.slowT || 0, 2.4);
+            else ctx.applyStaticStack(bestN, 1, true);
             ctx.damageEnemy(bestN, sdmg * 0.55, 160, Math.atan2(bestN.y - curSrc.y, bestN.x - curSrc.x), "CHAIN!", false, curSrc.x, curSrc.y, false, false);
             curSrc = bestN;
           }

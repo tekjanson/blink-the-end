@@ -132,24 +132,28 @@
       const eq = g.equipped[SLOT_SIDEARM];
       const hk = getHeroKit();
       const baseCd = (hk && hk.attackKit && typeof hk.attackKit.cd === "number") ? hk.attackKit.cd : 0.26;
+      const wSpec = (content.getHeroWeaponSpec && hk) ? content.getHeroWeaponSpec(hk.id, (eq && eq.gunId) || 0) : null;
+      const modCdMult = (wSpec && typeof wSpec.cdMult === "number") ? wSpec.cdMult : 1.0;
       const rarPct = ((eq && eq.rarity) || 0) * 4;
       const upgPct = ((eq && eq.upgradeLvl) || 0) * 3;
       const bladePct = ((g.bladeLvl || 1) - 1) * 4;
       const gearPct = ctx.sumGear("swingSpdPct", false);
       const pwPct = g.bonusSwingSpdPct || 0;
       const totalPct = Math.min(60, rarPct + upgPct + bladePct + gearPct + pwPct);
-      return Math.max(0.16, baseCd / (1 + totalPct / 100));
+      return Math.max(0.14, (baseCd * modCdMult) / (1 + totalPct / 100));
     };
     const getSlashReach = () => {
       const eq = g.equipped[SLOT_SIDEARM];
       const hk = getHeroKit();
       const baseRange = (hk && hk.attackKit && typeof hk.attackKit.range === "number") ? hk.attackKit.range : 118;
+      const wSpec = (content.getHeroWeaponSpec && hk) ? content.getHeroWeaponSpec(hk.id, (eq && eq.gunId) || 0) : null;
+      const modReach = (wSpec && typeof wSpec.reachBonus === "number") ? wSpec.reachBonus : 0;
       const rarBonus = ((eq && eq.rarity) || 0) * 6;
       const upgBonus = ((eq && eq.upgradeLvl) || 0) * 5;
       const bladeBonus = ((g.bladeLvl || 1) - 1) * 6;
       const gearBonus = ctx.sumGear("slashReachBonus", false);
       const pwBonus = g.bonusSlashReach || 0;
-      const totalBonus = Math.min(72, rarBonus + upgBonus + bladeBonus + gearBonus + pwBonus);
+      const totalBonus = Math.min(96, rarBonus + upgBonus + bladeBonus + gearBonus + pwBonus + modReach);
       return Math.round(baseRange + totalBonus);
     };
     const getDrPct = () => Math.round((1 - 100 / (100 + g.armor * 9)) * 100);
@@ -191,8 +195,8 @@
         powerDelta: typeof info.powerDelta === "number" ? info.powerDelta : 0,
         bagItemUid: info.bagItemUid || 0,
         color: info.color || "#38bdf8",
-        life: typeof info.life === "number" ? info.life : 5.0,
-        maxLife: typeof info.life === "number" ? info.life : 5.0,
+        life: typeof info.life === "number" ? info.life : 2.8,
+        maxLife: typeof info.life === "number" ? info.life : 2.8,
       };
       // Row 14: Never interrupt mid-combat with reward cards — queue until room clears!
       if (inActiveCombat && info.deferDuringCombat !== false) {
@@ -330,7 +334,18 @@
         it.critPct = rar === 0 ? 1 : (rar * 3);
         it.swingSpdPct = rar * 4 + randInt(3);
         it.slashReachBonus = rar * 5 + (rar >= 2 ? 4 : 0);
-        it.name = SIDEARMS[it.gunId].name;
+        const curHero = HEROES[g.heroIdx] || HEROES[0];
+        if (content.getHeroWeaponSpec && curHero) {
+          const wSpec = content.getHeroWeaponSpec(curHero.id, it.gunId);
+          it.heroId = curHero.id;
+          it.weaponMod = wSpec.mod;
+          it.weaponTag = wSpec.shortTag;
+          it.weaponIconKind = wSpec.iconKind;
+          it.weaponColor = wSpec.color;
+          it.name = content.formatHeroWeaponName ? content.formatHeroWeaponName(curHero.id, it.gunId, rar) : wSpec.name;
+        } else {
+          it.name = SIDEARMS[it.gunId].name;
+        }
       } else if (sl === SLOT_ARMOR) {
         it.hpBonus = (rar === 0 ? 5 : 6 * mult) + floorNum + randInt(4);
         it.armorBonus = rar === 0 ? 1 : Math.min(3, rar + (randInt(100) < 25 ? 1 : 0));
@@ -377,8 +392,10 @@
     }
 
     function makeStarterGear(slot, gunId) {
-      const nm = slot === SLOT_SIDEARM ? SIDEARMS[gunId].name : (slot === SLOT_ARMOR ? "Worn Cloak" : (slot === SLOT_BOOTS ? "Worn Boots" : "Dull Charm"));
-      return {
+      const curHero = HEROES[g.heroIdx] || HEROES[0];
+      const wSpec = (slot === SLOT_SIDEARM && content.getHeroWeaponSpec && curHero) ? content.getHeroWeaponSpec(curHero.id, gunId) : null;
+      const nm = wSpec ? wSpec.name : (slot === SLOT_SIDEARM ? SIDEARMS[gunId].name : (slot === SLOT_ARMOR ? "Worn Cloak" : (slot === SLOT_BOOTS ? "Worn Boots" : "Dull Charm")));
+      const out = {
         uid: ctx.nextGearUid++,
         valid: true, slot, rarity: RAR_COMMON, upgradeLvl: 0, gunId: slot === SLOT_SIDEARM ? gunId : 0,
         hpBonus: 0, armorBonus: 0, dmgPct: 0, critPct: 0,
@@ -386,6 +403,14 @@
         blinkRange: 0, blinkCdPct: 0, spdPct: 0, lifesteal: 0, goldPct: 0,
         score: 5, salvageVal: 4, name: nm,
       };
+      if (wSpec && curHero) {
+        out.heroId = curHero.id;
+        out.weaponMod = wSpec.mod;
+        out.weaponTag = wSpec.shortTag;
+        out.weaponIconKind = wSpec.iconKind;
+        out.weaponColor = wSpec.color;
+      }
+      return out;
     }
 
     function spawnGroundLoot(it, x, y) {
@@ -459,14 +484,15 @@
         if (!silent) {
           pushRewardToast({
             kind: "loot",
-            title: it.name,
+            title: "BAGGED: " + it.name,
             subtitle: RARITY_NAMES[it.rarity] + " " + SLOT_NAMES[it.slot],
-            stats: stats.length ? stats : ["PWR " + it.score],
+            stats: stats.length ? stats.slice(0, 2) : ["PWR " + it.score],
             rarity: it.rarity,
             isUpgrade: delta > 0,
             powerDelta: delta,
-            bagItemUid: it.uid,
+            bagItemUid: it.uid, // cleanup key only — UI renders zero action buttons
             color: RARITY_COLORS[it.rarity] || "#38bdf8",
+            life: 2.6,
           });
         }
       } else {

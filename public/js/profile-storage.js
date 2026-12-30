@@ -236,6 +236,34 @@
     if (A.syncTitleSettingsLabels) A.syncTitleSettingsLabels();
     return A.runRulePref;
   }
+  // Row 86: Cutscenes default OFF so runs start immediately without jarring intro video/audio
+  A.storyCutscenesPref = "off";
+  try {
+    const csPref = window.localStorage.getItem("bb.storyCutscenes.v1");
+    if (csPref === "on" || csPref === "off") A.storyCutscenesPref = csPref;
+  } catch (e) {}
+  if (A.engine && A.engine.setSkipCutscenes) A.engine.setSkipCutscenes(A.storyCutscenesPref !== "on");
+  function cycleStoryCutscenesPref() {
+    A.storyCutscenesPref = A.storyCutscenesPref === "on" ? "off" : "on";
+    try { window.localStorage.setItem("bb.storyCutscenes.v1", A.storyCutscenesPref); } catch (e) {}
+    if (A.engine && A.engine.setSkipCutscenes) A.engine.setSkipCutscenes(A.storyCutscenesPref !== "on");
+    if (A.syncTitleSettingsLabels) A.syncTitleSettingsLabels();
+    return A.storyCutscenesPref;
+  }
+  // Row 88: Character voices default OFF so gameplay never blasts jarring AI voice audio
+  A.voicePref = "off";
+  try {
+    const vPref = window.localStorage.getItem("bb.voicePref.v1");
+    if (vPref === "on" || vPref === "off") A.voicePref = vPref;
+  } catch (e) {}
+  function cycleVoicePref() {
+    A.voicePref = A.voicePref === "on" ? "off" : "on";
+    try { window.localStorage.setItem("bb.voicePref.v1", A.voicePref); } catch (e) {}
+    A.cutsceneMuted = (A.voicePref !== "on");
+    if (A.voicePref !== "on" && A.voiceBarkPlayer && A.voiceBarkPlayer.stop) A.voiceBarkPlayer.stop();
+    if (A.syncTitleSettingsLabels) A.syncTitleSettingsLabels();
+    return A.voicePref;
+  }
   function saveCoach() {
     try { window.localStorage.setItem("bb.coach.v1", JSON.stringify(A.coachState)); } catch (e) {}
   }
@@ -316,52 +344,22 @@
     const list = (g.phase === "playing") && Array.isArray(g.rewardToasts)
       ? g.rewardToasts.slice(0, 2)
       : [];
-    const key = list.map((t) => String(t.id) + ":" + (t.bagItemUid || 0)).join("|");
+    const key = list.map((t) => String(t.id) + ":" + String(t.title || "")).join("|");
     if (key === A.lastRewardToastKey && (list.length > 0 || A.rewardToastStack.childElementCount === 0)) return;
     A.lastRewardToastKey = key;
     A.clearEl(A.rewardToastStack);
+    // Row 76 & 78: Non-blocking, auto-fading top-center crystal pill toasts (ZERO buttons, ZERO click blocking!)
     for (let i = 0; i < list.length; i += 1) {
       const t = list[i];
-      const hasBagEquip = t.bagItemUid > 0 && g.bag.some((x) => x && x.uid === t.bagItemUid);
-      const statChips = (t.stats || []).map((st) => A.el("span", { className: "bb-toast-stat", textContent: st }));
-      const actionChildren = [];
-      if (hasBagEquip) {
-        const eqBtn = A.el("button", { type: "button", className: "bb-toast-btn", textContent: "EQUIP", "aria-label": "Equip " + t.title });
-        eqBtn.addEventListener("click", () => {
-          A.audio.unlock();
-          A.engine.equipBagItemByUid(t.bagItemUid);
-          A.engine.dismissRewardToast(t.id);
-          A.lastRewardToastKey = "__FORCE__";
-          syncRewardToastsDom();
-          if (A.engine.state.phase === "inventory") A.syncInventoryDom();
-        });
-        actionChildren.push(eqBtn);
-      }
-      const dismissBtn = A.el("button", { type: "button", className: "bb-toast-btn bb-toast-btn-dim", textContent: "OK", "aria-label": "Dismiss " + t.title });
-      dismissBtn.addEventListener("click", () => {
-        A.engine.dismissRewardToast(t.id);
-        A.lastRewardToastKey = "__FORCE__";
-        syncRewardToastsDom();
-      });
-      actionChildren.push(dismissBtn);
-
-      const headChildren = [
-        A.el("div", {}, [
-          A.el("div", { className: "bb-toast-title", textContent: t.title }),
-          A.el("div", { className: "bb-toast-sub", textContent: t.subtitle }),
-        ]),
-      ];
-      if (t.isUpgrade) {
-        const badgeTxt = t.powerDelta > 0 ? ("▲ +" + t.powerDelta + " PWR") : "▲ UPGRADE";
-        headChildren.push(A.el("span", { className: "bb-toast-badge", textContent: badgeTxt }));
-      }
-      const card = A.el("div", { className: "bb-toast bb-toast-rar-" + String(t.rarity || 0) }, [
-        A.el("div", { className: "bb-toast-head" }, headChildren),
-        A.el("div", { className: "bb-toast-stats" }, statChips),
-        A.el("div", { className: "bb-toast-actions" }, actionChildren),
-      ]);
-      card.addEventListener("touchstart", (ev) => { ev.stopPropagation(); }, { passive: true });
-      A.rewardToastStack.appendChild(card);
+      const dot = A.el("span", { className: "bb-crystal-dot" });
+      dot.dataset.rar = String(t.rarity || 0);
+      const compactStat = (t.stats && t.stats.length) ? String(t.stats[0]) : "";
+      const pill = A.el("div", { className: "bb-toast bb-toast-crystal bb-toast-rar-" + String(t.rarity || 0) }, [
+        dot,
+        A.el("span", { className: "bb-toast-title", textContent: t.title }),
+        compactStat ? A.el("span", { className: "bb-toast-stat", textContent: compactStat }) : null,
+      ].filter(Boolean));
+      A.rewardToastStack.appendChild(pill);
     }
   }
   A.lastMusicRoomKey = "";
@@ -490,6 +488,8 @@
     A.loadProgression = loadProgression;
     A.saveCoach = saveCoach;
     A.cycleRunRulePref = cycleRunRulePref;
+    A.cycleStoryCutscenesPref = cycleStoryCutscenesPref;
+    A.cycleVoicePref = cycleVoicePref;
     A.hasExternalControls = hasExternalControls;
     A.isTouchUiActive = isTouchUiActive;
     A.cycleTouchModePref = cycleTouchModePref;

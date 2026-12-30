@@ -10,7 +10,7 @@
   }
 
   function syncVersionBadges() {
-    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.42";
+    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.44";
     const label = "v" + String(ver).replace(/^v/i, "");
     if (A.titleVersionBadge) A.titleVersionBadge.textContent = label;
     if (A.pauseVersionBadge) A.pauseVersionBadge.textContent = label;
@@ -149,6 +149,7 @@
       const canRetry = g.phase === "gameover" && (g.runRule === "retry-floor" || A.runRulePref === "retry-floor") && Boolean(g.floorEntrySnapshot);
       btnEndRetry.classList.toggle("hidden", !canRetry);
       if (canRetry) btnEndRetry.textContent = "RETRY FLOOR " + String(g.floorEntrySnapshot.floorNum || g.floorNum);
+      if (A.btnEndTitle) A.btnEndTitle.textContent = canRetry ? "SAVE & TITLE" : "TITLE";
       if (!btnEndRetry.dataset.boundRetry) {
         btnEndRetry.dataset.boundRetry = "1";
         btnEndRetry.addEventListener("click", () => {
@@ -247,7 +248,12 @@
     else if (ph === "pause") { if (A.saveMidRun) A.saveMidRun(); syncPauseDom(); }
     else if (ph === "victory" || ph === "gameover") {
       if (enteredNewPhase && A.adManager && A.adManager.recordRunCompleted) A.adManager.recordRunCompleted();
-      if (A.clearSavedRun) A.clearSavedRun();
+      const preserveRetry = ph === "gameover" && (g.runRule === "retry-floor" || A.runRulePref === "retry-floor") && Boolean(g.floorEntrySnapshot);
+      if (preserveRetry) {
+        if (A.saveMidRun) A.saveMidRun();
+      } else {
+        if (A.clearSavedRun) A.clearSavedRun();
+      }
       syncEndDom();
     }
     if (A.syncTitleSubmenus) A.syncTitleSubmenus();

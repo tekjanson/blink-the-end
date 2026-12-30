@@ -30,6 +30,8 @@
     const btnSettingsTips = document.getElementById("btnSettingsTips");
     const btnSettingsOrient = document.getElementById("btnSettingsOrient");
     const btnSettingsRunRule = document.getElementById("btnSettingsRunRule");
+    const btnSettingsVoice = document.getElementById("btnSettingsVoice");
+    const btnSettingsCutscenes = document.getElementById("btnSettingsCutscenes");
     const btnSettingsAds = document.getElementById("btnSettingsAds");
     const btnSettingsTestAd = document.getElementById("btnSettingsTestAd");
 
@@ -147,6 +149,12 @@
         const rr = A.runRulePref || "roguelite";
         btnSettingsRunRule.textContent = rr === "retry-floor" ? "RULES: RETRY FLOOR" : "RULES: ROGUELITE";
       }
+      if (btnSettingsVoice) {
+        btnSettingsVoice.textContent = "VOICES: " + (A.voicePref === "on" ? "ON" : "OFF");
+      }
+      if (btnSettingsCutscenes) {
+        btnSettingsCutscenes.textContent = "CUTSCENES: " + (A.storyCutscenesPref === "on" ? "ON" : "OFF");
+      }
       if (btnSettingsAds && A.adManager) {
         btnSettingsAds.textContent = A.adManager.getStatusLabel();
       }
@@ -211,6 +219,16 @@
     if (btnSettingsRunRule) btnSettingsRunRule.addEventListener("click", () => {
       A.audio.unlock();
       if (A.cycleRunRulePref) A.cycleRunRulePref();
+      syncSettingsLabels();
+    });
+    if (btnSettingsVoice) btnSettingsVoice.addEventListener("click", () => {
+      A.audio.unlock();
+      if (A.cycleVoicePref) A.cycleVoicePref();
+      syncSettingsLabels();
+    });
+    if (btnSettingsCutscenes) btnSettingsCutscenes.addEventListener("click", () => {
+      A.audio.unlock();
+      if (A.cycleStoryCutscenesPref) A.cycleStoryCutscenesPref();
       syncSettingsLabels();
     });
     if (btnSettingsAds) btnSettingsAds.addEventListener("click", () => {

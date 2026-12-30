@@ -362,16 +362,14 @@
       A.ctx.fillText("⚗" + String(fc), fX + fW * 0.5, fY + fH * 0.52);
       A.ctx.restore();
     }
-    // Row 54 & 63: diegetic environmental storytelling dwell-bark speech bubble with word-wrap & clip
-    if (g.phase === "playing" && g.activeVignetteBark && g.activeVignetteBark.timer > 0) {
-      const bk = g.activeVignetteBark;
-      const alpha = Math.min(1, bk.timer / 0.5);
+    // Row 54, 63 & 81: diegetic word-wrapped speech bubble for vignette barks & Hero ↔ Boss intro banter
+    const drawSpeechBubble = (spk, titleStr, bodyStr, col, borderCol, anchorMode, alpha) => {
       const bW = Math.min(W - padL - padR - 20, 340);
       const innerW = Math.max(120, bW - 20);
       A.ctx.save();
       A.ctx.globalAlpha = alpha;
       A.ctx.font = `600 10.5px ui-sans-serif, system-ui, sans-serif`;
-      const rawTxt = String(bk.text || "").replace(/\s+/g, " ").trim();
+      const rawTxt = String(bodyStr || "").replace(/\s+/g, " ").trim();
       const words = rawTxt ? rawTxt.split(" ") : [];
       const lines = [];
       let cur = "";
@@ -399,17 +397,23 @@
       if (!lines.length) lines.push("");
       const lineH = 14;
       const bH = 22 + lines.length * lineH + 8;
-      const bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, pex - bW * 0.5));
       const bMinY = (A.isTouchUiActive && A.isTouchUiActive()) ? (py + leftH + 48) : (py + leftH + 14);
-      const bY = Math.max(bMinY, Math.min(H - pb - bH - 18, pey - (bH + 64) * hudSc));
-      drawGlassPill(bX, bY, bW, bH, "rgba(217,155,82,0.78)");
+      let bX, bY;
+      if (anchorMode === "boss") {
+        bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, padL + (hudW - bW) * 0.5));
+        bY = Math.max(bMinY + 26, py + L.hudH + 46);
+      } else {
+        bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, pex - bW * 0.5));
+        bY = Math.max(bMinY, Math.min(H - pb - bH - 18, pey - (bH + 64) * hudSc));
+      }
+      drawGlassPill(bX, bY, bW, bH, borderCol || "rgba(217,155,82,0.78)");
       A.ctx.beginPath();
       A.ctx.rect(bX + 4, bY + 2, bW - 8, bH - 4);
       A.ctx.clip();
       A.ctx.textAlign = "left"; A.ctx.textBaseline = "middle";
       A.ctx.font = `900 9px ui-sans-serif, system-ui, sans-serif`;
-      A.ctx.fillStyle = bk.color || "#fde68a";
-      const headerTxt = String(bk.speaker || "MARCY").toUpperCase() + " · " + String(bk.title || "");
+      A.ctx.fillStyle = col || "#fde68a";
+      const headerTxt = titleStr ? (String(spk || "MARCY").toUpperCase() + " · " + String(titleStr)) : String(spk || "MARCY").toUpperCase();
       A.ctx.fillText(headerTxt, bX + 10, bY + 12, innerW);
       A.ctx.font = `600 10.5px ui-sans-serif, system-ui, sans-serif`;
       A.ctx.fillStyle = "#f1f5f9";
@@ -417,6 +421,17 @@
         A.ctx.fillText(lines[li], bX + 10, bY + 27 + li * lineH, innerW);
       }
       A.ctx.restore();
+    };
+    if (g.phase === "playing" && g.bossBanter && Array.isArray(g.bossBanter.beats)) {
+      const bb = g.bossBanter.beats[g.bossBanter.idx];
+      if (bb && bb.timer > 0) {
+        const ba = Math.min(1, bb.timer / 0.45);
+        const isBossSide = bb.side === "boss";
+        drawSpeechBubble(bb.speaker, "", bb.text, isBossSide ? "#fdba74" : (bb.color || "#38bdf8"), isBossSide ? "rgba(249,115,22,0.88)" : (bb.color || "rgba(56,189,248,0.85)"), isBossSide ? "boss" : "hero", ba);
+      }
+    } else if (g.phase === "playing" && g.activeVignetteBark && g.activeVignetteBark.timer > 0) {
+      const bk = g.activeVignetteBark;
+      drawSpeechBubble(bk.speaker, bk.title, bk.text, bk.color || "#fde68a", "rgba(217,155,82,0.78)", "hero", Math.min(1, bk.timer / 0.5));
     }
     // Centered Objective Mini-Game HUD Bar (active combat rooms only)
     if (g.phase === "playing" && rm.type === ROOM_COMBAT && !rm.cleared && rm.objType !== OBJ_NONE && !bossRef) {

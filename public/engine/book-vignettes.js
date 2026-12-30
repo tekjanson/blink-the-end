@@ -43,7 +43,7 @@
     },
     "vignette-porch-notebook": {
       key: "vignette-porch-notebook", title: "Cold-Weather Ledger", chapterRef: "Prologue · The Last Station",
-      bookChapterIdx: 0, spriteKey: null, propKind: "ledger-desk", w: 108, noFlip: true,
+      bookChapterIdx: 0, spriteKey: "vignette-ledger-desk", propKind: "ledger-desk", w: 112, noFlip: true,
       floors: [1, 7, 9], environments: ["outdoor", "indoor"],
       story: "A pencil-smudged notebook rests beside a tin lamp. The opening line apologizes for stiff knuckles before the frost and leaves instructions for whoever walks up Oak Street after the quiet.",
       barks: {
@@ -55,7 +55,7 @@
     },
     "vignette-channel-four-tv": {
       key: "vignette-channel-four-tv", title: "Channel Four CRT Monitor", chapterRef: "Ch. 2 · Late Night Static",
-      bookChapterIdx: 2, spriteKey: null, propKind: "crt-tv", w: 104, noFlip: true,
+      bookChapterIdx: 2, spriteKey: "vignette-crt-tv", propKind: "crt-tv", w: 110, noFlip: true,
       floors: [2, 5, 6], environments: ["indoor"],
       story: "A yellowed broadcast monitor still freezes on a six-thirty regional uptime chart. After the riots faded, Channel Four looped empty drone flyovers across silent harbors without a single anchor.",
       barks: {
@@ -67,7 +67,7 @@
     },
     "vignette-cookie-tin": {
       key: "vignette-cookie-tin", title: "Empty Butter-Cookie Tin", chapterRef: "Ch. 3 · Eighteen",
-      bookChapterIdx: 3, spriteKey: null, propKind: "cookie-tin", w: 96, noFlip: true,
+      bookChapterIdx: 3, spriteKey: "vignette-cookie-tin", propKind: "cookie-tin", w: 104, noFlip: true,
       floors: [1, 7, 10], environments: ["outdoor", "indoor", "conservatory"],
       story: "A faded blue Danish butter-cookie tin tied with kitchen twine holds dried calendar squares torn from peeled plaster walls. Someone kept counting winters long after the printed years ran out.",
       barks: {
@@ -79,7 +79,7 @@
     },
     "vignette-wiring-diagram": {
       key: "vignette-wiring-diagram", title: "Pantry Wiring Blueprint", chapterRef: "Ch. 4 · Wetware",
-      bookChapterIdx: 4, spriteKey: null, propKind: "blueprint-board", w: 112, noFlip: true,
+      bookChapterIdx: 4, spriteKey: "vignette-ledger-desk", propKind: "blueprint-board", w: 114, noFlip: true,
       floors: [2, 4, 6], environments: ["indoor"],
       story: "Tacked flat with brass thumbtacks, a hand-inked schematic maps a house relay to a prototype neural collar. Marginalia in red pen reads: 'LISTEN BEFORE YOU TRIGGER.'",
       barks: {
@@ -91,7 +91,7 @@
     },
     "vignette-rumor-board": {
       key: "vignette-rumor-board", title: "Chalked Tower Map", chapterRef: "Ch. 5 · The Rumor of the Core",
-      bookChapterIdx: 5, spriteKey: null, propKind: "blueprint-board", w: 112, noFlip: true,
+      bookChapterIdx: 5, spriteKey: "vignette-ledger-desk", propKind: "blueprint-board", w: 114, noFlip: true,
       floors: [2, 5, 9], environments: ["indoor"],
       story: "Ten stacked rectangles scratched in white chalk climb toward a tiny circled dome. Beside Floor 10 someone drew a faint question mark and the single word: 'DOCTOR?'",
       barks: {
@@ -103,7 +103,7 @@
     },
     "vignette-drone-reel": {
       key: "vignette-drone-reel", title: "Broadcast Tape Crate", chapterRef: "Ch. 6 · Riots on Channel Four",
-      bookChapterIdx: 6, spriteKey: null, propKind: "tape-crate", w: 102, noFlip: true,
+      bookChapterIdx: 6, spriteKey: "vignette-toolbox-radio", propKind: "tape-crate", w: 108, noFlip: true,
       floors: [2, 3, 7], environments: ["indoor"],
       story: "Milk crates stuffed with labeled magnetic broadcast tapes sit beside a chipped megaphone. The top label reads: 'WEEK 3 — EMPTY STREETS REEL, LOOP UNTIL FURTHER NOTICE.'",
       barks: {
@@ -115,7 +115,7 @@
     },
     "vignette-triage-placard": {
       key: "vignette-triage-placard", title: "Mercy General Placard", chapterRef: "Ch. 7 · What the Machines Forgot",
-      bookChapterIdx: 7, spriteKey: null, propKind: "sign-post", w: 104, noFlip: true,
+      bookChapterIdx: 7, spriteKey: "vignette-mbta-sign", propKind: "sign-post", w: 108, noFlip: true,
       floors: [2, 4], environments: ["indoor"],
       story: "A laminated clinic placard hangs crooked over an automated turnstile: 'ALL NON-URGENT VISITS DEFERRED. PLEASE REMAIN CALM.' Beneath it, a child drew a blue crayon house.",
       barks: {
@@ -127,7 +127,7 @@
     },
     "vignette-garcia-wrench": {
       key: "vignette-garcia-wrench", title: "Mr. Garcia's Socket Wrench", chapterRef: "Ch. 8 · First Voluntary Goodbyes",
-      bookChapterIdx: 8, spriteKey: null, propKind: "wrench-crate", w: 102, noFlip: true,
+      bookChapterIdx: 8, spriteKey: "vignette-toolbox-radio", propKind: "wrench-crate", w: 108, noFlip: true,
       floors: [1, 3], environments: ["outdoor", "indoor"],
       story: "Wrapped carefully in an oiled rag sits a three-quarter-inch socket wrench with a strip of faded masking tape reading 'LEXI — RETURNED WITH THANKS.' The chrome still gleams where hands held it.",
       barks: {
@@ -139,7 +139,7 @@
     },
     "vignette-porch-lantern": {
       key: "vignette-porch-lantern", title: "Oak Street Porch Lantern", chapterRef: "Ch. 9 · Leaving the Porch",
-      bookChapterIdx: 9, spriteKey: null, propKind: "lantern-post", w: 94, noFlip: true,
+      bookChapterIdx: 9, spriteKey: "vignette-ledger-desk", propKind: "lantern-post", w: 106, noFlip: true,
       floors: [1, 10], environments: ["outdoor", "conservatory"],
       story: "A brass storm lantern hangs from a splintered cedar hook. Someone painted a small yellow flower on the glass chimney so the porch stayed bright even when the streetlamps stopped buzzing.",
       barks: {
@@ -151,7 +151,7 @@
     },
     "vignette-calendar-wall": {
       key: "vignette-calendar-wall", title: "Eighteen-Winter Tally", chapterRef: "Ch. 10 · Projected Lifespan",
-      bookChapterIdx: 10, spriteKey: null, propKind: "ledger-desk", w: 104, noFlip: true,
+      bookChapterIdx: 10, spriteKey: "vignette-ledger-desk", propKind: "ledger-desk", w: 110, noFlip: true,
       floors: [5, 7, 9], environments: ["indoor"],
       story: "Six-hundred-plus neat pencil tally marks cross the yellowed margin of a municipal almanac. On page forty-two, a pressed maple leaf flattens the line labeled 'PROJECTED OUTAGE.'",
       barks: {
@@ -163,7 +163,7 @@
     },
     "vignette-freight-gate": {
       key: "vignette-freight-gate", title: "Striped Freight Gate Arm", chapterRef: "Ch. 11 · Roads Without Drivers",
-      bookChapterIdx: 11, spriteKey: null, propKind: "gate-arm", w: 120, noFlip: true,
+      bookChapterIdx: 11, spriteKey: "vignette-gate-arm", propKind: "gate-arm", w: 120, noFlip: true,
       floors: [1], environments: ["outdoor"],
       story: "A red-and-white wooden crossing arm hangs halfway across a mossy drain ditch. Behind it, self-driving sedans sit parked bumper-to-bumper along the shoulder without a single cracked windshield.",
       barks: {
@@ -175,7 +175,7 @@
     },
     "vignette-library-stack": {
       key: "vignette-library-stack", title: "Sprinkler-Soaked Folio Stack", chapterRef: "Ch. 12 · What Belongs to Tomorrow",
-      bookChapterIdx: 12, spriteKey: null, propKind: "library-stack", w: 110, noFlip: true,
+      bookChapterIdx: 12, spriteKey: "vignette-books-compass", propKind: "library-stack", w: 112, noFlip: true,
       floors: [4, 7], environments: ["indoor"],
       story: "Swollen hardcovers sit propped open on a radiator grating to dry. An alarm sensor mistook thick April pollen for smoke and soaked three aisles of poetry before the tank ran dry.",
       barks: {
@@ -187,7 +187,7 @@
     },
     "vignette-gantry-badge": {
       key: "vignette-gantry-badge", title: "M-09's Crushed Gantry Tag", chapterRef: "Ch. 13 · M-09",
-      bookChapterIdx: 13, spriteKey: null, propKind: "gantry-badge", w: 100, noFlip: true,
+      bookChapterIdx: 13, spriteKey: "vignette-toolbox-radio", propKind: "gantry-badge", w: 106, noFlip: true,
       floors: [2, 3, 4], environments: ["indoor"],
       story: "Stamped 'M-09 · STATION COURTESY UNIT,' this bent aluminum plate lies beside a snapped rotor blade. Handwritten marker on the back reads: 'MOTH — APOLOGIZES TOO MUCH, FIX SHROUD FIRST.'",
       barks: {
@@ -199,7 +199,7 @@
     },
     "vignette-chess-table": {
       key: "vignette-chess-table", title: "Candlelight Chessboard", chapterRef: "Ch. 14 · Chess by Candlelight",
-      bookChapterIdx: 14, spriteKey: null, propKind: "chess-table", w: 108, noFlip: true,
+      bookChapterIdx: 14, spriteKey: "vignette-chess-table", propKind: "chess-table", w: 114, noFlip: true,
       floors: [5, 7], environments: ["indoor"],
       story: "A hand-carved wooden chessboard rests under hardened stubs of white beeswax. One wooden rook sits off the board on a saucer beside a folded scrap reading: 'ILLEGAL MOVE — NICE TRY.'",
       barks: {
@@ -223,7 +223,7 @@
     },
     "vignette-ice-splice": {
       key: "vignette-ice-splice", title: "February Ice-Storm Splice", chapterRef: "Ch. 16 · The Weight of Eighteen",
-      bookChapterIdx: 16, spriteKey: null, propKind: "wrench-crate", w: 104, noFlip: true,
+      bookChapterIdx: 16, spriteKey: "vignette-toolbox-radio", propKind: "wrench-crate", w: 108, noFlip: true,
       floors: [3, 4, 6], environments: ["indoor"],
       story: "A heat-relay junction box hangs open with frost-cracked copper lugs and doubled electrician's tape. Someone climbed icy eaves with a fever just to keep a single heater bank humming.",
       barks: {
@@ -235,7 +235,7 @@
     },
     "vignette-seed-jar": {
       key: "vignette-seed-jar", title: "Arthur's Maple-Seed Jar", chapterRef: "Ch. 17 · The Caretaker of Circuits",
-      bookChapterIdx: 17, spriteKey: null, propKind: "seed-jar", w: 96, noFlip: true,
+      bookChapterIdx: 17, spriteKey: "vignette-seed-jar", propKind: "seed-jar", w: 108, noFlip: true,
       floors: [3, 7, 10], environments: ["indoor", "conservatory"],
       story: "Six amber mason jars line a notched pine crate, each stuffed with winged maple seeds and penciled years. Arthur kept both copper relays and living sprouts dry through every blizzard.",
       barks: {
@@ -247,7 +247,7 @@
     },
     "vignette-tin-twine": {
       key: "vignette-tin-twine", title: "Tin & Twine Repair Kit", chapterRef: "Ch. 18 · Tin and Twine",
-      bookChapterIdx: 18, spriteKey: null, propKind: "cookie-tin", w: 98, noFlip: true,
+      bookChapterIdx: 18, spriteKey: "vignette-cookie-tin", propKind: "cookie-tin", w: 104, noFlip: true,
       floors: [2, 3, 7], environments: ["indoor"],
       story: "A dented biscuit tin holds brass wire, curved sewing needles, and strips of green hemp twine. Everything left standing in this city had to be tied back together twice.",
       barks: {
@@ -259,7 +259,7 @@
     },
     "vignette-bridge-plaque": {
       key: "vignette-bridge-plaque", title: "Longfellow Cable Plaque", chapterRef: "Ch. 19 · Boston Is Really Quiet",
-      bookChapterIdx: 19, spriteKey: null, propKind: "cable-plaque", w: 108, noFlip: true,
+      bookChapterIdx: 19, spriteKey: "vignette-toolbox-radio", propKind: "cable-plaque", w: 108, noFlip: true,
       floors: [1, 2], environments: ["outdoor", "indoor"],
       story: "A salt-pitted bronze bridge plaque faces the grey Charles River. In thin sleet, the suspension cables overhead still hum one low unbroken note across an empty skyline.",
       barks: {
@@ -271,7 +271,7 @@
     },
     "vignette-clover-sketch": {
       key: "vignette-clover-sketch", title: "Clover Butterfly Sketch", chapterRef: "Ch. 20 · A Promise to the Small One",
-      bookChapterIdx: 20, spriteKey: null, propKind: "library-stack", w: 102, noFlip: true,
+      bookChapterIdx: 20, spriteKey: "vignette-books-compass", propKind: "library-stack", w: 108, noFlip: true,
       floors: [1, 5, 10], environments: ["outdoor", "indoor", "conservatory"],
       story: "Tucked inside a clear sleeve is a watercolor sketch of a yellow cabbage butterfly drifting over waist-high yard clover. The margin says: 'STAY CURIOUS EVEN WHEN THE BLOCK IS EMPTY.'",
       barks: {
@@ -295,7 +295,7 @@
     },
     "vignette-oat-tin": {
       key: "vignette-oat-tin", title: "Last-Morning Oat Tin", chapterRef: "Ch. 22 · The Last Ordinary Morning",
-      bookChapterIdx: 22, spriteKey: null, propKind: "cookie-tin", w: 96, noFlip: true,
+      bookChapterIdx: 22, spriteKey: "vignette-cookie-tin", propKind: "cookie-tin", w: 104, noFlip: true,
       floors: [2, 7, 9], environments: ["indoor"],
       story: "A round cardboard oat canister stamped 'D — DOOR' sits beside a chipped ceramic mug. Morning dust settles in diagonal stripes where someone once stood making ordinary breakfast.",
       barks: {
@@ -307,7 +307,7 @@
     },
     "vignette-reactor-fin": {
       key: "vignette-reactor-fin", title: "Gold Reactor Cooling Fin", chapterRef: "Ch. 23 · Reactor Heart & Breach",
-      bookChapterIdx: 23, spriteKey: null, propKind: "reactor-fin", w: 112, noFlip: true,
+      bookChapterIdx: 23, spriteKey: "vignette-reactor-fin", propKind: "reactor-fin", w: 118, noFlip: true,
       floors: [6, 8], environments: ["indoor"],
       story: "A ribbed gold-anodized vane lies unbolted beside a cracked thermal seal. Beneath Tier Eight, massive twins of this blade still turn slowly inside a warm amber draft nobody supervises.",
       barks: {
@@ -319,7 +319,7 @@
     },
     "vignette-sealed-letter": {
       key: "vignette-sealed-letter", title: "Wax-Sealed Birthday Letter", chapterRef: "Ch. 24 · Do Not Open Until Eighteen",
-      bookChapterIdx: 24, spriteKey: null, propKind: "sealed-letter", w: 98, noFlip: true,
+      bookChapterIdx: 24, spriteKey: "vignette-sealed-letter", propKind: "sealed-letter", w: 106, noFlip: true,
       floors: [8, 9, 10], environments: ["indoor", "conservatory"],
       story: "A cream envelope stained with red sealing wax rests on a brass tray. Across the front, bold ink cautions: 'DO NOT OPEN UNTIL EIGHTEEN — YOU KEPT YOUR PROMISE.'",
       barks: {
@@ -331,7 +331,7 @@
     },
     "vignette-rain-barrel": {
       key: "vignette-rain-barrel", title: "Conservatory Rain Barrel", chapterRef: "Ch. 27 · Turning Back West",
-      bookChapterIdx: 27, spriteKey: null, propKind: "rain-barrel", w: 102, noFlip: true,
+      bookChapterIdx: 27, spriteKey: "vignette-rain-barrel", propKind: "rain-barrel", w: 108, noFlip: true,
       floors: [1, 10], environments: ["outdoor", "conservatory"],
       story: "A cedar-staved rainwater barrel bound with iron hoops sits directly below a bent downspout. A wooden ladle hangs off the rim so every glass-roof shower feeds the next row of vines.",
       barks: {
@@ -343,7 +343,7 @@
     },
     "vignette-silent-transformer": {
       key: "vignette-silent-transformer", title: "Silent Substation Plaque", chapterRef: "Ch. 31 · The Last Hum Goes Out",
-      bookChapterIdx: 31, spriteKey: null, propKind: "transformer", w: 108, noFlip: true,
+      bookChapterIdx: 31, spriteKey: "vignette-reactor-fin", propKind: "transformer", w: 114, noFlip: true,
       floors: [4, 6, 8, 9], environments: ["indoor"],
       story: "An enamel voltage plaque hangs above a dead copper coil: 'NORMAL HUM: 60 HZ.' For fifty winters nobody noticed that distant buzz — until the quiet afternoon it finally clicked off.",
       barks: {
@@ -355,7 +355,7 @@
     },
     "vignette-tomato-planter": {
       key: "vignette-tomato-planter", title: "Rooftop Tomato Planter", chapterRef: "Epilogue · Hope That Arrived Late",
-      bookChapterIdx: 37, spriteKey: null, propKind: "planter", w: 128, noFlip: false,
+      bookChapterIdx: 37, spriteKey: "vignette-planter", propKind: "planter", w: 128, noFlip: false,
       floors: [10], environments: ["conservatory"],
       story: "Dr. Miller wiped dust off six mason jars and hand-tended wild heirloom tomatoes beneath the cracked conservatory dome. Two stubborn green shoots lean squarely toward the afternoon light.",
       barks: {
@@ -367,7 +367,7 @@
     },
     "vignette-two-books": {
       key: "vignette-two-books", title: "Two Books & Brass Compass", chapterRef: "Epilogue · Two Books in Afternoon Light",
-      bookChapterIdx: 37, spriteKey: null, propKind: "books-compass", w: 108, noFlip: true,
+      bookChapterIdx: 37, spriteKey: "vignette-books-compass", propKind: "books-compass", w: 112, noFlip: true,
       floors: [7, 9, 10], environments: ["indoor", "conservatory"],
       story: "Afternoon light slides across two stacked leather notebooks, a chipped brass compass, and a faded oat card printed 'D — DOOR.' Whoever finds them holds two lifetimes placed one on top of the other.",
       barks: {
@@ -403,8 +403,8 @@
     if (roomType === ROOM_BOSS) {
       if (f === 10) {
         return [
-          { key: "vignette-tomato-planter", x: 340, y: 215, w: 128, flip: false, propKind: "planter", spriteKey: null },
-          { key: "vignette-tomato-planter", x: ROOM_W - 340, y: 215, w: 128, flip: true, propKind: "planter", spriteKey: null },
+          { key: "vignette-tomato-planter", x: Math.round(ROOM_W * 0.30), y: Math.round(ROOM_H * 0.34), w: 128, flip: false, propKind: "planter", spriteKey: "vignette-planter" },
+          { key: "vignette-tomato-planter", x: Math.round(ROOM_W * 0.70), y: Math.round(ROOM_H * 0.34), w: 128, flip: true, propKind: "planter", spriteKey: "vignette-planter" },
         ];
       }
       return [];
@@ -445,11 +445,14 @@
     const pool = unseen.length > 0 ? unseen : basePool;
     const chosen = pool[(h >>> 4) % pool.length];
 
+    // Row 75: Natural HUD-safe interior focal spots clear of mobile corners, minimap & touch controls
     const spots = [
-      { x: WALL_T + 168, y: WALL_T + WALL_DEPTH + 72 },
-      { x: ROOM_W - WALL_T - 168, y: WALL_T + WALL_DEPTH + 72 },
-      { x: WALL_T + 168, y: ROOM_H - WALL_T - 72 },
-      { x: ROOM_W - WALL_T - 168, y: ROOM_H - WALL_T - 72 },
+      { x: Math.round(ROOM_W * 0.30), y: Math.round(ROOM_H * 0.36) },
+      { x: Math.round(ROOM_W * 0.70), y: Math.round(ROOM_H * 0.36) },
+      { x: Math.round(ROOM_W * 0.28), y: Math.round(ROOM_H * 0.56) },
+      { x: Math.round(ROOM_W * 0.72), y: Math.round(ROOM_H * 0.56) },
+      { x: Math.round(ROOM_W * 0.42), y: Math.round(ROOM_H * 0.34) },
+      { x: Math.round(ROOM_W * 0.58), y: Math.round(ROOM_H * 0.62) },
     ];
     const sp = spots[(h >>> 8) % spots.length];
     return [{
