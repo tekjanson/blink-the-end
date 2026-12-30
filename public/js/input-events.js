@@ -78,15 +78,27 @@
     }
     if (inTextField) return;
     if ((k === "f8" || (k === "b" && !e.ctrlKey && !e.metaKey && !e.altKey)) && !e.repeat && !A.rebindState.active) {
+      if (A.devMode && !A.devMode.isEnabled()) return;
       e.preventDefault();
       if (A.toggleVoiceBugMic) A.toggleVoiceBugMic();
       return;
     }
     if (k === "f9" && !e.repeat && !A.rebindState.active) {
+      if (A.devMode && !A.devMode.isEnabled()) return;
       e.preventDefault();
       if (A.openFeedbackModal) A.openFeedbackModal();
       return;
     }
+    if (k === "c" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !A.rebindState.active) {
+      const phC = A.engine.state.phase;
+      if (phC === "codex") { A.engine.setPhase(A.engine.state.roomCount > 0 ? "playing" : "title"); A.syncPhaseOverlays(); return; }
+      if (phC === "title" || phC === "playing" || phC === "lore" || phC === "pause") { A.engine.setPhase("codex"); A.syncPhaseOverlays(); return; }
+    }
+    if (k === "r" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && A.engine.state.phase === "playing") {
+      if (A.engine.useFieldFlask) A.engine.useFieldFlask(false);
+      return;
+    }
+    if (k === "g" && !e.repeat && A.devMode && !A.devMode.isEnabled()) return;
     if (A.rebindState.active && A.rebindState.mode === "kb" && A.engine.state.phase === "controls") {
       e.preventDefault();
       if (e.repeat) return;

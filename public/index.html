@@ -11,23 +11,25 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d97706'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='900' fill='%23080c16'%3EBE%3C/text%3E%3C/svg%3E" />
   <title>Blink the End — A Companion to The End of Us</title>
-  <link rel="stylesheet" href="./shared-ui/tokens.css?v=3.0.39" />
-  <link rel="stylesheet" href="./shared-ui/motion.css?v=3.0.39" />
-  <link rel="stylesheet" href="./styles.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/controls-guide.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/modals-rpg.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/loop-graph.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/story-novel.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/responsive-handheld.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/responsive-mobile.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/hud-touch.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/rpg-details.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/novel-journal.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/responsive-extras.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/voice-feedback.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/title-redesign.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/modals-landscape.css?v=3.0.39" />
-  <link rel="stylesheet" href="./css/ab-test-cell.css?v=3.0.39" />
+  <link rel="stylesheet" href="./shared-ui/tokens.css?v=3.0.40" />
+  <link rel="stylesheet" href="./shared-ui/motion.css?v=3.0.40" />
+  <link rel="stylesheet" href="./styles.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/controls-guide.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/modals-rpg.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/loop-graph.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/story-novel.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/responsive-handheld.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/responsive-mobile.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/hud-touch.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/rpg-details.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/novel-journal.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/responsive-extras.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/voice-feedback.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/title-redesign.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/modals-landscape.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/submenus-polish.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/codex.css?v=3.0.40" />
+  <link rel="stylesheet" href="./css/ab-test-cell.css?v=3.0.40" />
 </head>
 <body class="bb-body">
   <main class="bb-stage" aria-label="Blink the End — Boston, Massachusetts">
@@ -41,7 +43,8 @@
       <button id="btnMobInv" type="button" class="bb-mob-pill" aria-label="Open Gear and Stats">&#128737;</button>
       <button id="btnMobDeck" type="button" class="bb-mob-pill" aria-label="Open Deck">&#127183;</button>
       <button id="btnMobGuide" type="button" class="bb-mob-pill" aria-label="How to Play">?</button>
-      <button id="btnMobBug" type="button" class="bb-mob-pill" aria-label="Toggle Voice Bug Mic" aria-pressed="false">&#127908;</button>
+      <button id="btnMobFlask" type="button" class="bb-mob-pill bb-mob-flask hidden" aria-label="Use Salvage Thermos Flask" title="Drink Field Flask (+30% HP)">&#9879;<span id="mobFlaskBadge" class="bb-mob-badge hidden">1</span></button>
+      <button id="btnMobBug" type="button" class="bb-mob-pill bb-dev-only" data-dev-only="1" aria-label="Toggle Voice Bug Mic" aria-pressed="false">&#127908;</button>
     </nav>
 
     <!-- Contextual Self-Serve Coach Tip (Tap to collapse to bubble, × or Pause to turn off) -->
@@ -79,7 +82,7 @@
           <div class="bb-title-head">
             <div class="bb-title-row">
               <h1 class="bb-title-h1">BLINK THE END</h1>
-              <span id="titleVersionBadge" class="bb-version-badge" aria-label="Game Version">v3.0.39</span>
+              <span id="titleVersionBadge" class="bb-version-badge" aria-label="Game Version">v3.0.40</span>
             </div>
             <p class="bb-title-sub">A COMPANION TO THE END OF US</p>
           </div>
@@ -87,6 +90,7 @@
             <button id="btnHeroPrev" type="button" class="bb-hero-arrow bb-hero-arrow-prev" aria-label="Previous Character">&#8249;</button>
             <div id="titleHeroGlow" class="bb-hero-glow bb-hero-glow-0" aria-hidden="true"></div>
             <img id="titleHeroImg" class="bb-hero-img" src="./assets/hero-glass-phantom.png" alt="Selected Wetware Rig" />
+            <span id="titleHeroLockBadge" class="bb-hero-lock-badge hidden" aria-live="polite">&#128274; LOCKED</span>
             <button id="btnHeroNext" type="button" class="bb-hero-arrow bb-hero-arrow-next" aria-label="Next Character">&#8250;</button>
           </div>
           <div class="bb-title-hero-caption">
@@ -111,30 +115,60 @@
       <p id="titleHint" class="bb-title-hint">Auto-Demo in 60s  |  [H] Controls  |  [L] Lore  |  [D] Deck  |  [G] Graph</p>
     </section>
 
-    <!-- Run Setup & Unlocks Modal (Clean Spacious Zero-Scroll — Hero Carousel lives on Title!) -->
+    <!-- Overhauled Boston Brass Run Setup Modal (Row 52 — Hero Carousel lives on Title) -->
     <section id="characterOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Run Setup and Unlocks">
       <div class="bb-panel bb-sub-panel bb-sub-char">
         <div class="bb-sub-header">
-          <h2 class="bb-sub-title">RUN SETUP</h2>
+          <div>
+            <p class="bb-sub-kicker">EXPEDITION BRIEFING</p>
+            <h2 class="bb-sub-title">RUN SETUP</h2>
+          </div>
           <div class="bb-sub-header-actions">
             <button id="btnCharStart" type="button" class="bb-mini-btn bb-mini-gold" aria-label="Start Run with Selected Character">START GAME</button>
             <button id="btnCharClose" type="button" class="bb-mini-btn bb-sub-x" aria-label="Close Run Setup">&times;</button>
           </div>
         </div>
-        <div class="bb-run-setup-body">
-          <div class="bb-sub-grid bb-setup-compact">
-            <button id="btnCycleMode" type="button" class="bb-menu-btn bb-menu-season bb-menu-compact" aria-label="Switch Season or Eternal Mode">&lt; Mode: SEASON &gt;</button>
-            <button id="btnCycleDanger" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Cycle Danger Level">&lt; Danger D0 &gt;</button>
-            <button id="btnToggleWeeklyReset" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Toggle Weekly Full-Loop Reset">Weekly: FULL RESET</button>
-            <button id="btnCycleHero" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Cycle Wetware Rig">&lt; Hero: Marcy &gt;</button>
-          </div>
-          <div class="bb-char-detail-box">
-            <p id="titleHeroStats" class="bb-hero-stats">HP 82  |  SPD 344  |  ARMOR 0</p>
+        <div class="bb-setup-bento">
+          <div class="bb-setup-dossier">
+            <div class="bb-setup-hero-row">
+              <div class="bb-setup-portrait-wrap">
+                <img id="setupHeroImg" class="bb-setup-portrait-img" src="./assets/hero-glass-phantom.png" alt="Selected Runner" />
+              </div>
+              <div class="bb-setup-hero-meta">
+                <p id="setupHeroName" class="bb-setup-hero-name">Drift Runner (Marcy)</p>
+                <div class="bb-setup-stat-pills">
+                  <span id="setupStatHp" class="bb-setup-stat-pill">HP 82</span>
+                  <span id="setupStatSpd" class="bb-setup-stat-pill">SPD 344</span>
+                  <span id="setupStatArm" class="bb-setup-stat-pill">ARM 0</span>
+                </div>
+              </div>
+            </div>
+            <p id="titleHeroStats" class="bb-hero-stats bb-sr-only">HP 82  |  SPD 344  |  ARMOR 0</p>
             <p id="titleHeroKit" class="bb-hero-kit">MOVE: Air-Vault Double Jump &bull; ATK: Twin-Blade X-Combo</p>
             <p id="titleHeroTrait" class="bb-hero-trait">Backstab Flow: +15% Execute dmg from behind &amp; starts with FLOW x1</p>
-            <p id="titleSeasonBadge" class="bb-season-badge">RANK 0/9 BLADE  |  BEAT F1 BOSS &rarr; BLINK EXECUTE</p>
-            <div id="titleProgStrip" class="bb-prog-strip" aria-label="Boss Unlock Progression"></div>
           </div>
+          <div class="bb-setup-controls">
+            <button id="btnCycleMode" type="button" class="bb-setup-card-btn" aria-label="Switch Season or Eternal Mode">
+              <span class="bb-setup-card-kicker">MODE</span>
+              <span id="lblCycleMode" class="bb-setup-card-val">SEASON (Per Run)</span>
+            </button>
+            <button id="btnCycleDanger" type="button" class="bb-setup-card-btn" aria-label="Cycle Danger Level">
+              <span class="bb-setup-card-kicker">DANGER TIER</span>
+              <span id="lblCycleDanger" class="bb-setup-card-val">D0 (100%)</span>
+            </button>
+            <button id="btnToggleWeeklyReset" type="button" class="bb-setup-card-btn" aria-label="Toggle Weekly Full-Loop Reset">
+              <span class="bb-setup-card-kicker">WEEKLY LOOP</span>
+              <span id="lblWeeklyReset" class="bb-setup-card-val">FULL RESET</span>
+            </button>
+            <button id="btnCycleHero" type="button" class="bb-setup-card-btn" aria-label="Cycle Wetware Rig">
+              <span class="bb-setup-card-kicker">RUNNER</span>
+              <span id="lblCycleHero" class="bb-setup-card-val">Marcy</span>
+            </button>
+          </div>
+        </div>
+        <div class="bb-setup-footer">
+          <p id="titleSeasonBadge" class="bb-season-badge">RANK 0/9 BLADE  |  BEAT F1 BOSS &rarr; BLINK EXECUTE</p>
+          <div id="titleProgStrip" class="bb-prog-strip" aria-label="Boss Unlock Progression"></div>
         </div>
       </div>
     </section>
@@ -171,34 +205,90 @@
             <p class="bb-fair-ads-note">Between runs only &middot; Max 1/5m &middot; Zero pay-to-win</p>
           </div>
           <div class="bb-sub-group">
-            <p class="bb-sub-cat-lbl">PROFILE &amp; SEASON</p>
+            <p class="bb-sub-cat-lbl">PROFILE &amp; TESTER</p>
             <div class="bb-sub-grid">
               <button id="btnPlayerProfile" type="button" class="bb-menu-btn bb-menu-compact bb-player-pill" aria-label="Player Profile and Browser Save ID">PLAYER: Pilot</button>
               <button id="btnTitleResetWeek" type="button" class="bb-menu-btn bb-menu-boss bb-menu-compact" aria-label="Reset This Week Progress and Start Fresh">RESET WEEK</button>
+            </div>
+            <div class="bb-sub-grid">
+              <button id="btnSettingsDevMode" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Toggle Developer and Tester Mode" aria-pressed="false">DEV / TESTER: OFF</button>
+              <p id="settingsDevNote" class="bb-fair-ads-note">Production view: Dev/tester tools hidden.</p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- More Modes, Story & Tools Submenu Modal (Zero-Scroll Unified Tile Grid) -->
+    <!-- Overhauled Categorized More Modes, Story & Tools Modal (Row 52 & Row 53) -->
     <section id="moreOverlay" class="bb-screen bb-modal-screen hidden" aria-label="More Modes and Story">
       <div class="bb-panel bb-sub-panel bb-sub-more">
         <div class="bb-sub-header">
-          <h2 class="bb-sub-title">MORE</h2>
+          <div>
+            <p class="bb-sub-kicker">ARCHIVES &amp; MODES</p>
+            <h2 class="bb-sub-title">MORE</h2>
+          </div>
           <button id="btnMoreClose" type="button" class="bb-mini-btn bb-sub-x" aria-label="Close More Menu">&times;</button>
         </div>
-        <div class="bb-more-grid">
-          <button id="btnStartBoss" type="button" class="bb-menu-btn bb-menu-boss bb-more-tile" aria-label="Challenge The Steward AI">BOSS DUEL</button>
-          <button id="btnStartDemo" type="button" class="bb-menu-btn bb-menu-demo bb-more-tile" aria-label="Watch Live Demo">LIVE DEMO [V]</button>
-          <button id="btnTitleTestCell" type="button" class="bb-menu-btn bb-menu-demo bb-more-tile" aria-label="Open Split-Room A/B Test Cell">A/B TEST CELL</button>
-          <button id="btnTitleLore" type="button" class="bb-menu-btn bb-menu-lore bb-more-tile" aria-label="Open Complete Game Lore and Story Cutscenes">LORE &amp; STORY [L]</button>
-          <button id="btnTitleBook" type="button" class="bb-menu-btn bb-menu-lore bb-more-tile" aria-label="Read The End of Us Novel">READ NOVEL [N]</button>
-          <button id="btnTitleDeck" type="button" class="bb-menu-btn bb-more-tile" aria-label="Open Deck Builder and Presets">DECKS [D]</button>
-          <button id="btnTitleGraph" type="button" class="bb-menu-btn bb-more-tile" aria-label="Open Game Loop Knowledge Graph">LOOP GRAPH [G]</button>
-          <button id="btnTitleFeedback" type="button" class="bb-menu-btn bb-more-tile" aria-label="Open Waymark Bug Logger and Voice Mic">BUGS / WAYMARK</button>
-          <a id="btnGameStudio" class="bb-menu-btn bb-menu-link bb-menu-lore bb-more-tile" href="/game-studio/" aria-label="Open Pocket Cloud Game Studio">STUDIO</a>
-          <a id="btnExitPortal" class="bb-menu-btn bb-menu-link bb-more-tile" href="/" aria-label="Exit to Pocket Cloud">EXIT</a>
+        <div class="bb-more-sections">
+          <div class="bb-more-section">
+            <p class="bb-sub-cat-lbl">STORY &amp; ARCHIVES</p>
+            <div class="bb-more-row">
+              <button id="btnTitleLore" type="button" class="bb-more-card bb-more-card-lore" aria-label="Open Complete Game Lore and Story Cutscenes">
+                <span class="bb-more-ico" aria-hidden="true">&#128220;</span>
+                <span class="bb-more-txt"><span class="bb-more-lbl">LORE &amp; STORY</span><span class="bb-more-sub">24 Notes &middot; 11 Ch.</span></span>
+              </button>
+              <button id="btnTitleCodex" type="button" class="bb-more-card bb-more-card-lore" aria-label="Open Machine Field Codex">
+                <span class="bb-more-ico" aria-hidden="true">&#128214;</span>
+                <span class="bb-more-txt"><span class="bb-more-lbl">MACHINE CODEX</span><span class="bb-more-sub">Bestiary &middot; [C]</span></span>
+              </button>
+              <button id="btnTitleBook" type="button" class="bb-more-card bb-more-card-lore" aria-label="Read The End of Us Novel">
+                <span class="bb-more-ico" aria-hidden="true">&#128218;</span>
+                <span class="bb-more-txt"><span class="bb-more-lbl">READ NOVEL</span><span class="bb-more-sub">The End of Us</span></span>
+              </button>
+            </div>
+          </div>
+          <div class="bb-more-section">
+            <p class="bb-sub-cat-lbl">MODES &amp; LOADOUTS</p>
+            <div class="bb-more-row bb-more-row-4">
+              <button id="btnTitleDeck" type="button" class="bb-more-card" aria-label="Open Deck Builder and Presets">
+                <span class="bb-more-ico" aria-hidden="true">&#127183;</span>
+                <span class="bb-more-txt"><span class="bb-more-lbl">DECKS [D]</span><span class="bb-more-sub">Season &amp; Eternal</span></span>
+              </button>
+              <button id="btnStartBoss" type="button" class="bb-more-card bb-more-card-boss" aria-label="Challenge The Steward AI">
+                <span class="bb-more-ico" aria-hidden="true">&#9876;</span>
+                <span class="bb-more-txt"><span class="bb-more-lbl">BOSS DUEL</span><span class="bb-more-sub">Floor 10 Sanctum</span></span>
+              </button>
+              <button id="btnStartDemo" type="button" class="bb-more-card bb-more-card-demo" aria-label="Watch Live Demo">
+                <span class="bb-more-ico" aria-hidden="true">&#9654;</span>
+                <span class="bb-more-txt"><span class="bb-more-lbl">LIVE DEMO</span><span class="bb-more-sub">Watch AI Run</span></span>
+              </button>
+              <a id="btnExitPortal" class="bb-more-card" href="/" aria-label="Exit to Pocket Cloud">
+                <span class="bb-more-ico" aria-hidden="true">&#10150;</span>
+                <span class="bb-more-txt"><span class="bb-more-lbl">EXIT</span><span class="bb-more-sub">Pocket Cloud</span></span>
+              </a>
+            </div>
+          </div>
+          <div id="moreDevSection" class="bb-more-section bb-dev-only" data-dev-only="1">
+            <p class="bb-sub-cat-lbl">DEVELOPER &amp; TESTER TOOLS</p>
+            <div class="bb-more-row bb-more-row-4">
+              <button id="btnTitleFeedback" type="button" class="bb-more-card bb-dev-only" data-dev-only="1" aria-label="Open Waymark Bug Logger and Voice Mic">
+                <span class="bb-more-ico" aria-hidden="true">&#127908;</span>
+                <span class="bb-more-txt"><span class="bb-more-lbl">BUGS / WAYMARK</span><span class="bb-more-sub">Voice &amp; Logs</span></span>
+              </button>
+              <button id="btnTitleTestCell" type="button" class="bb-more-card bb-more-card-demo bb-dev-only" data-dev-only="1" aria-label="Open Split-Room A/B Test Cell">
+                <span class="bb-more-ico" aria-hidden="true">&#9878;</span>
+                <span class="bb-more-txt"><span class="bb-more-lbl">A/B TEST CELL</span><span class="bb-more-sub">Split Compare</span></span>
+              </button>
+              <button id="btnTitleGraph" type="button" class="bb-more-card bb-dev-only" data-dev-only="1" aria-label="Open Game Loop Knowledge Graph">
+                <span class="bb-more-ico" aria-hidden="true">&#128200;</span>
+                <span class="bb-more-txt"><span class="bb-more-lbl">LOOP GRAPH</span><span class="bb-more-sub">Fun Score [G]</span></span>
+              </button>
+              <a id="btnGameStudio" class="bb-more-card bb-more-card-lore bb-dev-only" data-dev-only="1" href="/game-studio/" aria-label="Open Pocket Cloud Game Studio">
+                <span class="bb-more-ico" aria-hidden="true">&#127912;</span>
+                <span class="bb-more-txt"><span class="bb-more-lbl">STUDIO</span><span class="bb-more-sub">Game Studio</span></span>
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -436,6 +526,7 @@
         <span id="loreHeader" class="bb-inv-header bb-lore-title">FIELD JOURNAL  |  24 NOTES  |  11 STORY CHAPTERS</span>
         <div class="bb-lore-topbar-actions">
           <button id="btnLorePlayAll" type="button" class="bb-mini-btn bb-mini-gold bb-lore-playall" aria-label="Watch All 11 Story Chapters">PLAY FULL STORY (11)</button>
+          <button id="btnLoreOpenCodex" type="button" class="bb-mini-btn" aria-label="Open Machine Field Codex">CODEX [C]</button>
           <button id="btnLoreBlinkBriefing" type="button" class="bb-mini-btn bb-lore-briefing-btn" aria-label="Watch Blink Drive Tech Briefing Video">&#9889; BLINK TECH</button>
           <button id="btnLoreReadBook" type="button" class="bb-mini-btn bb-lore-book-btn" aria-label="Read The End of Us Novel">READ NOVEL</button>
           <div id="loreDiffTabs" class="bb-preset-tabs"></div>
@@ -463,6 +554,27 @@
         </div>
       </div>
       <button id="btnLoreClose" type="button" class="bb-shop-close bb-lore-close" aria-label="Close Lore Archive">CLOSE JOURNAL [L / B]</button>
+    </section>
+
+    <!-- Machine Field Codex / Bestiary Modal (Row 55) -->
+    <section id="codexOverlay" class="bb-screen bb-modal-screen hidden" aria-label="Machine Field Codex">
+      <div class="bb-panel bb-codex-panel">
+        <div class="bb-codex-topbar">
+          <h2 class="bb-codex-title">MACHINE FIELD CODEX</h2>
+          <div class="bb-codex-meta">
+            <span id="codexProgressBadge" class="bb-codex-badge">0/10 FOUND</span>
+            <button id="btnCodexClose" type="button" class="bb-mini-btn bb-mini-gold" aria-label="Close Machine Codex">CLOSE [C / B]</button>
+          </div>
+        </div>
+        <div id="codexMobileTabs" class="bb-mobile-tabs" role="tablist" aria-label="Codex Sections">
+          <button id="btnCodexTabList" type="button" class="bb-mtab bb-mtab-active" role="tab" aria-selected="true">MACHINES</button>
+          <button id="btnCodexTabDetail" type="button" class="bb-mtab" role="tab" aria-selected="false">DOSSIER</button>
+        </div>
+        <div id="codexGrid" class="bb-codex-grid bb-codex-tab-list">
+          <div id="codexList" class="bb-codex-list" aria-label="Machine Classes"></div>
+          <div id="codexDetail" class="bb-codex-detail" aria-live="polite"></div>
+        </div>
+      </div>
     </section>
 
     <!-- The End of Us — Full Companion Novel Reader (N) -->
@@ -512,18 +624,19 @@
       <div class="bb-panel bb-center-panel bb-pause-panel">
         <div class="bb-pause-head">
           <h2 class="bb-ctrl-title">PAUSED</h2>
-          <span id="pauseVersionBadge" class="bb-version-badge" aria-label="Game Version">v3.0.39</span>
+          <span id="pauseVersionBadge" class="bb-version-badge" aria-label="Game Version">v3.0.40</span>
         </div>
         <button id="btnPauseResume" type="button" class="bb-menu-btn bb-menu-primary bb-sel" aria-label="Resume Game">RESUME</button>
         <p class="bb-menu-section-lbl">MENUS</p>
         <div class="bb-pause-grid">
           <button id="btnPauseDeck" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Deck Builder">DECK [D]</button>
           <button id="btnPauseLore" type="button" class="bb-menu-btn bb-menu-lore bb-menu-compact" aria-label="Open Complete Game Lore and Story Cutscenes">LORE [L]</button>
-          <button id="btnPauseGraph" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Loop Graph">GRAPH [G]</button>
+          <button id="btnPauseCodex" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Machine Field Codex">CODEX [C]</button>
+          <button id="btnPauseGraph" type="button" class="bb-menu-btn bb-menu-compact bb-dev-only" data-dev-only="1" aria-label="Open Loop Graph">GRAPH [G]</button>
           <button id="btnPauseTech" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Tech Tree">TECH [T]</button>
           <button id="btnPauseInv" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Inventory">GEAR [Y]</button>
           <button id="btnPauseCtrl" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Controls and How to Play Guide">CONTROLS [?]</button>
-          <button id="btnPauseTestCell" type="button" class="bb-menu-btn bb-menu-demo bb-menu-compact" aria-label="Open Split-Room A/B Test Cell">A/B LAB</button>
+          <button id="btnPauseTestCell" type="button" class="bb-menu-btn bb-menu-demo bb-menu-compact bb-dev-only" data-dev-only="1" aria-label="Open Split-Room A/B Test Cell">A/B LAB</button>
         </div>
         <p class="bb-menu-section-lbl">SETTINGS</p>
         <div class="bb-pause-grid bb-pause-settings">
@@ -532,7 +645,7 @@
           <button id="btnPauseTips" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Cycle Tutorial Tips Mode">TIPS: ON</button>
           <button id="btnPauseOrient" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Cycle Screen Orientation Lock">SCREEN: LANDSCAPE</button>
           <button id="btnPauseAds" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Toggle Ads On or Off">ADS: OFF</button>
-          <button id="btnPauseFeedback" type="button" class="bb-menu-btn bb-menu-compact" aria-label="Open Waymark Bug Logger and Voice Mic">BUGS / WAYMARK</button>
+          <button id="btnPauseFeedback" type="button" class="bb-menu-btn bb-menu-compact bb-dev-only" data-dev-only="1" aria-label="Open Waymark Bug Logger and Voice Mic">BUGS / WAYMARK</button>
         </div>
         <div class="bb-pause-grid">
           <button id="btnPauseRestart" type="button" class="bb-menu-btn bb-menu-boss bb-menu-compact" aria-label="Restart Run">RESTART</button>
@@ -568,7 +681,7 @@
       </div>
     </section>
 
-    <div id="voiceBugHud" class="bb-voice-hud" aria-label="Voice Bug Logger Controls">
+    <div id="voiceBugHud" class="bb-voice-hud bb-dev-only" data-dev-only="1" aria-label="Voice Bug Logger Controls">
       <button id="btnVoiceMic" type="button" class="bb-voice-pill" aria-label="Toggle Play-and-Talk Voice Bug Mic" aria-pressed="false">MIC</button>
       <button id="btnFeedbackOpen" type="button" class="bb-voice-pill" aria-label="Open Waymark Bug Logger and Google Sign-In">
         <span id="feedbackAuthDot" class="bb-auth-dot bb-auth-off" aria-hidden="true"></span>
@@ -660,62 +773,66 @@
     <div id="srBanner" class="bb-sr-only" aria-live="polite"></div>
   </main>
 
-  <script src="./shared-ui/dom.js?v=3.0.39"></script>
-  <script src="./ad-manager.js?v=3.0.39"></script>
-  <script src="./paper-motion/motion-math.js?v=3.0.39"></script>
-  <script src="./paper-motion/paper-sprite.js?v=3.0.39"></script>
-  <script src="./paper-motion/director.js?v=3.0.39"></script>
-  <script src="./static-boot.js?v=3.0.39"></script>
-  <script src="./game-content.js?v=3.0.39"></script>
-  <script src="./audio-engine.js?v=3.0.39"></script>
-  <script src="./sprite-atlas.js?v=3.0.39"></script>
-  <script src="./engine/initial-state.js?v=3.0.39"></script>
-  <script src="./engine/progression-deck.js?v=3.0.39"></script>
-  <script src="./engine/combat-status.js?v=3.0.39"></script>
-  <script src="./engine/stats-gear.js?v=3.0.39"></script>
-  <script src="./engine/room-collision.js?v=3.0.39"></script>
-  <script src="./engine/room-layout.js?v=3.0.39"></script>
-  <script src="./engine/vfx-interact.js?v=3.0.39"></script>
-  <script src="./engine/floor-gen.js?v=3.0.39"></script>
-  <script src="./engine/run-init.js?v=3.0.39"></script>
-  <script src="./engine/combat-damage.js?v=3.0.39"></script>
-  <script src="./engine/combat-blink.js?v=3.0.39"></script>
-  <script src="./engine/demo-director.js?v=3.0.39"></script>
-  <script src="./engine/step-player.js?v=3.0.39"></script>
-  <script src="./engine/step-motion.js?v=3.0.39"></script>
-  <script src="./engine/step-world.js?v=3.0.39"></script>
-  <script src="./game-engine.js?v=3.0.39"></script>
-  <script src="./js/dom-refs.js?v=3.0.39"></script>
-  <script src="./js/profile-storage.js?v=3.0.39"></script>
-  <script src="./js/book-reader.js?v=3.0.39"></script>
-  <script src="./js/layout-primitives.js?v=3.0.39"></script>
-  <script src="./js/controls-config.js?v=3.0.39"></script>
-  <script src="./js/hero-weapon-vfx.js?v=3.0.39"></script>
-  <script src="./js/hero-rig-renderer.js?v=3.0.39"></script>
-  <script src="./js/ui-rpg-modals.js?v=3.0.39"></script>
-  <script src="./js/ui-graph.js?v=3.0.39"></script>
-  <script src="./js/ui-story.js?v=3.0.39"></script>
-  <script src="./js/ui-menus.js?v=3.0.39"></script>
-  <script src="./js/world-atmosphere.js?v=3.0.39"></script>
-  <script src="./js/cel-player.js?v=3.0.39"></script>
-  <script src="./js/rig-motion-clips.js?v=3.0.39"></script>
-  <script src="./js/rig-25d.js?v=3.0.39"></script>
-  <script src="./js/ab-sat-noon-renderer.js?v=3.0.39"></script>
-  <script src="./js/ab-test-presets.js?v=3.0.39"></script>
-  <script src="./js/ab-test-cell.js?v=3.0.39"></script>
-  <script src="./js/world-renderer-bg.js?v=3.0.39"></script>
-  <script src="./js/world-renderer-platforms.js?v=3.0.39"></script>
-  <script src="./js/world-renderer-entities.js?v=3.0.39"></script>
-  <script src="./js/hud-top.js?v=3.0.39"></script>
-  <script src="./js/hud-map.js?v=3.0.39"></script>
-  <script src="./js/input-nav.js?v=3.0.39"></script>
-  <script src="./js/input-gamepad.js?v=3.0.39"></script>
-  <script src="./js/input-events.js?v=3.0.39"></script>
-  <script src="./js/ui-bindings.js?v=3.0.39"></script>
-  <script src="./js/title-submenus.js?v=3.0.39"></script>
-  <script src="./js/waymark-auth.js?v=3.0.39"></script>
-  <script src="./js/voice-native-bridge.js?v=3.0.39"></script>
-  <script src="./js/voice-feedback.js?v=3.0.39"></script>
-  <script src="./app.js?v=3.0.39"></script>
+  <script src="./shared-ui/dom.js?v=3.0.40"></script>
+  <script src="./ad-manager.js?v=3.0.40"></script>
+  <script src="./paper-motion/motion-math.js?v=3.0.40"></script>
+  <script src="./paper-motion/paper-sprite.js?v=3.0.40"></script>
+  <script src="./paper-motion/director.js?v=3.0.40"></script>
+  <script src="./static-boot.js?v=3.0.40"></script>
+  <script src="./game-content.js?v=3.0.40"></script>
+  <script src="./audio-engine.js?v=3.0.40"></script>
+  <script src="./sprite-atlas.js?v=3.0.40"></script>
+  <script src="./engine/initial-state.js?v=3.0.40"></script>
+  <script src="./engine/progression-deck.js?v=3.0.40"></script>
+  <script src="./engine/combat-status.js?v=3.0.40"></script>
+  <script src="./engine/stats-gear.js?v=3.0.40"></script>
+  <script src="./engine/room-collision.js?v=3.0.40"></script>
+  <script src="./engine/room-layout.js?v=3.0.40"></script>
+  <script src="./engine/vfx-interact.js?v=3.0.40"></script>
+  <script src="./engine/floor-gen.js?v=3.0.40"></script>
+  <script src="./engine/run-init.js?v=3.0.40"></script>
+  <script src="./engine/combat-damage.js?v=3.0.40"></script>
+  <script src="./engine/combat-blink.js?v=3.0.40"></script>
+  <script src="./engine/demo-director.js?v=3.0.40"></script>
+  <script src="./engine/step-player.js?v=3.0.40"></script>
+  <script src="./engine/step-motion.js?v=3.0.40"></script>
+  <script src="./engine/step-world.js?v=3.0.40"></script>
+  <script src="./engine/codex-vignettes.js?v=3.0.40"></script>
+  <script src="./game-engine.js?v=3.0.40"></script>
+  <script src="./js/dom-refs.js?v=3.0.40"></script>
+  <script src="./js/dev-mode.js?v=3.0.40"></script>
+  <script src="./js/profile-storage.js?v=3.0.40"></script>
+  <script src="./js/book-reader.js?v=3.0.40"></script>
+  <script src="./js/layout-primitives.js?v=3.0.40"></script>
+  <script src="./js/controls-config.js?v=3.0.40"></script>
+  <script src="./js/hero-weapon-vfx.js?v=3.0.40"></script>
+  <script src="./js/hero-rig-renderer.js?v=3.0.40"></script>
+  <script src="./js/ui-rpg-modals.js?v=3.0.40"></script>
+  <script src="./js/ui-graph.js?v=3.0.40"></script>
+  <script src="./js/ui-story.js?v=3.0.40"></script>
+  <script src="./js/ui-codex.js?v=3.0.40"></script>
+  <script src="./js/ui-menus.js?v=3.0.40"></script>
+  <script src="./js/world-atmosphere.js?v=3.0.40"></script>
+  <script src="./js/world-book-props.js?v=3.0.40"></script>
+  <script src="./js/cel-player.js?v=3.0.40"></script>
+  <script src="./js/rig-motion-clips.js?v=3.0.40"></script>
+  <script src="./js/rig-25d.js?v=3.0.40"></script>
+  <script src="./js/ab-sat-noon-renderer.js?v=3.0.40"></script>
+  <script src="./js/ab-test-presets.js?v=3.0.40"></script>
+  <script src="./js/ab-test-cell.js?v=3.0.40"></script>
+  <script src="./js/world-renderer-bg.js?v=3.0.40"></script>
+  <script src="./js/world-renderer-platforms.js?v=3.0.40"></script>
+  <script src="./js/world-renderer-entities.js?v=3.0.40"></script>
+  <script src="./js/hud-top.js?v=3.0.40"></script>
+  <script src="./js/hud-map.js?v=3.0.40"></script>
+  <script src="./js/input-nav.js?v=3.0.40"></script>
+  <script src="./js/input-gamepad.js?v=3.0.40"></script>
+  <script src="./js/input-events.js?v=3.0.40"></script>
+  <script src="./js/ui-bindings.js?v=3.0.40"></script>
+  <script src="./js/title-submenus.js?v=3.0.40"></script>
+  <script src="./js/waymark-auth.js?v=3.0.40"></script>
+  <script src="./js/voice-native-bridge.js?v=3.0.40"></script>
+  <script src="./js/voice-feedback.js?v=3.0.40"></script>
+  <script src="./app.js?v=3.0.40"></script>
 </body>
 </html>

@@ -135,6 +135,7 @@
         g.cutscenesSeen.sort((a, b) => a - b);
         onCutsceneSeen(cid);
       }
+      if (ctx.checkStoryHeroUnlocks) ctx.checkStoryHeroUnlocks("cutscene", cid);
       ctx.setPhase("cutscene");
       onSfx("shrine");
     }
@@ -212,7 +213,7 @@
         return { text: "[A] OPEN FORGE ANVIL", x: ROOM_W * 0.5, y: ROOM_H * 0.5, z: 18, kind: "forge" };
       }
       if (rm.type === ROOM_HEAL && !rm.rewardTaken && Math.hypot(g.px - ROOM_W * 0.5, g.py - ROOM_H * 0.5) < 135) {
-        const healText = g.hp < g.maxHp ? "[A] RESTORE HEALTH (+55% HP)" : "[A] SANCTUARY BLESSING (+15 SHIELD)";
+        const healText = g.hp < g.maxHp ? "[A] RESTORE HEALTH (+50% HP)" : "[A] SANCTUARY BLESSING (+15 SHIELD)";
         return { text: healText, x: ROOM_W * 0.5, y: ROOM_H * 0.5, z: 24, kind: "heal" };
       }
       if (g.pz <= 24 && g.crates) {
@@ -221,6 +222,13 @@
           if (c && c.kind === content.CRATE_TNT && c.fuseT <= 0 && Math.hypot(g.px - c.x, g.py - c.y) < 68) {
             return { text: "[A] ARM BARREL FUSE", x: c.x, y: c.y, z: 22, kind: "barrel", crate: c };
           }
+        }
+      }
+      if (rm.cleared && ctx.getNearestRoomVignette && content.ENVIRONMENTAL_VIGNETTES) {
+        const vig = ctx.getNearestRoomVignette(rm, 115);
+        const meta = vig ? content.ENVIRONMENTAL_VIGNETTES[vig.key] : null;
+        if (vig && meta) {
+          return { text: "[A] INSPECT " + meta.title.toUpperCase(), x: vig.x, y: vig.y, z: 22, kind: "vignette", vignette: vig, meta };
         }
       }
       return null;
@@ -239,7 +247,7 @@
       g.execStumbleT = 0;
       const missing = Math.max(0, g.maxHp - g.hp);
       if (missing > 0.5) {
-        const gain = Math.min(missing, Math.max(14, Math.round(g.maxHp * 0.35)));
+        const gain = Math.min(missing, Math.max(18, Math.round(g.maxHp * 0.50)));
         g.hp = Math.min(g.maxHp, g.hp + gain);
         spawnRing(ROOM_W * 0.5, ROOM_H * 0.5, 170, "#10b981", 0.48, 0);
         spawnParts(ROOM_W * 0.5, ROOM_H * 0.5, "#6ee7b7", 18, 170, 20);
@@ -296,6 +304,7 @@
         g.floorsDescended += 1;
         const nf = Math.min(MAX_FLOORS, g.floorNum + 1);
         ctx.generateFloor(nf, (g.runSeed + nf * 101) >>> 0);
+        if (ctx.checkStoryHeroUnlocks) ctx.checkStoryHeroUnlocks("floor", nf);
         onSfx("shrine");
         const floorCs = FLOOR_STORY_CUTSCENES ? FLOOR_STORY_CUTSCENES[nf] : undefined;
         if (nf === 2 && !g.demoMode && !opts.skipCutscenes && !g.cutscenesSeen.includes(BLINK_TUT_ID)) {
@@ -370,6 +379,11 @@
             return true;
           }
         }
+      }
+      if (rm.cleared && ctx.getNearestRoomVignette && ctx.inspectVignette && content.ENVIRONMENTAL_VIGNETTES) {
+        const vig = ctx.getNearestRoomVignette(rm, 115);
+        const meta = vig ? content.ENVIRONMENTAL_VIGNETTES[vig.key] : null;
+        if (vig && meta) return ctx.inspectVignette(vig, meta);
       }
       return false;
     }

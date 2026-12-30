@@ -116,6 +116,13 @@
       g.bossIntroPending = false;
       director.reset();
       g.activeJournalNote = null;
+      g.activeVignetteBark = null;
+      g.vignetteDwellKey = "";
+      g.vignetteDwellT = 0;
+      g.flaskCharge = 50;
+      g.flaskCharges = 0;
+      g.flaskMaxCharges = 2;
+      g.flaskAdrenalineT = 0;
       g.healAltarsUsed = 0;
       g.loreCollectedRun = 0; g.bossDropsClaimed = 0;
       g.skyCoursesCleared = 0; g.stepDustT = 0; g.stairsTraversed = 0;

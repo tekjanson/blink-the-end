@@ -141,7 +141,11 @@
 
     // Human Restraint Budget: MAX 1-2 quiet perimeter environmental storytelling vignettes per combat room
     function getRoomVignettes(g, rm) {
-      if (!rm || rm.type === ROOM_BOSS) {
+      if (!rm) return [];
+      if (A.content && typeof A.content.computeRoomVignettes === "function") {
+        return A.content.computeRoomVignettes(g.runSeed, g.floorNum, g.roomX, g.roomY, rm.type);
+      }
+      if (rm.type === ROOM_BOSS) {
         if (g.floorNum === 10) {
           return [
             { key: "vignette-tomato-planter", x: 340, y: 215, w: 128 },
@@ -151,38 +155,12 @@
         return [];
       }
       if (rm.type !== ROOM_COMBAT && rm.type !== 1) return [];
-      const h = roomHash(g);
-      const pack = packForFloor(g.floorNum);
-      const pool = {
-        courtyard: ["vignette-curbbot", "vignette-mbta-sign"],
-        foundry: ["vignette-welding-arm", "vignette-mbta-sign"],
-        coolant: ["vignette-curbbot", "vignette-welding-arm"],
-        archives: ["vignette-train-vitrine", "vignette-mbta-sign"],
-        conservatory: ["vignette-tomato-planter"],
-      };
-      const candidates = pool[pack] || ["vignette-curbbot"];
-      const count = 1 + (h % 2); // strictly 1 or 2
-      // Row 23: inset cleanly from walls/doors so props never clip behind wall art
-      const spots = [
-        { x: WALL_T + 168, y: WALL_T + WALL_DEPTH + 72 },
-        { x: ROOM_W - WALL_T - 168, y: WALL_T + WALL_DEPTH + 72 },
-        { x: WALL_T + 168, y: ROOM_H - WALL_T - 72 },
-        { x: ROOM_W - WALL_T - 168, y: ROOM_H - WALL_T - 72 },
-      ];
-      // Row 23: never horizontally mirror signs or text-bearing storytelling art
-      const NO_FLIP_VIGNETTES = new Set(["vignette-mbta-sign", "vignette-train-vitrine", "vignette-curbbot"]);
-      const out = [];
-      for (let i = 0; i < count; i += 1) {
-        const key = candidates[(h + i) % candidates.length];
-        const sp = spots[(h + i * 2) % spots.length];
-        const allowFlip = !NO_FLIP_VIGNETTES.has(key);
-        out.push({ key: key, x: sp.x, y: sp.y, w: key === "vignette-mbta-sign" ? 112 : 124, flip: allowFlip && (((h >> i) & 1) === 1) });
-      }
-      return out;
+      return [];
     }
 
     function drawRoomVignettes(ctx, g, rm, WX, WY, sc) {
       const list = getRoomVignettes(g, rm);
+      const inspected = (g.progression && Array.isArray(g.progression.vignettesInspected)) ? g.progression.vignettesInspected : [];
       for (let i = 0; i < list.length; i += 1) {
         const v = list[i];
         const img = A.sprites.get(v.key);
@@ -191,7 +169,18 @@
         const aspect = (img.naturalHeight || 1) / Math.max(1, img.naturalWidth || 1);
         const dw = v.w * sc;
         const dh = dw * aspect;
+        const dPlayer = Math.hypot((g.px || 0) - v.x, (g.py || 0) - v.y);
         ctx.save();
+        // Row 54: subtle warm amber inspection ring under nearby uninspected props in cleared rooms
+        if (rm && rm.cleared && dPlayer < 190) {
+          const isSeen = inspected.indexOf(v.key) >= 0;
+          const pulse = 0.5 + 0.5 * Math.sin((g.time || 0) * 4.5);
+          ctx.strokeStyle = isSeen ? "rgba(148,163,184,0.34)" : ("rgba(217,155,82," + (0.38 + pulse * 0.42).toFixed(2) + ")");
+          ctx.lineWidth = Math.max(1.5, 2.2 * sc);
+          ctx.beginPath();
+          ctx.ellipse(sx, sy + 6 * sc, dw * 0.52, 13 * sc, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         // Ground contact shadow
         ctx.fillStyle = "rgba(8,10,16,0.34)";
         ctx.beginPath();

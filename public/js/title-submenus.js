@@ -148,6 +148,7 @@
       if (btnSettingsTestAd && A.adManager) {
         btnSettingsTestAd.classList.toggle("hidden", !A.adManager.isEnabled());
       }
+      if (A.devMode && A.devMode.syncLabels) A.devMode.syncLabels();
     }
 
     if (btnTitleCharacter) btnTitleCharacter.addEventListener("click", () => { A.audio.unlock(); openTitleSubmenu("character"); });
@@ -157,6 +158,13 @@
     if (btnCharClose) btnCharClose.addEventListener("click", () => closeTitleSubmenu());
     if (btnCharStart) btnCharStart.addEventListener("click", () => {
       A.audio.unlock();
+      if (A.engine.isHeroUnlocked && !A.engine.isHeroUnlocked(A.engine.state.heroIdx)) {
+        if (A.audio && A.audio.play) A.audio.play("hurt");
+        A.engine.setBanner("RUNNER LOCKED — UNLOCK IN STORY TO PLAY!", 2.4);
+        const lb = document.getElementById("titleHeroLockBadge");
+        if (lb) { lb.classList.remove("bb-lock-pulse"); void lb.offsetWidth; lb.classList.add("bb-lock-pulse"); }
+        return;
+      }
       A.titleSubmenu = "";
       syncSubmenuOverlays();
       A.engine.startRun({ instantBoss: false });

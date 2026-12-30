@@ -25,6 +25,7 @@
       }
       g.invuln = Math.max(0, g.invuln - rawDt); g.pFlash = Math.max(0, g.pFlash - rawDt);
       g.execStumbleT = Math.max(0, g.execStumbleT - rawDt);
+      g.flaskAdrenalineT = Math.max(0, (g.flaskAdrenalineT || 0) - rawDt);
       g.blinkFlashT = Math.max(0, g.blinkFlashT - rawDt); g.portalCd = Math.max(0, g.portalCd - rawDt);
       g.gunRecoil = Math.max(0, g.gunRecoil - rawDt * 10); g.shake = Math.max(0, g.shake - rawDt * 36);
       if (g.comboT > 0) { g.comboT -= rawDt; if (g.comboT <= 0) g.combo = 0; }
@@ -184,6 +185,7 @@
         if (slashHits > 0) {
           slashConnected = true;
           ctx.gainBladeXp(Math.min(1, slashHits) + Math.min(3, slashKills * 2));
+          if (isFinisher && ctx.addFlaskCharge) ctx.addFlaskCharge(14);
         }
         if (atkStyle === "arc-whip" && isFinisher) {
           g.elemCycle = (g.elemCycle + 1) % 3;

@@ -55,6 +55,13 @@
       }
       return;
     }
+    if (g.phase === "codex") {
+      const maxC = ((A.content.ENEMY_CODEX || []).length) || 10;
+      if (lrDir || lbEdge || rbEdge) { A.uiFocus.codexMobileTab = A.uiFocus.codexMobileTab === "detail" ? "list" : "detail"; if (A.syncCodexDom) A.syncCodexDom(); }
+      else if (navDir) { A.uiFocus.codexSel = (A.uiFocus.codexSel + navDir + maxC) % maxC; if (A.syncCodexDom) A.syncCodexDom(); }
+      else if (backEdge || pauseEdge) { A.engine.setPhase(g.roomCount > 0 ? "playing" : "title"); A.syncPhaseOverlays(); }
+      return;
+    }
     if (g.phase === "journalNote") {
       if (acceptEdge || backEdge || pauseEdge || loreEdge) {
         A.engine.closeJournalNote();

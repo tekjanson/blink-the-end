@@ -4,11 +4,13 @@
   root.BlinkClient.attachUiMenus = function attachUiMenus(A) {
     const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
   function getPauseButtons() {
-    return [A.btnPauseResume, A.btnPauseDeck, A.btnPauseLore, A.btnPauseGraph, A.btnPauseTech, A.btnPauseInv, A.btnPauseCtrl, A.btnPauseMusic, A.btnPauseTouch, A.btnPauseTips, A.btnPauseOrient, A.btnPauseAds, A.btnPauseFeedback, A.btnPauseRestart, A.btnPauseTitle].filter(Boolean);
+    const devOn = !A.devMode || A.devMode.isEnabled();
+    return [A.btnPauseResume, A.btnPauseDeck, A.btnPauseLore, A.btnPauseCodex, A.btnPauseGraph, A.btnPauseTech, A.btnPauseInv, A.btnPauseCtrl, A.btnPauseMusic, A.btnPauseTouch, A.btnPauseTips, A.btnPauseOrient, A.btnPauseAds, A.btnPauseFeedback, A.btnPauseRestart, A.btnPauseTitle]
+      .filter((b) => b && (devOn || !b.hasAttribute("data-dev-only")));
   }
 
   function syncVersionBadges() {
-    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.39";
+    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.40";
     const label = "v" + String(ver).replace(/^v/i, "");
     if (A.titleVersionBadge) A.titleVersionBadge.textContent = label;
     if (A.pauseVersionBadge) A.pauseVersionBadge.textContent = label;
@@ -203,6 +205,7 @@
     A.cutsceneOverlay.classList.toggle("hidden", ph !== "cutscene");
     if (ph !== "cutscene") A.stopCutsceneVideo();
     A.loreOverlay.classList.toggle("hidden", ph !== "lore");
+    if (A.codexOverlay) A.codexOverlay.classList.toggle("hidden", ph !== "codex");
     if (A.journalNoteOverlay) A.journalNoteOverlay.classList.toggle("hidden", ph !== "journalNote");
     A.pauseOverlay.classList.toggle("hidden", ph !== "pause");
     if (A.bossDraftOverlay) A.bossDraftOverlay.classList.toggle("hidden", ph !== "bossDraft");
@@ -216,6 +219,7 @@
     else if (ph === "graph") A.syncGraphDom();
     else if (ph === "cutscene") A.syncCutsceneDom();
     else if (ph === "lore") A.syncLoreDom();
+    else if (ph === "codex" && A.syncCodexDom) A.syncCodexDom();
     else if (ph === "journalNote") A.syncJournalNoteDom();
     else if (ph === "bossDraft") syncBossDraftDom();
     else if (ph === "controls") {

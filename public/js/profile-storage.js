@@ -82,9 +82,9 @@
     const prog = A.engine.getProgression();
     const isFull = prog.weeklyResetUnlocks !== false;
     if (A.btnToggleWeeklyReset) {
-      A.btnToggleWeeklyReset.textContent = isFull
-        ? "Weekly: FULL RESET"
-        : "Weekly: DECK ONLY";
+      const lw = document.getElementById("lblWeeklyReset");
+      if (lw) lw.textContent = isFull ? "FULL RESET" : "DECK ONLY";
+      else A.btnToggleWeeklyReset.textContent = isFull ? "Weekly: FULL RESET" : "Weekly: DECK ONLY";
     }
     if (A.btnDeckToggleWeeklyReset) {
       A.btnDeckToggleWeeklyReset.textContent = isFull ? "RESET: FULL LOOP" : "RESET: DECK ONLY";

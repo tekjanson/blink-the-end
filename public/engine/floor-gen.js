@@ -227,9 +227,9 @@
         g.rooms3d[eliteCand.z][eliteCand.y][eliteCand.x].isEliteRoom = true;
       }
 
-      // Randomly generate a Healing Sanctuary Pillar room (~55% of floors) using a standalone hash so combat RNG never shifts
+      // Guaranteed Clinic Kiosk (ROOM_HEAL) on D0/D1, 65% on D2+ (standalone hash so combat RNG never shifts)
       const healHash = ((Math.imul((seed || 0) ^ (floorNum * 0x9e3779b1), 0x45d9f3b)) >>> 0) % 100;
-      if (!g.instantBossMode && healHash < 55) {
+      if (!g.instantBossMode && healHash < (g.danger <= 1 ? 100 : 65)) {
         const healCands = cells.filter((c) => {
           const rmH = g.rooms3d[c.z][c.y][c.x];
           return rmH.type === ROOM_COMBAT && !rmH.hasSeal && !rmH.isEliteRoom && !(c.x === sx && c.y === sy && c.z === 1);
@@ -282,7 +282,7 @@
                 rm.objMax = 1; rm.objProg = 0;
               }
               const rzMin = ctx.reinforceMinZone(floorNum);
-              if (floorNum >= 5 || (floorNum >= 3 && rm.zone >= 2)) rm.wavesLeft = 2;
+              if ((g.danger === 0 && floorNum >= 7 && rm.zone >= 2) || (g.danger >= 1 && (floorNum >= 5 || (floorNum >= 3 && rm.zone >= 2)))) rm.wavesLeft = 2;
               else if ((rm.zone || 0) >= rzMin) rm.wavesLeft = 1;
             }
           }
@@ -352,8 +352,8 @@
       if (ctx.hasEnemyCard(0)) { e.hp *= 1.18; if (kind === 2) e.hasShield = true; }
       if (ctx.hasEnemyCard(2)) { e.speed *= 1.16; e.dmg = Math.floor(e.dmg * 1.15); }
       if (ctx.hasEnemyCard(1) && kind === 3) e.attackT = 1.8;
-      e.maxHp = e.hp;
-      g.enemies.push(e);
+      e.maxHp = e.hp; g.enemies.push(e);
+      if (ctx.recordEnemySeen) ctx.recordEnemySeen(kind);
       if (e.spawnT > 0) ctx.spawnRing(e.x, e.y, e.radius * 2, "#f43f5e", 0.42);
       return e;
     }

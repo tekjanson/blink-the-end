@@ -32,6 +32,8 @@
   if (A.btnMobInv) A.btnMobInv.addEventListener("click", () => { A.audio.unlock(); A.engine.state.invSel = 0; A.engine.setPhase("inventory"); A.syncPhaseOverlays(); });
   if (A.btnMobDeck) A.btnMobDeck.addEventListener("click", () => { A.audio.unlock(); A.tryOpenDeck(); });
   if (A.btnMobGuide) A.btnMobGuide.addEventListener("click", () => { A.audio.unlock(); A.activeGuideTab = A.isTouchUiActive() ? "touch" : A.activeGuideTab; A.engine.setPhase("controls"); A.syncPhaseOverlays(); });
+  const btnMobFlask = document.getElementById("btnMobFlask");
+  if (btnMobFlask) btnMobFlask.addEventListener("click", () => { A.audio.unlock(); if (A.engine.useFieldFlask) A.engine.useFieldFlask(false); });
 
   // Guide Input Tabs & Tech Respec & Pause Touch Toggle
   if (A.btnGuideTabTouch) A.btnGuideTabTouch.addEventListener("click", () => { A.rebindState = { active: false, mode: null, action: null }; A.uiFocus.ctrlSel = 0; A.activeGuideTab = "touch"; A.renderControlsList(); });
@@ -85,7 +87,18 @@
     if (A.syncTitleSettingsLabels) A.syncTitleSettingsLabels();
   });
 
-  A.btnStartRun.addEventListener("click", () => { A.audio.unlock(); A.engine.startRun({ instantBoss: false }); A.syncPhaseOverlays(); });
+  A.btnStartRun.addEventListener("click", () => {
+    A.audio.unlock();
+    if (A.engine.isHeroUnlocked && !A.engine.isHeroUnlocked(A.engine.state.heroIdx)) {
+      if (A.audio && A.audio.play) A.audio.play("hurt");
+      const lb = document.getElementById("titleHeroLockBadge");
+      if (lb) { lb.classList.remove("bb-lock-pulse"); void lb.offsetWidth; lb.classList.add("bb-lock-pulse"); }
+      A.engine.state.heroIdx = 0; A.syncTitleDom();
+      A.engine.setBanner("UNLOCK IN STORY — SWITCHED TO MARCY", 2.4);
+      return;
+    }
+    A.engine.startRun({ instantBoss: false }); A.syncPhaseOverlays();
+  });
   if (A.btnCycleMode) A.btnCycleMode.addEventListener("click", () => { A.audio.unlock(); A.engine.setDeckMode(A.engine.state.deckMode === "season" ? "eternal" : "season"); A.syncTitleDom(); });
   if (A.btnToggleWeeklyReset) A.btnToggleWeeklyReset.addEventListener("click", () => {
     A.audio.unlock();
@@ -342,6 +355,12 @@
     if (g.blinkKills > 0 && !A.coachState.execKill) { A.coachState.execKill = true; A.saveCoach(); }
     if (g.execStumbleT > 0 && !A.coachState.stumbled) { A.coachState.stumbled = true; A.saveCoach(); }
     if (showTouch) {
+      const bFl = document.getElementById("btnMobFlask"), flBg = document.getElementById("mobFlaskBadge");
+      if (bFl) {
+        const fc = g.flaskCharges || 0;
+        bFl.classList.toggle("hidden", fc <= 0 || g.hp >= g.maxHp - 0.5);
+        if (flBg) { flBg.classList.toggle("hidden", fc <= 0); flBg.textContent = String(fc); }
+      }
       if (A.btnMobDeck) A.btnMobDeck.classList.toggle("hidden", !A.engine.hasMechanic("deck"));
       if (A.btnMobTech) A.btnMobTech.classList.toggle("hidden", !A.engine.hasMechanic("techForge"));
       if (A.mobTechBadge && g.skillPts !== A.lastSkillPtsBadge) {

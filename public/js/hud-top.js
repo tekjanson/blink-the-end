@@ -320,6 +320,37 @@
       }
     }
     A.ctx.restore();
+    // Row 51: compact Salvage Thermos flask indicator beneath left HUD pill
+    if (g.phase === "playing" && ((g.flaskCharges || 0) > 0 || (g.flaskCharge || 0) > 0)) {
+      const flW = Math.min(118, leftW * 0.62), flH = 16, flX = padL, flY = py + leftH + 4;
+      drawGlassPill(flX, flY, flW, flH, (g.flaskCharges || 0) > 0 ? "rgba(52,211,153,0.8)" : "rgba(148,163,184,0.38)");
+      const fFill = (g.flaskCharges || 0) >= (g.flaskMaxCharges || 2) ? 1 : ((g.flaskCharge || 0) / 100);
+      bar(flX + 26, flY + 5.5, flW - 34, 5, fFill, (g.flaskCharges || 0) > 0 ? "#34d399" : "#6ee7b7");
+      A.ctx.textAlign = "left"; A.ctx.font = `800 9px ui-sans-serif, system-ui, sans-serif`;
+      A.ctx.fillStyle = (g.flaskCharges || 0) > 0 ? "#6ee7b7" : "#94a3b8";
+      A.ctx.fillText("⚗" + String(g.flaskCharges || 0), flX + 7, flY + flH * 0.54);
+    }
+    // Row 54: diegetic environmental storytelling dwell-bark speech bubble
+    if (g.phase === "playing" && g.activeVignetteBark && g.activeVignetteBark.timer > 0) {
+      const bk = g.activeVignetteBark;
+      const alpha = Math.min(1, bk.timer / 0.5);
+      const bW = Math.min(W - padL - padR - 20, 310), bH = 44;
+      const bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, pex - bW * 0.5));
+      const bY = Math.max(py + leftH + 26, Math.min(H - pb - bH - 18, pey - 108 * hudSc));
+      A.ctx.save();
+      A.ctx.globalAlpha = alpha;
+      drawGlassPill(bX, bY, bW, bH, "rgba(217,155,82,0.78)");
+      A.ctx.textAlign = "left"; A.ctx.textBaseline = "middle";
+      A.ctx.font = `900 9px ui-sans-serif, system-ui, sans-serif`;
+      A.ctx.fillStyle = bk.color || "#fde68a";
+      A.ctx.fillText(String(bk.speaker || "MARCY").toUpperCase() + " · " + String(bk.title || ""), bX + 10, bY + 12);
+      A.ctx.font = `600 10.5px ui-sans-serif, system-ui, sans-serif`;
+      A.ctx.fillStyle = "#f1f5f9";
+      const txt = String(bk.text || "");
+      const clipped = txt.length > 62 ? txt.slice(0, 60) + "…" : txt;
+      A.ctx.fillText(clipped, bX + 10, bY + 29);
+      A.ctx.restore();
+    }
     // Centered Objective Mini-Game HUD Bar (active combat rooms only)
     if (g.phase === "playing" && rm.type === ROOM_COMBAT && !rm.cleared && rm.objType !== OBJ_NONE && !bossRef) {
       const obW = Math.min(hudW - 120, Math.max(180, W * 0.36)), obH = Math.max(22, Math.round(32 * sc)), obX = padL + (hudW - obW) * 0.5, obY = py + L.hudH + 6;

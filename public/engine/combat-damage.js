@@ -55,6 +55,10 @@
       }
       g.hp = Math.max(0, g.hp - incoming);
       if (g.hp < 0.5) g.hp = 0;
+      // Row 51: Emergency auto-sip from Salvage Thermos when critically wounded or hit would be lethal
+      if (g.flaskCharges > 0 && g.hp <= g.maxHp * 0.25 && ctx.useFieldFlask) {
+        ctx.useFieldFlask(true);
+      }
       g.invuln = ctx.BAL.hurtInvuln || 0.42; g.pFlash = 0.22; g.shake = 9;
       onSfx("hurt");
       if (g.hp <= 0) {
@@ -148,9 +152,23 @@
 
       if (e.hp <= 0) {
         e.hp = 0; g.kills += 1; g.combo = Math.min(5, g.combo + 1);
+        if (ctx.recordEnemyKill) ctx.recordEnemyKill(e.kind);
         if (g.combo > g.maxCombo) g.maxCombo = g.combo;
         g.comboT = 3.5;
         g.score += (e.kind === 10 ? 8000 : (e.kind >= 7 ? 1800 : 120)) * g.combo;
+        // Row 51: Active sustain — stylish kills drop Momentum Med-Cells (cap 2/room) & charge Salvage Thermos
+        const isStylishKill = Boolean(backstab || isPlunge || (g.slashFinisher && g.slashT > 0) || label === "WALL SLAM!" || label === "DOMINO SLAM!" || label === "AERIAL CLASH!" || (g.swingKillCount || 0) >= 1);
+        const rmKill = ctx.curRoom();
+        if (isStylishKill && rmKill && (rmKill.medCellsDropped || 0) < 2 && g.hp < g.maxHp * 0.92) {
+          rmKill.medCellsDropped = (rmKill.medCellsDropped || 0) + 1;
+          ctx.spawnPickup(e.x, e.y, 1, Math.round(9 + Math.min(6, g.floorNum * 0.6)));
+          ctx.spawnText(e.x, e.y - e.radius - 26, "MED-CELL!", "#6ee7b7");
+        }
+        if (ctx.addFlaskCharge) {
+          if (backstab || isPlunge || label === "WALL SLAM!" || label === "DOMINO SLAM!" || label === "AERIAL CLASH!") ctx.addFlaskCharge(22);
+          else if (fromBlink) ctx.addFlaskCharge(18);
+          else if (g.slashFinisher && g.slashT > 0) ctx.addFlaskCharge(14);
+        }
         // Fractional scrap accumulator: trash mobs drip partial gold so dense rooms never flood the purse
         const ECd = ctx.BAL.economy || {};
         const goldFloorMult = e.kind >= 7 ? 1 : Math.pow(ECd.enemyGoldFloorMult || 1, Math.max(0, g.floorNum - 1));
@@ -252,6 +270,7 @@
             } else {
               ctx.syncComplexityTier();
             }
+            if (ctx.checkStoryHeroUnlocks) ctx.checkStoryHeroUnlocks("boss", g.floorNum);
             ctx.notifyProgression();
           }
           rmBoss.bossDrop = { active: true, claimed: false, x: ROOM_W * 0.38, y: ROOM_H * 0.5, powerupId: (g.floorNum - 1) % FLOOR_POWERUPS.length };
@@ -278,6 +297,7 @@
             }
           }
           g.menuSel = 0;
+          if (ctx.checkStoryHeroUnlocks) ctx.checkStoryHeroUnlocks("victory", g.floorNum);
           ctx.recordRoundEnded(true);
           if (!g.demoMode && !opts.skipCutscenes) {
             ctx.startCutscene(4, "victory", false);
@@ -327,9 +347,10 @@
       c.hitFlash = 0.12;
       if (c.kind === CRATE_GOLD) {
         const idx = g.crates.indexOf(c); if (idx >= 0) g.crates.splice(idx, 1);
-        g.cratesSmashed += 1; ctx.spawnParts(c.x, c.y, "#facc15", 12, 180); const ECc = ctx.BAL.economy || {}; ctx.spawnPickup(c.x, c.y, 0, (ECc.goldCrateMin != null ? ECc.goldCrateMin : 5) + randInt(ECc.goldCrateSpread || 5));
+        g.cratesSmashed += 1; ctx.spawnParts(c.x, c.y, "#d99b52", 12, 180); const ECc = ctx.BAL.economy || {}; ctx.spawnPickup(c.x, c.y, 0, (ECc.goldCrateMin != null ? ECc.goldCrateMin : 5) + randInt(ECc.goldCrateSpread || 5));
+        if (ctx.addFlaskCharge) ctx.addFlaskCharge(8);
         if (randInt(100) < 10) ctx.addGearToBag(ctx.rollGear(-1, g.floorNum, RAR_COMMON));
-        else if (randInt(100) < 25) ctx.spawnPickup(c.x + 12, c.y, 1, 12);
+        else if (randInt(100) < (g.hp < g.maxHp * 0.85 ? 38 : 25)) ctx.spawnPickup(c.x + 12, c.y, 1, 14);
         onSfx("scrap");
       } else if (c.kind === CRATE_TNT) {
         // Row 29: freshly armed barrels have a brief grace window so arming never self-detonates

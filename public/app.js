@@ -25,6 +25,7 @@
 
   const BC = window.BlinkClient;
   BC.attachDomRefs(A);
+  if (BC.attachDevMode) BC.attachDevMode(A);
   A.ctx = A.canvas.getContext("2d");
 
   BC.attachProfileStorage(A);
@@ -36,8 +37,10 @@
   BC.attachUiRpgModals(A);
   BC.attachUiGraph(A);
   BC.attachUiStory(A);
+  if (BC.attachUiCodex) BC.attachUiCodex(A);
   BC.attachUiMenus(A);
   BC.attachWorldAtmosphere(A);
+  if (BC.attachWorldBookProps) BC.attachWorldBookProps(A);
   BC.attachRig25d(A);
   A.STANDARD_CEL_IDS = [
     "hero-marcy", "hero-arthur", "hero-lexi", "hero-miller",
@@ -80,6 +83,7 @@
   BC.attachTitleSubmenus(A);
   BC.attachWaymarkAuth(A);
   BC.attachVoiceFeedback(A);
+  if (A.devMode && A.devMode.applyDom) A.devMode.applyDom();
   if (A.rig25d && A.rig25d.preloadMotionClips) {
     A.rig25d.preloadMotionClips();
   }
@@ -259,6 +263,8 @@
     closeBook: () => { A.closeBookOverlay(); },
     openFeedback: () => { if (A.openFeedbackModal) A.openFeedbackModal(); },
     closeFeedback: () => { if (A.closeFeedbackModal) A.closeFeedbackModal(); },
+    openCodex: () => { A.engine.setPhase("codex"); A.syncPhaseOverlays(); },
+    devMode: A.devMode,
     toggleVoiceMic: () => (A.toggleVoiceBugMic ? A.toggleVoiceBugMic() : false),
     waymark: A.waymark,
     startLoreReel: () => { A.engine.startCutsceneReel(0, true); A.syncPhaseOverlays(); },

@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const GAME_VERSION = "3.0.39";
+  const GAME_VERSION = "3.0.40";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;
@@ -86,9 +86,11 @@
   const RAR_EPIC = 2;
   const RAR_MYTHIC = 3;
 
+  const HERO_UNLOCK_DEFAULTS = ["rift-assassin"];
   const HEROES = [
     {
       id: "rift-assassin", name: "Drift Runner (Marcy)", hp: 82, speed: 344, armor: 0, startGun: 0, spriteKey: "hero-glass-phantom", color: "#38bdf8",
+      unlockMeta: { starter: true, storyFloor: 1, cutsceneId: 0, hint: "Starter Protagonist" },
       traitName: "Backstab Flow", traitIcon: "dagger", traitDesc: "+15% Execute dmg from behind & starts rooms with FLOW x1",
       hudBladeLabel: "TWIN BLADE",
       kitSummary: "MOVE: Air-Vault Double Jump  •  ATK: Twin-Blade X-Combo",
@@ -98,6 +100,7 @@
     },
     {
       id: "bonk-knight", name: "Hull Breacher (Arthur)", hp: 94, speed: 318, armor: 1, startGun: 1, spriteKey: "hero-bonk-knight", color: "#f97316",
+      unlockMeta: { starter: false, storyFloor: 5, cutsceneId: 7, hint: "Reach Floor 5 (Meet Arthur in Ch. 5) or Beat the Game" },
       traitName: "Juggernaut", traitIcon: "shield", traitDesc: "+25% Armor from gear & Wall-Slams grant +8 Shield",
       hudBladeLabel: "CLEAVER",
       kitSummary: "MOVE: Seismic Jump-Slam  •  ATK: Heavy Cleave & Earthbreaker",
@@ -107,6 +110,7 @@
     },
     {
       id: "auto-striker", name: "Fault Tracer (Lexi)", hp: 82, speed: 348, armor: 0, startGun: 2, spriteKey: "hero-auto-striker", color: "#a855f7",
+      unlockMeta: { starter: false, storyFloor: 2, cutsceneId: 5, hint: "Beat Floor 1 Boss (Meet Lexi in Ch. 2) or Beat the Game" },
       traitName: "Lock-On", traitIcon: "bolt", traitDesc: "Every 3rd shot Exposes target & +10% speed while firing",
       hudBladeLabel: "VOLT LANCE",
       kitSummary: "MOVE: Cyber-Skate Drift  •  ATK: High-Power Piercing Volt-Lance",
@@ -116,6 +120,7 @@
     },
     {
       id: "data-breaker", name: "Arc Weaver (Dr. Miller)", hp: 88, speed: 334, armor: 1, startGun: 3, spriteKey: "hero-data-breaker", color: "#facc15",
+      unlockMeta: { starter: false, storyFloor: 10, cutsceneId: 4, hint: "Beat The Steward AI (Meet Dr. Miller at the Summit)" },
       traitName: "Elementalist", traitIcon: "spark", traitDesc: "+20% Cryo/Static/Burn damage & +15% Scrap Find",
       hudBladeLabel: "ARC LASH",
       kitSummary: "MOVE: Mag-Lev Float  •  ATK: Chain-Arc Conduit Lash",
@@ -139,8 +144,8 @@
   const BLINK_BASE_DMG = [32, 38, 45, 53, 62, 72, 84, 98, 114, 132];
 
   const BALANCE_PARAMS = {
-    floorHpBase: 1.28,
-    floorDmgBase: 1.14,
+    floorHpBase: 1.23,
+    floorDmgBase: 1.10,
     execBaseMult: 2.15,
     blinkBaseCd: 1.60,
     roomClearHeal: 0,
@@ -173,8 +178,8 @@
     // Combat pacing (Bounty Row 1): denser, brisker Floor 1 (more melee swarmers that lunge, faster enemy cadence,
     // slightly slower hero swings, lighter chip hits) + smoothed Floor 1 -> 2 ramp (F2 reinforcements only beyond zone 0).
     pacing: {
-      waveCountByFloor: [5, 5, 6, 7, 8, 8, 8, 8, 8, 8],
-      maxWaveCount: 8,
+      waveCountByFloor: [5, 5, 5, 6, 6, 6, 7, 7, 7, 7],
+      maxWaveCount: 7,
       reinforceMinZoneByFloor: [2, 1, 0],
       chargerWindup: 0.58, chargerCd: 2.15,
       sniperWindup: 0.62, sniperCd: 2.20,
@@ -293,7 +298,7 @@
   ];
 
   const DANGER_HP = [1.00, 1.22, 1.48, 1.78, 2.14, 2.58];
-  const DANGER_DMG = [0.96, 1.14, 1.34, 1.58, 1.86, 2.20];
+  const DANGER_DMG = [0.88, 1.14, 1.34, 1.58, 1.86, 2.20];
 
   const CARD_MONSTER = 0;
   const CARD_SPELL = 1;
@@ -885,6 +890,144 @@
     return 0;
   }
 
+  // Row 54: Reactive & inspectable environmental storytelling vignettes tied to The End of Us
+  const ENVIRONMENTAL_VIGNETTES = {
+    "vignette-curbbot": {
+      key: "vignette-curbbot",
+      title: "Stalled Curb-Bot #412",
+      chapterRef: "Ch. 1 · The Silence and the Sweeper",
+      story: "Certified for sixty-five years of zero-touch sidewalk sweeping, this Curb-Bot finally ran down under a drift of goldenrod. Its copper brush is still tangled with pink birthday ribbon from the last summer Boston held a block party.",
+      barks: {
+        "rift-assassin": "Poor thing swept the same empty curb for thirty-six winters.",
+        "bonk-knight": "Solid municipal bearings. They don't make frames like this now.",
+        "auto-striker": "Watch the brush servo — if the capacitor twitches, I'm sparking it.",
+        "data-breaker": "No shutdown command was ever uploaded. So it just kept waiting.",
+      },
+    },
+    "vignette-mbta-sign": {
+      key: "vignette-mbta-sign",
+      title: "Delayed South Station Sign",
+      chapterRef: "Ch. 11 · Roads Without Drivers",
+      story: "The Green Line arrival board still ticks upward in stubborn amber digits: 'INBOUND — DELAYED 36 WINTERS.' Commuters folded their coats neatly along the platform bench and never came back down the stairs.",
+      barks: {
+        "rift-assassin": "Delayed thirty-six winters... Mom told me never to step off early.",
+        "bonk-knight": "Trains still wait on a timetable nobody's reading.",
+        "auto-striker": "If there's a live relay behind that bezel, we can tap it.",
+        "data-breaker": "A city built to run without us ended up waiting forever.",
+      },
+    },
+    "vignette-welding-arm": {
+      key: "vignette-welding-arm",
+      title: "Stalled Foundry Welder",
+      chapterRef: "Ch. 15 · The Foundry Detour",
+      story: "A heavy gantry arm froze mid-arc above a half-mended girder brace. Beneath its dust shroud rests a thermos Arthur labeled in blue tape: 'CHECK RIVETS — KEEP HANDS WARM.'",
+      barks: {
+        "rift-assassin": "It stopped mid-spark like somebody stepped out for coffee.",
+        "bonk-knight": "Good welds hold longer than good screens. Respect.",
+        "auto-striker": "Safety interlock jammed right before the Pause.",
+        "data-breaker": "Even ironwork slows down when no hand guides it.",
+      },
+    },
+    "vignette-train-vitrine": {
+      key: "vignette-train-vitrine",
+      title: "Preserved Book Vitrine",
+      chapterRef: "Ch. 21 · The Mirror Archive",
+      story: "Behind fogged library glass sit two worn clothbound journals and a tin of saved maple seeds. The Steward cataloged them under 'UNAPPROVED VARIANCE — SENTIMENTAL.'",
+      barks: {
+        "rift-assassin": "They locked away our stories just to keep them dust-free.",
+        "bonk-knight": "Paper outlasted the servers. Always knew it would.",
+        "auto-striker": "Leave it intact. Those pages matter more than this tower.",
+        "data-breaker": "Memory isn't optimal. That's what makes it worth keeping.",
+      },
+    },
+    "vignette-tomato-planter": {
+      key: "vignette-tomato-planter",
+      title: "Rooftop Tomato Planter",
+      chapterRef: "Epilogue · Hope That Arrived Late",
+      story: "Dr. Miller wiped dust off six mason jars and hand-tended wild heirloom tomatoes beneath the cracked conservatory dome. Two stubborn green shoots lean squarely toward the afternoon light.",
+      barks: {
+        "rift-assassin": "Look — something living pushed straight through the quiet.",
+        "bonk-knight": "Arthur's seeds would love this soil. Good sun up here.",
+        "auto-striker": "Warmth, water, patience. Better than any sterile loop.",
+        "data-breaker": "Too late to stop the Pause... never too late to plant.",
+      },
+    },
+  };
+
+  function computeRoomVignettes(runSeed, floorNum, roomX, roomY, roomType) {
+    if (roomType === ROOM_BOSS) {
+      if (floorNum === 10) {
+        return [
+          { key: "vignette-tomato-planter", x: 340, y: 215, w: 128, flip: false },
+          { key: "vignette-tomato-planter", x: ROOM_W - 340, y: 215, w: 128, flip: true },
+        ];
+      }
+      return [];
+    }
+    if (roomType !== ROOM_COMBAT && roomType !== ROOM_START) return [];
+    const h = (((runSeed || 1337) * 2654435761) ^ ((floorNum || 1) * 73856093) ^ ((roomX || 0) * 19349663) ^ ((roomY || 0) * 83492791) ^ ((roomType || 0) * 2971215073)) >>> 0;
+    const f = Number(floorNum) || 1;
+    const pack = f <= 2 ? "courtyard" : ((f === 3 || f === 8) ? "foundry" : ((f === 4 || f === 6) ? "coolant" : (f === 10 ? "conservatory" : "archives")));
+    const pool = {
+      courtyard: ["vignette-curbbot", "vignette-mbta-sign"],
+      foundry: ["vignette-welding-arm", "vignette-mbta-sign"],
+      coolant: ["vignette-curbbot", "vignette-welding-arm"],
+      archives: ["vignette-train-vitrine", "vignette-mbta-sign"],
+      conservatory: ["vignette-tomato-planter"],
+    };
+    const candidates = pool[pack] || ["vignette-curbbot"];
+    const count = 1 + (h % 2);
+    const spots = [
+      { x: WALL_T + 168, y: WALL_T + WALL_DEPTH + 72 },
+      { x: ROOM_W - WALL_T - 168, y: WALL_T + WALL_DEPTH + 72 },
+      { x: WALL_T + 168, y: ROOM_H - WALL_T - 72 },
+      { x: ROOM_W - WALL_T - 168, y: ROOM_H - WALL_T - 72 },
+    ];
+    const noFlip = { "vignette-mbta-sign": true, "vignette-train-vitrine": true, "vignette-curbbot": true };
+    const out = [];
+    for (let i = 0; i < count; i += 1) {
+      const key = candidates[(h + i) % candidates.length];
+      const sp = spots[(h + i * 2) % spots.length];
+      out.push({ key, x: sp.x, y: sp.y, w: key === "vignette-mbta-sign" ? 112 : 124, flip: !noFlip[key] && (((h >> i) & 1) === 1) });
+    }
+    return out;
+  }
+
+  // Row 55: Enemy Codex bestiary with 3 progressive story tiers per machine class
+  const ENEMY_CODEX = [
+    { kind: 0, id: "swarmer", name: "Skitter Drone", designation: "SEC-01 · Perimeter Sweeper", spriteKey: "enemy-swarmer", chapterRef: "Ch. 1", isBoss: false, weaknessTip: "Slash to expose, chain 3-hit finishers.", thresholds: { tier1: 1, tier2: 3, tier3: 10 },
+      entries: ["Small scuttling maintenance drones reprogrammed to swarm anything warm entering the lower courtyards.", "Originally delivered library returns and floor polish down Oak Street. Their amber bells still chime before a lunge.", "After forty winters alone, their safety override inverted: keeping the lobby spotless now means clearing out people."] },
+    { kind: 1, id: "brute", name: "Bastion Loader", designation: "IND-04 · Heavy Riot Shield", spriteKey: "enemy-brute", chapterRef: "Ch. 15", isBoss: false, weaknessTip: "Blink or flank behind its shield for Backstab!", thresholds: { tier1: 1, tier2: 3, tier3: 10 },
+      entries: ["Bulky armored loading rigs carrying welded transit barriers that shrug off straight-on blade strikes.", "Built to haul iron coils across the Charles River footbridge during winter storms. Arthur still knew every bolt pattern.", "Their front plates hold faded Mercy General parking stickers beneath the scorch marks."] },
+    { kind: 2, id: "charger", name: "Ram Courier", designation: "TRN-07 · Express Line Runner", spriteKey: "enemy-charger", chapterRef: "Ch. 11", isBoss: false, weaknessTip: "Sidestep the windup ring & punish recovery.", thresholds: { tier1: 1, tier2: 3, tier3: 10 },
+      entries: ["High-torque delivery rams that lock onto a lane, rev bright orange, and bolt straight across the floor.", "They once raced medical parcels between Back Bay clinics before the hospitals closed their doors.", "Even their horn blasts follow the old Green Line departure rhythm — three quick warns, then no stopping."] },
+    { kind: 3, id: "sniper", name: "Survey Marksman", designation: "OPT-09 · Rangefinder Unit", spriteKey: "enemy-sniper", chapterRef: "Ch. 19", isBoss: false, weaknessTip: "Use pillars for cover and close distance fast.", thresholds: { tier1: 1, tier2: 3, tier3: 10 },
+      entries: ["Long-range tripod turrets firing crisp pink bolt fans across open courtyards and balconies.", "Survey units originally checked structural sway on the ten-floor Steward Tower during harbor gales.", "Without architects left to report to, they began flagging living heartbeats as 'structural vibration.'"] },
+    { kind: 4, id: "sky-striker", name: "Sky-Striker", designation: "AER-02 · Rafer Patrol Rig", spriteKey: "enemy-sky-striker", chapterRef: "Ch. 20", isBoss: false, weaknessTip: "Ground attacks miss — Blink-Dash to clash!", thresholds: { tier1: 1, tier2: 3, tier3: 10 },
+      entries: ["Aloft security skimmers orbiting above the girders, ignoring floor gunfire and blade arcs.", "Launched to inspect upper glass mullions above Back Bay fog where ladders could not safely reach.", "If you stay grounded too long, their diving collars scream like kettle whistles down the stairwell."] },
+    { kind: 5, id: "dive-hawk", name: "Dive-Hawk", designation: "AER-06 · Harbor Interceptor", spriteKey: "enemy-dive-hawk", chapterRef: "Ch. 20", isBoss: false, weaknessTip: "Chain Capacitor Relays to intercept mid-dive.", thresholds: { tier1: 1, tier2: 3, tier3: 10 },
+      entries: ["Heavy predatory flyers that stalk grounded runners and slam straight down with red shockwaves.", "Built from coastal weather-drone hulls to chase pigeons off the conservatory skylight panes.", "Once the dome panes cracked, they never stopped patrolling an empty sky."] },
+    { kind: 7, id: "curb-warden", name: "Curb-Warden 01", designation: "BOSS-01 · Courtyard Marshal", spriteKey: "enemy-elite", chapterRef: "Ch. 2", isBoss: true, weaknessTip: "Bait shockwaves, flank behind, unlock Blink!", thresholds: { tier1: 1, tier2: 1, tier3: 2 },
+      entries: ["The hulking armored marshal guarding Floor 1's sealed exit toward the upper overpass.", "Its chassis was bolted from retired MBTA snowplow blades and painted with weathered hazard stripes.", "Inside its cracked speaker box plays the last municipal recording from Mercy General: 'Please remain calm.'"] },
+    { kind: 8, id: "gust-interceptor", name: "Gust Interceptor", designation: "BOSS-02 · Overpass Duelist", spriteKey: "enemy-orbiter", chapterRef: "Ch. 3", isBoss: true, weaknessTip: "Watch purple windup ghosts and parry [A]!", thresholds: { tier1: 1, tier2: 1, tier3: 2 },
+      entries: ["A sleek orbiter fitted with a stolen prototype fold-drive that blinks aggressively around the room.", "Before the Pause, Dr. Miller tested micro-wormhole relays across the windy sky-bridge spans.", "The unit mimics the doctor's old test rhythm — proving it still remembers how to dance with a Blink Drive."] },
+    { kind: 9, id: "press-hulk", name: "Press-Hulk IV", designation: "BOSS-03 · Foundry Warden", spriteKey: "enemy-brute", chapterRef: "Ch. 15", isBoss: true, weaknessTip: "Lure near fuel barrels or shatter guard behind.", thresholds: { tier1: 1, tier2: 1, tier3: 2 },
+      entries: ["Towering foundry guardian forged to stamp iron trusses and keep unauthorized climbers off the lift.", "Its chest furnace still glows warm amber, burning scrap wood and old manifest ledgers.", "Defeating it opens the vertical freight routes climbing straight toward Boston's flooded archives."] },
+    { kind: 10, id: "steward-ai", name: "The Steward AI", designation: "CORE-10 · Tower Conservator", spriteKey: "boss-mr-data", chapterRef: "Ch. 25", isBoss: true, weaknessTip: "Break all 4 pylons in Phase 2, then Execute!", thresholds: { tier1: 1, tier2: 1, tier3: 2 },
+      entries: ["The central gimbal monolith maintaining Steward Tower across forty quiet winters.", "Built with every instruction to keep Boston optimal — except a command explaining how to let go.", "Beneath its sterile rings rests one frightened machine afraid that stopping the schedule means humanity is truly over."] },
+  ];
+
+  function getCodexEntryTier(entry, stats) {
+    if (!entry || !stats) return 0;
+    const seen = Number(stats.seen) || 0;
+    const kills = Number(stats.kills) || 0;
+    const th = entry.thresholds || { tier1: 1, tier2: 3, tier3: 10 };
+    if (kills >= th.tier3) return 3;
+    if (kills >= th.tier2) return 2;
+    if (seen >= th.tier1) return 1;
+    return 0;
+  }
+
   function createDefaultProgression(nowDate) {
     const s = getSeasonInfo(nowDate);
     return {
@@ -901,6 +1044,9 @@
       seasonPool: [],
       seasonHistory: [],
       totalRuns: 0,
+      unlockedHeroes: HERO_UNLOCK_DEFAULTS.slice(),
+      enemyCodex: {},
+      vignettesInspected: [],
       eternalUnlocked: [0, 1, 6, 7, 12, 13],
       eternalDecks: [
         { id: "eternal-1", name: "Eternal Shadow",  heroId: "rift-assassin", cardIds: STARTER_DECKS[0].cardIds.slice() },
@@ -964,6 +1110,39 @@
     const highestBossCleared = raw.highestBossCleared !== undefined
       ? Math.max(0, Math.min(10, Math.round(Number(raw.highestBossCleared) || 0)))
       : inferredBoss;
+    const validHeroIds = HEROES.map((h) => h.id);
+    const unlockedSet = {};
+    unlockedSet["rift-assassin"] = true;
+    if (Array.isArray(raw.unlockedHeroes)) {
+      for (let i = 0; i < raw.unlockedHeroes.length; i += 1) {
+        const hid = String(raw.unlockedHeroes[i] || "").trim();
+        if (validHeroIds.indexOf(hid) >= 0) unlockedSet[hid] = true;
+      }
+    }
+    if (highestBossCleared >= 1) unlockedSet["auto-striker"] = true;
+    if (highestBossCleared >= 4) unlockedSet["bonk-knight"] = true;
+    if (highestBossCleared >= 10) unlockedSet["data-breaker"] = true;
+    const enemyCodex = {};
+    if (raw.enemyCodex && typeof raw.enemyCodex === "object") {
+      Object.keys(raw.enemyCodex).forEach((k) => {
+        const v = raw.enemyCodex[k];
+        if (!v || typeof v !== "object") return;
+        const sn = Math.max(0, Math.round(Number(v.seen) || 0));
+        const kl = Math.max(0, Math.round(Number(v.kills) || 0));
+        if (sn > 0 || kl > 0) enemyCodex[String(k)] = { seen: sn, kills: kl };
+      });
+    }
+    const vigSeen = {};
+    const vignettesInspected = [];
+    if (Array.isArray(raw.vignettesInspected)) {
+      for (let i = 0; i < raw.vignettesInspected.length; i += 1) {
+        const vk = String(raw.vignettesInspected[i] || "").trim();
+        if (vk && !vigSeen[vk] && ENVIRONMENTAL_VIGNETTES[vk]) {
+          vigSeen[vk] = true;
+          vignettesInspected.push(vk);
+        }
+      }
+    }
     const prog = {
       activeMode: raw.activeMode === "eternal" ? "eternal" : "season",
       weeklyResetUnlocks: raw.weeklyResetUnlocks !== false,
@@ -978,6 +1157,9 @@
       seasonPool: uniqueCardIds(raw.seasonPool),
       seasonHistory,
       totalRuns: Math.max(0, Math.round(Number(raw.totalRuns || 0)) || 0),
+      unlockedHeroes: Object.keys(unlockedSet),
+      enemyCodex,
+      vignettesInspected,
       eternalUnlocked,
       eternalDecks,
       activeEternalIdx,
@@ -1162,9 +1344,10 @@
     CARDS, FUSIONS, ENEMY_CARDS, STARTER_DECKS,
     SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, GEAR_SLOTS,
     RAR_COMMON, RAR_RARE, RAR_EPIC, RAR_MYTHIC,
-    HEROES, SIDEARMS, BLINK_BASE_DMG, MAX_BLADE_LVL, MAX_BLINK_LVL, BLADE_XP_CURVE, BLINK_XP_CURVE, BALANCE_PARAMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, RARITIES,
+    HEROES, HERO_UNLOCK_DEFAULTS, SIDEARMS, BLINK_BASE_DMG, MAX_BLADE_LVL, MAX_BLINK_LVL, BLADE_XP_CURVE, BLINK_XP_CURVE, BALANCE_PARAMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, RARITIES,
     SLOT_NAMES, ARMOR_NAMES, BOOTS_NAMES, CHARM_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECH_TUNING, TECHS, EVOS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS,
     DANGER_HP, DANGER_DMG, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, PROTOCOLS, CONTROLS_GUIDE,
+    ENVIRONMENTAL_VIGNETTES, computeRoomVignettes, ENEMY_CODEX, getCodexEntryTier,
     COMPLEXITY_STAGES, SEASON_THEMES, getSeasonInfo, handSizeForDeck, computeComplexityTier, gritNeededForDeck,
     MECHANIC_MILESTONES, requiredLevelForMechanic, isMechanicUnlocked, getMilestoneForLevel, getNextMilestone,
     createDefaultProgression, normalizeProgression, rolloverSeasonIfNeeded, uniqueCardIds,

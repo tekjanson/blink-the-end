@@ -6,14 +6,26 @@
   function syncTitleDom() {
     const g = A.engine.state;
     const hd = HEROES[g.heroIdx];
+    const isUnlocked = !A.engine.isHeroUnlocked || A.engine.isHeroUnlocked(g.heroIdx);
     const season = getSeasonInfo();
     const prog = g.progression;
     const stageInfo = COMPLEXITY_STAGES[Math.min(COMPLEXITY_STAGES.length - 1, Math.max(0, g.complexityTier || 0))];
     A.titleHeroImg.src = A.sprites.getUrl(hd.spriteKey);
+    A.titleHeroImg.classList.toggle("bb-hero-locked", !isUnlocked);
+    const lockBadge = document.getElementById("titleHeroLockBadge");
+    if (lockBadge) lockBadge.classList.toggle("hidden", isUnlocked);
     if (A.titleHeroGlow) A.titleHeroGlow.className = "bb-hero-glow bb-hero-glow-" + String(g.heroIdx % 4);
-    A.titleHeroName.textContent = hd.name;
+    A.titleHeroName.textContent = isUnlocked ? hd.name : ("LOCKED · " + hd.name);
     A.titleHeroName.className = `bb-hero-name bb-txt-rar-${g.heroIdx === 0 ? 1 : (g.heroIdx === 3 ? 3 : (g.heroIdx === 2 ? 2 : 0))}`;
     A.titleHeroStats.textContent = `HP ${hd.hp}  |  SPD ${hd.speed}  |  ARMOR ${hd.armor}`;
+    const setupImg = document.getElementById("setupHeroImg"), setupName = document.getElementById("setupHeroName");
+    if (setupImg) { setupImg.src = A.sprites.getUrl(hd.spriteKey); setupImg.classList.toggle("bb-hero-locked", !isUnlocked); }
+    if (setupName) setupName.textContent = isUnlocked ? hd.name : ("LOCKED · " + hd.name);
+    const sh = document.getElementById("setupStatHp"), ss = document.getElementById("setupStatSpd"), sa = document.getElementById("setupStatArm");
+    if (sh) sh.textContent = "HP " + hd.hp; if (ss) ss.textContent = "SPD " + hd.speed; if (sa) sa.textContent = "ARM " + hd.armor;
+    if (A.btnStartRun) { A.btnStartRun.textContent = isUnlocked ? "START GAME" : "LOCKED RUNNER"; A.btnStartRun.classList.toggle("bb-btn-locked", !isUnlocked); }
+    const bcs = document.getElementById("btnCharStart");
+    if (bcs) { bcs.textContent = isUnlocked ? "START GAME" : "LOCKED"; bcs.classList.toggle("bb-btn-locked", !isUnlocked); }
     if (A.titleHeroKit) A.titleHeroKit.textContent = hd.kitSummary || "";
     if (A.titleHeroTrait) {
       const tGlyph = hd.traitIcon === "dagger" ? "🗡" : (hd.traitIcon === "shield" ? "🛡" : (hd.traitIcon === "bolt" ? "⚡" : "✨"));
@@ -30,13 +42,15 @@
     }
     if (A.titleProgStrip) A.renderProgStrip(A.titleProgStrip, A.engine.getEffectiveUnlockLevel());
     if (A.btnTitleDeck) {
-      A.btnTitleDeck.textContent = "DECKS & ETERNAL [D]";
+      const deckLbl = A.btnTitleDeck.querySelector(".bb-more-lbl");
+      if (deckLbl) deckLbl.textContent = "DECKS [D]";
+      else A.btnTitleDeck.textContent = "DECKS & ETERNAL [D]";
       A.btnTitleDeck.classList.remove("bb-menu-locked");
     }
     if (A.btnCycleMode) {
-      A.btnCycleMode.textContent = g.deckMode === "eternal"
-        ? "< ETERNAL (All) >"
-        : "< SEASON (Per Run) >";
+      const mTxt = g.deckMode === "eternal" ? "ETERNAL (All)" : "SEASON (Per Run)";
+      const lm = document.getElementById("lblCycleMode");
+      if (lm) lm.textContent = mTxt; else A.btnCycleMode.textContent = "< " + mTxt + " >";
     }
     if (A.titleHeroTrait) {
       const tOk = A.engine.hasHeroTrait();
@@ -50,9 +64,13 @@
     if (A.titleQuickTag) A.titleQuickTag.textContent = `${g.deckMode === "eternal" ? "ETERNAL" : "SEASON"} · D${g.danger}`;
     const abilEl = document.getElementById("titleHeroAbilities");
     if (abilEl) {
-      const mv = (hd.kitSummary || "").replace(/MOVE:\s*/i, "").replace(/ATK:\s*/i, "").replace(/\s*•\s*/g, " · ");
-      const tOk = A.engine.hasHeroTrait();
-      abilEl.textContent = `${mv}${tOk ? ` — ${hd.traitName}` : ""}`;
+      if (!isUnlocked && hd.unlockMeta) {
+        abilEl.textContent = "LOCKED: " + hd.unlockMeta.hint;
+      } else {
+        const mv = (hd.kitSummary || "").replace(/MOVE:\s*/i, "").replace(/ATK:\s*/i, "").replace(/\s*•\s*/g, " · ");
+        const tOk = A.engine.hasHeroTrait();
+        abilEl.textContent = `${mv}${tOk ? ` — ${hd.traitName}` : ""}`;
+      }
     }
     const unlEl = document.getElementById("titleHeroUnlocks");
     if (unlEl) {
@@ -72,12 +90,17 @@
       const dots = dotsWrap.querySelectorAll(".bb-hero-dot");
       for (let di = 0; di < dots.length; di += 1) {
         const act = di === g.heroIdx;
+        const dUnl = !A.engine.isHeroUnlocked || A.engine.isHeroUnlocked(di);
         dots[di].classList.toggle("bb-hero-dot-active", act);
+        dots[di].classList.toggle("bb-hero-dot-locked", !dUnl);
         dots[di].setAttribute("aria-current", act ? "true" : "false");
       }
     }
-    A.btnCycleHero.textContent = `< Hero: ${shortHero} >`;
-    A.btnCycleDanger.textContent = `< Danger D${g.danger} (${Math.round(DANGER_HP[g.danger] * 100)}%) >`;
+    const lh = document.getElementById("lblCycleHero"), ld = document.getElementById("lblCycleDanger");
+    if (lh) lh.textContent = isUnlocked ? shortHero : (shortHero + " (LOCKED)");
+    else A.btnCycleHero.textContent = `< Hero: ${shortHero} >`;
+    if (ld) ld.textContent = `D${g.danger} (${Math.round(DANGER_HP[g.danger] * 100)}%)`;
+    else A.btnCycleDanger.textContent = `< Danger D${g.danger} (${Math.round(DANGER_HP[g.danger] * 100)}%) >`;
     if (A.btnResumeRun && A.loadSavedRun) {
       const saved = A.loadSavedRun();
       if (saved) {

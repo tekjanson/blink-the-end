@@ -20,7 +20,10 @@
           const frontC = pack === "foundry" ? "#422f24" : (pack === "coolant" ? "#263945" : "#2b2f36");
           const sideC = "#1f2329";
           const trimC = pack === "conservatory" ? "#8ba388" : (pack === "foundry" ? "#b87a4e" : (tier === 2 ? "#c9a86a" : "#7b8a96"));
-          const texPack = A.sprites.getPlatformTextures ? A.sprites.getPlatformTextures("f" + g.floorNum, tier, biome.accent, trimC) : null;
+          const floorPackImg = A.sprites.get("floor-" + pack);
+          const texPack = (A.worldBookProps && A.worldBookProps.buildBookPlatformTextures)
+            ? A.worldBookProps.buildBookPlatformTextures("f" + g.floorNum, pack, floorPackImg, tier, biome.accent, trimC)
+            : (A.sprites.getPlatformTextures ? A.sprites.getPlatformTextures("f" + g.floorNum, tier, biome.accent, trimC) : null);
           // Grounded structural steel I-beams / masonry piers (NO floating hover-thrusters!)
           if (pl.floating && A.worldAtmo) {
             A.worldAtmo.drawPlatformSupports(A.ctx, pl, zBase, P3, sc, pack);
@@ -46,6 +49,10 @@
         sxMin: sxS - 56 * sc, sxMax: sxS + 56 * sc, syMin: syS - 96 * sc, syMax: syS + 28 * sc, order: orderSeq++,
         draw: () => {
           const open = rm.cleared;
+          if (A.worldBookProps && A.worldBookProps.drawBookStairUp) {
+            A.worldBookProps.drawBookStairUp(A.ctx, sxS, syS, st, open, g, sc);
+            return;
+          }
           const col = open ? "#38bdf8" : "#ef4444";
           const hi = open ? "#fde047" : "#fca5a5";
           const pulse = 0.88 + 0.12 * Math.sin(g.time * 6);
@@ -80,6 +87,10 @@
         sxMin: dxS - 48 * sc, sxMax: dxS + 48 * sc, syMin: dyS - 48 * sc, syMax: dyS + 32 * sc, order: orderSeq++,
         draw: () => {
           const open = rm.cleared;
+          if (A.worldBookProps && A.worldBookProps.drawBookStairDown) {
+            A.worldBookProps.drawBookStairDown(A.ctx, dxS, dyS, sd, open, sc);
+            return;
+          }
           const col = open ? "#facc15" : "#64748b";
           A.ctx.fillStyle = "#090d16";
           A.ctx.strokeStyle = col;
@@ -106,6 +117,10 @@
           sxMin: pdx - pd.r * 1.4 * sc, sxMax: pdx + pd.r * 1.4 * sc,
           syMin: pdy - pd.r * 1.4 * sc, syMax: pdy + pd.r * sc, order: orderSeq++,
           draw: () => {
+            if (A.worldBookProps && A.worldBookProps.drawBookSpringPad) {
+              A.worldBookProps.drawBookSpringPad(A.ctx, pdx, pdy, pd, g, sc);
+              return;
+            }
             const pulse = 0.88 + 0.12 * Math.sin(g.time * 6);
             const pop = pd.bounceT > 0 ? Math.sin((pd.bounceT / 0.28) * Math.PI) * 14 * sc : 0;
             const topY = pdy - 6 * sc - pop;
@@ -140,6 +155,10 @@
           kind: "entity", y: anc.y, z: anc.z,
           sxMin: ax - 50 * sc, sxMax: ax + 50 * sc, syMin: ay - 62 * sc, syMax: Math.max(ay, agy) + 42 * sc, order: orderSeq++,
           draw: () => {
+            if (A.worldBookProps && A.worldBookProps.drawBookCapacitorRelay) {
+              A.worldBookProps.drawBookCapacitorRelay(A.ctx, ax, ay, agx, agy, anc, ai, ready, isHover, g, sc);
+              return;
+            }
             const pulse = 0.88 + 0.12 * Math.sin(g.time * 7 + ai);
             // Ground footprint ring + altitude tether so height & landing position read instantly
             A.ctx.save();
@@ -181,6 +200,10 @@
           kind: "entity", y: scoin.y, z: scoin.z,
           sxMin: cxC - 20 * sc, sxMax: cxC + 20 * sc, syMin: cyC - 20 * sc, syMax: cyC + 20 * sc, order: orderSeq++,
           draw: () => {
+            if (A.worldBookProps && A.worldBookProps.drawBookTransitToken) {
+              A.worldBookProps.drawBookTransitToken(A.ctx, cxC, cyC, scoin, g, sc);
+              return;
+            }
             const wScale = Math.max(0.28, Math.abs(Math.cos(g.time * 4 + scoin.x * 0.02)));
             const rad = 11 * sc;
             A.drawGlowOn(A.ctx, cxC, cyC, 22 * sc, "#fde047", 0.34);
@@ -203,11 +226,12 @@
         kind: "box", x0: pl.x, y0: pl.y, x1: pl.x + pl.w, y1: pl.y + pl.h, z0: 0, z1: pl.height,
         sxMin: sb.sxMin, sxMax: sb.sxMax, syMin: sb.syMin, syMax: sb.syMax, order: orderSeq++,
         draw: () => {
-          const pTex = A.sprites.getPillarTextures ? A.sprites.getPillarTextures("f" + g.floorNum, biome.accent) : null;
-          const info = drawFacetedBox3D(pl.x, pl.y, pl.w, pl.h, pl.height, "#475569", "#1e293b", "#0f172a", "#cbd5e1", true, 0, pTex);
-          A.ctx.strokeStyle = "rgba(251,113,133,0.62)"; A.ctx.lineWidth = 2;
-          A.ctx.beginPath(); A.ctx.moveTo(info.cx - 14 * sc, info.cy - 10 * sc); A.ctx.lineTo(info.cx + 14 * sc, info.cy + 10 * sc);
-          A.ctx.moveTo(info.cx + 14 * sc, info.cy - 10 * sc); A.ctx.lineTo(info.cx - 14 * sc, info.cy + 10 * sc); A.ctx.stroke();
+          const pack = (biome && biome.pack) || (A.worldAtmo ? A.worldAtmo.packForFloor(g.floorNum) : "courtyard");
+          const pTex = (A.worldBookProps && A.worldBookProps.buildBookPillarTextures)
+            ? A.worldBookProps.buildBookPillarTextures("f" + g.floorNum, pack, biome.accent)
+            : (A.sprites.getPillarTextures ? A.sprites.getPillarTextures("f" + g.floorNum, biome.accent) : null);
+          const bs = (A.worldBookProps && A.worldBookProps.getPackStyle) ? A.worldBookProps.getPackStyle(pack) : null;
+          drawFacetedBox3D(pl.x, pl.y, pl.w, pl.h, pl.height, bs ? bs.colA : "#475569", bs ? bs.colB : "#1e293b", "#141210", bs ? bs.colTrim : "#b89b6e", true, 0, pTex);
         },
       });
     }
@@ -339,6 +363,11 @@
         kind: "entity", y: c.y, z: 0,
         sxMin: cx - s * 0.5, sxMax: cx + s * 0.5, syMin: cy - s * 0.5, syMax: cy + s * 0.5, order: orderSeq++,
         draw: () => {
+          const pack = (biome && biome.pack) || (A.worldAtmo ? A.worldAtmo.packForFloor(g.floorNum) : "courtyard");
+          if (c.kind === CRATE_GOLD && A.worldBookProps && A.worldBookProps.drawBookSalvageCrate) {
+            A.worldBookProps.drawBookSalvageCrate(A.ctx, cx, cy, s, sc, pack, c.hitFlash);
+            return;
+          }
           const sp = A.sprites.get(c.kind === CRATE_GOLD ? "prop-crate" : "prop-oil-drum");
           A.ctx.save();
           A.ctx.fillStyle = "rgba(8,10,16,0.38)";

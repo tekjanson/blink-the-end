@@ -42,7 +42,7 @@
 
       if (g.airHeight < 8) g.habitGrounded += 1;
 
-      const spd = ctx.getMoveSpeed() * (g.gliding ? ctx.getGlideMult() : 1) * (g.blinkAiming ? 0.35 : 1) * (g.execStumbleT > 0 ? 0.55 : 1);
+      const spd = ctx.getMoveSpeed() * (g.gliding ? ctx.getGlideMult() : 1) * (g.blinkAiming ? 0.35 : 1) * (g.execStumbleT > 0 ? 0.55 : 1) * ((g.flaskAdrenalineT || 0) > 0 ? 1.18 : 1);
       const mag = Math.hypot(g.moveX, g.moveY);
       const nx = mag > 1 ? g.moveX / mag : g.moveX, ny = mag > 1 ? g.moveY / mag : g.moveY;
       const accelK = mag < 0.05 ? (mk.decelK || 32) : (mk.accelK || 30);
@@ -207,6 +207,7 @@
           rm.healStandT = Math.max(0, (rm.healStandT || 0) - rawDt * 2);
         }
       }
+      if (ctx.stepVignetteDwell) ctx.stepVignetteDwell(rawDt, rm);
 
       const sd = SIDEARMS[ctx.currentGunId()];
       g.gunMuzzleT = Math.max(0, g.gunMuzzleT - rawDt);

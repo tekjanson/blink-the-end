@@ -40,6 +40,7 @@
     loadMod("stepPlayer", "./engine/step-player"),
     loadMod("stepMotion", "./engine/step-motion"),
     loadMod("stepWorld", "./engine/step-world"),
+    loadMod("codexVignettes", "./engine/codex-vignettes"),
   ];
 
   function createEngine(opts = {}) {
@@ -221,6 +222,11 @@
       currentGunId: ctx.currentGunId, getBranchCount: ctx.getBranchCount, getBranchMasteryMult: ctx.getBranchMasteryMult,
       getActiveHybridCombos: ctx.getActiveHybridCombos, hasHybridCombo: ctx.hasHybridCombo,
       getActiveSynergies: ctx.getActiveSynergies,
+      isHeroUnlocked: ctx.isHeroUnlocked, getUnlockedHeroes: ctx.getUnlockedHeroes,
+      unlockHero: ctx.unlockHero, addFlaskCharge: ctx.addFlaskCharge, useFieldFlask: ctx.useFieldFlask,
+      recordEnemySeen: ctx.recordEnemySeen, recordEnemyKill: ctx.recordEnemyKill,
+      getCodexProgress: ctx.getCodexProgress, getNearestRoomVignette: ctx.getNearestRoomVignette,
+      inspectVignette: ctx.inspectVignette,
       getPowerSummary: () => ({
         floorNum: g.floorNum, danger: g.danger, slashDmg: Math.round(ctx.getSlashDmg()),
         slashCd: Number(ctx.getSlashCooldown().toFixed(3)), slashReach: ctx.getSlashReach(),
@@ -254,6 +260,7 @@
           bonusGunDmg: gs.bonusGunDmg || 0, bonusCrit: gs.bonusCrit || 0, bonusSpd: gs.bonusSpd || 0,
           bonusJump: gs.bonusJump || 0, bonusGlide: gs.bonusGlide || 0,
           bonusSwingSpdPct: gs.bonusSwingSpdPct || 0, bonusSlashReach: gs.bonusSlashReach || 0,
+          flaskCharge: gs.flaskCharge || 0, flaskCharges: gs.flaskCharges || 0, flaskMaxCharges: gs.flaskMaxCharges || 2,
           pendingRewards: gs.pendingRewards || [], pendingCutsceneQueue: gs.pendingCutsceneQueue || [],
           shop: gs.shop || [], time: gs.time || 0, roomsCleared: gs.roomsCleared || 0,
           doorsTraversed: gs.doorsTraversed || 0, floorsDescended: gs.floorsDescended || 0,
@@ -273,6 +280,7 @@
           "runBossUnlockLevel", "bossesDefeatedRun", "floorPowerups", "bonusBlinkCharges",
           "bonusBlinkDmg", "bonusHp", "bonusArmor", "bonusGunDmg", "bonusCrit", "bonusSpd",
           "bonusJump", "bonusGlide", "bonusSwingSpdPct", "bonusSlashReach",
+          "flaskCharge", "flaskCharges", "flaskMaxCharges",
           "pendingRewards", "pendingCutsceneQueue", "shop", "time", "roomsCleared",
           "doorsTraversed", "floorsDescended",
         ];

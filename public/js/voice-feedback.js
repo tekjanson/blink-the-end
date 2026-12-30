@@ -81,7 +81,7 @@
     function getVersion() {
       return (A.content && A.content.GAME_VERSION) ||
         (root.__BLINK_STATIC_VERSION__) ||
-        "3.0.39";
+        "3.0.40";
     }
 
     function captureGameSnapshot() {
@@ -147,8 +147,8 @@
 
     function updateHudVisibility() {
       if (!hud) return;
+      if (A.devMode && !A.devMode.isEnabled()) { hud.classList.add("hidden"); return; }
       const ph = A.engine && A.engine.state ? A.engine.state.phase : "title";
-      // Hide floating pills outside active gameplay unless actively listening (prevents covering modal CLOSE/action buttons)
       const hideOnMenu = ph !== "playing" && !state.listening;
       hud.classList.toggle("bb-vhud-menu", ph !== "playing");
       hud.classList.toggle("hidden", hideOnMenu || state.open || Boolean(A.mapExpanded));
@@ -166,7 +166,10 @@
       }
       if (btnTitleFb) {
         const first = st.user && st.user.given_name ? st.user.given_name : (st.user && st.user.name ? st.user.name.split(" ")[0] : "");
-        btnTitleFb.textContent = st.signedIn && first ? `WAYMARK: ${first}` : "BUGS / WAYMARK";
+        const fbTxt = st.signedIn && first ? `WAYMARK: ${first}` : "BUGS / WAYMARK";
+        const fbLbl = btnTitleFb.querySelector(".bb-more-lbl");
+        if (fbLbl) fbLbl.textContent = fbTxt;
+        else btnTitleFb.textContent = fbTxt;
       }
       if (btnPauseFb) {
         btnPauseFb.textContent = st.queuedCount > 0 ? `BUGS (${st.queuedCount} Q)` : "BUGS / WAYMARK";
