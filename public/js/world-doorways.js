@@ -15,7 +15,7 @@
       const bossSealed = Boolean(nrm && nrm.type === ROOM_BOSS && (g.floorSealsBroken || 0) < (g.floorSealsRequired || 0));
       const isSealDoor = Boolean(nrm && nrm.hasSeal && !nrm.sealBroken);
       const isEliteDoor = Boolean(nrm && nrm.isEliteRoom && !nrm.cleared);
-      const locked = !rm.cleared;
+      const locked = !(A.engine && A.engine.areDoorsOpen ? A.engine.areDoorsOpen(rm) : rm.cleared);
       const frameMain = (biome && biome.wallTrim) || "#8f7a56";
       const frameDark = (biome && biome.wallColor) || "#2b3036";
       let accent = "#eab308"; // Warm amber-gold lantern glow for NEXT (never raw neon green box)

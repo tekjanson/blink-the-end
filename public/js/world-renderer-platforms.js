@@ -55,7 +55,7 @@
         kind: "entity", y: st.y, z: st.z + 20,
         sxMin: sxS - 56 * sc, sxMax: sxS + 56 * sc, syMin: syS - 96 * sc, syMax: syS + 28 * sc, order: orderSeq++,
         draw: () => {
-          const open = rm.cleared;
+          const open = (A.engine && A.engine.areDoorsOpen) ? A.engine.areDoorsOpen(rm) : rm.cleared;
           if (A.worldBookProps && A.worldBookProps.drawBookStairUp) {
             A.worldBookProps.drawBookStairUp(A.ctx, sxS, syS, st, open, g, sc);
             return;
@@ -93,7 +93,7 @@
         kind: "entity", y: sd.y, z: 2,
         sxMin: dxS - 48 * sc, sxMax: dxS + 48 * sc, syMin: dyS - 48 * sc, syMax: dyS + 32 * sc, order: orderSeq++,
         draw: () => {
-          const open = rm.cleared;
+          const open = (A.engine && A.engine.areDoorsOpen) ? A.engine.areDoorsOpen(rm) : rm.cleared;
           if (A.worldBookProps && A.worldBookProps.drawBookStairDown) {
             A.worldBookProps.drawBookStairDown(A.ctx, dxS, dyS, sd, open, sc);
             return;

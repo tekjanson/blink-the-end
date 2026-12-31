@@ -426,6 +426,7 @@
 
     function enterRoom(nx, ny, fromDir, nz) {
       const prevRm = ctx.curRoom();
+      if (prevRm && !prevRm.cleared && prevRm.spawned) { prevRm.spawned = false; prevRm.objProg = 0; if (Array.isArray(prevRm.beacons)) prevRm.beacons.forEach((b) => { b.active = false; }); }
       g.roomX = nx; g.roomY = ny;
       if (typeof nz === "number" && nz >= 0 && nz < GRID_LAYERS) {
         g.roomZ = nz;

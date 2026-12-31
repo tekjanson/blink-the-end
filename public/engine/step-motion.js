@@ -154,11 +154,12 @@
       const vWb = useVisDoors ? rm.visionMap.walkBounds : null;
       const vCx = useVisDoors ? ((rm.visionMap.roomW || 1920) * 0.5) : (ROOM_W * 0.5);
       const vCy = useVisDoors ? ((rm.visionMap.roomH || 1080) * 0.5) : (ROOM_H * 0.5);
-      const inN = rm.cleared && (rm.doors & 1) && Math.abs(g.px - vCx) < dh - 8;
-      const inE = rm.cleared && (rm.doors & 2) && Math.abs(g.py - vCy) < dh - 8;
-      const inS = rm.cleared && (rm.doors & 4) && Math.abs(g.px - vCx) < dh - 8;
-      const inW = rm.cleared && (rm.doors & 8) && Math.abs(g.py - vCy) < dh - 8;
-      if (rm.cleared && g.portalCd <= 0) {
+      const doorsOpen = ctx.areDoorsOpen ? ctx.areDoorsOpen(rm) : rm.cleared;
+      const inN = doorsOpen && (rm.doors & 1) && Math.abs(g.px - vCx) < dh - 8;
+      const inE = doorsOpen && (rm.doors & 2) && Math.abs(g.py - vCy) < dh - 8;
+      const inS = doorsOpen && (rm.doors & 4) && Math.abs(g.px - vCx) < dh - 8;
+      const inW = doorsOpen && (rm.doors & 8) && Math.abs(g.py - vCy) < dh - 8;
+      if (doorsOpen && g.portalCd <= 0) {
         const blockBossSeal = (dstRm, pushX, pushY) => {
           if (dstRm && dstRm.type === ROOM_BOSS && (g.floorSealsBroken || 0) < (g.floorSealsRequired || 0)) {
             const rem = g.floorSealsRequired - g.floorSealsBroken;

@@ -393,7 +393,7 @@
       var vCx = (m.roomW || 1920) * 0.5, vCy = (m.roomH || 1080) * 0.5;
       var ctx = A.ctx, sc = rc.sc || 1, t = (rc.g && rc.g.time) || 0;
       var pulse = 0.5 + 0.5 * Math.sin(t * 4.2);
-      var open = Boolean(rm.cleared);
+      var open = (A.engine && A.engine.areDoorsOpen) ? Boolean(A.engine.areDoorsOpen(rm)) : Boolean(rm.cleared);
       var col = open ? "#38bdf8" : "#ef4444";
       var dirs = [
         { bit: 1, x: vCx, y: wb.minY, horiz: true, label: "NORTH" },

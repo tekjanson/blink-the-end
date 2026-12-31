@@ -267,8 +267,13 @@
     cv.className = "bb-card-art-canvas";
     const ic = cv.getContext("2d");
     const atlas = A.sprites.get("card-art-atlas");
-    if (atlas) {
+    if (atlas && atlas.complete !== false && atlas.naturalWidth !== 0) {
       ic.drawImage(atlas, col * 128, row * 128, 128, 128, 0, 0, sz, sz);
+    } else if (atlas && !atlas._bbDeckHook) {
+      atlas._bbDeckHook = true;
+      atlas.addEventListener("load", () => { if (A.engine && A.engine.state.phase === "deck" && A.syncDeckDom) A.syncDeckDom(); }, { once: true });
+    } else if (!atlas && !A._bbDeckAtlasRetry) {
+      A._bbDeckAtlasRetry = setTimeout(() => { A._bbDeckAtlasRetry = 0; if (A.engine && A.engine.state.phase === "deck" && A.syncDeckDom) A.syncDeckDom(); }, 250);
     }
     return cv;
   }

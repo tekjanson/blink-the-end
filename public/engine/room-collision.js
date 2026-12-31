@@ -114,8 +114,16 @@
       obj.y = clamp(obj.y, wb.minY + r, wb.maxY - r);
     }
 
+    function areDoorsOpen(rm) {
+      if (!rm) return false;
+      if (rm.cleared) return true;
+      if (rm.type === content.ROOM_BOSS) return false;
+      if (rm.type === content.ROOM_SHRINE && rm.shrineActive) return false;
+      return true;
+    }
+
     function inVisionDoorAperture(rm, objX, objY) {
-      if (!rm || !rm.visionDoorBounds || !rm.cleared || !rm.visionMap || !rm.visionMap.walkBounds) return false;
+      if (!rm || !rm.visionDoorBounds || !areDoorsOpen(rm) || !rm.visionMap || !rm.visionMap.walkBounds) return false;
       const wb = rm.visionMap.walkBounds;
       const vCx = (rm.visionMap.roomW || 1920) * 0.5;
       const vCy = (rm.visionMap.roomH || 1080) * 0.5;
@@ -372,6 +380,7 @@
     }
 
     ctx.decodeVisionGrid = decodeVisionGrid;
+    ctx.areDoorsOpen = areDoorsOpen;
     ctx.rampZAt = rampZAt;
     ctx.resolveVisionGridPush = resolveVisionGridPush;
     ctx.clampBlinkToVision = clampBlinkToVision;

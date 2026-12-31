@@ -206,10 +206,11 @@
       if (rm.lorePuzzle && rm.lorePuzzle.active && !rm.lorePuzzle.collected && Math.hypot(g.px - rm.lorePuzzle.x, g.py - rm.lorePuzzle.y) < 118 && g.pz >= rm.lorePuzzle.z - 42) {
         return { text: "[A] COLLECT LORE RELIC", x: rm.lorePuzzle.x, y: rm.lorePuzzle.y, z: rm.lorePuzzle.z + 24, kind: "lore" };
       }
-      if (rm.stairUp && rm.cleared && Math.hypot(g.px - rm.stairUp.x, g.py - rm.stairUp.y) < 68 && Math.abs(g.pz - rm.stairUp.z) < 48) {
+      const doorsOpen = ctx.areDoorsOpen ? ctx.areDoorsOpen(rm) : rm.cleared;
+      if (rm.stairUp && doorsOpen && Math.hypot(g.px - rm.stairUp.x, g.py - rm.stairUp.y) < 68 && Math.abs(g.pz - rm.stairUp.z) < 48) {
         return { text: `[A] ▲ ${LAYER_NAMES[rm.stairUp.targetZ] || "UPPER"} STAIRS`, x: rm.stairUp.x, y: rm.stairUp.y, z: rm.stairUp.z + 24, kind: "stairUp" };
       }
-      if (rm.stairDown && rm.cleared && Math.hypot(g.px - rm.stairDown.x, g.py - rm.stairDown.y) < 66 && g.pz < 34) {
+      if (rm.stairDown && doorsOpen && Math.hypot(g.px - rm.stairDown.x, g.py - rm.stairDown.y) < 66 && g.pz < 34) {
         return { text: `[A] ▼ ${LAYER_NAMES[rm.stairDown.targetZ] || "LOWER"} STAIRS`, x: rm.stairDown.x, y: rm.stairDown.y, z: 24, kind: "stairDown" };
       }
       if (rm.type === ROOM_SHOP && Math.hypot(g.px - ROOM_W * 0.5, g.py - ROOM_H * 0.5) < 130) {
@@ -366,13 +367,14 @@
         onSfx("victory");
         return true;
       }
-      if (rm.stairUp && rm.cleared && g.portalCd <= 0 && Math.hypot(g.px - rm.stairUp.x, g.py - rm.stairUp.y) < 68 && Math.abs(g.pz - rm.stairUp.z) < 48) {
+      const doorsOpen = ctx.areDoorsOpen ? ctx.areDoorsOpen(rm) : rm.cleared;
+      if (rm.stairUp && doorsOpen && g.portalCd <= 0 && Math.hypot(g.px - rm.stairUp.x, g.py - rm.stairUp.y) < 68 && Math.abs(g.pz - rm.stairUp.z) < 48) {
         g.portalCd = 0.55; g.doorsTraversed += 1; g.stairsTraversed = (g.stairsTraversed || 0) + 1;
         ctx.enterRoom(g.roomX, g.roomY, 4, rm.stairUp.targetZ);
         onSfx("shrine");
         return true;
       }
-      if (rm.stairDown && rm.cleared && g.portalCd <= 0 && Math.hypot(g.px - rm.stairDown.x, g.py - rm.stairDown.y) < 66 && g.pz < 34) {
+      if (rm.stairDown && doorsOpen && g.portalCd <= 0 && Math.hypot(g.px - rm.stairDown.x, g.py - rm.stairDown.y) < 66 && g.pz < 34) {
         g.portalCd = 0.55; g.doorsTraversed += 1; g.stairsTraversed = (g.stairsTraversed || 0) + 1;
         ctx.enterRoom(g.roomX, g.roomY, 5, rm.stairDown.targetZ);
         onSfx("shrine");

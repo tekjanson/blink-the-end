@@ -135,7 +135,14 @@
         dirtyLocal: Boolean(rec.dirtyLocal),
         fileId: rec.fileId ? String(rec.fileId) : "",
       };
-      storage.setItem(keyPrefix + cid, JSON.stringify(stored));
+      try {
+        storage.setItem(keyPrefix + cid, JSON.stringify(stored));
+      } catch (e) {
+        try {
+          stored.revisions = stored.revisions.slice(-1);
+          storage.setItem(keyPrefix + cid, JSON.stringify(stored));
+        } catch (e2) { /* quota exhausted — keep in-memory state alive */ }
+      }
       if (stored.fileId) fileIdByChunk[cid] = stored.fileId;
       if (stored.dirtyLocal) dirtySet[cid] = true; else delete dirtySet[cid];
       return stored;

@@ -354,7 +354,7 @@
     }
 
     function getVersionLabel() {
-      var v = A.liveVersion || (A.content && A.content.GAME_VERSION) || (root.__BLINK_STATIC_VERSION__) || "3.0.62";
+      var v = A.liveVersion || (A.content && A.content.GAME_VERSION) || (root.__BLINK_STATIC_VERSION__) || "3.0.63";
       return "v" + String(v).replace(/^v/i, "");
     }
 

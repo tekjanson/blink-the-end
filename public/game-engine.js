@@ -356,6 +356,32 @@
         const gs = ctx.g;
         const canSaveRetryGameover = Boolean(gs && gs.phase === "gameover" && gs.runRule === "retry-floor" && gs.floorEntrySnapshot);
         if (!gs || gs.demoMode || !gs.roomCount || gs.phase === "title" || gs.phase === "victory" || (gs.phase === "gameover" && !canSaveRetryGameover)) return null;
+        const cleanRooms3d = Array.isArray(gs.rooms3d) ? gs.rooms3d.map((layer) => (
+          Array.isArray(layer) ? layer.map((row) => (
+            Array.isArray(row) ? row.map((rm) => {
+              if (!rm || typeof rm !== "object") return rm;
+              if (!rm.visionMap && !rm.visionGrid && !rm._origGeom && !rm._visionAppliedId && !rm._visionSanitizedKey && !rm._decodedGrid) return rm;
+              const copy = Object.assign({}, rm);
+              if (rm._origGeom && typeof rm._origGeom === "object") {
+                const og = rm._origGeom;
+                if (og.plats !== undefined) copy.plats = og.plats;
+                if (og.ramps !== undefined) copy.ramps = og.ramps;
+                if (og.pillars !== undefined) copy.pillars = og.pillars;
+                if (og.gaps !== undefined) copy.gaps = og.gaps;
+                if (og.pads !== undefined) copy.pads = og.pads;
+                if (og.skyAnchors !== undefined) copy.skyAnchors = og.skyAnchors;
+              }
+              delete copy.visionMap;
+              delete copy.visionGrid;
+              delete copy.visionDoorBounds;
+              delete copy._origGeom;
+              delete copy._visionAppliedId;
+              delete copy._visionSanitizedKey;
+              delete copy._decodedGrid;
+              return copy;
+            }) : row
+          )) : layer
+        )) : gs.rooms3d;
         return JSON.parse(JSON.stringify({
           v: 1, savedAt: Date.now(),
           resumeAsFloorRetry: canSaveRetryGameover,
@@ -366,7 +392,7 @@
           heroIdx: gs.heroIdx, danger: gs.danger, runSeed: gs.runSeed,
           deckMode: gs.deckMode, presetIdUsed: gs.presetIdUsed, activeDeck: gs.activeDeck,
           floorNum: gs.floorNum, roomZ: gs.roomZ, roomX: gs.roomX, roomY: gs.roomY, roomCount: gs.roomCount,
-          rooms3d: gs.rooms3d, floorShopRolled: gs.floorShopRolled, bossDefeatedFloor: gs.bossDefeatedFloor,
+          rooms3d: cleanRooms3d, floorShopRolled: gs.floorShopRolled, bossDefeatedFloor: gs.bossDefeatedFloor,
           floorSealsRequired: gs.floorSealsRequired, floorSealsBroken: gs.floorSealsBroken,
           floorActiveLayers: gs.floorActiveLayers, maxFloorDepth: gs.maxFloorDepth,
           px: gs.px, py: gs.py, pz: 0,
@@ -459,6 +485,7 @@
       unfuseBioForm: (lbl, x, y) => (ctx.unfuseBioForm ? ctx.unfuseBioForm(lbl, x, y) : false),
       setBioFusionListener: (fn) => { ctx.onBioFusionChange = typeof fn === "function" ? fn : null; },
       setRoomEnterHook: (fn) => { ctx.onRoomEnter = typeof fn === "function" ? fn : null; },
+      areDoorsOpen: (rm) => (ctx.areDoorsOpen ? ctx.areDoorsOpen(rm) : Boolean(rm && rm.cleared)),
       buildCustomTestRoom: (spec) => (ctx.buildCustomTestRoom ? ctx.buildCustomTestRoom(ctx.curRoom(), spec) : null),
       _debug: () => g,
     };

@@ -271,10 +271,13 @@
       if (A.engine.state.phase === "playing") {
         A.syncGameMusic();
         if (A.b2eCampaignVision && A.b2eCampaignVision.sync) A.b2eCampaignVision.sync(A.engine.state);
-        if (A.saveMidRun && A.engine.state.roomCount > 0) A.saveMidRun();
-        if (A.b2eWorldStore && A.b2eWorldStore.saveAutoCheckpoint && A.engine.state.roomCount > 0) {
-          A.b2eWorldStore.saveAutoCheckpoint("room-transition");
-        }
+        try { if (A.saveMidRun && A.engine.state.roomCount > 0) A.saveMidRun(); } catch (e) {}
+        try {
+          if (A.b2eWorldStore && A.b2eWorldStore.saveAutoCheckpoint && A.engine.state.roomCount > 0) {
+            const pSave = A.b2eWorldStore.saveAutoCheckpoint("room-transition");
+            if (pSave && typeof pSave.catch === "function") pSave.catch(() => {});
+          }
+        } catch (e) {}
       }
     }
     const rmAudio = A.engine.curRoom ? A.engine.curRoom() : null;

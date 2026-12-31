@@ -52,7 +52,7 @@
           {
             id: "doorway",
             title: "Advance to Next Room",
-            body: "Clear the room and step through the open lit doorway.",
+            body: "Fight for loot — or sprint straight past enemies through any open lit doorway.",
             badge: "Goal",
             hints: {
               keyboard: "Walk into lit doorway",
