@@ -100,6 +100,41 @@ body.bb-sandbox-show-ab .bb-sb-dock {
 .bb-sb-btn.is-special { border-color: rgba(192, 132, 252, 0.85); color: #e9d5ff; }
 .bb-sb-btn.is-util { border-color: rgba(167, 139, 250, 0.85); background: rgba(46, 16, 101, 0.92); color: #ddd6fe; }
 .bb-sb-btn.is-clear { border-color: rgba(244, 63, 94, 0.85); background: rgba(76, 5, 25, 0.92); color: #fecdd3; }
+.bb-sb-btn.is-eco { border-color: rgba(56, 189, 248, 0.7); background: rgba(12, 74, 110, 0.86); color: #e0f2fe; }
+.bb-sb-btn.is-cast { border-color: rgba(251, 146, 60, 0.75); background: rgba(124, 45, 18, 0.82); color: #ffedd5; padding: 2px 8px; min-height: 24px; font-size: 0.58rem; }
+.bb-sb-eco-row {
+  position: absolute;
+  top: calc(40px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 4px;
+  pointer-events: auto;
+}
+.bb-sb-eco-row::-webkit-scrollbar { display: none; }
+.bb-sb-eco-row .bb-sb-btn { min-height: 24px; padding: 2px 8px; font-size: 0.58rem; }
+.bb-sb-cast-row {
+  position: absolute;
+  top: calc(69px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+.bb-sb-cast-row::-webkit-scrollbar { display: none; }
 .bb-sb-btn.is-active,
 .bb-sb-btn:hover,
 .bb-sb-btn:focus-visible {

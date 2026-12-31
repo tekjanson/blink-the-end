@@ -7,63 +7,35 @@
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
   const SPECIES_PROFILES = {
-    quadruped:  { scaleMult: 1.44, speedMult: 1.15, jumpVz: 500, ringCol: "#34d399" },
-    arachnid:   { scaleMult: 1.18, speedMult: 1.05, jumpVz: 440, ringCol: "#fb923c" },
-    insect:     { scaleMult: 1.12, speedMult: 1.22, jumpVz: 520, ringCol: "#facc15" },
-    crustacean: { scaleMult: 1.22, speedMult: 1.02, jumpVz: 450, ringCol: "#f97316" },
-    serpentine: { scaleMult: 1.26, speedMult: 1.14, jumpVz: 430, ringCol: "#4ade80" },
-    cephalopod: { scaleMult: 1.24, speedMult: 1.10, jumpVz: 490, ringCol: "#c084fc" },
-    biped:      { scaleMult: 1.18, speedMult: 1.00, jumpVz: 520, ringCol: "#38bdf8" },
-    avian:      { scaleMult: 1.16, speedMult: 1.26, jumpVz: 610, ringCol: "#7dd3fc" },
-    aquatic:    { scaleMult: 1.24, speedMult: 1.12, jumpVz: 480, ringCol: "#22d3ee" },
-    hopper:     { scaleMult: 1.14, speedMult: 1.20, jumpVz: 580, ringCol: "#fde047" },
-    mech:       { scaleMult: 1.32, speedMult: 0.90, jumpVz: 420, ringCol: "#a78bfa" },
-    vfx:        { scaleMult: 1.30, speedMult: 1.05, jumpVz: 460, ringCol: "#f472b6" },
-    prop:       { scaleMult: 1.28, speedMult: 0.85, jumpVz: 400, ringCol: "#94a3b8" },
+    quadruped: { scaleMult: 1.44, speedMult: 1.15, jumpVz: 500, ringCol: "#34d399" }, arachnid: { scaleMult: 1.18, speedMult: 1.05, jumpVz: 440, ringCol: "#fb923c" },
+    insect: { scaleMult: 1.12, speedMult: 1.22, jumpVz: 520, ringCol: "#facc15" }, crustacean: { scaleMult: 1.22, speedMult: 1.02, jumpVz: 450, ringCol: "#f97316" },
+    serpentine: { scaleMult: 1.26, speedMult: 1.14, jumpVz: 430, ringCol: "#4ade80" }, cephalopod: { scaleMult: 1.24, speedMult: 1.10, jumpVz: 490, ringCol: "#c084fc" },
+    biped: { scaleMult: 1.18, speedMult: 1.00, jumpVz: 520, ringCol: "#38bdf8" }, avian: { scaleMult: 1.16, speedMult: 1.26, jumpVz: 610, ringCol: "#7dd3fc" },
+    aquatic: { scaleMult: 1.24, speedMult: 1.12, jumpVz: 480, ringCol: "#22d3ee" }, hopper: { scaleMult: 1.14, speedMult: 1.20, jumpVz: 580, ringCol: "#fde047" },
+    mech: { scaleMult: 1.32, speedMult: 0.90, jumpVz: 420, ringCol: "#a78bfa" }, vfx: { scaleMult: 1.30, speedMult: 1.05, jumpVz: 460, ringCol: "#f472b6" },
+    prop: { scaleMult: 1.28, speedMult: 0.85, jumpVz: 400, ringCol: "#94a3b8" },
   };
-
   const PACK_OVERRIDES = {
-    "glb-trex": { scaleMult: 1.52, speedMult: 0.92, jumpVz: 460, ringCol: "#f97316" },
-    "glb-triceratops": { scaleMult: 1.48, speedMult: 0.90, jumpVz: 440, ringCol: "#f59e0b" },
-    "glb-stegosaurus": { scaleMult: 1.46, speedMult: 0.88, jumpVz: 430, ringCol: "#84cc16" },
-    "glb-apatosaurus": { scaleMult: 1.60, speedMult: 0.82, jumpVz: 400, ringCol: "#34d399" },
-    "glb-velociraptor": { scaleMult: 1.30, speedMult: 1.24, jumpVz: 560, ringCol: "#fb923c" },
-    "glb-whale": { scaleMult: 1.58, speedMult: 0.92, jumpVz: 450, ringCol: "#38bdf8" },
-    "glb-great-shark": { scaleMult: 1.46, speedMult: 1.20, jumpVz: 500, ringCol: "#22d3ee" },
-    "glb-manta-ray": { scaleMult: 1.38, speedMult: 1.18, jumpVz: 520, ringCol: "#67e8f9" },
-    "glb-spider": { scaleMult: 1.24, speedMult: 1.14, jumpVz: 490, ringCol: "#f43f5e" },
-    "glb-crab": { scaleMult: 1.20, speedMult: 1.06, jumpVz: 460, ringCol: "#fb7185" },
-    "glb-snake": { scaleMult: 1.26, speedMult: 1.16, jumpVz: 440, ringCol: "#4ade80" },
-    "glb-cobra": { scaleMult: 1.30, speedMult: 1.18, jumpVz: 460, ringCol: "#facc15" },
-    "glb-horse": { scaleMult: 1.38, speedMult: 1.30, jumpVz: 540 },
-    "glb-stag": { scaleMult: 1.36, speedMult: 1.18, jumpVz: 540 },
-    "glb-bull": { scaleMult: 1.40, speedMult: 1.06, jumpVz: 450 },
-    "glb-george-mech": { scaleMult: 1.36, speedMult: 0.88, jumpVz: 410 },
-    "glb-leela-mech": { scaleMult: 1.34, speedMult: 0.92, jumpVz: 430 },
-    "glb-mike-mech": { scaleMult: 1.38, speedMult: 0.86, jumpVz: 410 },
-    "glb-stan-mech": { scaleMult: 1.36, speedMult: 0.88, jumpVz: 420 },
+    "glb-trex": { scaleMult: 1.52, speedMult: 0.92, jumpVz: 460, ringCol: "#f97316" }, "glb-triceratops": { scaleMult: 1.48, speedMult: 0.90, jumpVz: 440, ringCol: "#f59e0b" },
+    "glb-stegosaurus": { scaleMult: 1.46, speedMult: 0.88, jumpVz: 430, ringCol: "#84cc16" }, "glb-apatosaurus": { scaleMult: 1.60, speedMult: 0.82, jumpVz: 400, ringCol: "#34d399" },
+    "glb-velociraptor": { scaleMult: 1.30, speedMult: 1.24, jumpVz: 560, ringCol: "#fb923c" }, "glb-whale": { scaleMult: 1.58, speedMult: 0.92, jumpVz: 450, ringCol: "#38bdf8" },
+    "glb-great-shark": { scaleMult: 1.46, speedMult: 1.20, jumpVz: 500, ringCol: "#22d3ee" }, "glb-manta-ray": { scaleMult: 1.38, speedMult: 1.18, jumpVz: 520, ringCol: "#67e8f9" },
+    "glb-spider": { scaleMult: 1.24, speedMult: 1.14, jumpVz: 490, ringCol: "#f43f5e" }, "glb-crab": { scaleMult: 1.20, speedMult: 1.06, jumpVz: 460, ringCol: "#fb7185" },
+    "glb-snake": { scaleMult: 1.26, speedMult: 1.16, jumpVz: 440, ringCol: "#4ade80" }, "glb-cobra": { scaleMult: 1.30, speedMult: 1.18, jumpVz: 460, ringCol: "#facc15" },
+    "glb-horse": { scaleMult: 1.38, speedMult: 1.30, jumpVz: 540 }, "glb-stag": { scaleMult: 1.36, speedMult: 1.18, jumpVz: 540 }, "glb-bull": { scaleMult: 1.40, speedMult: 1.06, jumpVz: 450 },
+    "glb-george-mech": { scaleMult: 1.36, speedMult: 0.88, jumpVz: 410 }, "glb-leela-mech": { scaleMult: 1.34, speedMult: 0.92, jumpVz: 430 },
+    "glb-mike-mech": { scaleMult: 1.38, speedMult: 0.86, jumpVz: 410 }, "glb-stan-mech": { scaleMult: 1.36, speedMult: 0.88, jumpVz: 420 },
   };
-
   const CLIP_CANDIDATES = {
-    idle: ["idle", "stand", "breathe", "hover", "swimming-fast", "play", "views"],
-    walk: ["walk", "stalk", "swimming-fast", "move", "run", "play", "views"],
-    stalk: ["stalk", "sneak", "crouch", "walk", "idle"],
-    run: ["run", "sprint", "gallop", "swimming-fast", "swimming-impulse", "charge", "walk", "play", "views"],
+    idle: ["idle", "stand", "breathe", "hover", "swimming-fast", "play", "views"], walk: ["walk", "stalk", "swimming-fast", "move", "run", "play", "views"],
+    stalk: ["stalk", "sneak", "crouch", "walk", "idle"], run: ["run", "sprint", "gallop", "swimming-fast", "swimming-impulse", "charge", "walk", "play", "views"],
     attack: ["attack", "slash", "bite", "strike", "clash", "burst", "kick", "shoot", "charge", "howl"],
     jump: ["jump", "hop", "leap", "out-of-water", "swimming-impulse", "fly", "run", "views"],
-    blink: ["blink", "dash", "swimming-impulse", "burst", "jump", "run", "attack"],
-    hurt: ["hit", "hurt", "death", "ko", "stagger", "defeat", "idle"],
+    blink: ["blink", "dash", "swimming-impulse", "burst", "jump", "run", "attack"], hurt: ["hit", "hurt", "death", "ko", "stagger", "defeat", "idle"],
   };
-
   const PROP_RING_SLOTS = [
-    { x: 560, y: 390, s: 1.05 },
-    { x: 760, y: 350, s: 0.92 },
-    { x: 1160, y: 350, s: 0.92 },
-    { x: 1360, y: 395, s: 1.08 },
-    { x: 520, y: 585, s: 1.00 },
-    { x: 1400, y: 590, s: 1.02 },
-    { x: 720, y: 695, s: 0.86 },
-    { x: 1200, y: 695, s: 0.86 },
+    { x: 560, y: 390, s: 1.05 }, { x: 760, y: 350, s: 0.92 }, { x: 1160, y: 350, s: 0.92 }, { x: 1360, y: 395, s: 1.08 },
+    { x: 520, y: 585, s: 1.00 }, { x: 1400, y: 590, s: 1.02 }, { x: 720, y: 695, s: 0.86 }, { x: 1200, y: 695, s: 0.86 },
   ];
 
   function getProfile(family, packId) {
@@ -110,8 +82,13 @@
     const getEl = (id) => (typeof document !== "undefined" ? document.getElementById(id) : null);
     const ringPulses = [];
     const propImgCache = new Map();
+    const ecoAi = (root.BlinkClient.EcosystemAi && root.BlinkClient.EcosystemAi.createAbEcosystemAi)
+      ? root.BlinkClient.EcosystemAi.createAbEcosystemAi()
+      : null;
     let moveBanner = "";
     let moveBannerT = 0;
+    let nextNpcUid = 9200;
+    A._abSandboxCast = Array.isArray(A._abSandboxCast) ? A._abSandboxCast : [];
 
     function ensureCelPlayer() {
       if (!A.celPlayer && root.PocketCelPlayer && root.PocketCelPlayer.createCelPlayer) {
@@ -206,7 +183,8 @@
       const hero = A._abSandboxHero;
       const foe = A._abSandboxFoe;
       const biome = A._abSandboxBiome;
-      const active = Boolean(hero || foe || biome);
+      const cast = Array.isArray(A._abSandboxCast) ? A._abSandboxCast : [];
+      const active = Boolean(hero || foe || biome || cast.length > 0);
       if (typeof document !== "undefined" && document.body && document.body.classList) {
         document.body.classList.toggle("bb-sandbox-active", active);
         if (!active) document.body.classList.remove("bb-sandbox-show-ab");
@@ -225,9 +203,20 @@
 
       const summaryParts = [];
       if (hero) summaryParts.push(hero.label.replace(/\s*\(GLB[^)]*\)/i, ""));
-      if (foe) summaryParts.push("vs " + foe.label.replace(/\s*\(GLB[^)]*\)/i, ""));
+      if (cast.length > 0) summaryParts.push(cast.length + " NPCs");
+      else if (foe) summaryParts.push("vs " + foe.label.replace(/\s*\(GLB[^)]*\)/i, ""));
       if (biome) summaryParts.push(biome.label.replace(/^(New England|Boston|Coastal)\s+/i, ""));
       const showAb = Boolean(typeof document !== "undefined" && document.body && document.body.classList && document.body.classList.contains("bb-sandbox-show-ab"));
+
+      const presets = (ecoAi && ecoAi.ECOSYSTEM_PRESETS) || [];
+      const ecoBtns = presets.map((pr) =>
+        '<button type="button" class="bb-sb-btn is-eco" data-sb-preset="' + esc(pr.id) + '" aria-label="Spawn ' + esc(pr.label) + ' ecosystem">' + esc(pr.label) + "</button>"
+      ).join("") + (cast.length > 0 ? '<button type="button" class="bb-sb-btn is-clear" data-sb-action="clear-npcs" aria-label="Clear all NPCs">CLR NPCs</button>' : "");
+
+      const castPills = cast.slice(0, 12).map((c) => {
+        const nm = String(c.label || c.id).replace(/\s*\(GLB[^)]*\)/i, "").replace(/^CC0\s+/i, "");
+        return '<button type="button" class="bb-sb-btn is-cast" data-sb-rm-npc="' + esc(c.uid) + '" aria-label="Remove ' + esc(nm) + '">× ' + esc(nm) + "</button>";
+      }).join("");
 
       bar.innerHTML =
         '<div class="bb-sb-top">' +
@@ -236,13 +225,18 @@
           '<button type="button" class="bb-sb-btn ' + (showAb ? "is-active" : "") + '" data-sb-action="toggle-ab" aria-label="Toggle A/B test controls">A/B</button>' +
           '<button type="button" class="bb-sb-btn is-clear" data-sb-action="clear" aria-label="Exit Sandbox">✕</button>' +
         "</div>" +
+        (ecoBtns ? '<div class="bb-sb-eco-row">' + ecoBtns + "</div>" : "") +
+        (castPills ? '<div class="bb-sb-cast-row">' + castPills + "</div>" : "") +
         (moveBtns ? '<div class="bb-sb-dock">' + moveBtns + "</div>" : "");
 
       bar.querySelectorAll("[data-sb-move]").forEach((btn) => {
-        btn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          triggerMove(btn.getAttribute("data-sb-move"));
-        });
+        btn.addEventListener("click", (ev) => { ev.stopPropagation(); triggerMove(btn.getAttribute("data-sb-move")); });
+      });
+      bar.querySelectorAll("[data-sb-preset]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => { ev.stopPropagation(); spawnEcosystemPreset(btn.getAttribute("data-sb-preset")); });
+      });
+      bar.querySelectorAll("[data-sb-rm-npc]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => { ev.stopPropagation(); removeSandboxNpc(Number(btn.getAttribute("data-sb-rm-npc"))); });
       });
       bar.querySelectorAll("[data-sb-action]").forEach((btn) => {
         btn.addEventListener("click", (ev) => {
@@ -252,7 +246,8 @@
           else if (act === "toggle-ab" && typeof document !== "undefined" && document.body && document.body.classList) {
             document.body.classList.toggle("bb-sandbox-show-ab");
             renderBar();
-          } else if (act === "clear") clearAll();
+          } else if (act === "clear-npcs") clearNpcs();
+          else if (act === "clear") clearAll();
         });
       });
     }
@@ -272,16 +267,7 @@
       const info = packInfo || {};
       const fam = info.family || "biped";
       const prof = getProfile(fam, packId);
-      A._abSandboxHero = {
-        id: packId,
-        label: info.label || packId,
-        family: fam,
-        sourceType: info.sourceType || "vault",
-        scaleMult: prof.scaleMult,
-        speedMult: prof.speedMult,
-        jumpVz: prof.jumpVz,
-        ringCol: prof.ringCol,
-      };
+      A._abSandboxHero = { id: packId, label: info.label || packId, family: fam, sourceType: info.sourceType || "vault", scaleMult: prof.scaleMult, speedMult: prof.speedMult, jumpVz: prof.jumpVz, ringCol: prof.ringCol };
       A._abSandboxManualMove = null;
       A._abSandboxStalk = false;
       if (meta && img) registerIfReady(packId, meta, img);
@@ -291,22 +277,81 @@
       return true;
     }
 
-    function setSandboxFoe(packId, meta, img, packInfo) {
+    function addSandboxNpc(packId, meta, img, packInfo) {
       if (!packId) return false;
       const info = packInfo || {};
       const fam = info.family || "quadruped";
       const prof = getProfile(fam, packId);
-      A._abSandboxFoe = {
-        id: packId,
-        label: info.label || packId,
-        family: fam,
-        scaleMult: prof.scaleMult,
-      };
+      const cast = A._abSandboxCast;
+      if (cast.length >= 12) cast.shift();
+      const uid = nextNpcUid++;
+      const packRec = { uid: uid, id: packId, label: info.label || packId, family: fam, scaleMult: prof.scaleMult, speedMult: prof.speedMult, jumpVz: prof.jumpVz };
+      cast.push(packRec);
+      A._abSandboxFoe = packRec;
       if (meta && img) registerIfReady(packId, meta, img);
       else ensurePackLoaded(packId, info.celBaseUrl).then(() => renderBar());
-      ensureSparringFoe();
+      if (A.engine && A.engine.state) {
+        const g = A.engine.state;
+        const rw = (A.content && A.content.ROOM_W) || 1920;
+        const rh = (A.content && A.content.ROOM_H) || 1080;
+        const ang = (cast.length - 1) * 1.15;
+        const rad = 220 + (cast.length % 3) * 95;
+        const sx = Math.max(240, Math.min(rw - 240, rw * 0.5 + Math.cos(ang) * rad));
+        const sy = Math.max(280, Math.min(rh - 260, rh * 0.55 + Math.sin(ang) * (rad * 0.58)));
+        const existing = (g.enemies || []).filter((e) => e && e._sbPack);
+        g.enemies = existing;
+        g.enemies.push({
+          uid: uid, kind: 1, x: sx, y: sy, z: 0, vx: 0, vy: 0, vz: 0, kbX: 0, kbY: 0,
+          radius: 30, speed: 120 * prof.speedMult, hp: 5000, maxHp: 5000,
+          spawnT: 0, facingAng: Math.PI, hitFlash: 0, stunT: 0,
+          _homeX: sx, _homeY: sy, _sbPack: packRec, _ecoMood: "PATROL", _ecoAnimState: "idle",
+        });
+      }
       renderBar();
       return true;
+    }
+
+    function removeSandboxNpc(uid) {
+      A._abSandboxCast = (A._abSandboxCast || []).filter((c) => c.uid !== uid);
+      if (A.engine && A.engine.state && Array.isArray(A.engine.state.enemies)) {
+        A.engine.state.enemies = A.engine.state.enemies.filter((e) => !(e && e.uid === uid));
+      }
+      A._abSandboxFoe = A._abSandboxCast.length ? A._abSandboxCast[A._abSandboxCast.length - 1] : null;
+      renderBar();
+    }
+
+    function clearNpcs() {
+      A._abSandboxCast = [];
+      A._abSandboxFoe = null;
+      if (A.engine && A.engine.state && Array.isArray(A.engine.state.enemies)) {
+        A.engine.state.enemies = A.engine.state.enemies.filter((e) => !(e && e._sbPack));
+      }
+      renderBar();
+    }
+
+    function spawnEcosystemPreset(presetId) {
+      const presets = (ecoAi && ecoAi.ECOSYSTEM_PRESETS) || [];
+      const pr = presets.find((p) => p.id === presetId);
+      if (!pr) return false;
+      const allPacks = (A.abAnimVault && A.abAnimVault.getAllPacks) ? A.abAnimVault.getAllPacks() : [];
+      clearNpcs();
+      for (let i = 0; i < pr.packs.length; i += 1) {
+        const pid = pr.packs[i];
+        const info = allPacks.find((p) => p.id === pid) || { id: pid, label: pid, family: "quadruped" };
+        addSandboxNpc(pid, null, null, Object.assign({}, info, { celBaseUrl: "/video-studio/api/cel-sheets" }));
+      }
+      enterPlayableFull();
+      renderBar();
+      return true;
+    }
+
+    function enterEcosystemCell() {
+      enterPlayableFull();
+      renderBar();
+    }
+
+    function setSandboxFoe(packId, meta, img, packInfo) {
+      return addSandboxNpc(packId, meta, img, packInfo);
     }
 
     function preloadPropImage(prop, celBaseUrl) {
@@ -433,17 +478,22 @@
         g.pvy = (g.pvy || 0) * 0.62;
       }
       if (g && Array.isArray(g.enemies)) {
-        for (let i = 0; i < g.enemies.length; i += 1) {
-          const foe = g.enemies[i];
-          if (foe.hitFlash > 0) foe.hitFlash = Math.max(0, foe.hitFlash - dt);
-          if (foe.stunT > 0) foe.stunT = Math.max(0, foe.stunT - dt);
-          if (foe.kbX || foe.kbY) {
-            foe.x = Math.max(180, Math.min(1740, foe.x + (foe.kbX || 0) * dt));
-            foe.y = Math.max(220, Math.min(860, foe.y + (foe.kbY || 0) * dt));
-            foe.kbX = (foe.kbX || 0) * 0.84;
-            foe.kbY = (foe.kbY || 0) * 0.84;
+        const hasEco = g.enemies.some((en) => en && en._sbPack && en._sbPack.id);
+        if (hasEco && ecoAi && ecoAi.stepEcosystem) {
+          ecoAi.stepEcosystem(dt, g, A._abSandboxHero);
+        } else {
+          for (let i = 0; i < g.enemies.length; i += 1) {
+            const foe = g.enemies[i];
+            if (foe.hitFlash > 0) foe.hitFlash = Math.max(0, foe.hitFlash - dt);
+            if (foe.stunT > 0) foe.stunT = Math.max(0, foe.stunT - dt);
+            if (foe.kbX || foe.kbY) {
+              foe.x = Math.max(180, Math.min(1740, foe.x + (foe.kbX || 0) * dt));
+              foe.y = Math.max(220, Math.min(860, foe.y + (foe.kbY || 0) * dt));
+              foe.kbX = (foe.kbX || 0) * 0.84;
+              foe.kbY = (foe.kbY || 0) * 0.84;
+            }
+            foe.facingAng = Math.atan2(g.py - foe.y, g.px - foe.x);
           }
-          foe.facingAng = Math.atan2(g.py - foe.y, g.px - foe.x);
         }
       }
     }
@@ -545,18 +595,19 @@
           },
         });
       }
+      if (ctx && rc && ecoAi && ecoAi.drawNpcBadges && rc.g && Array.isArray(rc.g.enemies)) {
+        depthItems.push({
+          kind: "entity", y: 1200, z: 90, order: seq++,
+          draw: () => { ecoAi.drawNpcBadges(ctx, rc, rc.g.enemies); },
+        });
+      }
       return seq;
     }
 
     function clearHero() { A._abSandboxHero = null; A._abSandboxManualMove = null; A._abSandboxStalk = false; renderBar(); }
     function clearFoe() { A._abSandboxFoe = null; renderBar(); }
     function clearBiome() { A._abSandboxBiome = null; renderBar(); }
-    function clearAll() {
-      A._abSandboxHero = null; A._abSandboxFoe = null; A._abSandboxBiome = null;
-      A._abSandboxManualMove = null; A._abSandboxStalk = false;
-      ringPulses.length = 0; moveBanner = ""; moveBannerT = 0;
-      renderBar();
-    }
+    function clearAll() { A._abSandboxHero = null; A._abSandboxFoe = null; A._abSandboxBiome = null; A._abSandboxCast = []; A._abSandboxManualMove = null; A._abSandboxStalk = false; ringPulses.length = 0; moveBanner = ""; moveBannerT = 0; renderBar(); }
 
     if (typeof root.addEventListener === "function") {
       root.addEventListener("keydown", (e) => {
@@ -572,22 +623,6 @@
       });
     }
 
-    A.abSandbox = {
-      resolveClipForState,
-      getAvailableMoves,
-      getProfile,
-      setPlayableHero,
-      setSandboxFoe,
-      setSandboxBiome,
-      triggerMove,
-      step,
-      drawBiomeBackdrop,
-      pushBiomeProps,
-      renderBar,
-      clearHero,
-      clearFoe,
-      clearBiome,
-      clearAll,
-    };
+    A.abSandbox = { resolveClipForState, getAvailableMoves, getProfile, setPlayableHero, setSandboxFoe, addSandboxNpc, removeSandboxNpc, spawnEcosystemPreset, enterEcosystemCell, clearNpcs, setSandboxBiome, triggerMove, step, drawBiomeBackdrop, pushBiomeProps, renderBar, clearHero, clearFoe, clearBiome, clearAll };
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

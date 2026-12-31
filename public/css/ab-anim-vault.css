@@ -278,6 +278,73 @@
 .bb-vault-btn.is-play { border-color: rgba(52, 211, 153, 0.85); background: rgba(6, 78, 59, 0.85); color: #d1fae5; }
 .bb-vault-btn.is-foe { border-color: rgba(251, 146, 60, 0.85); background: rgba(124, 45, 18, 0.85); color: #ffedd5; }
 .bb-vault-btn.is-foe.is-active { border-color: #fdba74; background: rgba(194, 65, 12, 0.96); color: #fff7ed; }
+.bb-vault-btn.is-enter { border-color: #6ee7b7; background: rgba(5, 150, 105, 0.95); color: #ecfdf5; font-weight: 900; padding: 4px 10px; }
+
+/* Live animated thumbnail canvas + mode strip */
+.bb-vault-modestrip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  flex: 0 0 auto;
+  padding-bottom: 1px;
+}
+.bb-vault-modestrip::-webkit-scrollbar { display: none; }
+.bb-vault-mode-lbl {
+  font-size: 0.60rem;
+  font-weight: 900;
+  color: #94a3b8;
+  letter-spacing: 0.05em;
+  margin-right: 2px;
+  white-space: nowrap;
+}
+.bb-vault-mchip {
+  appearance: none;
+  flex: 0 0 auto;
+  min-height: 26px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.9);
+  color: #cbd5e1;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bb-vault-mchip.is-active {
+  border-color: #fde047;
+  background: rgba(113, 63, 18, 0.9);
+  color: #fef9c3;
+}
+.bb-vault-thumb-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  pointer-events: none;
+  display: block;
+}
+.bb-vault-thumb-canvas.is-ready { opacity: 1; }
+.bb-vault-thumb-btn.has-live-thumb .bb-vault-thumb { opacity: 0; }
+.bb-vault-tile-cnt {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.56rem;
+  font-weight: 900;
+  border: 1px solid rgba(253, 186, 116, 0.9);
+  background: rgba(154, 52, 18, 0.94);
+  color: #ffedd5;
+}
 
 /* Inspect stage */
 .bb-vault-toolbar {

@@ -16,7 +16,7 @@
     const state = {
       open: false, loaded: false, loading: false, liveConnected: false,
       tab: "cel", inspecting: false, compareMode: false, paused: false, speed: 1.0, flipH: false,
-      showLandmarks: true, showQa: false,
+      showLandmarks: true, showQa: false, thumbMode: "idle",
       sourceFilter: "all", familyFilter: "all", phaseFilter: "all", search: "",
       sideAId: "", sideBId: "", clipA: "", clipB: "",
       selectedOmniId: "", selectedMovesetId: "paired-clash", selectedBiomeId: "boston-industrial",
@@ -26,6 +26,14 @@
       celBaseUrl: "/video-studio/api/cel-sheets",
       omniBaseUrl: "/video-studio/api/omni-directors",
     };
+
+    const thumbs = (root.BlinkClient.VaultThumbs && root.BlinkClient.VaultThumbs.createAbVaultThumbs)
+      ? root.BlinkClient.VaultThumbs.createAbVaultThumbs({
+          ensureSheet: (id) => ensureSheet(id),
+          getSheet: (id) => state.sheetCache.get(id) || null,
+          getScrollRoot: () => getEl("vaultMain"),
+        })
+      : null;
 
     const getEl = (id) => (typeof document !== "undefined" ? document.getElementById(id) : null);
     const getAllPacks = () => (state.graph && Array.isArray(state.graph.packs) ? state.graph.packs : []);
@@ -227,10 +235,12 @@
       if (!state.lastFrameMs) state.lastFrameMs = now;
       const dt = Math.min(0.1, Math.max(0, (now - state.lastFrameMs) / 1000));
       state.lastFrameMs = now;
-      if (!state.paused && state.tab === "cel" && state.inspecting) state.animTime += dt * state.speed;
+      if (!state.paused && state.tab === "cel") state.animTime += dt * state.speed;
       if (state.tab === "cel" && state.inspecting) {
         drawPackCanvas(getEl("vaultCanvasA"), state.sideAId, state.clipA);
         if (state.compareMode) drawPackCanvas(getEl("vaultCanvasB"), state.sideBId, state.clipB);
+      } else if (state.tab === "cel" && !state.inspecting && thumbs) {
+        thumbs.tick(now, state.thumbMode, state.animTime);
       }
       state.rafId = root.requestAnimationFrame ? root.requestAnimationFrame(tickLoop) : 0;
     }
@@ -307,20 +317,25 @@
       if (state.compareMode) drawPackCanvas(getEl("vaultCanvasB"), state.sideBId, state.clipB);
     }
 
-    function renderCreaturesGallery(main) {
-      const counts = countByFamily();
-      const famChips = FAMILY_ORDER.filter((fid) => fid === "all" || (counts[fid] || 0) > 0).map((fid) => {
-        const lbl = (FAMILY_LABELS[fid] || fid.toUpperCase()) + " " + (counts[fid] || 0);
-        return '<button type="button" class="bb-vault-fchip ' + (state.familyFilter === fid ? "is-active" : "") + '" data-vault-fam="' + esc(fid) + '" aria-label="Filter ' + esc(lbl) + '">' + esc(lbl) + "</button>";
-      }).join("");
-      const items = filteredPacks();
-      const cardsHtml = items.length ? items.map((p) => {
+    function getCastCount(packId) {
+      const cast = (A._abSandboxCast && Array.isArray(A._abSandboxCast)) ? A._abSandboxCast : [];
+      if (!packId) return cast.length;
+      let n = 0;
+      for (let i = 0; i < cast.length; i += 1) if (cast[i].id === packId) n += 1;
+      return n;
+    }
+
+    function creatureTilesHtml(items) {
+      if (!items.length) return '<div class="bb-vault-empty">No matching creatures. Try clearing search or picking ALL.</div>';
+      return items.map((p) => {
         const clipCount = Array.isArray(p.clips) ? p.clips.length : 0;
-        const foeActive = Boolean(A._abSandboxFoe && A._abSandboxFoe.id === p.id);
+        const cnt = getCastCount(p.id);
         return '<div class="bb-vault-tile">' +
           '<button type="button" class="bb-vault-thumb-btn" data-vault-inspect-pack="' + esc(p.id) + '" aria-label="Inspect ' + esc(p.label) + '">' +
             '<img class="bb-vault-thumb" src="' + esc(packThumbUrl(p.id)) + '" data-fallback="' + esc(packFallbackUrl(p.id)) + '" loading="lazy" alt="' + esc(p.label) + '" />' +
+            '<canvas class="bb-vault-thumb-canvas" data-thumb-pack="' + esc(p.id) + '" width="220" height="165"></canvas>' +
             '<span class="bb-vault-tile-src ' + srcCls(p.sourceType) + '">' + esc(srcLbl(p.sourceType)) + "</span>" +
+            (cnt > 0 ? '<span class="bb-vault-tile-cnt">×' + cnt + "</span>" : "") +
           "</button>" +
           '<div class="bb-vault-tile-info">' +
             '<div class="bb-vault-tile-name">' + esc(p.label) + "</div>" +
@@ -328,20 +343,36 @@
           "</div>" +
           '<div class="bb-vault-tile-actions">' +
             '<button type="button" class="bb-vault-btn is-play" data-vault-play-hero="' + esc(p.id) + '" aria-label="Play as ' + esc(p.label) + '">PLAY</button>' +
-            '<button type="button" class="bb-vault-btn is-foe ' + (foeActive ? "is-active" : "") + '" data-vault-spawn-foe="' + esc(p.id) + '" aria-label="Spawn ' + esc(p.label) + ' as foe">FOE</button>' +
+            '<button type="button" class="bb-vault-btn is-foe ' + (cnt > 0 ? "is-active" : "") + '" data-vault-spawn-foe="' + esc(p.id) + '" aria-label="Add ' + esc(p.label) + ' to test cell">+ ADD</button>' +
             '<button type="button" class="bb-vault-btn" data-vault-inspect-pack="' + esc(p.id) + '" aria-label="View moves for ' + esc(p.label) + '">VIEW</button>' +
           "</div>" +
         "</div>";
-      }).join("") : '<div class="bb-vault-empty">No matching creatures. Try clearing search or picking ALL.</div>';
+      }).join("");
+    }
+
+    function renderCreaturesGallery(main) {
+      const counts = countByFamily();
+      const famChips = FAMILY_ORDER.filter((fid) => fid === "all" || (counts[fid] || 0) > 0).map((fid) => {
+        const lbl = (FAMILY_LABELS[fid] || fid.toUpperCase()) + " " + (counts[fid] || 0);
+        return '<button type="button" class="bb-vault-fchip ' + (state.familyFilter === fid ? "is-active" : "") + '" data-vault-fam="' + esc(fid) + '" aria-label="Filter ' + esc(lbl) + '">' + esc(lbl) + "</button>";
+      }).join("");
+      const thumbModes = (thumbs && thumbs.MODES) || ["still", "idle", "walk", "run", "attack", "jump", "death", "cycle"];
+      const modeChips = thumbModes.map((m) =>
+        '<button type="button" class="bb-vault-mchip ' + (state.thumbMode === m ? "is-active" : "") + '" data-vault-tmode="' + esc(m) + '" aria-label="Animate thumbnails on ' + esc(m) + '">' + esc(m.toUpperCase()) + "</button>"
+      ).join("");
 
       main.innerHTML =
         '<div class="bb-vault-filterbar">' +
           '<input id="vaultSearchInput" class="bb-vault-input" type="search" value="' + esc(state.search) + '" placeholder="Search creatures, moves..." aria-label="Search creatures" />' +
           '<div class="bb-vault-chipstrip" role="tablist" aria-label="Filter by species family">' + famChips + "</div>" +
         "</div>" +
-        '<div class="bb-vault-grid">' + cardsHtml + "</div>";
+        '<div class="bb-vault-modestrip" role="tablist" aria-label="Thumbnail animation mode">' +
+          '<span class="bb-vault-mode-lbl">ANIM:</span>' + modeChips +
+        "</div>" +
+        '<div class="bb-vault-grid">' + creatureTilesHtml(filteredPacks()) + "</div>";
       bindImgFallbacks(main);
       bindDynamicEvents(main);
+      if (thumbs) thumbs.observeGrid(main.querySelector(".bb-vault-grid"), state.thumbMode);
       const inp = getEl("vaultSearchInput");
       if (inp) inp.addEventListener("input", (ev) => { state.search = ev.target.value; updateGalleryGridOnly(); });
     }
@@ -351,24 +382,10 @@
       if (!main || state.tab !== "cel" || state.inspecting) return;
       const grid = main.querySelector(".bb-vault-grid");
       if (!grid) { renderCreaturesGallery(main); return; }
-      const items = filteredPacks();
-      grid.innerHTML = items.length ? items.map((p) => {
-        const clipCount = Array.isArray(p.clips) ? p.clips.length : 0;
-        const foeActive = Boolean(A._abSandboxFoe && A._abSandboxFoe.id === p.id);
-        return '<div class="bb-vault-tile">' +
-          '<button type="button" class="bb-vault-thumb-btn" data-vault-inspect-pack="' + esc(p.id) + '" aria-label="Inspect ' + esc(p.label) + '">' +
-            '<img class="bb-vault-thumb" src="' + esc(packThumbUrl(p.id)) + '" data-fallback="' + esc(packFallbackUrl(p.id)) + '" loading="lazy" alt="' + esc(p.label) + '" />' +
-            '<span class="bb-vault-tile-src ' + srcCls(p.sourceType) + '">' + esc(srcLbl(p.sourceType)) + "</span>" +
-          "</button>" +
-          '<div class="bb-vault-tile-info"><div class="bb-vault-tile-name">' + esc(p.label) + '</div><div class="bb-vault-tile-sub">' + esc(p.family) + " · " + clipCount + (clipCount === 1 ? " move" : " moves") + "</div></div>" +
-          '<div class="bb-vault-tile-actions">' +
-            '<button type="button" class="bb-vault-btn is-play" data-vault-play-hero="' + esc(p.id) + '" aria-label="Play as ' + esc(p.label) + '">PLAY</button>' +
-            '<button type="button" class="bb-vault-btn is-foe ' + (foeActive ? "is-active" : "") + '" data-vault-spawn-foe="' + esc(p.id) + '" aria-label="Spawn ' + esc(p.label) + ' as foe">FOE</button>' +
-            '<button type="button" class="bb-vault-btn" data-vault-inspect-pack="' + esc(p.id) + '" aria-label="View moves for ' + esc(p.label) + '">VIEW</button>' +
-          "</div></div>";
-      }).join("") : '<div class="bb-vault-empty">No matching creatures.</div>';
+      grid.innerHTML = creatureTilesHtml(filteredPacks());
       bindImgFallbacks(grid);
       bindDynamicEvents(grid);
+      if (thumbs) thumbs.observeGrid(grid, state.thumbMode);
     }
 
     function renderMain() {
@@ -463,6 +480,7 @@
       if (!container) return;
       const onAll = (sel, fn) => container.querySelectorAll(sel).forEach((el) => el.addEventListener("click", () => fn(el)));
       onAll("[data-vault-fam]", (el) => { state.familyFilter = el.getAttribute("data-vault-fam"); renderMain(); });
+      onAll("[data-vault-tmode]", (el) => { state.thumbMode = el.getAttribute("data-vault-tmode") || "idle"; state.animTime = 0; renderMain(); });
       onAll("[data-vault-inspect-pack]", (el) => {
         state.sideAId = el.getAttribute("data-vault-inspect-pack");
         state.clipA = "";
@@ -484,9 +502,12 @@
         const id = el.getAttribute("data-vault-spawn-foe");
         const pInfo = getAllPacks().find((p) => p.id === id) || { id, label: id, family: "quadruped" };
         const rec = state.sheetCache.get(id);
-        if (A.abSandbox && A.abSandbox.setSandboxFoe) {
-          A.abSandbox.setSandboxFoe(id, rec && rec.ready ? rec.meta : null, rec && rec.ready ? rec.img : null, Object.assign({}, pInfo, { celBaseUrl: state.celBaseUrl }));
-          showToast("FOE: " + pInfo.label);
+        if (A.abSandbox) {
+          const fn = A.abSandbox.addSandboxNpc || A.abSandbox.setSandboxFoe;
+          fn(id, rec && rec.ready ? rec.meta : null, rec && rec.ready ? rec.img : null, Object.assign({}, pInfo, { celBaseUrl: state.celBaseUrl }));
+          const total = getCastCount(null);
+          showToast("ADDED: " + pInfo.label + " (" + total + " in cell)");
+          render();
         }
       });
       onAll("[data-vault-use-biome]", (el) => {
@@ -515,6 +536,8 @@
       overlay.classList.toggle("hidden", !state.open);
       if (!state.open) return;
       const creatureCount = getCreaturePacks().length;
+      const castCount = getCastCount(null);
+      const enterBtn = castCount > 0 ? '<button type="button" class="bb-vault-btn is-enter" id="btnVaultEnterCell" aria-label="Enter live test cell with ' + castCount + ' NPCs">CELL (' + castCount + ")</button>" : "";
       const banner = !state.liveConnected && state.loaded ? '<div class="bb-vault-banner">Bundled view (' + creatureCount + " creatures). Open on Pocket Cloud for full CC0 vault, biomes &amp; Omni.</div>" : "";
       overlay.innerHTML =
         '<header class="bb-vault-header">' +
@@ -524,12 +547,14 @@
             '<button type="button" class="bb-vault-tab ' + (state.tab === "biomes" ? "is-active" : "") + '" data-vault-tab="biomes" aria-label="Browse Biomes">BIOMES</button>' +
             '<button type="button" class="bb-vault-tab ' + (state.tab === "omni" ? "is-active" : "") + '" data-vault-tab="omni" aria-label="Browse Omni Studies">OMNI</button>' +
             '<button type="button" class="bb-vault-tab ' + (state.tab === "kg" ? "is-active" : "") + '" data-vault-tab="kg" aria-label="Browse Moveset KG">KG</button>' +
-          "</nav>" +
+          "</nav>" + enterBtn +
           '<button type="button" class="bb-vault-close" id="btnVaultClose" aria-label="Close Vault">✕</button>' +
         "</header>" + banner +
         '<main id="vaultMain" class="bb-vault-main"></main>' +
         '<div id="vaultToast" class="bb-vault-toast ' + (state.toastMsg ? "" : "hidden") + '" role="status" aria-live="polite">' + esc(state.toastMsg) + "</div>";
       overlay.querySelectorAll("[data-vault-tab]").forEach((btn) => btn.addEventListener("click", () => { state.tab = btn.getAttribute("data-vault-tab"); state.inspecting = false; render(); }));
+      const enterEl = getEl("btnVaultEnterCell");
+      if (enterEl) enterEl.addEventListener("click", () => { if (A.abSandbox && A.abSandbox.enterEcosystemCell) A.abSandbox.enterEcosystemCell(); else close(); });
       const closeBtn = getEl("btnVaultClose");
       if (closeBtn) closeBtn.addEventListener("click", close);
       renderMain();
@@ -549,6 +574,7 @@
 
     function close() {
       state.open = false;
+      if (thumbs) thumbs.disconnect();
       const btn = getEl("btnAbVault"); if (btn) btn.classList.remove("bb-ab-on");
       const overlay = getEl("abAnimVault"); if (overlay) overlay.classList.add("hidden");
       return true;
@@ -558,7 +584,8 @@
       get active() { return state.open; },
       open, close, toggle: () => (state.open ? close() : open()),
       reload: () => { state.loaded = false; return loadData(); },
-      getState: () => ({ open: state.open, tab: state.tab, inspecting: state.inspecting, liveConnected: state.liveConnected, sideAId: state.sideAId, sideBId: state.sideBId, packCount: getAllPacks().length, creatureCount: getCreaturePacks().length, omniCount: getOmniEntries().length, movesetCount: ((state.graph && state.graph.movesets) || []).length }),
+      getAllPacks,
+      getState: () => ({ open: state.open, tab: state.tab, inspecting: state.inspecting, thumbMode: state.thumbMode, liveConnected: state.liveConnected, sideAId: state.sideAId, sideBId: state.sideBId, packCount: getAllPacks().length, creatureCount: getCreaturePacks().length, omniCount: getOmniEntries().length, movesetCount: ((state.graph && state.graph.movesets) || []).length }),
     };
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

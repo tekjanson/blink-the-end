@@ -157,7 +157,7 @@
             A.ctx.beginPath(); A.ctx.ellipse(0, th * 0.24, e.radius * 1.05 * sc, e.radius * 0.38 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
             A.ctx.restore();
           }
-          const sbFoe = A._abSandboxFoe && A._abSandboxFoe.id ? A._abSandboxFoe : null;
+          const sbFoe = (e._sbPack && e._sbPack.id) ? e._sbPack : (A._abSandboxFoe && A._abSandboxFoe.id ? A._abSandboxFoe : null);
           let enemyCelId = sbFoe ? sbFoe.id : null;
           if (!enemyCelId && A.castRegistry && A.castRegistry.entries && typeof A.castRegistry.entries === "object") {
             for (const [cid, ent] of Object.entries(A.castRegistry.entries)) {
@@ -176,7 +176,8 @@
             if (!sbFoe && A.celPlayer && A.celPlayer.requestSheet) A.celPlayer.requestSheet(enemyCelId);
             if (A.celPlayer && A.celPlayer.isSheetReady(enemyCelId)) {
               const eSheet = A.celPlayer.getSheet(enemyCelId);
-              const wantE = (foeStun || e.hitFlash > 0) ? "hurt" : ((foeWindup || foeCharging) ? "attack" : (foeSpeed > 16 ? "walk" : "idle"));
+              const wantE = (e._sbPack && e._ecoAnimState) ? e._ecoAnimState
+                : ((foeStun || e.hitFlash > 0) ? "hurt" : ((foeWindup || foeCharging) ? "attack" : (foeSpeed > 16 ? "walk" : "idle")));
               const eClip = (sbFoe && A.abSandbox)
                 ? A.abSandbox.resolveClipForState(eSheet.meta, wantE)
                 : ((foeStun || e.hitFlash > 0) ? "hit"
@@ -184,7 +185,7 @@
                   : (foeSpeed > 16 ? (eSheet.meta.clips.run ? "run" : "walk") : "idle")));
               const eSampled = A.celPlayer.sampleCelClip(eSheet.meta, eClip, g.time + (e.uid || 0) * 0.17, { speedScale: 1 });
               const eDrawH = th * (sbFoe && sbFoe.scaleMult ? sbFoe.scaleMult : 1.15);
-              drewEnemyCel = A.celPlayer.drawCelFrame(A.ctx, eSheet, eSampled.frame, 0, (e.isFlying || e.kind === 11) ? -th * 0.14 : th * 0.24, eDrawH, {
+              drewEnemyCel = A.celPlayer.drawCelFrame(A.ctx, eSheet, eSampled.frame, 0, ((e.isFlying || e.kind === 11) ? -th * 0.14 : th * 0.24) - (e.z || 0) * sc, eDrawH, {
                 facing: foeCard.scaleX < 0 ? -1 : 1,
                 flash: e.hitFlash > 0 ? 0.8 : 0,
                 rimColor: A.paperRimEnabled ? "#f8f4e8" : "",
