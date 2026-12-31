@@ -9,7 +9,8 @@
   function mapCoachToDisplay(mode) {
     if (mode === "bubble") return "compact";
     if (mode === "off") return "off";
-    return "card";
+    if (mode === "card") return "card";
+    return "compact";
   }
 
   function mapDisplayToCoach(mode) {
@@ -50,6 +51,7 @@
     var wasAutoPaused = false;
     var autoStartChecked = false;
     var syncingMenuPrefs = false;
+    var suppressAutoResume = false;
     var lastSnapshotNote = "Local cold-storage ready";
     var lastAutoSaveMs = 0;
 
@@ -336,7 +338,7 @@
       if (!b2eTutorial) return false;
       if (A.audio && A.audio.unlock) A.audio.unlock();
       if (A.closeTitleSubmenu) A.closeTitleSubmenu();
-      if (b2eMenu && b2eMenu.getState().open) b2eMenu.close();
+      if (b2eMenu && b2eMenu.getState().open) closeMenuForAction();
       if (A.engine && A.engine.state && A.engine.state.phase !== "playing") {
         if (A.engine.state.roomCount > 0) A.engine.setPhase("playing");
         else if (A.engine.startRun) A.engine.startRun({ instantBoss: false });
@@ -352,7 +354,7 @@
     }
 
     function getVersionLabel() {
-      var v = A.liveVersion || (A.content && A.content.GAME_VERSION) || (root.__BLINK_STATIC_VERSION__) || "3.0.60";
+      var v = A.liveVersion || (A.content && A.content.GAME_VERSION) || (root.__BLINK_STATIC_VERSION__) || "3.0.61";
       return "v" + String(v).replace(/^v/i, "");
     }
 
@@ -363,9 +365,12 @@
         musicLevel: musicLv,
         tipsMode: mapCoachToDisplay(A.coachTipsMode || "on"),
         touchMode: String(A.touchModePref || "auto"),
+        orientation: String(A.orientPref || "landscape"),
         runRule: String(A.runRulePref || "roguelite"),
         voices: A.voicePref === "on",
         cutscenes: A.storyCutscenesPref === "on",
+        adsEnabled: Boolean(A.adManager && A.adManager.isEnabled && A.adManager.isEnabled()),
+        devMode: Boolean(A.devMode && A.devMode.isEnabled && A.devMode.isEnabled()),
       };
     }
 
@@ -391,12 +396,23 @@
           if (A.syncPauseTouchLabel) A.syncPauseTouchLabel();
           if (A.syncTouchHudAndCoach) A.syncTouchHudAndCoach();
         }
+      } else if (key === "orientation" && A.cycleOrientationPref) {
+        var guardO = 0;
+        while (String(A.orientPref || "landscape") !== val && guardO < 4) {
+          A.cycleOrientationPref();
+          guardO += 1;
+        }
       } else if (key === "runRule" && A.cycleRunRulePref && A.runRulePref !== val) {
         A.cycleRunRulePref();
       } else if (key === "voices" && A.cycleVoicePref && (A.voicePref === "on") !== Boolean(val)) {
         A.cycleVoicePref();
       } else if (key === "cutscenes" && A.cycleStoryCutscenesPref && (A.storyCutscenesPref === "on") !== Boolean(val)) {
         A.cycleStoryCutscenesPref();
+      } else if (key === "adsEnabled" && A.adManager && A.adManager.setEnabled) {
+        A.adManager.setEnabled(Boolean(val));
+        if (A.syncPauseAdsLabel) A.syncPauseAdsLabel();
+      } else if (key === "devMode" && A.devMode && A.devMode.setEnabled) {
+        A.devMode.setEnabled(Boolean(val));
       }
       if (A.syncTitleSettingsLabels) A.syncTitleSettingsLabels();
     }
@@ -429,23 +445,38 @@
             if (A.syncPhaseOverlays) A.syncPhaseOverlays();
           },
           onStartNew: function () {
-            b2eMenu.close();
+            closeMenuForAction();
             if (A.engine && A.engine.startRun) A.engine.startRun({ instantBoss: false });
             if (A.syncPhaseOverlays) A.syncPhaseOverlays();
           },
           onReplayTutorial: function () { startInteractiveTutorial(); },
-          onOpenDeck: function () { b2eMenu.close(); if (A.tryOpenDeck) A.tryOpenDeck(); },
-          onOpenTech: function () { b2eMenu.close(); if (A.tryOpenTech) A.tryOpenTech(); },
-          onOpenInv: function () { b2eMenu.close(); if (A.engine) { A.engine.state.invSel = 0; A.engine.setPhase("inventory"); } if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
-          onOpenCodex: function () { b2eMenu.close(); if (A.engine) A.engine.setPhase("codex"); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
-          onOpenLore: function () { b2eMenu.close(); if (A.engine) A.engine.setPhase("lore"); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
+          onOpenDeck: function () { closeMenuForAction(); if (A.tryOpenDeck) A.tryOpenDeck(); },
+          onOpenTech: function () { closeMenuForAction(); if (A.tryOpenTech) A.tryOpenTech(); },
+          onOpenInv: function () { closeMenuForAction(); if (A.engine) { A.engine.state.invSel = 0; A.engine.setPhase("inventory"); } if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
+          onOpenCodex: function () { closeMenuForAction(); if (A.engine) A.engine.setPhase("codex"); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
+          onOpenLore: function () { closeMenuForAction(); if (A.engine) A.engine.setPhase("lore"); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
+          onOpenBook: function () { closeMenuForAction(); if (A.openBookOverlay) A.openBookOverlay(); },
+          onOpenControls: function () { closeMenuForAction(); if (A.engine) A.engine.setPhase("controls"); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
+          onBossDuel: function () { closeMenuForAction(); if (A.engine && A.engine.startRun) A.engine.startRun({ instantBoss: true }); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
+          onStartDemo: function () { closeMenuForAction(); if (A.engine && A.engine.startDemo) A.engine.startDemo(A.engine.state.demoRunIdx); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
+          onOpenCredits: function () {
+            closeMenuForAction();
+            var cr = root.document && root.document.getElementById ? root.document.getElementById("btnOpenCredits") : null;
+            if (cr && cr.click) cr.click();
+          },
+          onResetWeek: function () {
+            if (A.engine && A.engine.resetWeeklySeason) A.engine.resetWeeklySeason();
+            if (A.clearSavedRun) A.clearSavedRun();
+            closeMenuForAction();
+            if (A.syncTitleDom) A.syncTitleDom();
+          },
           onReturnTitle: function () {
-            b2eMenu.close();
+            closeMenuForAction();
             if (A.saveMidRun) A.saveMidRun();
             if (A.engine) A.engine.setPhase("title");
             if (A.syncPhaseOverlays) A.syncPhaseOverlays();
           },
-          onOpenCoop: function () { b2eMenu.close(); if (A.abP2pCoop && A.abP2pCoop.openPartyDrawer) A.abP2pCoop.openPartyDrawer(); },
+          onOpenCoop: function () { closeMenuForAction(); if (A.abP2pCoop && A.abP2pCoop.openPartyDrawer) A.abP2pCoop.openPartyDrawer(); },
           onSaveWorld: function () { saveWorldSnapshot("menu-save"); },
           onLoadWorld: function () { loadWorldSnapshot(); },
           getStoreInfoLabel: function () {
@@ -460,6 +491,19 @@
           closeOnBackdrop: true,
         });
       }
+      b2eMenu.on("close", function () {
+        if (suppressAutoResume) return;
+        if (A.engine && A.engine.state && A.engine.state.phase === "pause") {
+          A.engine.setPhase("playing");
+          if (A.syncPhaseOverlays) A.syncPhaseOverlays();
+        }
+      });
+    }
+
+    function closeMenuForAction() {
+      if (!b2eMenu) return;
+      suppressAutoResume = true;
+      try { b2eMenu.close(); } finally { suppressAutoResume = false; }
     }
 
     function openB2eMenu(screenId) {
@@ -482,7 +526,7 @@
 
     function closeB2eMenu() {
       if (!b2eMenu) return false;
-      b2eMenu.close();
+      closeMenuForAction();
       return true;
     }
 

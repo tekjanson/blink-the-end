@@ -299,6 +299,9 @@
     const isActiveWorld = phDraw === "playing" || A.engine.state.demoMode || abActive;
     const runRender = () => {
       try {
+        if (A.b2eCampaignVision && A.b2eCampaignVision.sync && A.engine && A.engine.state) {
+          A.b2eCampaignVision.sync(A.engine.state);
+        }
         A.renderCanvas();
       } catch (e) {
         if (!Array.isArray(window.__BB_RENDER_ERRORS__)) window.__BB_RENDER_ERRORS__ = [];

@@ -10,7 +10,7 @@
   }
 
   function syncVersionBadges() {
-    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.60";
+    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.61";
     const label = "v" + String(ver).replace(/^v/i, "");
     if (A.titleVersionBadge) A.titleVersionBadge.textContent = label;
     if (A.pauseVersionBadge) A.pauseVersionBadge.textContent = label;
@@ -222,7 +222,11 @@
     A.loreOverlay.classList.toggle("hidden", ph !== "lore");
     if (A.codexOverlay) A.codexOverlay.classList.toggle("hidden", ph !== "codex");
     if (A.journalNoteOverlay) A.journalNoteOverlay.classList.toggle("hidden", ph !== "journalNote");
-    A.pauseOverlay.classList.toggle("hidden", ph !== "pause");
+    const useB2ePause = Boolean(ph === "pause" && A.b2eMenu && A.openB2eMenu);
+    A.pauseOverlay.classList.toggle("hidden", ph !== "pause" || useB2ePause);
+    if (ph !== "pause" && ph !== "title" && A.b2eMenu && A.b2eMenu.getState && A.b2eMenu.getState().open && A.closeB2eMenu) {
+      A.closeB2eMenu();
+    }
     if (A.bossDraftOverlay) A.bossDraftOverlay.classList.toggle("hidden", ph !== "bossDraft");
     A.endOverlay.classList.toggle("hidden", ph !== "victory" && ph !== "gameover");
     if (ph === "title") A.syncTitleDom();
@@ -245,7 +249,11 @@
       A.uiFocus.ctrlSel = 0;
       A.renderControlsList();
     }
-    else if (ph === "pause") { if (A.saveMidRun) A.saveMidRun(); syncPauseDom(); }
+    else if (ph === "pause") {
+      if (A.saveMidRun) A.saveMidRun();
+      syncPauseDom();
+      if (useB2ePause) A.openB2eMenu("root");
+    }
     else if (ph === "victory" || ph === "gameover") {
       if (enteredNewPhase && A.adManager && A.adManager.recordRunCompleted) A.adManager.recordRunCompleted();
       const preserveRetry = ph === "gameover" && (g.runRule === "retry-floor" || A.runRulePref === "retry-floor") && Boolean(g.floorEntrySnapshot);

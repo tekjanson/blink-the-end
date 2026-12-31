@@ -287,7 +287,10 @@
       var inVision = A._abVisionRoomMode === "vision-hd2d" || Boolean(st && A.abTestCell.active && (st.expId === "vision-hd2d" || st.variantB === "vision-hd2d")) || Boolean(prevRm && prevRm.visionMap);
       if (!inVision || !rm) return;
       var g = A.engine && A.engine.state;
-      var nextId = pickVisionRoomForCoords(g ? g.roomX : 0, g ? g.roomY : 0, g ? g.roomZ : 0, activeRoomId);
+      var inTestCell = Boolean(A.abTestCell && A.abTestCell.active);
+      var nextId = (!inTestCell && A.b2eCampaignVision && A.b2eCampaignVision.getRoomForFloor)
+        ? A.b2eCampaignVision.getRoomForFloor(g ? g.floorNum : 1)
+        : pickVisionRoomForCoords(g ? g.roomX : 0, g ? g.roomY : 0, g ? g.roomZ : 0, activeRoomId);
       activeRoomId = nextId;
       roomFadeT = 0.28;
       lastFadeMs = Date.now();

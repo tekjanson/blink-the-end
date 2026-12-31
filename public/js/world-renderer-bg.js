@@ -303,6 +303,12 @@
       return;
     }
 
+    if (A._b2eVisionPending && !(A.abTestCell && A.abTestCell.active)) {
+      A.ctx.fillStyle = "#080c16";
+      A.ctx.fillRect(0, wy0, W, vh);
+      return;
+    }
+
     // Grounded Boston Architectural Backdrop (Standard mode)
     const skyKey = g.floorNum + ":" + wy0 + ":" + H;
     if (!A.cachedSkyGrad || A.cachedSkyKey !== skyKey) {

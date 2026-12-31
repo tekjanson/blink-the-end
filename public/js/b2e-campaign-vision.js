@@ -4,8 +4,8 @@
 
   // WebView 74 safe: ES5-compatible syntax only (var/function only).
   // Graduates B2E 2.75D Vision Rooms + HD-2D Dynamic Lighting + Normal-Mapped
-  // Sprite Relighting into the main 10-floor Blink the End campaign without
-  // altering procedural campaign room physics, doorways, or collision bounds.
+  // Sprite Relighting into the main 10-floor Blink the End campaign with
+  // immediate Title-screen preloading so classic brick tiles NEVER flash first.
 
   var STORAGE_KEY = "bb.visionLighting.v1";
 
@@ -29,11 +29,13 @@
 
   function hasRoomInRegistry(vr, roomId) {
     if (!vr || !roomId) return false;
-    if (typeof vr.getRoomList === "function") {
-      var list = vr.getRoomList() || [];
-      for (var i = 0; i < list.length; i += 1) {
-        if (list[i] && list[i].id === roomId) return true;
-      }
+    var list = null;
+    if (typeof vr.listRoomIds === "function") list = vr.listRoomIds();
+    else if (typeof vr.getRoomList === "function") list = vr.getRoomList();
+    if (!Array.isArray(list)) return false;
+    for (var i = 0; i < list.length; i += 1) {
+      var entry = list[i];
+      if (entry === roomId || (entry && entry.id === roomId)) return true;
     }
     return false;
   }
@@ -45,6 +47,7 @@
     var saved = "";
     try { if (storage) saved = String(storage.getItem(STORAGE_KEY) || ""); } catch (e) { saved = ""; }
     A.visionLightingPref = (saved === "off") ? "off" : "on";
+    A._b2eVisionPending = false;
 
     var lastRequestedId = "";
     var preloaded = false;
@@ -52,6 +55,21 @@
 
     function savePref() {
       try { if (storage) storage.setItem(STORAGE_KEY, A.visionLightingPref); } catch (e) {}
+    }
+
+    function ensureFloor1First() {
+      var vr = A.abVisionRoom;
+      if (!vr || A.visionLightingPref !== "on") return Promise.resolve();
+      if (!(A.abTestCell && A.abTestCell.active) && typeof vr.setRoom === "function" && vr.getActiveRoomId && vr.getActiveRoomId() !== "vision-mbta-courtyard") {
+        lastRequestedId = "vision-mbta-courtyard";
+        vr.setRoom("vision-mbta-courtyard", true);
+      }
+      if (typeof vr.ensureRoomLoaded === "function") {
+        return vr.ensureRoomLoaded("vision-mbta-courtyard").then(function () {
+          if (A.engine && A.engine.state) sync(A.engine.state);
+        }).catch(function () {});
+      }
+      return Promise.resolve();
     }
 
     function ensurePreloaded() {
@@ -72,7 +90,6 @@
       var vr = A.abVisionRoom;
       if (!vr) return preferred;
       if (hasRoomInRegistry(vr, preferred)) return preferred;
-      // Graceful fallback while new rooms aren't registered yet
       if (floorNum >= 9 && hasRoomInRegistry(vr, "vision-glass-conservatory")) return "vision-glass-conservatory";
       if ((floorNum === 3 || floorNum === 8) && hasRoomInRegistry(vr, "vision-bay3-foundry")) return "vision-bay3-foundry";
       if (hasRoomInRegistry(vr, "vision-mbta-courtyard")) return "vision-mbta-courtyard";
@@ -80,14 +97,18 @@
     }
 
     function sync(gs) {
-      // Never fight the A/B Test Cell when it is active
-      if (A.abTestCell && A.abTestCell.active) return false;
+      if (A.abTestCell && A.abTestCell.active) {
+        A._b2eVisionPending = false;
+        return false;
+      }
       if (!A.abVisionRoom || A.visionLightingPref !== "on") {
+        A._b2eVisionPending = false;
         if (A._abVisionRoomMode === "vision-hd2d") A._abVisionRoomMode = "";
         return false;
       }
       var phase = gs && gs.phase;
       if (phase !== "playing" && phase !== "pause" && phase !== "victory" && phase !== "gameover") {
+        A._b2eVisionPending = false;
         return false;
       }
       ensurePreloaded();
@@ -100,13 +121,15 @@
       }
       var rec = (typeof A.abVisionRoom.getActiveRoom === "function") ? A.abVisionRoom.getActiveRoom() : null;
       if (rec && rec.ready && rec.bgImg && rec.map) {
+        A._b2eVisionPending = false;
         A._abVisionRoomMode = "vision-hd2d";
         if (A.abHd2dLighting && typeof A.abHd2dLighting.setEnabled === "function") {
           A.abHd2dLighting.setEnabled(true);
         }
         return true;
       }
-      // Keep classic renderer active cleanly until room assets finish decoding
+      // Hold clean dark canvas while uncached Vision Room decodes (no old brick flash!)
+      A._b2eVisionPending = true;
       A._abVisionRoomMode = "";
       return false;
     }
@@ -115,8 +138,10 @@
       A.visionLightingPref = (val === "off") ? "off" : "on";
       savePref();
       if (A.visionLightingPref === "off") {
+        A._b2eVisionPending = false;
         A._abVisionRoomMode = "";
       } else if (A.engine && A.engine.state) {
+        ensureFloor1First();
         sync(A.engine.state);
       }
       if (A.syncPauseVisionLabel) A.syncPauseVisionLabel();
@@ -131,6 +156,7 @@
       return {
         pref: A.visionLightingPref,
         active: A._abVisionRoomMode === "vision-hd2d",
+        pending: Boolean(A._b2eVisionPending),
         roomId: (A.abVisionRoom && A.abVisionRoom.getActiveRoomId) ? A.abVisionRoom.getActiveRoomId() : "",
         floorMap: Object.assign({}, FLOOR_ROOM_MAP),
       };
@@ -148,8 +174,9 @@
       getStatus: getStatus,
     };
 
-    // Kick off non-blocking preload in browser runtime
-    if (A.engine && A.engine.state && (A.engine.state.phase === "playing" || A.engine.state.roomCount > 0)) {
+    // Preload Floor 1 immediately at boot (Title screen) so START GAME never flashes old brick!
+    if (A.visionLightingPref === "on" && A.abVisionRoom) {
+      ensureFloor1First();
       ensurePreloaded();
     }
   };

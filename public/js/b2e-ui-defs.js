@@ -3,7 +3,8 @@
   root.BlinkClient = root.BlinkClient || {};
 
   // WebView 74 safe: ES5-compatible syntax only (var/function only).
-  // Declarative B2E v1.3.0 milestone-gated tutorial sequences & menu screens for Blink the End.
+  // Declarative B2E v1.3.0 milestone-gated tutorial sequences & unified primary menu screens
+  // for Blink the End (replaces legacy Pause, Settings, and More overlays).
 
   function buildTutorialSequences(isTouchFn) {
     function maybeTarget(selector, anchor) {
@@ -127,8 +128,8 @@
     return {
       root: {
         id: "root",
-        title: "Blink the End",
-        subtitle: "Quick Command Hub",
+        title: "Paused",
+        subtitle: "Blink the End",
         badge: h.versionLabel,
         layout: menuMod.LAYOUTS.HUB,
         sections: [
@@ -153,6 +154,7 @@
                 id: "start-new",
                 label: "Start New Run",
                 emphasis: "secondary",
+                hidden: function (c) { return c.context.isPlaying(); },
                 onSelect: h.onStartNew,
               },
             ],
@@ -161,10 +163,33 @@
             id: "hub",
             layout: "grid",
             items: [
-              { id: "nav-settings", kind: "submenu", label: "Settings", description: "Audio, lighting & tips", target: "settings" },
-              { id: "nav-loadouts", kind: "submenu", label: "Loadouts & Archives", description: "Deck, Tech & Lore", target: "loadouts" },
+              { id: "nav-loadouts", kind: "submenu", label: "Loadouts & Archives", description: "Deck, Tech, Gear & Lore", target: "loadouts" },
+              { id: "nav-settings", kind: "submenu", label: "Settings", description: "Audio, lighting & controls", target: "settings" },
               { id: "nav-world", kind: "submenu", label: "Co-op & Cloud Saves", description: "Waymark party & Drive", target: "world" },
               { id: "replay-tut", label: "How to Play", description: "Interactive Field Briefing", onSelect: h.onReplayTutorial },
+            ],
+          },
+          {
+            id: "session",
+            label: "Session",
+            layout: "grid",
+            items: [
+              {
+                id: "p-restart",
+                label: "Restart Run",
+                emphasis: "danger",
+                hidden: function (c) { return !c.context.isPlaying(); },
+                confirm: { title: "Restart Run?", message: "Current floor progress will be lost.", confirmLabel: "Restart" },
+                onSelect: h.onStartNew,
+              },
+              {
+                id: "p-title",
+                label: "Save & Title",
+                emphasis: "subtle",
+                hidden: function (c) { return !c.context.isPlaying(); },
+                confirm: { title: "Leave Run?", message: "Save and return to the title screen.", confirmLabel: "Leave" },
+                onSelect: h.onReturnTitle,
+              },
             ],
           },
         ],
@@ -172,15 +197,71 @@
       settings: {
         id: "settings",
         title: "Settings",
+        subtitle: "Audio, Display, Controls & Profile",
         layout: menuMod.LAYOUTS.LIST,
-        items: [
-          { id: "s-vision", kind: "toggle", label: "2.75D Vision Lighting", key: "visionLighting", value: true },
-          { id: "s-music", kind: "cycle", label: "Music", key: "musicLevel", options: [{ value: "on", label: "ON" }, { value: "soft", label: "Soft" }, { value: "off", label: "OFF" }], value: "on" },
-          { id: "s-tips", kind: "cycle", label: "Tutorial Tips", key: "tipsMode", options: [{ value: "card", label: "Card" }, { value: "compact", label: "Bubble" }, { value: "off", label: "OFF" }], value: "card" },
-          { id: "s-touch", kind: "cycle", label: "Touch Controls", key: "touchMode", options: ["auto", "on", "off"], value: "auto" },
-          { id: "s-rule", kind: "cycle", label: "Run Rules", key: "runRule", options: [{ value: "roguelite", label: "Roguelite" }, { value: "retry-floor", label: "Retry Floor" }], value: "roguelite" },
-          { id: "s-voices", kind: "toggle", label: "Character Voices", key: "voices", value: false },
-          { id: "s-cutscenes", kind: "toggle", label: "Story Cutscenes", key: "cutscenes", value: true },
+        sections: [
+          {
+            id: "display-audio",
+            label: "Audio & Display",
+            items: [
+              { id: "s-vision", kind: "toggle", label: "2.75D Vision Lighting", key: "visionLighting", value: true },
+              { id: "s-music", kind: "cycle", label: "Music", key: "musicLevel", options: [{ value: "on", label: "ON" }, { value: "soft", label: "Soft" }, { value: "off", label: "OFF" }], value: "on" },
+              { id: "s-tips", kind: "cycle", label: "Tutorial Tips", key: "tipsMode", options: [{ value: "compact", label: "Compact" }, { value: "card", label: "Card" }, { value: "off", label: "OFF" }], value: "compact" },
+              { id: "s-touch", kind: "cycle", label: "Touch Controls", key: "touchMode", options: ["auto", "on", "off"], value: "auto" },
+              { id: "s-orient", kind: "cycle", label: "Screen Orientation", key: "orientation", options: [{ value: "landscape", label: "Landscape" }, { value: "portrait", label: "Portrait" }, { value: "auto", label: "Auto" }], value: "landscape" },
+              { id: "s-rule", kind: "cycle", label: "Run Rules", key: "runRule", options: [{ value: "roguelite", label: "Roguelite" }, { value: "retry-floor", label: "Retry Floor" }], value: "roguelite" },
+              { id: "s-voices", kind: "toggle", label: "Character Voices", key: "voices", value: false },
+              { id: "s-cutscenes", kind: "toggle", label: "Story Cutscenes", key: "cutscenes", value: true },
+            ],
+          },
+          {
+            id: "controls-profile",
+            label: "Controls & Profile",
+            items: [
+              { id: "s-ctrl", label: "Keybinds & Controls", description: "Configure gamepad, keyboard & touch", onSelect: h.onOpenControls },
+              { id: "s-ads", kind: "toggle", label: "Fair Intermission Ads", key: "adsEnabled", value: false },
+              { id: "s-dev", kind: "toggle", label: "Dev / Tester Mode", key: "devMode", value: false },
+              {
+                id: "s-reset-week",
+                label: "Reset This Week",
+                emphasis: "danger",
+                confirm: { title: "Reset Weekly Progress?", message: "Clears this week's season deck and boss unlock rank.", confirmLabel: "Reset Week" },
+                onSelect: h.onResetWeek,
+              },
+            ],
+          },
+        ],
+      },
+      more: {
+        id: "more",
+        title: "More Modes & Archives",
+        subtitle: "Story, Codex, Modes & Credits",
+        layout: menuMod.LAYOUTS.GRID,
+        sections: [
+          {
+            id: "story",
+            label: "Story & Archives",
+            layout: "grid",
+            items: [
+              { id: "m-lore", label: "Lore & Story", description: "24 Notes · 11 Chapters", onSelect: h.onOpenLore },
+              { id: "m-codex", label: "Machine Codex", description: "Bestiary & weaknesses", onSelect: h.onOpenCodex },
+              { id: "m-book", label: "Read The End of Us", description: "Companion novel reader", onSelect: h.onOpenBook },
+            ],
+          },
+          {
+            id: "modes",
+            label: "Modes & Tools",
+            layout: "grid",
+            items: [
+              { id: "m-deck", label: "Deck Builder", description: "Season & Eternal loadouts", onSelect: h.onOpenDeck },
+              { id: "m-boss", label: "Boss Duel", description: "Floor 10 Steward Sanctum", emphasis: "danger", onSelect: h.onBossDuel },
+              { id: "m-demo", label: "Live Demo", description: "Watch AI run", onSelect: h.onStartDemo },
+              { id: "m-coop", label: "Co-op Party", description: "Waymark multiplayer", onSelect: h.onOpenCoop },
+              { id: "m-world", kind: "submenu", label: "Cloud Saves", description: "Drive run snapshots", target: "world" },
+              { id: "m-tut", label: "How to Play", description: "Interactive briefing", onSelect: h.onReplayTutorial },
+              { id: "m-credits", label: "Credits & Licenses", description: "B2E Engine attribution", onSelect: h.onOpenCredits },
+            ],
+          },
         ],
       },
       loadouts: {
@@ -197,28 +278,7 @@
               { id: "l-inv", label: "Gear / Inventory", onSelect: h.onOpenInv },
               { id: "l-codex", label: "Machine Codex", onSelect: h.onOpenCodex },
               { id: "l-lore", label: "Story & Lore", onSelect: h.onOpenLore },
-            ],
-          },
-          {
-            id: "session",
-            label: "Session",
-            items: [
-              {
-                id: "l-restart",
-                label: "Restart Run",
-                emphasis: "danger",
-                hidden: function (c) { return !c.context.isPlaying(); },
-                confirm: { title: "Restart Run?", message: "Current floor progress will be lost.", confirmLabel: "Restart" },
-                onSelect: h.onStartNew,
-              },
-              {
-                id: "l-title",
-                label: "Return to Title",
-                emphasis: "subtle",
-                hidden: function (c) { return !c.context.isPlaying(); },
-                confirm: { title: "Leave Run?", message: "Return to the title screen.", confirmLabel: "Leave" },
-                onSelect: h.onReturnTitle,
-              },
+              { id: "l-book", label: "Read Novel", onSelect: h.onOpenBook },
             ],
           },
         ],

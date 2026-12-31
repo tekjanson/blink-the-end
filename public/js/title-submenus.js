@@ -165,8 +165,16 @@
     }
 
     if (btnTitleCharacter) btnTitleCharacter.addEventListener("click", () => { A.audio.unlock(); openTitleSubmenu("character"); });
-    if (btnTitleSettings) btnTitleSettings.addEventListener("click", () => { A.audio.unlock(); openTitleSubmenu("settings"); });
-    if (btnTitleMore) btnTitleMore.addEventListener("click", () => { A.audio.unlock(); openTitleSubmenu("more"); });
+    if (btnTitleSettings) btnTitleSettings.addEventListener("click", () => {
+      A.audio.unlock();
+      if (A.openB2eMenu) { A.titleSubmenu = ""; syncSubmenuOverlays(); A.openB2eMenu("settings"); }
+      else openTitleSubmenu("settings");
+    });
+    if (btnTitleMore) btnTitleMore.addEventListener("click", () => {
+      A.audio.unlock();
+      if (A.openB2eMenu) { A.titleSubmenu = ""; syncSubmenuOverlays(); A.openB2eMenu("more"); }
+      else openTitleSubmenu("more");
+    });
 
     if (btnCharClose) btnCharClose.addEventListener("click", () => closeTitleSubmenu());
     if (btnCharStart) btnCharStart.addEventListener("click", () => {
