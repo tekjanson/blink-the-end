@@ -155,6 +155,9 @@
   A.engine = window.ArenaForgeEngine.createEngine({
     content: A.content,
     onSfx: (name) => A.audio.play(name),
+    onEnemyHit: (hit) => {
+      if (A.abP2pCoop && A.abP2pCoop.reportLocalHit) A.abP2pCoop.reportLocalHit(hit);
+    },
     onProgressionChange: (prog) => persistProgression(prog),
     onLoreUnlock: (relicId) => {
       apiFetch("./api/lore/unlock", {
@@ -236,8 +239,8 @@
     if (A.syncTitleSettingsLabels) A.syncTitleSettingsLabels();
     return A.runRulePref;
   }
-  // Row 86: Cutscenes default OFF so runs start immediately without jarring intro video/audio
-  A.storyCutscenesPref = "off";
+  // Story cutscenes default ON for first-time players (explicit saved "off" is respected; demo/test-cell/co-op skip)
+  A.storyCutscenesPref = "on";
   try {
     const csPref = window.localStorage.getItem("bb.storyCutscenes.v1");
     if (csPref === "on" || csPref === "off") A.storyCutscenesPref = csPref;

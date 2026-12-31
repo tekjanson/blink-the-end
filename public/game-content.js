@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const GAME_VERSION = "3.0.59";
+  const GAME_VERSION = "3.0.60";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;
@@ -102,8 +102,8 @@
       id: "bonk-knight", name: "Hull Breacher (Arthur)", hp: 94, speed: 318, armor: 1, startGun: 1, spriteKey: "hero-bonk-knight", color: "#f97316",
       unlockMeta: { starter: false, storyFloor: 5, cutsceneId: 7, hint: "Reach Floor 5 (Meet Arthur in Ch. 5) or Beat the Game" },
       traitName: "Juggernaut", traitIcon: "shield", traitDesc: "+25% Armor from gear & Wall-Slams grant +8 Shield",
-      hudBladeLabel: "CLEAVER",
-      kitSummary: "MOVE: Seismic Jump-Slam  •  ATK: Heavy Cleave & Earthbreaker",
+      hudBladeLabel: "PIPE WRENCH",
+      kitSummary: "MOVE: Seismic Jump-Slam  •  ATK: Heavy Pipe-Wrench Cleave & Earthbreaker",
       moveKit: { style: "juggernaut", accelK: 19, decelK: 24, jumpMult: 0.92, gravMult: 1.24, maxAirJumps: 0, airJumpPower: 0, stompRadius: 128, hoverZ: 0, trailColor: "#f97316" },
       attackKit: { style: "seismic-cleave", cd: 0.44, dur: 0.24, range: 140, closeR: 66, coneDot: -0.25, dmgMult: 1.40, finisherMult: 1.32, kb: 560, lunge: 70, poise: true, pierceBeam: false, chainCount: 0 },
       animKit: { style: "juggernaut", strideFreq: 0.92, hopAmp: 2.8, idleFreq: 2.0, idleAmp: 1.6, maxLean: 8, bankMult: 0.55, hoverBase: 0, stepDustColor: "#fdba74", stepDustInterval: 0.30 },
@@ -112,8 +112,8 @@
       id: "auto-striker", name: "Fault Tracer (Lexi)", hp: 82, speed: 348, armor: 0, startGun: 2, spriteKey: "hero-auto-striker", color: "#a855f7",
       unlockMeta: { starter: false, storyFloor: 2, cutsceneId: 5, hint: "Beat Floor 1 Boss (Meet Lexi in Ch. 2) or Beat the Game" },
       traitName: "Lock-On", traitIcon: "bolt", traitDesc: "Every 3rd shot Exposes target & +10% speed while firing",
-      hudBladeLabel: "VOLT LANCE",
-      kitSummary: "MOVE: Cyber-Skate Drift  •  ATK: High-Power Piercing Volt-Lance",
+      hudBladeLabel: "VOLT WRENCH",
+      kitSummary: "MOVE: Cyber-Skate Drift  •  ATK: Piercing Volt-Wrench Arc",
       moveKit: { style: "skater", accelK: 34, decelK: 14, jumpMult: 1.08, gravMult: 0.98, maxAirJumps: 0, airJumpPower: 0, stompRadius: 0, hoverZ: 0, trailColor: "#a855f7" },
       attackKit: { style: "volt-lance", cd: 0.30, dur: 0.16, range: 158, closeR: 48, coneDot: 0.72, beamHalfW: 34, dmgMult: 1.18, finisherMult: 1.32, kb: 240, lunge: 195, recoilBack: 130, poise: false, pierceBeam: true, chainCount: 0 },
       animKit: { style: "skater", strideFreq: 1.30, hopAmp: 1.1, idleFreq: 5.4, idleAmp: 1.4, maxLean: 20, bankMult: 1.45, hoverBase: 0, stepDustColor: "#d8b4fe", stepDustInterval: 0.15 },
@@ -122,8 +122,8 @@
       id: "data-breaker", name: "Arc Weaver (Dr. Miller)", hp: 88, speed: 334, armor: 1, startGun: 3, spriteKey: "hero-data-breaker", color: "#facc15",
       unlockMeta: { starter: false, storyFloor: 10, cutsceneId: 4, hint: "Beat The Steward AI (Meet Dr. Miller at the Summit)" },
       traitName: "Elementalist", traitIcon: "spark", traitDesc: "+20% Cryo/Static/Burn damage & +15% Scrap Find",
-      hudBladeLabel: "ARC LASH",
-      kitSummary: "MOVE: Mag-Lev Float  •  ATK: Chain-Arc Conduit Lash",
+      hudBladeLabel: "ARC GAUNTLETS",
+      kitSummary: "MOVE: Mag-Lev Float  •  ATK: Chain-Arc Conduit Gauntlets",
       moveKit: { style: "levitator", accelK: 25, decelK: 18, jumpMult: 1.12, gravMult: 0.72, maxAirJumps: 0, airJumpPower: 0, stompRadius: 0, hoverZ: 7, trailColor: "#facc15" },
       attackKit: { style: "arc-whip", cd: 0.32, dur: 0.20, range: 148, closeR: 54, coneDot: 0.18, dmgMult: 1.05, finisherMult: 1.26, kb: 300, lunge: 55, poise: false, pierceBeam: false, chainCount: 1, chainRange: 135 },
       animKit: { style: "levitator", strideFreq: 1.05, hopAmp: 0.0, idleFreq: 2.9, idleAmp: 4.2, maxLean: 11, bankMult: 0.90, hoverBase: 7, stepDustColor: "#fef08a", stepDustInterval: 0.20 },
@@ -625,7 +625,7 @@
     {
       id: 13,
       imageKey: "briefing-skyblink",
-      posterSrc: "./assets/briefing-glide.jpg",
+      posterSrc: "./assets/briefing-skyblink.jpg",
       category: "tutorial",
       relicIds: [],
       title: "FIELD BRIEFING: SKY-BLINK & RELAYS",
@@ -667,7 +667,7 @@
     {
       id: 16,
       imageKey: "briefing-parry",
-      posterSrc: "./assets/briefing-glide.jpg",
+      posterSrc: "./assets/briefing-parry.jpg",
       category: "tutorial",
       relicIds: [],
       title: "FIELD BRIEFING: PARRY & TAG FUSIONS",
@@ -1361,22 +1361,22 @@
       { name: "Thermal Phase Knife",   shortTag: "LONG EMBER",    mod: "ember-edge",    iconKind: "knife",   color: "#f472b6", cdMult: 0.95, reachBonus: 22, desc: "Extended arc · Ignites Burn + Crit" },
     ],
     "auto-striker": [
-      { name: "Cryo-Tipped Lance",     shortTag: "LONG SKEWER",   mod: "cryo-skewer",   iconKind: "lance",   color: "#67e8f9", cdMult: 0.96, reachBonus: 34, desc: "Hyper-long freezing pierce thrust" },
-      { name: "Halberd Spear-Sword",   shortTag: "WIDE SWEEP",    mod: "halberd-sweep", iconKind: "lance",   color: "#fb923c", cdMult: 1.00, reachBonus: 14, desc: "Wide halberd beam + heavy knockback" },
-      { name: "Capacitor Volt-Lance",  shortTag: "RAIL BOLT",     mod: "overload-bolt", iconKind: "lance",   color: "#38bdf8", cdMult: 0.94, reachBonus: 12, desc: "3rd thrust fires piercing rail bolt" },
-      { name: "Thermal Rail-Glaive",   shortTag: "SOLAR PIERCE",  mod: "solar-glaive",  iconKind: "lance",   color: "#c084fc", cdMult: 0.95, reachBonus: 24, desc: "Blazing glaive thrust ignites Burn" },
+      { name: "Cryo-Tipped Wrench",    shortTag: "FROST ARC",     mod: "cryo-skewer",   iconKind: "lance",   color: "#67e8f9", cdMult: 0.96, reachBonus: 34, desc: "Long freezing wrench lunge thrust" },
+      { name: "Heavy Clinic Wrench",   shortTag: "WIDE SWEEP",    mod: "halberd-sweep", iconKind: "lance",   color: "#fb923c", cdMult: 1.00, reachBonus: 14, desc: "Wide wrench sweep + heavy knockback" },
+      { name: "Capacitor Arc-Wrench",  shortTag: "RAIL BOLT",     mod: "overload-bolt", iconKind: "lance",   color: "#38bdf8", cdMult: 0.94, reachBonus: 12, desc: "3rd swing fires piercing rail bolt" },
+      { name: "Thermal Rail-Wrench",   shortTag: "SOLAR PIERCE",  mod: "solar-glaive",  iconKind: "lance",   color: "#c084fc", cdMult: 0.95, reachBonus: 24, desc: "Blazing wrench lunge ignites Burn" },
     ],
     "bonk-knight": [
-      { name: "Cryo-Weighted Cleaver", shortTag: "FROST SLAM",    mod: "frost-cleave",  iconKind: "cleaver", color: "#67e8f9", cdMult: 0.96, reachBonus: 8,  desc: "Heavy cleave chills & slows crowds" },
-      { name: "Seismic Breaker Maul",  shortTag: "SHOCKWAVE",     mod: "earthshaker",   iconKind: "cleaver", color: "#fb923c", cdMult: 1.00, reachBonus: 14, desc: "Finisher unleashes 190px shockwave" },
-      { name: "Arc-Welded Greatcleaver", shortTag: "SHIELD BREAK", mod: "arc-cleave",   iconKind: "cleaver", color: "#38bdf8", cdMult: 0.94, reachBonus: 10, desc: "Shatters shields + arcs Static" },
-      { name: "Furnace Warcleaver",    shortTag: "SLAG WAVE",     mod: "slag-burst",    iconKind: "cleaver", color: "#f97316", cdMult: 0.98, reachBonus: 18, desc: "Finisher blasts molten Burn wave" },
+      { name: "Cryo-Weighted Wrench",  shortTag: "FROST SLAM",    mod: "frost-cleave",  iconKind: "cleaver", color: "#67e8f9", cdMult: 0.96, reachBonus: 8,  desc: "Heavy pipe-wrench chills & slows crowds" },
+      { name: "Seismic Breaker Wrench",shortTag: "SHOCKWAVE",     mod: "earthshaker",   iconKind: "cleaver", color: "#fb923c", cdMult: 1.00, reachBonus: 14, desc: "Finisher unleashes 190px shockwave" },
+      { name: "Arc-Welded Pipe Wrench",shortTag: "SHIELD BREAK",  mod: "arc-cleave",    iconKind: "cleaver", color: "#38bdf8", cdMult: 0.94, reachBonus: 10, desc: "Shatters shields + arcs Static" },
+      { name: "Furnace Breaker Wrench",shortTag: "SLAG WAVE",     mod: "slag-burst",    iconKind: "cleaver", color: "#f97316", cdMult: 0.98, reachBonus: 18, desc: "Finisher blasts molten Burn wave" },
     ],
     "data-breaker": [
-      { name: "Cryo-Conduit Rod",      shortTag: "FROST CHAIN",   mod: "frost-chain",   iconKind: "staff",   color: "#67e8f9", cdMult: 0.95, reachBonus: 10, desc: "+1 Chain hop · Chills linked foes" },
-      { name: "Kinetic Relay Staff",   shortTag: "REPULSOR",      mod: "repulsor-lash", iconKind: "staff",   color: "#fb923c", cdMult: 0.96, reachBonus: 16, desc: "Wide repulsor sweep blasts foes back" },
-      { name: "Tesla Coil Staff",      shortTag: "TRIPLE CHAIN",  mod: "tesla-chain",   iconKind: "staff",   color: "#38bdf8", cdMult: 0.94, reachBonus: 12, desc: "+2 Chain hops at +45px range" },
-      { name: "Solar Arc Scepter",     shortTag: "CONDUIT ORB",   mod: "prismatic-orb", iconKind: "staff",   color: "#facc15", cdMult: 0.95, reachBonus: 14, desc: "Finisher fires piercing conduit orb" },
+      { name: "Cryo-Conduit Gauntlets",   shortTag: "FROST CHAIN",  mod: "frost-chain",   iconKind: "staff",   color: "#67e8f9", cdMult: 0.95, reachBonus: 10, desc: "+1 Chain hop · Chills linked foes" },
+      { name: "Kinetic Relay Gauntlets",  shortTag: "REPULSOR",     mod: "repulsor-lash", iconKind: "staff",   color: "#fb923c", cdMult: 0.96, reachBonus: 16, desc: "Wide repulsor pulse blasts foes back" },
+      { name: "Tesla Coil Gauntlets",     shortTag: "TRIPLE CHAIN", mod: "tesla-chain",   iconKind: "staff",   color: "#38bdf8", cdMult: 0.94, reachBonus: 12, desc: "+2 Chain hops at +45px range" },
+      { name: "Solar Arc Gauntlets",      shortTag: "CONDUIT ORB",  mod: "prismatic-orb", iconKind: "staff",   color: "#facc15", cdMult: 0.95, reachBonus: 14, desc: "Finisher fires piercing conduit orb" },
     ],
   };
 

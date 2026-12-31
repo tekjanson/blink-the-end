@@ -379,8 +379,8 @@
       var rec = getActiveRoom();
       if (!rec || !rec.ready || !rec.bgImg) return false;
       var m = rec.map || {};
-      var rw = m.roomW || rc.ROOM_W || 1920;
-      var rh = m.roomH || rc.ROOM_H || 1080;
+      var rw = rc.ROOM_W || m.roomW || 1920;
+      var rh = rc.ROOM_H || m.roomH || 1080;
       var camInfo = { cx: (rc.rCamX || 0) + (rc.effViewW || rw) * 0.5, cy: (rc.rCamY || 0) + (rc.effViewH || rh) * 0.5 };
       var src = (A.abHd2dLighting && A.abHd2dLighting.isEnabled())
         ? A.abHd2dLighting.renderLitRoomToCanvas(rec, rc.g, (rc.g && rc.g.time) || 0, camInfo)

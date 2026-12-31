@@ -164,6 +164,9 @@
 
       if (!Number.isFinite(d)) d = 0;
       e.hp -= d; e.hitFlash = 0.1;
+      if (opts && typeof opts.onEnemyHit === "function" && d > 0) {
+        opts.onEnemyHit({ enemyUid: e.uid, enemyIdx: g.enemies.indexOf(e), dmg: d, fromBlink: Boolean(fromBlink), px: g.px, py: g.py });
+      }
       if (kb > 0 && !guarded) {
         const res = e.kind >= 7 ? 0.15 : (e.kind === 1 ? 0.42 : 1);
         e.kbX += Math.cos(kbAng) * kb * res; e.kbY += Math.sin(kbAng) * kb * res;

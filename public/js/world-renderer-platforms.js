@@ -6,8 +6,8 @@
   function renderWorldPlatforms(rc) {
     const { g, L, W, H, wy0, rm, biome, sc, sxScale, syScale, WX, WY, P3, depthItems, getBoxScreenBounds, drawBoxShadow, drawQuadTex, drawFacetedBox3D, drawFacetedGem3D, rigAtlas } = rc;
     let orderSeq = rc.orderSeq;
-    // Experimental Vision HD-2D painted elevated platform cutouts (Test Cell Side B only)
-    const visionPlatsDrawn = (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.drawVisionPlatforms)
+    // Experimental Vision HD-2D painted elevated platform cutouts (Vision-native sandbox rooms only)
+    const visionPlatsDrawn = (A._abVisionRoomMode === "vision-hd2d" && rm && rm.visionMap && A.abVisionRoom && A.abVisionRoom.drawVisionPlatforms)
       ? A.abVisionRoom.drawVisionPlatforms(rc)
       : false;
     // Elevated Solid & Floating 2D Architectural Platforms (pre-baked biome textures + hover thrusters)

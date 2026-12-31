@@ -23,7 +23,9 @@
   var HANDSHAKE_ENC_PREFIX = "\uD83D\uDD10HND:";
   var MSG = {
     PRESENCE: "presence", HERO_STATE: "hero_state", WORLD_SNAP: "world_snap",
-    ROOM_SYNC: "room_sync", PING: "ping", PONG: "pong", BYE: "bye",
+    ROOM_SYNC: "room_sync", RUN_SYNC: "run_sync", GUEST_HIT: "guest_hit",
+    DOOR_SYNC: "door_sync", LOOT_SYNC: "loot_sync",
+    PING: "ping", PONG: "pong", BYE: "bye",
   };
 
   function makePeerId() {

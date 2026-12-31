@@ -79,8 +79,9 @@
     const rm = A.engine.curRoom(), biome = BIOMES[g.floorNum - 1];
     const vRec = (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.getActiveRoom) ? A.abVisionRoom.getActiveRoom() : null;
     const isVisionActive = Boolean(vRec && vRec.ready && vRec.bgImg && vRec.map);
-    const activeRoomW = isVisionActive ? (vRec.map.roomW || 1920) : ROOM_W;
-    const activeRoomH = isVisionActive ? (vRec.map.roomH || 1080) : ROOM_H;
+    const isVisionNativeRoom = Boolean(isVisionActive && rm && rm.visionMap);
+    const activeRoomW = isVisionNativeRoom ? (vRec.map.roomW || 1920) : ROOM_W;
+    const activeRoomH = isVisionNativeRoom ? (vRec.map.roomH || 1080) : ROOM_H;
     // Row 34: full-bleed world canvas from y=0 with floating HUD pills overlaid (no black top band)
     const wy0 = 0, vh = Math.max(120, H);
     // Uniform 1:1 world scale — fills portrait iPhone, 4:3 Retroid, and 16:9 desktop with zero empty slab
@@ -284,7 +285,8 @@
         A.ctx.restore();
       }
       if (g.blinkAiming) { A.ctx.fillStyle = "rgba(8,24,44,0.42)"; A.ctx.fillRect(0, wy0, W, vh); }
-      if (A.abVisionRoom.drawVisionDoorways) A.abVisionRoom.drawVisionDoorways(rc);
+      if (isVisionNativeRoom && A.abVisionRoom.drawVisionDoorways) A.abVisionRoom.drawVisionDoorways(rc);
+      else if (A.drawRoomDoors) A.drawRoomDoors(A.ctx, g, rm, biome, WX, WY, sxScale, syScale, sc, L);
       if (rm.type === ROOM_COMBAT && !rm.cleared && rm.objType === OBJ_KOTH) {
         const kx = WX(rm.kothX), ky = WY(rm.kothY), kr = rm.kothR * sxScale;
         const pIn = Math.hypot(g.px - rm.kothX, g.py - rm.kothY) <= rm.kothR;

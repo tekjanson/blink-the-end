@@ -1,25 +1,25 @@
 {
   "schemaVersion": 2,
   "id": "enemy-swarmer",
-  "label": "Swarmer",
+  "label": "Oak St. Sweeper",
   "template": "enemy-12",
   "stylePack": "boston-bastion-ink",
   "image": "enemy-swarmer-cel12.png",
-  "qaImage": "enemy-swarmer-cel12-qa.png",
-  "previewWebp": "enemy-swarmer-cel12-preview.webp",
+  "qaImage": "enemy-swarmer-oak-cel12-qa.png",
+  "previewWebp": "enemy-swarmer-oak-cel12-preview.webp",
   "frameCount": 12,
   "cols": 12,
   "rows": 1,
-  "frameW": 192,
-  "frameH": 192,
+  "frameW": 256,
+  "frameH": 256,
   "anchorMode": "bottom-center",
   "anchor": {
     "x": 0.5,
     "y": 0.92
   },
-  "baseScale": 0.47334,
-  "sourceSeedHash": "848592715211cf7d",
-  "luminanceFactor": 1.057,
+  "baseScale": 0.60502,
+  "sourceSeedHash": "b1d82c9a7984c02b",
+  "luminanceFactor": 1.014,
   "clips": {
     "idle": {
       "frames": [
@@ -88,207 +88,557 @@
   "frames": [
     {
       "empty": false,
-      "scale": 0.449,
+      "scale": 0.605,
       "box": [
-        8,
-        30,
-        183,
-        176
+        18,
+        38,
+        242,
+        235
       ],
-      "w": 176,
-      "h": 147,
-      "comX": 93.15,
-      "comY": 87.03,
-      "opaque": 11284,
+      "w": 225,
+      "h": 198,
+      "comX": 127.97,
+      "comY": 137.46,
+      "opaque": 20069,
+      "landmarks": {
+        "bodyLengthNorm": 0.8789,
+        "bodyHeightNorm": 0.7734,
+        "frontTip": [
+          0.8869,
+          0.671
+        ],
+        "rearTip": [
+          0.1208,
+          0.6977
+        ],
+        "topTip": [
+          0.505,
+          0.177
+        ],
+        "headCenter": [
+          0.7533,
+          0.5278
+        ],
+        "footLeft": [
+          0.2969,
+          0.8848
+        ],
+        "footRight": [
+          0.9219,
+          0.8293
+        ],
+        "footSpanNorm": 0.625
+      },
       "idx": 0,
       "slot": "idle_a"
     },
     {
       "empty": false,
-      "scale": 0.4733,
+      "scale": 0.605,
       "box": [
-        8,
-        33,
-        183,
-        176
+        18,
+        43,
+        243,
+        235
       ],
-      "w": 176,
-      "h": 144,
-      "comX": 91.76,
-      "comY": 90.52,
-      "opaque": 11857,
+      "w": 226,
+      "h": 193,
+      "comX": 128.25,
+      "comY": 140.39,
+      "opaque": 19909,
+      "landmarks": {
+        "bodyLengthNorm": 0.8828,
+        "bodyHeightNorm": 0.7539,
+        "frontTip": [
+          0.8914,
+          0.6735
+        ],
+        "rearTip": [
+          0.1095,
+          0.712
+        ],
+        "topTip": [
+          0.5051,
+          0.1965
+        ],
+        "headCenter": [
+          0.7611,
+          0.5458
+        ],
+        "footLeft": [
+          0.2969,
+          0.8828
+        ],
+        "footRight": [
+          0.9141,
+          0.8281
+        ],
+        "footSpanNorm": 0.6172
+      },
       "idx": 1,
       "slot": "idle_b"
     },
     {
       "empty": false,
-      "scale": 0.4356,
+      "scale": 0.605,
       "box": [
-        8,
-        36,
-        183,
-        176
+        16,
+        33,
+        242,
+        235
       ],
-      "w": 176,
-      "h": 141,
-      "comX": 89.6,
-      "comY": 90.12,
-      "opaque": 10207,
+      "w": 227,
+      "h": 203,
+      "comX": 127.38,
+      "comY": 134.57,
+      "opaque": 20227,
+      "landmarks": {
+        "bodyLengthNorm": 0.8867,
+        "bodyHeightNorm": 0.793,
+        "frontTip": [
+          0.8756,
+          0.671
+        ],
+        "rearTip": [
+          0.1125,
+          0.7001
+        ],
+        "topTip": [
+          0.5013,
+          0.1596
+        ],
+        "headCenter": [
+          0.7432,
+          0.5098
+        ],
+        "footLeft": [
+          0.3242,
+          0.8832
+        ],
+        "footRight": [
+          0.9453,
+          0.8283
+        ],
+        "footSpanNorm": 0.6211
+      },
       "idx": 2,
       "slot": "stalk_contact_r"
     },
     {
       "empty": false,
-      "scale": 0.4501,
+      "scale": 0.605,
       "box": [
-        8,
-        29,
-        183,
-        176
+        35,
+        27,
+        222,
+        235
       ],
-      "w": 176,
-      "h": 148,
-      "comX": 92.82,
-      "comY": 86.43,
-      "opaque": 11353,
+      "w": 188,
+      "h": 209,
+      "comX": 127.68,
+      "comY": 129.74,
+      "opaque": 20328,
+      "landmarks": {
+        "bodyLengthNorm": 0.7344,
+        "bodyHeightNorm": 0.8164,
+        "frontTip": [
+          0.8525,
+          0.6268
+        ],
+        "rearTip": [
+          0.168,
+          0.6605
+        ],
+        "topTip": [
+          0.4984,
+          0.1369
+        ],
+        "headCenter": [
+          0.7272,
+          0.4881
+        ],
+        "footLeft": [
+          0.1445,
+          0.8224
+        ],
+        "footRight": [
+          0.5234,
+          0.8815
+        ],
+        "footSpanNorm": 0.3789
+      },
       "idx": 3,
       "slot": "stalk_pass_r"
     },
     {
       "empty": false,
-      "scale": 0.4378,
+      "scale": 0.605,
       "box": [
-        8,
-        35,
-        183,
-        176
+        13,
+        30,
+        236,
+        235
       ],
-      "w": 176,
-      "h": 142,
-      "comX": 92.27,
-      "comY": 91.33,
-      "opaque": 10201,
+      "w": 224,
+      "h": 206,
+      "comX": 127.75,
+      "comY": 131.72,
+      "opaque": 20123,
+      "landmarks": {
+        "bodyLengthNorm": 0.875,
+        "bodyHeightNorm": 0.8047,
+        "frontTip": [
+          0.8667,
+          0.6614
+        ],
+        "rearTip": [
+          0.1017,
+          0.7025
+        ],
+        "topTip": [
+          0.4902,
+          0.1484
+        ],
+        "headCenter": [
+          0.7311,
+          0.5044
+        ],
+        "footLeft": [
+          0.4844,
+          0.8816
+        ],
+        "footRight": [
+          0.8789,
+          0.8242
+        ],
+        "footSpanNorm": 0.3945
+      },
       "idx": 4,
       "slot": "stalk_contact_l"
     },
     {
       "empty": false,
-      "scale": 0.4718,
+      "scale": 0.605,
       "box": [
-        8,
-        28,
-        183,
-        176
+        44,
+        27,
+        215,
+        235
       ],
-      "w": 176,
-      "h": 149,
-      "comX": 96.88,
-      "comY": 87.86,
-      "opaque": 11985,
+      "w": 172,
+      "h": 209,
+      "comX": 128.01,
+      "comY": 129.31,
+      "opaque": 19926,
+      "landmarks": {
+        "bodyLengthNorm": 0.6719,
+        "bodyHeightNorm": 0.8164,
+        "frontTip": [
+          0.8274,
+          0.6316
+        ],
+        "rearTip": [
+          0.1901,
+          0.6491
+        ],
+        "topTip": [
+          0.4948,
+          0.1364
+        ],
+        "headCenter": [
+          0.712,
+          0.4803
+        ],
+        "footLeft": [
+          0.207,
+          0.8203
+        ],
+        "footRight": [
+          0.8086,
+          0.8267
+        ],
+        "footSpanNorm": 0.6016
+      },
       "idx": 5,
       "slot": "stalk_pass_l"
     },
     {
       "empty": false,
-      "scale": 0.4706,
+      "scale": 0.605,
       "box": [
-        8,
-        42,
-        183,
-        176
+        15,
+        52,
+        215,
+        235
       ],
-      "w": 176,
-      "h": 135,
-      "comX": 85.42,
-      "comY": 106.19,
-      "opaque": 9255,
+      "w": 201,
+      "h": 184,
+      "comX": 127.67,
+      "comY": 147.63,
+      "opaque": 19117,
+      "landmarks": {
+        "bodyLengthNorm": 0.7852,
+        "bodyHeightNorm": 0.7188,
+        "frontTip": [
+          0.8226,
+          0.6792
+        ],
+        "rearTip": [
+          0.0922,
+          0.7594
+        ],
+        "topTip": [
+          0.5426,
+          0.2311
+        ],
+        "headCenter": [
+          0.6888,
+          0.5265
+        ],
+        "footLeft": [
+          0.0664,
+          0.8402
+        ],
+        "footRight": [
+          0.8242,
+          0.8564
+        ],
+        "footSpanNorm": 0.7578
+      },
       "idx": 6,
       "slot": "leap_air"
     },
     {
       "empty": false,
-      "scale": 0.4733,
+      "scale": 0.605,
       "box": [
-        13,
-        68,
-        183,
-        176
+        17,
+        56,
+        240,
+        235
       ],
-      "w": 171,
-      "h": 109,
-      "comX": 94.56,
-      "comY": 114.83,
-      "opaque": 8775,
+      "w": 224,
+      "h": 180,
+      "comX": 128.19,
+      "comY": 149.2,
+      "opaque": 18786,
+      "landmarks": {
+        "bodyLengthNorm": 0.875,
+        "bodyHeightNorm": 0.7031,
+        "frontTip": [
+          0.8739,
+          0.697
+        ],
+        "rearTip": [
+          0.117,
+          0.7226
+        ],
+        "topTip": [
+          0.5309,
+          0.2451
+        ],
+        "headCenter": [
+          0.7426,
+          0.5651
+        ],
+        "footLeft": [
+          0.2852,
+          0.8874
+        ],
+        "footRight": [
+          0.9375,
+          0.8414
+        ],
+        "footSpanNorm": 0.6523
+      },
       "idx": 7,
       "slot": "charge_crouch"
     },
     {
       "empty": false,
-      "scale": 0.4733,
+      "scale": 0.605,
       "box": [
-        14,
-        9,
-        183,
-        176
+        31,
+        28,
+        247,
+        235
       ],
-      "w": 170,
-      "h": 168,
-      "comX": 94.49,
-      "comY": 93.36,
-      "opaque": 10727,
+      "w": 217,
+      "h": 208,
+      "comX": 128.33,
+      "comY": 126.67,
+      "opaque": 20642,
+      "landmarks": {
+        "bodyLengthNorm": 0.8477,
+        "bodyHeightNorm": 0.8125,
+        "frontTip": [
+          0.9466,
+          0.6136
+        ],
+        "rearTip": [
+          0.1762,
+          0.7091
+        ],
+        "topTip": [
+          0.4016,
+          0.1392
+        ],
+        "headCenter": [
+          0.8277,
+          0.5051
+        ],
+        "footLeft": [
+          0.1211,
+          0.8352
+        ],
+        "footRight": [
+          0.5156,
+          0.8807
+        ],
+        "footSpanNorm": 0.3945
+      },
       "idx": 8,
       "slot": "windup"
     },
     {
       "empty": false,
-      "scale": 0.4595,
+      "scale": 0.5985,
       "box": [
         8,
-        56,
-        183,
-        176
+        52,
+        247,
+        235
       ],
-      "w": 176,
-      "h": 121,
-      "comX": 90.68,
-      "comY": 106.65,
-      "opaque": 9496,
+      "w": 240,
+      "h": 184,
+      "comX": 129.68,
+      "comY": 146.27,
+      "opaque": 18679,
+      "landmarks": {
+        "bodyLengthNorm": 0.9375,
+        "bodyHeightNorm": 0.7188,
+        "frontTip": [
+          0.8843,
+          0.7011
+        ],
+        "rearTip": [
+          0.1125,
+          0.7388
+        ],
+        "topTip": [
+          0.5637,
+          0.2312
+        ],
+        "headCenter": [
+          0.7438,
+          0.563
+        ],
+        "footLeft": [
+          0.0312,
+          0.8449
+        ],
+        "footRight": [
+          0.6797,
+          0.8745
+        ],
+        "footSpanNorm": 0.6485
+      },
       "idx": 9,
       "slot": "strike"
     },
     {
       "empty": false,
-      "scale": 0.4733,
+      "scale": 0.605,
       "box": [
-        11,
-        24,
-        183,
-        176
+        26,
+        35,
+        247,
+        235
       ],
-      "w": 173,
-      "h": 153,
-      "comX": 91.55,
-      "comY": 97.94,
-      "opaque": 10141,
+      "w": 222,
+      "h": 201,
+      "comX": 118.41,
+      "comY": 130.6,
+      "opaque": 20182,
+      "landmarks": {
+        "bodyLengthNorm": 0.8672,
+        "bodyHeightNorm": 0.7852,
+        "frontTip": [
+          0.946,
+          0.6011
+        ],
+        "rearTip": [
+          0.154,
+          0.7167
+        ],
+        "topTip": [
+          0.3427,
+          0.1652
+        ],
+        "headCenter": [
+          0.8227,
+          0.5465
+        ],
+        "footLeft": [
+          0.1016,
+          0.841
+        ],
+        "footRight": [
+          0.5117,
+          0.8763
+        ],
+        "footSpanNorm": 0.4101
+      },
       "idx": 10,
       "slot": "hurt"
     },
     {
       "empty": false,
-      "scale": 0.4632,
+      "scale": 0.605,
       "box": [
-        8,
-        92,
-        183,
-        176
+        16,
+        80,
+        244,
+        235
       ],
-      "w": 176,
-      "h": 85,
-      "comX": 95.16,
-      "comY": 132.94,
-      "opaque": 7695,
+      "w": 229,
+      "h": 156,
+      "comX": 127.67,
+      "comY": 162.42,
+      "opaque": 17437,
+      "landmarks": {
+        "bodyLengthNorm": 0.8945,
+        "bodyHeightNorm": 0.6094,
+        "frontTip": [
+          0.8871,
+          0.7479
+        ],
+        "rearTip": [
+          0.094,
+          0.7565
+        ],
+        "topTip": [
+          0.5785,
+          0.3348
+        ],
+        "headCenter": [
+          0.7276,
+          0.5983
+        ],
+        "footLeft": [
+          0.2891,
+          0.8554
+        ],
+        "footRight": [
+          0.9062,
+          0.8477
+        ],
+        "footSpanNorm": 0.6171
+      },
       "idx": 11,
       "slot": "ko_drop"
     }
-  ]
+  ],
+  "sheetFile": "enemy-swarmer-cel12.png",
+  "atlas": "enemy-swarmer-cel12.png"
 }

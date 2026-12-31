@@ -45,6 +45,51 @@
       "elevatedFile": "vision-glass-conservatory/elevated.png",
       "occludersFile": "vision-glass-conservatory/occluders.png",
       "qaFile": "vision-glass-conservatory/map-qa.png"
+    },
+    "vision-mirror-archives": {
+      "id": "vision-mirror-archives",
+      "label": "Mirror Archives",
+      "floorNum": 7,
+      "chapterRef": "Ch. 21 · Flooded Library Archives",
+      "compilerMode": "geometry-first-v2",
+      "dir": "vision-mirror-archives",
+      "mapFile": "vision-mirror-archives/room-map.json",
+      "bgFile": "vision-mirror-archives/bg.webp",
+      "normalFile": "vision-mirror-archives/normal.webp",
+      "depthFile": "vision-mirror-archives/depth.webp",
+      "elevatedFile": "vision-mirror-archives/elevated.png",
+      "occludersFile": "vision-mirror-archives/occluders.png",
+      "qaFile": "vision-mirror-archives/map-qa.png"
+    },
+    "vision-cryo-vault": {
+      "id": "vision-cryo-vault",
+      "label": "Cryo-Coolant Vault",
+      "floorNum": 4,
+      "chapterRef": "Ch. 7 & 21 · Mercy Vault",
+      "compilerMode": "geometry-first-v2",
+      "dir": "vision-cryo-vault",
+      "mapFile": "vision-cryo-vault/room-map.json",
+      "bgFile": "vision-cryo-vault/bg.webp",
+      "normalFile": "vision-cryo-vault/normal.webp",
+      "depthFile": "vision-cryo-vault/depth.webp",
+      "elevatedFile": "vision-cryo-vault/elevated.png",
+      "occludersFile": "vision-cryo-vault/occluders.png",
+      "qaFile": "vision-cryo-vault/map-qa.png"
+    },
+    "vision-skybridge-overpass": {
+      "id": "vision-skybridge-overpass",
+      "label": "Sky-Bridge Overpass",
+      "floorNum": 2,
+      "chapterRef": "Ch. 11 & 19 · Longfellow Overpass",
+      "compilerMode": "geometry-first-v2",
+      "dir": "vision-skybridge-overpass",
+      "mapFile": "vision-skybridge-overpass/room-map.json",
+      "bgFile": "vision-skybridge-overpass/bg.webp",
+      "normalFile": "vision-skybridge-overpass/normal.webp",
+      "depthFile": "vision-skybridge-overpass/depth.webp",
+      "elevatedFile": "vision-skybridge-overpass/elevated.png",
+      "occludersFile": "vision-skybridge-overpass/occluders.png",
+      "qaFile": "vision-skybridge-overpass/map-qa.png"
     }
   },
   "normals": {
@@ -52,7 +97,14 @@
     "enemy-swarmer": "normals/enemy-swarmer-cel12-normal.webp",
     "enemy-brute": "normals/enemy-brute-cel12-normal.webp",
     "enemy-charger": "normals/enemy-charger-cel12-normal.webp",
-    "enemy-sniper": "normals/enemy-sniper-cel12-normal.webp"
+    "enemy-sniper": "normals/enemy-sniper-cel12-normal.webp",
+    "enemy-dive-hawk": "normals/enemy-dive-hawk-cel12-normal.webp",
+    "enemy-elite": "normals/enemy-elite-cel12-normal.webp",
+    "enemy-orbiter": "normals/enemy-orbiter-cel12-normal.webp",
+    "enemy-sky-striker": "normals/enemy-sky-striker-cel12-normal.webp",
+    "hero-arthur": "normals/hero-arthur-cel12-normal.webp",
+    "hero-lexi": "normals/hero-lexi-cel12-normal.webp",
+    "hero-miller": "normals/hero-miller-cel12-normal.webp"
   },
   "props": {
     "bay3-welding-arm": {
@@ -70,5 +122,5 @@
       "partsCount": 5
     }
   },
-  "updatedAt": "2026-12-31T03:59:01.464Z"
+  "updatedAt": "2026-12-31T16:12:12.095Z"
 }

@@ -78,6 +78,7 @@
   if (window.BlinkSpriteLighting && window.BlinkSpriteLighting.attachAbSpriteLighting) window.BlinkSpriteLighting.attachAbSpriteLighting(A);
   if (BC.attachAbTestCell) BC.attachAbTestCell(A);
   if (BC.attachAbVisionRoom) BC.attachAbVisionRoom(A);
+  if (BC.attachB2eCampaignVision) BC.attachB2eCampaignVision(A);
   if (BC.attachAbP2pCoop) BC.attachAbP2pCoop(A);
   if (BC.attachGearVisuals) BC.attachGearVisuals(A);
   if (BC.attachWorldDoorways) BC.attachWorldDoorways(A);
@@ -107,11 +108,10 @@
     const qsAll = String(window.location.search);
     const spAll = new URLSearchParams(qsAll);
     const coopParsed = (A.abP2pCoop && A.abP2pCoop.parseCoopQuery) ? A.abP2pCoop.parseCoopQuery(qsAll) : null;
-    if (coopParsed && A.abTestCell && A.abP2pCoop) {
+    if (coopParsed && A.abP2pCoop) {
       if (coopParsed.visionRoomId && A.abVisionRoom && A.abVisionRoom.setRoom) A.abVisionRoom.setRoom(coopParsed.visionRoomId, true);
-      A.abTestCell.open({ expId: "vision-hd2d", viewMode: "full", actionA: "playable" });
-      if (A.abVisionRoom && A.abVisionRoom.preloadAll) {
-        A.abVisionRoom.preloadAll().then(() => { if (A.abVisionRoom) A.abVisionRoom.applyActiveRoomToEngine(); });
+      if (A.abTestCell && /[?&]ab=1\b/i.test(qsAll)) {
+        A.abTestCell.open({ expId: "vision-hd2d", viewMode: "full", actionA: "playable" });
       }
       A.abP2pCoop.connect({ mode: coopParsed.mode, roomId: coopParsed.roomId, displayName: coopParsed.playerName || undefined });
     } else if (A.devMode && A.devMode.isEnabled && A.devMode.isEnabled()) {
@@ -222,11 +222,13 @@
       A.frozenBackdropPhase = "";
     } else if ((phNow === "playing" || A.engine.state.demoMode) && !(A.feedbackState && A.feedbackState.open)) {
       const gs = A.engine.state;
+      if (A.b2eCampaignVision && A.b2eCampaignVision.sync) A.b2eCampaignVision.sync(gs);
       const stepRoomKey = gs.floorNum + ":" + gs.roomZ + ":" + gs.roomX + ":" + gs.roomY + ":" + (A.engine.curRoom() ? A.engine.curRoom().type : -1);
       if (A.simClock) {
         const frame = A.simClock.advance(dt, function (stepDt) {
           A.prevHeroPos = { x: gs.px, y: gs.py, z: gs.pz, roomKey: gs.floorNum + ":" + gs.roomZ + ":" + gs.roomX + ":" + gs.roomY };
           A.engine.step(stepDt);
+          if (A.abP2pCoop && A.abP2pCoop.step && phNow === "playing" && !gs.demoMode) A.abP2pCoop.step(stepDt);
           if (A.b2eUiBridge && A.b2eUiBridge.stepGameplay && phNow === "playing" && !gs.demoMode) {
             A.b2eUiBridge.stepGameplay(stepDt, gs, A.prevHeroPos, stepRoomKey);
           }
@@ -239,6 +241,7 @@
         while (A.accum >= FIXED_DT && steps < 2) {
           A.prevHeroPos = { x: gs.px, y: gs.py, z: gs.pz, roomKey: gs.floorNum + ":" + gs.roomZ + ":" + gs.roomX + ":" + gs.roomY };
           A.engine.step(FIXED_DT);
+          if (A.abP2pCoop && A.abP2pCoop.step && phNow === "playing" && !gs.demoMode) A.abP2pCoop.step(FIXED_DT);
           if (A.b2eUiBridge && A.b2eUiBridge.stepGameplay && phNow === "playing" && !gs.demoMode) {
             A.b2eUiBridge.stepGameplay(FIXED_DT, gs, A.prevHeroPos, stepRoomKey);
           }
@@ -267,7 +270,11 @@
       A.lastMusicRoomKey = curRoomKey;
       if (A.engine.state.phase === "playing") {
         A.syncGameMusic();
+        if (A.b2eCampaignVision && A.b2eCampaignVision.sync) A.b2eCampaignVision.sync(A.engine.state);
         if (A.saveMidRun && A.engine.state.roomCount > 0) A.saveMidRun();
+        if (A.b2eWorldStore && A.b2eWorldStore.saveAutoCheckpoint && A.engine.state.roomCount > 0) {
+          A.b2eWorldStore.saveAutoCheckpoint("room-transition");
+        }
       }
     }
     const rmAudio = A.engine.curRoom ? A.engine.curRoom() : null;
@@ -389,6 +396,8 @@
     b2eTutorial: A.b2eTutorial,
     b2eMenu: A.b2eMenu,
     b2eWorldStore: A.b2eWorldStore,
+    b2eCampaignVision: A.b2eCampaignVision,
+    abP2pCoop: A.abP2pCoop,
     openB2eMenu: A.openB2eMenu,
     closeB2eMenu: A.closeB2eMenu,
     startInteractiveTutorial: A.startInteractiveTutorial,

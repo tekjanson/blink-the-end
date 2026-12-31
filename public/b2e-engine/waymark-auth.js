@@ -478,7 +478,40 @@
       };
     }
 
-    function createCoopSheet(title) {
+    function shareCoopSheet(sheetId, opts) {
+      var id = String(sheetId || "").trim();
+      if (!id) return Promise.resolve({ ok: false, shared: false, manualShareRequired: true, error: "Missing sheetId" });
+      var o = opts || {};
+      var shareUrl = "https://docs.google.com/spreadsheets/d/" + id + "/edit?usp=sharing";
+      var permBody = o.email
+        ? { role: String(o.role || "writer"), type: "user", emailAddress: String(o.email).trim() }
+        : { role: String(o.role || "writer"), type: "anyone" };
+      var url = driveApiBase + "/files/" + encodeURIComponent(id) + "/permissions";
+      return fetchAuthorized(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(permBody),
+      }).then(function (r) {
+        if (r && r.ok) {
+          return { ok: true, shared: true, sheetId: id, shareUrl: shareUrl, role: permBody.role, type: permBody.type };
+        }
+        var st = r ? r.status : 0;
+        return {
+          ok: false, shared: false, manualShareRequired: true, sheetId: id,
+          status: st, shareUrl: shareUrl,
+          error: "Drive share HTTP " + String(st) + " — share sheet manually so friends can join.",
+        };
+      }).catch(function (err) {
+        return {
+          ok: false, shared: false, manualShareRequired: true, sheetId: id,
+          status: 0, shareUrl: shareUrl,
+          error: String((err && err.message) || "Share request failed — share sheet manually."),
+        };
+      });
+    }
+
+    function createCoopSheet(title, opts) {
+      var o = opts || {};
       var sheetTitle = String(title || "B2E Engine Co-op Room").slice(0, 120);
       return fetchAuthorized(sheetsApiBase, {
         method: "POST",
@@ -490,11 +523,23 @@
       }).then(function (d) {
         var id = d && d.spreadsheetId ? String(d.spreadsheetId) : "";
         if (!id) throw new Error("Missing spreadsheetId in response");
-        return {
+        var base = {
           spreadsheetId: id,
           spreadsheetUrl: (d && d.spreadsheetUrl) || ("https://docs.google.com/spreadsheets/d/" + id + "/edit"),
+          shareUrl: "https://docs.google.com/spreadsheets/d/" + id + "/edit?usp=sharing",
           waymarkUrl: origin + "/waymark/#/sheet/" + id,
+          shared: false,
+          manualShareRequired: o.shareAnyone === false,
+          shareWarning: "",
         };
+        if (o.shareAnyone === false) return base;
+        return shareCoopSheet(id, o).then(function (sr) {
+          base.shared = Boolean(sr && sr.shared);
+          base.manualShareRequired = !base.shared;
+          if (sr && sr.shareUrl) base.shareUrl = sr.shareUrl;
+          if (!base.shared && sr && sr.error) base.shareWarning = sr.error;
+          return base;
+        });
       });
     }
 
@@ -522,6 +567,7 @@
       fetchAuthorized: fetchAuthorized,
       createSheetSignalAdapter: createSheetSignalAdapter,
       createCoopSheet: createCoopSheet,
+      shareCoopSheet: shareCoopSheet,
       createDriveTransport: createDriveTransport,
       handleNativeBlob: handleNativeBlob,
     };
