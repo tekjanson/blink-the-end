@@ -4,8 +4,11 @@
 
   // WebView 74 safe: ES5-compatible syntax only (var/function only).
   // Graduates B2E 2.75D Vision Rooms + HD-2D Dynamic Lighting + Normal-Mapped
-  // Sprite Relighting into the main 10-floor Blink the End campaign with
-  // immediate Title-screen preloading so classic brick tiles NEVER flash first.
+  // Sprite Relighting into the main 10-floor Blink the End campaign with:
+  //   1. Priority Floor-1 preload (zero HTTP/1.1 socket stampede)
+  //   2. True 1:1 campaign room geometry + visionGrid binding
+  //   3. Clean entity/objective clamping & solid-cell push-out
+  //   4. Clean original-geometry restoration when toggled OFF
 
   var STORAGE_KEY = "bb.visionLighting.v1";
 
@@ -21,6 +24,14 @@
     9: "vision-cryo-vault",
     10: "vision-glass-conservatory",
   };
+
+  var TRICKLE_ORDER = [
+    "vision-skybridge-overpass",
+    "vision-bay3-foundry",
+    "vision-cryo-vault",
+    "vision-mirror-archives",
+    "vision-glass-conservatory",
+  ];
 
   function getRoomForFloor(floorNum) {
     var f = Math.max(1, Math.min(10, Math.round(Number(floorNum) || 1)));
@@ -40,6 +51,78 @@
     return false;
   }
 
+  function clampVal(v, lo, hi) {
+    if (!Number.isFinite(v)) return (lo + hi) * 0.5;
+    return v < lo ? lo : (v > hi ? hi : v);
+  }
+
+  function clampAndPushPt(A, rm, obj, wb, radius, zVal) {
+    if (!obj || !wb) return;
+    var pad = 56;
+    obj.x = clampVal(Number(obj.x), wb.minX + pad, wb.maxX - pad);
+    obj.y = clampVal(Number(obj.y), wb.minY + pad, wb.maxY - pad);
+    if (A.engine && typeof A.engine.resolveVisionGridPush === "function") {
+      A.engine.resolveVisionGridPush(rm, obj, zVal || obj.z || 0, radius || 24);
+    }
+  }
+
+  function sanitizeCampaignEntities(A, rm, gs, targetId) {
+    if (!rm || !gs || !rm.visionMap || !rm.visionMap.walkBounds) return;
+    var enemiesLen = Array.isArray(gs.enemies) ? gs.enemies.length : 0;
+    var cratesLen = Array.isArray(gs.crates) ? gs.crates.length : 0;
+    var key = String(gs.floorNum || 1) + ":" + String(gs.roomZ || 0) + ":" + String(gs.roomX || 0) + ":" + String(gs.roomY || 0) + ":" + String(targetId || "") + ":" + String(enemiesLen) + ":" + String(cratesLen);
+    if (rm._visionSanitizedKey === key) return;
+    rm._visionSanitizedKey = key;
+
+    var wb = rm.visionMap.walkBounds;
+    if (rm.stairUp) clampAndPushPt(A, rm, rm.stairUp, wb, 36, rm.stairUp.z || 0);
+    if (rm.stairDown) clampAndPushPt(A, rm, rm.stairDown, wb, 36, 0);
+    if (Array.isArray(rm.beacons)) {
+      for (var bi = 0; bi < rm.beacons.length; bi += 1) {
+        clampAndPushPt(A, rm, rm.beacons[bi], wb, 28, 0);
+      }
+    }
+    if (rm.lorePuzzle && rm.lorePuzzle.active) clampAndPushPt(A, rm, rm.lorePuzzle, wb, 28, rm.lorePuzzle.z || 0);
+    if (typeof rm.kothX === "number" && typeof rm.kothY === "number") {
+      var kp = { x: rm.kothX, y: rm.kothY };
+      clampAndPushPt(A, rm, kp, wb, 42, 0);
+      rm.kothX = kp.x;
+      rm.kothY = kp.y;
+    }
+    if (rm.bossDrop && rm.bossDrop.active) clampAndPushPt(A, rm, rm.bossDrop, wb, 32, 0);
+    if (rm.portal && rm.portal.active) clampAndPushPt(A, rm, rm.portal, wb, 48, 0);
+    if (Array.isArray(gs.crates)) {
+      for (var ci = 0; ci < gs.crates.length; ci += 1) {
+        clampAndPushPt(A, rm, gs.crates[ci], wb, gs.crates[ci].r || 26, 0);
+      }
+    }
+    if (Array.isArray(gs.enemies)) {
+      for (var ei = 0; ei < gs.enemies.length; ei += 1) {
+        var en = gs.enemies[ei];
+        if (!en || en.isFlying) continue;
+        clampAndPushPt(A, rm, en, wb, en.radius || 22, en.z || 0);
+      }
+    }
+  }
+
+  function restoreRoomOrigGeom(rm) {
+    if (!rm) return;
+    if (rm._origGeom) {
+      rm.plats = rm._origGeom.plats;
+      rm.ramps = rm._origGeom.ramps;
+      rm.pillars = rm._origGeom.pillars;
+      rm.gaps = rm._origGeom.gaps;
+      rm.pads = rm._origGeom.pads;
+      rm.skyAnchors = rm._origGeom.skyAnchors;
+      delete rm._origGeom;
+    }
+    delete rm.visionMap;
+    delete rm.visionGrid;
+    delete rm.visionDoorBounds;
+    delete rm._visionAppliedId;
+    delete rm._visionSanitizedKey;
+  }
+
   root.BlinkClient.attachB2eCampaignVision = function attachB2eCampaignVision(A) {
     var storage = null;
     try { storage = root.localStorage || null; } catch (e) { storage = null; }
@@ -50,11 +133,38 @@
     A._b2eVisionPending = false;
 
     var lastRequestedId = "";
-    var preloaded = false;
-    var preloadPromise = null;
+    var trickleStarted = false;
+    var trickleIdx = 0;
+    var tricklePromise = null;
 
     function savePref() {
       try { if (storage) storage.setItem(STORAGE_KEY, A.visionLightingPref); } catch (e) {}
+    }
+
+    function preloadRemainingSequentially() {
+      if (trickleStarted || !A.abVisionRoom || A.visionLightingPref !== "on") {
+        return tricklePromise || Promise.resolve();
+      }
+      trickleStarted = true;
+      var vr = A.abVisionRoom;
+      if (typeof vr.preloadExtras === "function") vr.preloadExtras();
+
+      function nextRoom() {
+        if (A.visionLightingPref !== "on") return Promise.resolve();
+        if (trickleIdx >= TRICKLE_ORDER.length) return Promise.resolve();
+        var id = TRICKLE_ORDER[trickleIdx++];
+        return new Promise(function (resolve) {
+          setTimeout(function () {
+            if (typeof vr.ensureRoomLoaded === "function") {
+              vr.ensureRoomLoaded(id).then(resolve, resolve);
+            } else {
+              resolve();
+            }
+          }, 150);
+        }).then(nextRoom);
+      }
+      tricklePromise = nextRoom();
+      return tricklePromise;
     }
 
     function ensureFloor1First() {
@@ -67,22 +177,10 @@
       if (typeof vr.ensureRoomLoaded === "function") {
         return vr.ensureRoomLoaded("vision-mbta-courtyard").then(function () {
           if (A.engine && A.engine.state) sync(A.engine.state);
+          preloadRemainingSequentially();
         }).catch(function () {});
       }
       return Promise.resolve();
-    }
-
-    function ensurePreloaded() {
-      if (preloaded || preloadPromise || !A.abVisionRoom || typeof A.abVisionRoom.preloadAll !== "function") {
-        return preloadPromise || Promise.resolve();
-      }
-      preloadPromise = A.abVisionRoom.preloadAll().then(function () {
-        preloaded = true;
-        if (A.engine && A.engine.state) sync(A.engine.state);
-      }).catch(function () {
-        preloaded = true;
-      });
-      return preloadPromise;
     }
 
     function pickBestRoomId(floorNum) {
@@ -111,7 +209,6 @@
         A._b2eVisionPending = false;
         return false;
       }
-      ensurePreloaded();
       var targetId = pickBestRoomId(gs && gs.floorNum);
       if (targetId && targetId !== lastRequestedId && typeof A.abVisionRoom.setRoom === "function") {
         lastRequestedId = targetId;
@@ -125,6 +222,13 @@
         A._abVisionRoomMode = "vision-hd2d";
         if (A.abHd2dLighting && typeof A.abHd2dLighting.setEnabled === "function") {
           A.abHd2dLighting.setEnabled(true);
+        }
+        var rm = (A.engine && typeof A.engine.curRoom === "function") ? A.engine.curRoom() : null;
+        if (rm) {
+          if (rm._visionAppliedId !== targetId && typeof A.abVisionRoom.applyActiveRoomToEngine === "function") {
+            A.abVisionRoom.applyActiveRoomToEngine({ preserveFloor: true, keepCleared: false });
+          }
+          sanitizeCampaignEntities(A, rm, gs, targetId);
         }
         return true;
       }
@@ -140,6 +244,8 @@
       if (A.visionLightingPref === "off") {
         A._b2eVisionPending = false;
         A._abVisionRoomMode = "";
+        var curRm = (A.engine && typeof A.engine.curRoom === "function") ? A.engine.curRoom() : null;
+        restoreRoomOrigGeom(curRm);
       } else if (A.engine && A.engine.state) {
         ensureFloor1First();
         sync(A.engine.state);
@@ -168,16 +274,15 @@
       FLOOR_ROOM_MAP: FLOOR_ROOM_MAP,
       getRoomForFloor: getRoomForFloor,
       sync: sync,
-      ensurePreloaded: ensurePreloaded,
+      ensurePreloaded: preloadRemainingSequentially,
       setPref: setPref,
       cyclePref: cyclePref,
       getStatus: getStatus,
     };
 
-    // Preload Floor 1 immediately at boot (Title screen) so START GAME never flashes old brick!
+    // Preload ONLY Floor 1 immediately at boot (Title screen); trickle rest after it is ready!
     if (A.visionLightingPref === "on" && A.abVisionRoom) {
       ensureFloor1First();
-      ensurePreloaded();
     }
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

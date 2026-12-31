@@ -263,6 +263,66 @@
     A.ctx.save();
     A.ctx.beginPath(); A.ctx.rect(0, wy0, W, vh); A.ctx.clip();
 
+    const drawRoomCenterpiecesAndShadow = () => {
+      const drawCenterpiece = (key, wx, wy, drawW, glowCol, labelTxt, labelYOff) => {
+        const cx = WX(wx), cy = WY(wy);
+        const img = A.sprites.get(key);
+        if (glowCol) A.drawGlowOn(A.ctx, cx, cy - 16 * sc, 96 * sc, glowCol, 0.36);
+        if (img) {
+          const aspect = (img.naturalHeight || 1) / Math.max(1, img.naturalWidth || 1);
+          const dw = drawW * sc, dh = dw * aspect;
+          A.ctx.save();
+          A.ctx.fillStyle = "rgba(8,10,16,0.44)";
+          A.ctx.beginPath(); A.ctx.ellipse(cx, cy + 12 * sc, dw * 0.44, 12 * sc, 0, 0, Math.PI * 2); A.ctx.fill();
+          A.ctx.drawImage(img, cx - dw * 0.5, cy - dh * 0.78, dw, dh);
+          A.ctx.restore();
+        }
+        if (labelTxt) {
+          A.ctx.fillStyle = glowCol || "#fde047";
+          A.ctx.fillText(labelTxt, cx, cy - (labelYOff || 98) * sc);
+        }
+      };
+      if (rm.type === ROOM_SHOP) {
+        drawCenterpiece("prop-salvage-stall", activeRoomW * 0.5, activeRoomH * 0.5, 178, "#eab308", A.formatInteractText("[A] SALVAGE CART"), 118);
+      } else if (rm.type === ROOM_FORGE) {
+        drawCenterpiece("prop-arthur-bench", activeRoomW * 0.5, activeRoomH * 0.5, 172, "#d97706", A.formatInteractText("[A] ARTHUR'S BENCH"), 112);
+      } else if (rm.type === ROOM_SHRINE && !rm.rewardTaken && !rm.shrineActive) {
+        drawCenterpiece("prop-shrine", activeRoomW * 0.5, activeRoomH * 0.5, 152, "#c084fc", "CHALLENGE SHRINE", 112);
+      } else if (rm.type === ROOM_HEAL) {
+        const hx = WX(activeRoomW * 0.5), hy = WY(activeRoomH * 0.5);
+        const active = !rm.rewardTaken;
+        if (active && (rm.healStandT || 0) > 0.01) {
+          const pct = Math.min(1, rm.healStandT / 0.85);
+          A.ctx.save();
+          A.ctx.strokeStyle = "#fef08a"; A.ctx.lineWidth = Math.max(3, 5 * sc);
+          A.ctx.beginPath(); A.ctx.arc(hx, hy, 64 * sc, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); A.ctx.stroke();
+          A.ctx.restore();
+        }
+        A.ctx.save();
+        if (!active) A.ctx.globalAlpha = 0.62;
+        drawCenterpiece("prop-clinic-kiosk", activeRoomW * 0.5, activeRoomH * 0.5, 128, active ? "#34d399" : "#475569", A.formatInteractText(active ? (g.hp < g.maxHp ? "[A] CLINIC KIOSK" : "[A] +10 SHIELD") : "KIOSK OFFLINE"), 128);
+        A.ctx.restore();
+      }
+      if (rm.bossDrop && rm.bossDrop.active && !rm.bossDrop.claimed) {
+        const bd = rm.bossDrop, pw = FLOOR_POWERUPS[bd.powerupId] || FLOOR_POWERUPS[0];
+        A.drawGlowOn(A.ctx, WX(bd.x), WY(bd.y), 92 * sc, pw.color, 0.48);
+        A.drawRingOn(A.ctx, WX(bd.x), WY(bd.y), 52 * sc, "#fde047", 0.92, 5 * sc);
+      }
+      if (rm.portal && rm.portal.active) {
+        const pt = rm.portal, cxp = WX(pt.x), cyp = WY(pt.y);
+        const pulse = 0.9 + 0.1 * Math.sin(g.time * 5);
+        A.drawGlowOn(A.ctx, cxp, cyp - 36 * sc, 118 * sc * pulse, "#a855f7", 0.45);
+      }
+      const heroGz = A.engine.groundZAt(rm, g.px, g.py, g.pz);
+      const heroAirH = Math.max(0, g.pz - heroGz);
+      const [shxP, shyP] = P3(g.px, g.py, heroGz);
+      if (heroGz <= 0.5) {
+        const altScale = Math.max(0.42, 1 - heroAirH / 220);
+        A.ctx.fillStyle = `rgba(2,4,10,${(0.55 * altScale).toFixed(2)})`;
+        A.ctx.beginPath(); A.ctx.ellipse(shxP, shyP + 26 * sc, 32 * sc * altScale, 9 * sc * altScale, 0, 0, Math.PI * 2); A.ctx.fill();
+      }
+    };
+
     if (isVisionActive) {
       // Vision HD-2D / 2.75D: paint lit room FIRST at native 1920x1080 bounds (zero old-floor overhang!)
       A.ctx.fillStyle = "#080c16";
@@ -295,10 +355,7 @@
         A.ctx.beginPath(); A.ctx.arc(kx, ky, kr, 0, Math.PI * 2); A.ctx.fill(); A.ctx.restore();
         A.drawRingOn(A.ctx, kx, ky, kr, kCol, 0.92, 5 * sc);
       }
-      if (rm.portal && rm.portal.active) {
-        const pt = rm.portal;
-        A.drawGlowOn(A.ctx, WX(pt.x), WY(pt.y) - 36 * sc, 118 * sc, "#a855f7", 0.45);
-      }
+      drawRoomCenterpiecesAndShadow();
       for (const sw of g.shocks) { A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), sw.r * sxScale, sw.color, 0.9, 14 * sc); A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), (sw.r - 4) * sxScale, "#fff", 0.72, 4 * sc); }
       return;
     }
@@ -306,6 +363,8 @@
     if (A._b2eVisionPending && !(A.abTestCell && A.abTestCell.active)) {
       A.ctx.fillStyle = "#080c16";
       A.ctx.fillRect(0, wy0, W, vh);
+      A.ctx.restore();
+      rc.ready = false;
       return;
     }
 
@@ -423,56 +482,7 @@
       A.ctx.fillStyle = kCol;
       A.ctx.fillText(contested ? "CONTESTED!" : (pIn ? `CAPTURING ${Math.round(rm.objProg)}%` : "HOLD HILL"), kx, ky - kr - 18 * sc);
     }
-    const drawCenterpiece = (key, wx, wy, drawW, glowCol, labelTxt, labelYOff) => {
-      const cx = WX(wx), cy = WY(wy);
-      const img = A.sprites.get(key);
-      if (glowCol) A.drawGlowOn(A.ctx, cx, cy - 16 * sc, 96 * sc, glowCol, 0.36);
-      if (img) {
-        const aspect = (img.naturalHeight || 1) / Math.max(1, img.naturalWidth || 1);
-        const dw = drawW * sc, dh = dw * aspect;
-        A.ctx.save();
-        A.ctx.fillStyle = "rgba(8,10,16,0.44)";
-        A.ctx.beginPath(); A.ctx.ellipse(cx, cy + 12 * sc, dw * 0.44, 12 * sc, 0, 0, Math.PI * 2); A.ctx.fill();
-        A.ctx.drawImage(img, cx - dw * 0.5, cy - dh * 0.78, dw, dh);
-        A.ctx.restore();
-      }
-      if (labelTxt) {
-        A.ctx.fillStyle = glowCol || "#fde047";
-        A.ctx.fillText(labelTxt, cx, cy - (labelYOff || 98) * sc);
-      }
-    };
-    if (rm.type === ROOM_SHOP) {
-      drawCenterpiece("prop-salvage-stall", ROOM_W * 0.5, ROOM_H * 0.5, 178, "#eab308", A.formatInteractText("[A] SALVAGE CART"), 118);
-    } else if (rm.type === ROOM_FORGE) {
-      drawCenterpiece("prop-arthur-bench", ROOM_W * 0.5, ROOM_H * 0.5, 172, "#d97706", A.formatInteractText("[A] ARTHUR'S BENCH"), 112);
-    } else if (rm.type === ROOM_SHRINE && !rm.rewardTaken && !rm.shrineActive) {
-      drawCenterpiece("prop-shrine", ROOM_W * 0.5, ROOM_H * 0.5, 152, "#c084fc", "CHALLENGE SHRINE", 112);
-    } else if (rm.type === ROOM_HEAL) {
-      const hx = WX(ROOM_W * 0.5), hy = WY(ROOM_H * 0.5);
-      const active = !rm.rewardTaken;
-      if (active && (rm.healStandT || 0) > 0.01) {
-        const pct = Math.min(1, rm.healStandT / 0.85);
-        A.ctx.save();
-        A.ctx.strokeStyle = "#fef08a"; A.ctx.lineWidth = Math.max(3, 5 * sc);
-        A.ctx.beginPath(); A.ctx.arc(hx, hy, 64 * sc, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); A.ctx.stroke();
-        A.ctx.restore();
-      }
-      // Ch. 6 Iconic Locked Green Automated Clinic Kiosk!
-      A.ctx.save();
-      if (!active) A.ctx.globalAlpha = 0.62;
-      drawCenterpiece("prop-clinic-kiosk", ROOM_W * 0.5, ROOM_H * 0.5, 128, active ? "#34d399" : "#475569", A.formatInteractText(active ? (g.hp < g.maxHp ? "[A] CLINIC KIOSK" : "[A] +10 SHIELD") : "KIOSK OFFLINE"), 128);
-      A.ctx.restore();
-    }
-    if (rm.bossDrop && rm.bossDrop.active && !rm.bossDrop.claimed) {
-      const bd = rm.bossDrop, pw = FLOOR_POWERUPS[bd.powerupId] || FLOOR_POWERUPS[0];
-      A.drawGlowOn(A.ctx, WX(bd.x), WY(bd.y), 92 * sc, pw.color, 0.48);
-      A.drawRingOn(A.ctx, WX(bd.x), WY(bd.y), 52 * sc, "#fde047", 0.92, 5 * sc);
-    }
-    if (rm.portal && rm.portal.active) {
-      const pt = rm.portal, cxp = WX(pt.x), cyp = WY(pt.y);
-      const pulse = 0.9 + 0.1 * Math.sin(g.time * 5);
-      A.drawGlowOn(A.ctx, cxp, cyp - 36 * sc, 118 * sc * pulse, "#a855f7", 0.45);
-    }
+    drawRoomCenterpiecesAndShadow();
     for (const sw of g.shocks) { A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), sw.r * sxScale, sw.color, 0.9, 14 * sc); A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), (sw.r - 4) * sxScale, "#fff", 0.72, 4 * sc); }
 
     // === z=0 FLOOR SHADOW PASS (never overwrites platforms or pillars!) ===
@@ -497,15 +507,6 @@
     if (rm.portal && rm.portal.active) {
       drawBoxShadow(rm.portal.x - 66, rm.portal.y - 26, 28, 52);
       drawBoxShadow(rm.portal.x + 38, rm.portal.y - 26, 28, 52);
-    }
-    const heroGz = A.engine.groundZAt(rm, g.px, g.py, g.pz);
-    const heroAirH = Math.max(0, g.pz - heroGz);
-    const [pex, pey] = P3(g.px, g.py, g.pz);
-    const [shxP, shyP] = P3(g.px, g.py, heroGz);
-    if (heroGz <= 0.5) {
-      const altScale = Math.max(0.42, 1 - heroAirH / 220);
-      A.ctx.fillStyle = `rgba(2,4,10,${(0.55 * altScale).toFixed(2)})`;
-      A.ctx.beginPath(); A.ctx.ellipse(shxP, shyP + 26 * sc, 32 * sc * altScale, 9 * sc * altScale, 0, 0, Math.PI * 2); A.ctx.fill();
     }
   }
     A.drawLivingBg = drawLivingBg;

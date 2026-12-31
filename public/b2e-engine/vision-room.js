@@ -5,10 +5,11 @@
   var BASE_URL = "./assets/vision-rooms";
   var DEFAULT_ROOM_ORDER = ["vision-bay3-foundry", "vision-mbta-courtyard", "vision-glass-conservatory"];
   function cloneJson(obj) { return obj ? JSON.parse(JSON.stringify(obj)) : obj; }
-  function loadImg(url) {
+  function loadImg(url, highPrio) {
     return new Promise(function (resolve) {
       if (typeof Image !== "function") { resolve(null); return; }
-      var img = new Image(); img.decoding = "async";
+      var img = new Image(); img.decoding = highPrio ? "sync" : "async";
+      if (highPrio) { try { img.fetchPriority = "high"; } catch (e) {} }
       img.onload = function () { resolve(img); };
       img.onerror = function () { resolve(null); };
       img.src = url;
@@ -92,7 +93,34 @@
     var props = {}; // propId -> { id, label, img, normalImg, ready }
     var spriteNormals = {}; // celId -> Image
     var activeRoomId = DEFAULT_ROOM_ORDER[0], qaOverlay = false, roomFadeT = 0, lastFadeMs = 0;
-    var navPaths = new Map(), regPromise = null;
+    var navPaths = new Map(), regPromise = null, extrasStarted = false;
+
+    function preloadExtras() {
+      if (extrasStarted || !registry) return;
+      extrasStarted = true;
+      var reg = registry;
+      if (reg.normals && typeof reg.normals === "object") {
+        var nKeys = Object.keys(reg.normals);
+        for (var i = 0; i < nKeys.length; i += 1) {
+          (function (cid, rel) {
+            loadImg(BASE_URL + "/" + rel).then(function (im) { if (im) spriteNormals[cid] = im; });
+          })(nKeys[i], reg.normals[nKeys[i]]);
+        }
+      }
+      if (reg.props && typeof reg.props === "object") {
+        var pKeys = Object.keys(reg.props);
+        for (var j = 0; j < pKeys.length; j += 1) {
+          (function (pid, meta) {
+            var rec = { id: pid, label: meta.label || pid, cadProjectId: meta.cadProjectId || "", printCheck: meta.printCheck || "", img: null, normalImg: null, ready: false };
+            props[pid] = rec;
+            Promise.all([
+              meta.file ? loadImg(BASE_URL + "/" + meta.file) : Promise.resolve(null),
+              meta.normalFile ? loadImg(BASE_URL + "/" + meta.normalFile) : Promise.resolve(null),
+            ]).then(function (arr) { rec.img = arr[0]; rec.normalImg = arr[1]; rec.ready = Boolean(arr[0]); });
+          })(pKeys[j], reg.props[pKeys[j]]);
+        }
+      }
+    }
 
     function loadRegistry() {
       if (regPromise) return regPromise;
@@ -105,45 +133,14 @@
           if (reg.rooms && typeof reg.rooms === "object") {
             var ids = Object.keys(reg.rooms);
             if (ids.length) {
-              // Keep canonical foundry first for instant wow-factor
               ids.sort(function (a, b) {
-                var ia = DEFAULT_ROOM_ORDER.indexOf(a);
-                var ib = DEFAULT_ROOM_ORDER.indexOf(b);
+                var ia = DEFAULT_ROOM_ORDER.indexOf(a), ib = DEFAULT_ROOM_ORDER.indexOf(b);
                 if (ia < 0) ia = 99;
                 if (ib < 0) ib = 99;
                 return ia - ib || a.localeCompare(b);
               });
               roomOrder = ids;
               if (!reg.rooms[activeRoomId]) activeRoomId = ids[0];
-            }
-          }
-          // Preload sprite normal maps
-          if (reg.normals && typeof reg.normals === "object") {
-            var nKeys = Object.keys(reg.normals);
-            for (var i = 0; i < nKeys.length; i += 1) {
-              (function (cid, rel) {
-                loadImg(BASE_URL + "/" + rel).then(function (im) {
-                  if (im) spriteNormals[cid] = im;
-                });
-              })(nKeys[i], reg.normals[nKeys[i]]);
-            }
-          }
-          // Preload CAD-baked oblique props
-          if (reg.props && typeof reg.props === "object") {
-            var pKeys = Object.keys(reg.props);
-            for (var j = 0; j < pKeys.length; j += 1) {
-              (function (pid, meta) {
-                var rec = { id: pid, label: meta.label || pid, cadProjectId: meta.cadProjectId || "", printCheck: meta.printCheck || "", img: null, normalImg: null, ready: false };
-                props[pid] = rec;
-                Promise.all([
-                  meta.file ? loadImg(BASE_URL + "/" + meta.file) : Promise.resolve(null),
-                  meta.normalFile ? loadImg(BASE_URL + "/" + meta.normalFile) : Promise.resolve(null),
-                ]).then(function (arr) {
-                  rec.img = arr[0];
-                  rec.normalImg = arr[1];
-                  rec.ready = Boolean(arr[0]);
-                });
-              })(pKeys[j], reg.props[pKeys[j]]);
             }
           }
           return reg;
@@ -159,12 +156,8 @@
       rooms[id] = rec;
       return loadRegistry().then(function (reg) {
         var meta = (reg && reg.rooms && reg.rooms[id]) || {
-          mapFile: id + "/room-map.json",
-          bgFile: id + "/bg.webp",
-          normalFile: id + "/normal.webp",
-          depthFile: id + "/depth.webp",
-          elevatedFile: id + "/elevated.png",
-          occludersFile: id + "/occluders.png",
+          mapFile: id + "/room-map.json", bgFile: id + "/bg.webp", normalFile: id + "/normal.webp",
+          depthFile: id + "/depth.webp", elevatedFile: id + "/elevated.png", occludersFile: id + "/occluders.png",
         };
         return fetch(BASE_URL + "/" + meta.mapFile, { cache: "no-cache" })
           .then(function (r) { return r && r.ok ? r.json() : null; })
@@ -172,34 +165,27 @@
             if (!mapData) { rec.loading = false; return rec; }
             rec.map = mapData;
             rec.label = mapData.label || id;
+            // Stage 1 (critical path): bg + elevated + occluders so frame 1 paints immediately
             return Promise.all([
-              loadImg(BASE_URL + "/" + meta.bgFile),
-              loadImg(BASE_URL + "/" + meta.normalFile),
-              meta.depthFile ? loadImg(BASE_URL + "/" + meta.depthFile) : Promise.resolve(null),
-              loadImg(BASE_URL + "/" + meta.elevatedFile),
-              loadImg(BASE_URL + "/" + meta.occludersFile),
+              loadImg(BASE_URL + "/" + meta.bgFile, true),
+              loadImg(BASE_URL + "/" + meta.elevatedFile, true),
+              loadImg(BASE_URL + "/" + meta.occludersFile, true),
             ]).then(function (imgs) {
-              rec.bgImg = imgs[0];
-              rec.normalImg = imgs[1];
-              rec.depthImg = imgs[2];
-              rec.elevImg = imgs[3];
-              rec.occImg = imgs[4];
+              rec.bgImg = imgs[0]; rec.elevImg = imgs[1]; rec.occImg = imgs[2];
               rec.ready = Boolean(rec.map && rec.bgImg);
               rec.loading = false;
-              // Re-apply physics immediately when active room finishes loading
               if (rec.ready && id === activeRoomId && A.abTestCell && A.abTestCell.active) {
                 var st = A.abTestCell.getState ? A.abTestCell.getState() : null;
-                if (st && (st.expId === "vision-hd2d" || st.variantA === "vision-hd2d" || st.variantB === "vision-hd2d")) {
-                  applyActiveRoomToEngine();
-                }
+                if (st && (st.expId === "vision-hd2d" || st.variantA === "vision-hd2d" || st.variantB === "vision-hd2d")) applyActiveRoomToEngine();
               }
+              // Stage 2 (non-blocking HD-2D upgrade): normal + depth maps + lazy normals/props
+              if (meta.normalFile) loadImg(BASE_URL + "/" + meta.normalFile).then(function (im) { if (im) rec.normalImg = im; });
+              if (meta.depthFile) loadImg(BASE_URL + "/" + meta.depthFile).then(function (im) { if (im) rec.depthImg = im; });
+              preloadExtras();
               return rec;
             });
           });
-      }).catch(function () {
-        rec.loading = false;
-        return rec;
-      });
+      }).catch(function () { rec.loading = false; return rec; });
     }
 
     function getActiveRoom() {
@@ -225,6 +211,9 @@
       if (!rm || !rec || !rec.map) return false;
       var o = opts || {};
       var m = rec.map;
+      if (!rm._origGeom) {
+        rm._origGeom = { plats: rm.plats, ramps: rm.ramps, pillars: rm.pillars, gaps: rm.gaps, pads: rm.pads, skyAnchors: rm.skyAnchors };
+      }
       rm.plats = cloneJson(m.plats || []);
       rm.ramps = cloneJson(m.ramps || []);
       rm.pillars = cloneJson(m.pillars || []);
@@ -234,6 +223,7 @@
       rm.visionMap = m;
       rm.visionGrid = (A.engine.decodeVisionGrid ? A.engine.decodeVisionGrid(m) : decodeLocalGrid(m));
       rm.visionDoorBounds = true;
+      rm._visionAppliedId = activeRoomId;
       if (o.keepCleared !== false) rm.cleared = true;
       var g = A.engine.state;
       if (g) {
@@ -446,10 +436,6 @@
     function drawVisionPlatforms(rc) {
       var rec = getActiveRoom();
       if (!rec || !rec.ready || !rc.rm || !rc.rm.plats) return false;
-      var rw = (rec.map && rec.map.roomW) || 1920;
-      var rh = (rec.map && rec.map.roomH) || 1080;
-      var camCx = (rc.rCamX || 0) + (rc.effViewW || rw) * 0.5;
-      var camCy = (rc.rCamY || 0) + (rc.effViewH || rh) * 0.5;
       for (var i = 0; i < rc.rm.plats.length; i += 1) {
         (function (pl) {
           rc.depthItems.push({
@@ -459,16 +445,7 @@
             draw: function () {
               var dx = rc.WX(pl.x), dy = rc.WY(pl.y), dw = pl.w * rc.sxScale, dh = pl.h * rc.syScale;
               if (rec.elevImg) {
-                var pxShift = Math.max(-14, Math.min(14, (camCx - (pl.x + pl.w * 0.5)) * 0.012)) * rc.sc;
-                var pyShift = Math.max(-10, Math.min(10, (camCy - (pl.y + pl.h * 0.5)) * 0.010)) * rc.sc;
-                A.ctx.save();
-                A.ctx.fillStyle = "rgba(4, 7, 15, 0.36)";
-                A.ctx.fillRect(dx + pxShift * 0.4, dy + dh - 2 * rc.sc, dw, 14 * rc.sc);
-                A.ctx.drawImage(rec.elevImg, pl.x, pl.y, pl.w, pl.h, dx + pxShift, dy + pyShift, dw, dh);
-                A.ctx.strokeStyle = "rgba(226, 232, 240, 0.24)";
-                A.ctx.lineWidth = Math.max(1, 1.5 * rc.sc);
-                A.ctx.beginPath(); A.ctx.moveTo(dx + pxShift, dy + pyShift); A.ctx.lineTo(dx + pxShift + dw, dy + pyShift); A.ctx.stroke();
-                A.ctx.restore();
+                A.ctx.drawImage(rec.elevImg, pl.x, pl.y, pl.w, pl.h, dx, dy, dw, dh);
               }
               if (qaOverlay) {
                 A.ctx.save();
@@ -619,6 +596,7 @@
 
     A.abVisionRoom = {
       preloadAll: preloadAll,
+      preloadExtras: preloadExtras,
       ensureRoomLoaded: ensureRoomLoaded,
       getActiveRoom: getActiveRoom,
       isActiveRoomReady: function () { var r = rooms[activeRoomId]; return Boolean(r && r.ready && r.bgImg && r.map); },
