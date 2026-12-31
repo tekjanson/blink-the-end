@@ -560,14 +560,14 @@ html, body {
 .bb-c-gold { color: #facc15; }
 .bb-c-muted { color: #94a3b8; }
 
-/* Dock B2E interactive tutorial widget cleanly at bottom-center so Boss HP & top HUD stay clear */
+/* Dock B2E interactive tutorial widget cleanly at bottom-left so Boss HP, top HUD & center props stay clear */
 .b2e-tut-root {
   top: auto !important;
   bottom: max(14px, env(safe-area-inset-bottom)) !important;
-  left: 50% !important;
+  left: max(14px, env(safe-area-inset-left)) !important;
   right: auto !important;
-  transform: translateX(-50%) !important;
-  max-width: min(400px, calc(100vw - 24px)) !important;
+  transform: none !important;
+  max-width: min(330px, calc(100vw - 28px)) !important;
   z-index: 90 !important;
 }
 .b2e-tut-card {

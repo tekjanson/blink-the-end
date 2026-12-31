@@ -361,8 +361,16 @@
     }
 
     if (A._b2eVisionPending && !(A.abTestCell && A.abTestCell.active)) {
-      A.ctx.fillStyle = "#080c16";
+      const lGrad = A.ctx.createRadialGradient(W * 0.5, wy0 + vh * 0.5, 40, W * 0.5, wy0 + vh * 0.5, Math.max(W, vh) * 0.65);
+      lGrad.addColorStop(0, "#121a2d");
+      lGrad.addColorStop(1, "#080c16");
+      A.ctx.fillStyle = lGrad;
       A.ctx.fillRect(0, wy0, W, vh);
+      A.ctx.fillStyle = "#bae6fd";
+      A.ctx.font = "800 20px ui-sans-serif, system-ui, sans-serif";
+      A.ctx.textAlign = "center";
+      A.ctx.textBaseline = "middle";
+      A.ctx.fillText("LOADING FLOOR " + String((g && g.floorNum) || 1) + "...", W * 0.5, wy0 + vh * 0.5);
       A.ctx.restore();
       rc.ready = false;
       return;
@@ -485,25 +493,28 @@
     drawRoomCenterpiecesAndShadow();
     for (const sw of g.shocks) { A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), sw.r * sxScale, sw.color, 0.9, 14 * sc); A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), (sw.r - 4) * sxScale, "#fff", 0.72, 4 * sc); }
 
-    // === z=0 FLOOR SHADOW PASS (never overwrites platforms or pillars!) ===
-    for (const pl of rm.plats) {
-      if (pl.floating) {
-        const shrink = Math.max(0.55, 1 - pl.z / 520);
-        const sw = pl.w * shrink, sh = pl.h * shrink;
-        const sx0 = pl.x + (pl.w - sw) * 0.5, sy0 = pl.y + (pl.h - sh) * 0.5;
-        A.ctx.fillStyle = "rgba(8,10,24," + (0.28 * shrink).toFixed(2) + ")";
-        A.ctx.beginPath();
-        A.ctx.moveTo(WX(sx0) + 8, WY(sy0) + 12);
-        A.ctx.lineTo(WX(sx0 + sw) + 8, WY(sy0) + 12);
-        A.ctx.lineTo(WX(sx0 + sw) + 8, WY(sy0 + sh) + 12);
-        A.ctx.lineTo(WX(sx0) + 8, WY(sy0 + sh) + 12);
-        A.ctx.closePath();
-        A.ctx.fill();
-      } else {
-        drawBoxShadow(pl.x, pl.y, pl.w, pl.h);
+    // === z=0 FLOOR SHADOW PASS (never overwrites platforms or pillars; skip generic boxes in Vision HD-2D!) ===
+    const inVisionRoom = A._abVisionRoomMode === "vision-hd2d";
+    if (!inVisionRoom) {
+      for (const pl of rm.plats) {
+        if (pl.floating) {
+          const shrink = Math.max(0.55, 1 - pl.z / 520);
+          const sw = pl.w * shrink, sh = pl.h * shrink;
+          const sx0 = pl.x + (pl.w - sw) * 0.5, sy0 = pl.y + (pl.h - sh) * 0.5;
+          A.ctx.fillStyle = "rgba(8,10,24," + (0.28 * shrink).toFixed(2) + ")";
+          A.ctx.beginPath();
+          A.ctx.moveTo(WX(sx0) + 8, WY(sy0) + 12);
+          A.ctx.lineTo(WX(sx0 + sw) + 8, WY(sy0) + 12);
+          A.ctx.lineTo(WX(sx0 + sw) + 8, WY(sy0 + sh) + 12);
+          A.ctx.lineTo(WX(sx0) + 8, WY(sy0 + sh) + 12);
+          A.ctx.closePath();
+          A.ctx.fill();
+        } else {
+          drawBoxShadow(pl.x, pl.y, pl.w, pl.h);
+        }
       }
+      for (const pl of rm.pillars) drawBoxShadow(pl.x, pl.y, pl.w, pl.h);
     }
-    for (const pl of rm.pillars) drawBoxShadow(pl.x, pl.y, pl.w, pl.h);
     if (rm.portal && rm.portal.active) {
       drawBoxShadow(rm.portal.x - 66, rm.portal.y - 26, 28, 52);
       drawBoxShadow(rm.portal.x + 38, rm.portal.y - 26, 28, 52);

@@ -136,6 +136,7 @@
 
   // Main animation tick (always ticks phaseLockMs so menus & cutscenes stay responsive!)
   A.tick = function tick(now) {
+    try {
     let dt = Math.min(0.05, Math.max(0.001, (now - A.lastMs) / 1000));
     A.lastMs = now;
     A.fpsSmoothed = A.fpsSmoothed * 0.92 + (1 / dt) * 0.08;
@@ -155,7 +156,6 @@
       for (let bi = 0; bi < 12; bi += 1) {
         if (gp.rawEdges[bi]) {
           A.bindPadButton(A.rebindState.action, bi, A.rebindState.slot);
-          window.requestAnimationFrame(A.tick);
           return;
         }
       }
@@ -314,7 +314,13 @@
     };
     if (isActiveWorld) runRender();
     else if (A.frozenBackdropPhase !== phDraw) { A.frozenBackdropPhase = phDraw; runRender(); }
-    window.requestAnimationFrame(A.tick);
+    } catch (e) {
+      if (!Array.isArray(window.__BB_RENDER_ERRORS__)) window.__BB_RENDER_ERRORS__ = [];
+      if (window.__BB_RENDER_ERRORS__.length < 10) console.error("[BB-TICK]", e);
+      window.__BB_RENDER_ERRORS__.push(String((e && e.stack) || (e && e.message) || e));
+    } finally {
+      window.requestAnimationFrame(A.tick);
+    }
   };
 
   window.__BB_RENDER_ERRORS__ = [];

@@ -189,7 +189,7 @@
               if (g.bossBanter.idx >= g.bossBanter.beats.length) {
                 g.bossBanter = null;
               } else {
-                onSfx("scrap");
+                ctx.onSfx("scrap");
               }
             }
           }
@@ -360,6 +360,7 @@
           Array.isArray(layer) ? layer.map((row) => (
             Array.isArray(row) ? row.map((rm) => {
               if (!rm || typeof rm !== "object") return rm;
+              if (!rm.exists) return { exists: false, type: 0, doors: 0 };
               if (!rm.visionMap && !rm.visionGrid && !rm._origGeom && !rm._visionAppliedId && !rm._visionSanitizedKey && !rm._decodedGrid) return rm;
               const copy = Object.assign({}, rm);
               if (rm._origGeom && typeof rm._origGeom === "object") {

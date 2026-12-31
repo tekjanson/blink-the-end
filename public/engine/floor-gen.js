@@ -38,6 +38,7 @@
       g.roomZ = 0;
       g.rooms = g.rooms3d[0];
       g.floorNum = floorNum;
+      g.recentUnlock = null;
       g.floorInspectedSnapshot = (g.progression && Array.isArray(g.progression.vignettesInspected)) ? g.progression.vignettesInspected.slice() : [];
       ctx.syncComplexityTier();
       g.floorShopRolled = false;

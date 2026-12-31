@@ -71,18 +71,20 @@
 
 .bb-codex-pill {
   position: absolute;
-  left: 50%;
-  top: calc(var(--bb-hud-top, 10px) + 92px);
-  transform: translateX(-50%);
+  left: auto;
+  top: auto;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: none;
   z-index: 25;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  max-width: min(82%, 280px);
+  max-width: min(76%, 280px);
   padding: 5px 12px;
   border-radius: 999px;
   border: 1px solid rgba(217, 155, 82, 0.78);
-  background: rgba(12, 16, 26, 0.88);
+  background: rgba(12, 16, 26, 0.90);
   color: #fde68a;
   font-size: 10px;
   font-weight: 800;

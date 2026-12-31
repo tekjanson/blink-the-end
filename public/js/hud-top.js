@@ -24,6 +24,11 @@
   }
   function renderHudTop(rc) {
     const { g, L, W, H, wy0, rm, biome, dirSnap, bossRef, pex, pey, hudSc, vh, CAM_ZOOM, sxScale, syScale, WX, WY, P3 } = rc;
+    A._hudRects = [];
+    A._lastBanterBottom = 0;
+    A.recordHudRect = function recordHudRect(id, x, y, w, h) {
+      if (w > 1 && h > 1) A._hudRects.push({ id, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
+    };
     const px = L.padX != null ? L.padX : Math.round(12 * hudSc);
     const padL = L.padLeft != null ? L.padLeft : px;
     const padR = L.padRight != null ? L.padRight : px;
@@ -118,11 +123,12 @@
     const prompt = A.engine.interactPrompt();
     if (prompt) {
       const dispPrompt = A.formatInteractText(prompt.text);
-      const [pxp, pyp] = P3(prompt.x, prompt.y, prompt.z + 52);
-      const pw = Math.max(210 * sc, (dispPrompt.length * 10 + 28) * sc), ph = 34 * sc;
-      A.ctx.fillStyle = "rgba(15,12,36,0.94)"; A.ctx.fillRect(pxp - pw * 0.5, pyp - ph * 0.5, pw, ph);
-      A.ctx.strokeStyle = "#fde047"; A.ctx.lineWidth = 2.5; A.ctx.strokeRect(pxp - pw * 0.5, pyp - ph * 0.5, pw, ph);
-      A.ctx.fillStyle = "#fef08a"; A.ctx.fillText(dispPrompt, pxp, pyp + 1);
+      const [pxp, pyp] = P3(prompt.x, prompt.y, prompt.z + 92);
+      const pw = Math.max(140 * sc, (dispPrompt.length * 8.2 + 24) * sc), ph = 28 * sc;
+      A.ctx.fillStyle = "rgba(15,12,36,0.92)"; A.ctx.fillRect(pxp - pw * 0.5, pyp - ph * 0.5, pw, ph);
+      A.ctx.strokeStyle = "#fde047"; A.ctx.lineWidth = 2; A.ctx.strokeRect(pxp - pw * 0.5, pyp - ph * 0.5, pw, ph);
+      A.ctx.fillStyle = "#fef08a"; A.ctx.font = `800 ${Math.max(10, Math.round(L.fXs * 1.1))}px ui-sans-serif, system-ui, sans-serif`;
+      A.ctx.fillText(dispPrompt, pxp, pyp + 1);
     }
     A.ctx.restore(); // End world viewport clip before HUD & Compass
     sc = hudSc;
@@ -143,21 +149,40 @@
         } else if (nd === 5 && rm.stairDown) {
           wx = rm.stairDown.x; wy = rm.stairDown.y; wLabel = `▼ STAIRS L${rm.stairDown.targetZ + 1}`;
         } else if (nd >= 0) {
-          wx = nd === 1 ? ROOM_W - 24 : (nd === 3 ? 24 : ROOM_W * 0.5);
-          wy = nd === 2 ? ROOM_H - 24 : (nd === 0 ? 24 : ROOM_H * 0.5);
-          wLabel = g.bossDefeatedFloor ? "-> PORTAL" : "-> NEXT";
+          const wb = (A._abVisionRoomMode === "vision-hd2d" && rm.visionMap && rm.visionMap.walkBounds) || null;
+          wx = nd === 1 ? (wb ? wb.maxX : ROOM_W - 24) : (nd === 3 ? (wb ? wb.minX : 24) : ROOM_W * 0.5);
+          wy = nd === 2 ? (wb ? wb.maxY : ROOM_H - 24) : (nd === 0 ? (wb ? wb.minY : 24) : ROOM_H * 0.5);
+          const dirGly = nd === 0 ? "↑" : (nd === 1 ? "→" : (nd === 2 ? "↓" : "←"));
+          wLabel = g.bossDefeatedFloor ? `${dirGly} PORTAL` : `${dirGly} NEXT`;
         }
       }
-      if (wLabel) {
-        const ang = Math.atan2(wy - g.py, wx - g.px);
-        const ax = Math.max(padL + 60 * sc, Math.min(W - padR - 60 * sc, WX(wx)));
-        const ay = Math.max(py + L.hudH + 22 * sc, Math.min(H - pb - 54 * sc, WY(wy)));
-        A.ctx.save(); A.ctx.translate(ax, ay); A.ctx.rotate(ang);
-        A.ctx.fillStyle = "#facc15";
-        A.ctx.beginPath(); A.ctx.moveTo(16 * sc, 0); A.ctx.lineTo(-10 * sc, -10 * sc); A.ctx.lineTo(-6 * sc, 0); A.ctx.lineTo(-10 * sc, 10 * sc); A.ctx.closePath(); A.ctx.fill();
-        A.ctx.restore();
-        A.ctx.textAlign = "center"; A.ctx.fillStyle = "#facc15"; A.ctx.font = `700 ${L.fXs}px ui-sans-serif, system-ui, sans-serif`;
-        A.ctx.fillText(wLabel, ax, ay - 22 * sc);
+      if (wLabel && !(g.recentUnlock && !g.bossDefeatedFloor)) {
+        const rawAx = WX(wx), rawAy = WY(wy);
+        const isAdjExit = /NEXT$|PORTAL$/.test(wLabel) && !/^PORTAL ->/.test(wLabel);
+        const onScreenVisionExit = A._abVisionRoomMode === "vision-hd2d"
+          && isAdjExit
+          && rawAx >= padL - 120 && rawAx <= W - padR + 120
+          && rawAy >= py - 120 && rawAy <= H + 120;
+        const hideForBanner = g.bannerT > 0 && isAdjExit && Math.abs(rawAx - W * 0.5) < 320 * sc && rawAy < py + L.hudH + 170 * sc;
+        if (!onScreenVisionExit && !hideForBanner) {
+          const ang = Math.atan2(wy - g.py, wx - g.px);
+          const ax = Math.max(padL + 60 * sc, Math.min(W - padR - 60 * sc, rawAx));
+          let ay = Math.max(py + L.hudH + 22 * sc, Math.min(H - pb - 54 * sc, rawAy));
+          if (g.bannerT > 0 && Math.abs(ax - W * 0.5) < 280 * sc && ay < py + L.hudH + 112 * sc) {
+            ay = Math.min(H - pb - 54 * sc, py + L.hudH + 112 * sc);
+          }
+          const mmR = A.lastMinimapRect;
+          if (mmR && mmR.w > 20 && ax + 46 * sc > mmR.x - 6 && ax - 46 * sc < mmR.x + mmR.w + 6 && ay - 36 * sc < mmR.y + mmR.h + 8) {
+            ay = Math.min(H - pb - 54 * sc, mmR.y + mmR.h + 42 * sc);
+          }
+          A.ctx.save(); A.ctx.translate(ax, ay); A.ctx.rotate(ang);
+          A.ctx.fillStyle = "#facc15";
+          A.ctx.beginPath(); A.ctx.moveTo(16 * sc, 0); A.ctx.lineTo(-10 * sc, -10 * sc); A.ctx.lineTo(-6 * sc, 0); A.ctx.lineTo(-10 * sc, 10 * sc); A.ctx.closePath(); A.ctx.fill();
+          A.ctx.restore();
+          A.ctx.textAlign = "center"; A.ctx.fillStyle = "#facc15"; A.ctx.font = `700 ${L.fXs}px ui-sans-serif, system-ui, sans-serif`;
+          A.ctx.fillText(wLabel, ax, ay - 22 * sc);
+          A.recordHudRect("nextArrow", ax - 42 * sc, ay - 32 * sc, 84 * sc, 44 * sc);
+        }
       }
     }
 
@@ -331,7 +356,7 @@
       curX += maxDots * dotStep + 5;
       const rMax = A.engine.getBlinkRechargeDur();
       const rFrac = g.blinkCharges >= g.blinkMaxCharges ? 1 : Math.max(0, 1 - g.blinkRechargeT / Math.max(0.01, rMax));
-      const rightMeta = flowOn ? `FLOW x${g.flowStacks}` : `L${g.blinkLvl}`;
+      const rightMeta = flowOn ? `FLOW x${g.flowStacks}` : `BLK L${g.blinkLvl}`;
       A.ctx.textAlign = "right"; A.ctx.font = tagFont;
       A.ctx.fillStyle = flowOn ? "#34d399" : "#7dd3fc";
       A.ctx.fillText(rightMeta, lxR, row2Y);
@@ -401,10 +426,14 @@
       let bX, bY;
       if (anchorMode === "boss") {
         bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, padL + (hudW - bW) * 0.5));
-        bY = Math.max(bMinY + 26, py + L.hudH + 46);
+        bY = Math.max(bMinY + 86, py + L.hudH + Math.max(82, Math.round(88 * sc)));
+        A._lastBanterBottom = bY + bH;
+        A.recordHudRect("bossBanter", bX, bY, bW, bH);
       } else {
         bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, pex - bW * 0.5));
-        bY = Math.max(bMinY, Math.min(H - pb - bH - 18, pey - (bH + 64) * hudSc));
+        bY = Math.max(bMinY + (bossRef ? 62 : 0), Math.min(H - pb - bH - 18, pey - (bH + 64) * hudSc));
+        if (bossRef) A._lastBanterBottom = Math.max(A._lastBanterBottom || 0, bY + bH);
+        A.recordHudRect(g.bossBanter ? "bossBanter" : "vignetteBark", bX, bY, bW, bH);
       }
       drawGlassPill(bX, bY, bW, bH, borderCol || "rgba(217,155,82,0.78)");
       A.ctx.beginPath();

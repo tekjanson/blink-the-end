@@ -139,9 +139,6 @@
     if (e.repeat) return;
     A.keys.add(k);
     if (A.engine.state.phase === "playing") {
-      if (A.isKbActionKey("up", k) || A.isKbActionKey("down", k) || A.isKbActionKey("left", k) || A.isKbActionKey("right", k) || k === "arrowup" || k === "arrowdown" || k === "arrowleft" || k === "arrowright") {
-        A.mouse.active = false;
-      }
       A.handleNav(
         0,
         0,
@@ -166,7 +163,7 @@
     }
     const lbKey = k === "[" || k === "q";
     const rbKey = k === "]" || k === "e";
-    A.handleNav(k === "arrowup" ? -1 : (k === "arrowdown" ? 1 : 0), k === "arrowleft" ? -1 : (k === "arrowright" ? 1 : 0), k === "enter" || k === "f", k === " ", k === "y" || k === "i", k === "h" || k === "tab", k === "x", k === "escape" || k === "p", k === "shift" || k === "e" || k === "x", false, k === "t", k === "d", k === "g", k === "v", k === "l", lbKey, rbKey, false);
+    A.handleNav(k === "arrowup" ? -1 : (k === "arrowdown" ? 1 : 0), k === "arrowleft" ? -1 : (k === "arrowright" ? 1 : 0), k === "enter" || k === "f", k === " ", k === "y" || k === "i", k === "h" || k === "tab", k === "x", k === "escape" || k === "p", k === "shift" || k === "e" || k === "x", false, k === "t", k === "k", k === "g", k === "v", k === "l", lbKey, rbKey, false);
   });
   window.addEventListener("keyup", (e) => {
     if (A.feedbackState && A.feedbackState.open) return;

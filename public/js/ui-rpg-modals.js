@@ -44,8 +44,8 @@
     if (A.titleProgStrip) A.renderProgStrip(A.titleProgStrip, A.engine.getEffectiveUnlockLevel());
     if (A.btnTitleDeck) {
       const deckLbl = A.btnTitleDeck.querySelector(".bb-more-lbl");
-      if (deckLbl) deckLbl.textContent = "DECKS [D]";
-      else A.btnTitleDeck.textContent = "DECKS & ETERNAL [D]";
+      if (deckLbl) deckLbl.textContent = "DECKS [K]";
+      else A.btnTitleDeck.textContent = "DECKS & ETERNAL [K]";
       A.btnTitleDeck.classList.remove("bb-menu-locked");
     }
     if (A.btnCycleMode) {

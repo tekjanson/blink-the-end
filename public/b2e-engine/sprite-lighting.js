@@ -142,6 +142,39 @@
     var failed = false;
     var isSoftGl = false;
     var OUT_SZ = 256;
+    var posArr = new Float32Array(16);
+    var colArr = new Float32Array(16);
+    var MAX_CACHE = 48;
+    var spriteCache = new Map();
+    var cacheOrder = [];
+    var freeCanvases = [];
+
+    function getCacheCanvas() {
+      if (freeCanvases.length > 0) return freeCanvases.pop();
+      var c = document.createElement("canvas");
+      c.width = OUT_SZ;
+      c.height = OUT_SZ;
+      return c;
+    }
+
+    function putCached(key, srcCanvas) {
+      if (spriteCache.has(key)) return spriteCache.get(key);
+      while (cacheOrder.length >= MAX_CACHE) {
+        var oldKey = cacheOrder.shift();
+        var oldCv = spriteCache.get(oldKey);
+        spriteCache.delete(oldKey);
+        if (oldCv) freeCanvases.push(oldCv);
+      }
+      var dst = getCacheCanvas();
+      var dctx = dst.getContext("2d");
+      if (dctx) {
+        dctx.clearRect(0, 0, OUT_SZ, OUT_SZ);
+        dctx.drawImage(srcCanvas, 0, 0);
+      }
+      spriteCache.set(key, dst);
+      cacheOrder.push(key);
+      return dst;
+    }
 
     function compile(type, src) {
       var sh = gl.createShader(type);
@@ -242,11 +275,16 @@
       var wy = Number(o.wy) || 600;
       var wz = Number(o.wz) || 0;
       var flipX = (Number(o.facing) < 0) ? -1.0 : 1.0;
+      var qWx = Math.round(wx / 64);
+      var qWy = Math.round(wy / 64);
+      var qT = Math.floor((o.timeSec || 0) * 3);
+      var cacheKey = String(sheetId) + ":" + sx + "," + sy + ":" + flipX + ":" + qWx + "," + qWy + ":" + qT;
+      if (spriteCache.has(cacheKey)) return spriteCache.get(cacheKey);
       var lights = collectActorLights(roomMap, wx, wy, o.timeSec || 0);
       var amb = hexToRgb01((roomMap && roomMap.ambient) || "#808c9e");
 
-      var posArr = new Float32Array(16);
-      var colArr = new Float32Array(16);
+      posArr.fill(0);
+      colArr.fill(0);
       for (var i = 0; i < lights.length; i += 1) {
         var l = lights[i];
         var rgb = hexToRgb01(l.color);
@@ -283,7 +321,7 @@
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.bindVertexArray(null);
-      return canvas;
+      return putCached(cacheKey, canvas);
     }
 
     return {

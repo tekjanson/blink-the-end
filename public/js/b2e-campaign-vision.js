@@ -56,6 +56,30 @@
     return v < lo ? lo : (v > hi ? hi : v);
   }
 
+  function visionCellValue(grid, x, y) {
+    if (!grid || !grid.data || !grid.cellSize) return 1;
+    var gx = Math.floor(x / grid.cellSize);
+    var gy = Math.floor(y / grid.cellSize);
+    if (gx < 0 || gy < 0 || gx >= grid.width || gy >= grid.height) return 0;
+    return grid.data[gy * grid.width + gx];
+  }
+
+  function nudgeOntoGroundFloor(rm, obj) {
+    if (!rm || !rm.visionGrid || !obj) return;
+    var cx = (rm.visionMap && rm.visionMap.roomW ? rm.visionMap.roomW : 1920) * 0.5;
+    var cy = (rm.visionMap && rm.visionMap.roomH ? rm.visionMap.roomH : 1080) * 0.5;
+    for (var step = 0; step < 16; step += 1) {
+      if (visionCellValue(rm.visionGrid, obj.x, obj.y) === 1) return;
+      var dx = cx - obj.x;
+      var dy = cy - obj.y;
+      var d = Math.hypot(dx, dy);
+      if (d < 8) return;
+      var amt = d < 28 ? d : 28;
+      obj.x += (dx / d) * amt;
+      obj.y += (dy / d) * amt;
+    }
+  }
+
   function clampAndPushPt(A, rm, obj, wb, radius, zVal) {
     if (!obj || !wb) return;
     var pad = 56;
@@ -93,6 +117,7 @@
     if (rm.portal && rm.portal.active) clampAndPushPt(A, rm, rm.portal, wb, 48, 0);
     if (Array.isArray(gs.crates)) {
       for (var ci = 0; ci < gs.crates.length; ci += 1) {
+        nudgeOntoGroundFloor(rm, gs.crates[ci]);
         clampAndPushPt(A, rm, gs.crates[ci], wb, gs.crates[ci].r || 26, 0);
       }
     }
@@ -172,7 +197,7 @@
       if (!vr || A.visionLightingPref !== "on") return Promise.resolve();
       if (!(A.abTestCell && A.abTestCell.active) && typeof vr.setRoom === "function" && vr.getActiveRoomId && vr.getActiveRoomId() !== "vision-mbta-courtyard") {
         lastRequestedId = "vision-mbta-courtyard";
-        vr.setRoom("vision-mbta-courtyard", true);
+        vr.setRoom("vision-mbta-courtyard", true, { preserveFloor: true, keepCleared: false });
       }
       if (typeof vr.ensureRoomLoaded === "function") {
         return vr.ensureRoomLoaded("vision-mbta-courtyard").then(function () {
@@ -210,11 +235,12 @@
         return false;
       }
       var targetId = pickBestRoomId(gs && gs.floorNum);
+      var campaignOpts = { preserveFloor: true, keepCleared: false };
       if (targetId && targetId !== lastRequestedId && typeof A.abVisionRoom.setRoom === "function") {
         lastRequestedId = targetId;
-        A.abVisionRoom.setRoom(targetId, true);
+        A.abVisionRoom.setRoom(targetId, true, campaignOpts);
       } else if (typeof A.abVisionRoom.getActiveRoomId === "function" && A.abVisionRoom.getActiveRoomId() !== targetId) {
-        A.abVisionRoom.setRoom(targetId, true);
+        A.abVisionRoom.setRoom(targetId, true, campaignOpts);
       }
       var rec = (typeof A.abVisionRoom.getActiveRoom === "function") ? A.abVisionRoom.getActiveRoom() : null;
       if (rec && rec.ready && rec.bgImg && rec.map) {

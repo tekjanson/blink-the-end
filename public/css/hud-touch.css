@@ -363,18 +363,20 @@
   box-shadow: 0 0 6px rgba(249, 115, 22, 0.9);
 }
 
-/* Row 76 & 78: Non-blocking top-center Crystal Pill Toasts (zero buttons, pointer-events: none) */
+/* Row 76 & 78: Non-blocking bottom-right Crystal Pill Toasts (clear of top-center Boss/Banner stack & bottom-right Codex pill) */
 .bb-toast-stack {
   position: absolute;
-  top: calc(var(--bb-hud-top, 10px) + 126px);
-  left: 50%;
-  transform: translateX(-50%);
+  top: auto;
+  left: auto;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(54px, calc(env(safe-area-inset-bottom) + 46px));
+  transform: none;
   z-index: 24;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   gap: 5px;
-  max-width: min(88vw, 360px);
+  max-width: min(82vw, 340px);
   pointer-events: none;
 }
 
@@ -383,13 +385,17 @@
   pointer-events: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: min(76vw, 310px);
   padding: 5px 11px;
-  border-radius: 999px;
+  border-radius: 12px;
   border: 1.5px solid rgba(56, 189, 248, 0.72);
-  background: rgba(8, 13, 28, 0.86);
+  background: rgba(8, 13, 28, 0.88);
   color: #f8fafc;
+  white-space: normal;
+  word-break: break-word;
+  text-align: right;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
 }
 
@@ -421,6 +427,8 @@
 }
 
 .bb-toast-stat {
+  white-space: normal;
+  word-break: break-word;
   font-size: 0.65rem;
   font-weight: 800;
   padding: 1px 6px;

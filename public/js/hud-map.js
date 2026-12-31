@@ -409,44 +409,55 @@
         } catch (e) {}
       }
       A.lastMinimapRect.x = mmX; A.lastMinimapRect.y = mmY; A.lastMinimapRect.w = mmW; A.lastMinimapRect.h = mmH;
+      if (A.recordHudRect) A.recordHudRect("minimap", mmX, mmY, mmW, mmH);
       drawFloorMapGrid(A.ctx, g, mmX, mmY, mmW, mmH, mmHdr, false);
     }
 
+    const coachEl = typeof document !== "undefined" ? document.getElementById("coachBanner") : null;
+    const coachVisible = Boolean(coachEl && !coachEl.classList.contains("hidden"));
+    const coachBottom = coachVisible ? Math.max(0, Math.round(coachEl.getBoundingClientRect().bottom || 0)) : 0;
+    let topStackY = Math.max(py + L.hudH + 8, coachBottom > 0 ? (coachBottom + 6) : 0);
+
     if (bossRef && g.phase === "playing") {
-      const coachEl = typeof document !== "undefined" ? document.getElementById("coachBanner") : null;
-      const coachVisible = Boolean(coachEl && !coachEl.classList.contains("hidden"));
-      const coachBottom = coachVisible ? Math.max(0, Math.round(coachEl.getBoundingClientRect().bottom || 0)) : 0;
-      const bw = Math.min(innerW - 110, Math.max(180, W * 0.44)), bx = padL + (innerW - bw) * 0.5;
-      const by = Math.max(py + L.hudH + 8, coachBottom > 0 ? (coachBottom + 6) : 0);
-      const bh = Math.max(12, Math.round(20 * sc));
+      const bw = Math.min(innerW - 110, Math.max(180, W * 0.44)), bx = W * 0.5 - bw * 0.5;
+      const by = topStackY, bh = Math.max(12, Math.round(20 * sc)), lblH = Math.max(16, 22 * sc);
       A.ctx.fillStyle = "#0f172a"; A.ctx.fillRect(bx, by, bw, bh);
       A.ctx.fillStyle = bossRef.kind === 10 && bossRef.bossPhase === 3 ? "#facc15" : "#ec4899";
       A.ctx.fillRect(bx, by, bw * (bossRef.hp / Math.max(1, bossRef.maxHp)), bh);
       A.ctx.strokeStyle = "#f1f5f9"; A.ctx.lineWidth = 1.5; A.ctx.strokeRect(bx, by, bw, bh);
       const bt = bossRef.kind === 10 ? (g.strategistProto === PROTO_SNARES ? "STEWARD AI [ANTI-BLINK]" : (g.strategistProto === PROTO_AEGIS ? "STEWARD AI [AEGIS]" : "STEWARD AI [SEISMIC]")) : BOSS_NAMES[g.floorNum - 1];
-      const lblW = Math.min(bw, 360 * sc);
-      A.ctx.fillStyle = "rgba(6,10,22,0.88)"; A.ctx.fillRect(W * 0.5 - lblW * 0.5, by + bh + 2, lblW, Math.max(16, 22 * sc));
+      A.ctx.fillStyle = "rgba(6,10,22,0.88)"; A.ctx.fillRect(bx, by + bh + 2, bw, lblH);
       A.ctx.textAlign = "center"; A.ctx.fillStyle = "#fff"; A.ctx.font = hFont;
       A.ctx.fillText(bt, W * 0.5, by + bh + Math.max(10, 13 * sc));
+      if (A.recordHudRect) A.recordHudRect("bossHpCluster", bx, by, bw, bh + 2 + lblH);
+      topStackY = by + bh + 2 + lblH + 10;
     }
-    if (g.bannerT > 0 && g.phase === "playing") {
-      A.ctx.textAlign = "center"; A.ctx.fillStyle = "#facc15";
-      A.ctx.font = `700 ${Math.min(L.fMd, Math.max(12, Math.round(W * 0.032)))}px ui-sans-serif, system-ui, sans-serif`;
-      const dispBanner = A.formatInteractText(g.bannerText);
-      A.ctx.fillText(dispBanner, W * 0.5, py + L.hudH + Math.max(46, Math.round(92 * sc)));
-      if (dispBanner !== A.lastBanner) { A.lastBanner = dispBanner; A.srBanner.textContent = dispBanner; }
-    }
-    // Boss Unlock Celebration Banner
+    if (A._lastBanterBottom && g.bossBanter && g.phase === "playing") topStackY = Math.max(topStackY, A._lastBanterBottom + 8);
     if (g.recentUnlock && g.phase === "playing") {
       const uw = Math.min(W - px * 2 - 16, Math.max(260, 560 * sc)), uh = Math.max(46, Math.round(62 * sc));
-      const ux = (W - uw) * 0.5, uy = py + L.hudH + Math.max(14, Math.round(28 * sc));
+      const ux = (W - uw) * 0.5, uy = topStackY;
       A.ctx.fillStyle = "rgba(15,23,42,0.94)"; A.ctx.fillRect(ux, uy, uw, uh);
       A.ctx.strokeStyle = "#facc15"; A.ctx.lineWidth = 2.5; A.ctx.strokeRect(ux, uy, uw, uh);
-      A.ctx.textAlign = "center";
-      A.ctx.fillStyle = "#fde047"; A.ctx.font = `800 ${Math.max(11, Math.round(15 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+      A.ctx.textAlign = "center"; A.ctx.fillStyle = "#fde047";
+      A.ctx.font = `800 ${Math.max(11, Math.round(15 * sc))}px ui-sans-serif, system-ui, sans-serif`;
       A.ctx.fillText(`★ UNLOCKED: ${g.recentUnlock.name.toUpperCase()}!`, W * 0.5, uy + uh * 0.36);
       A.ctx.fillStyle = "#e2e8f0"; A.ctx.font = `600 ${Math.max(9, Math.round(11 * sc))}px ui-sans-serif, system-ui, sans-serif`;
       A.ctx.fillText(g.recentUnlock.unlockSummary, W * 0.5, uy + uh * 0.72);
+      if (A.recordHudRect) A.recordHudRect("recentUnlock", ux, uy, uw, uh);
+      topStackY = uy + uh + 10;
+    }
+    if (g.bannerT > 0 && g.phase === "playing" && !(g.bossBanter && bossRef)) {
+      const bFontPx = Math.min(L.fMd, Math.max(12, Math.round(W * 0.022)));
+      const dispBanner = A.formatInteractText(g.bannerText), bY = topStackY + Math.round(bFontPx * 0.9);
+      const maxBanW = Math.max(200, W - padL - padR - (A.lastMinimapRect ? A.lastMinimapRect.w + 24 : 200));
+      A.ctx.font = `700 ${bFontPx}px ui-sans-serif, system-ui, sans-serif`;
+      const bm = Math.min(maxBanW, A.ctx.measureText(dispBanner).width + 24), bH = Math.round(bFontPx * 1.65);
+      A.ctx.fillStyle = "rgba(8,12,22,0.82)"; A.ctx.fillRect(W * 0.5 - bm * 0.5, bY - bH * 0.52, bm, bH);
+      A.ctx.strokeStyle = "rgba(250,204,21,0.45)"; A.ctx.lineWidth = 1.2; A.ctx.strokeRect(W * 0.5 - bm * 0.5, bY - bH * 0.52, bm, bH);
+      A.ctx.textAlign = "center"; A.ctx.fillStyle = "#facc15"; A.ctx.fillText(dispBanner, W * 0.5, bY, maxBanW - 16);
+      if (A.recordHudRect) A.recordHudRect("centerBanner", W * 0.5 - bm * 0.5, bY - bH * 0.52, bm, bH);
+      if (dispBanner !== A.lastBanner) { A.lastBanner = dispBanner; A.srBanner.textContent = dispBanner; }
+      topStackY = bY + Math.round(bH * 0.7);
     }
     // PaperDirector cinematic letterbox bars & boss/multi-kill title card
     if (dirSnap && (dirSnap.letterbox || 0) > 0.02) {

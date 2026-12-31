@@ -114,8 +114,13 @@
     var isSoftGl = false;
     var lastRoomRenderMs = 0;
     var lastRoomKey = "";
-    var OUT_W = 1280;
-    var OUT_H = 720;
+    var OUT_W = 960;
+    var OUT_H = 540;
+    var posArr = new Float32Array(32);
+    var colArr = new Float32Array(32);
+    var casterArr = new Float32Array(32);
+    var out2d = null;
+    var out2dCtx = null;
 
     function compile(type, src) {
       var s = gl.createShader(type);
@@ -231,9 +236,10 @@
       if (!enabled || !ensureGl()) return bgImg;
       var nowMs = Date.now();
       var rk = String(roomEntry.id || "");
-      // Avoid saturating main thread on software WebGL2 (SwiftShader/llvmpipe) while keeping hardware GPUs crisp
-      if (lastRoomKey === rk && (nowMs - lastRoomRenderMs) < (isSoftGl ? 1000 : 16)) {
-        return glCanvas;
+      var urgent = Boolean(g && ((g.blinkFlashT || 0) > 0 || (g.shocks && g.shocks.length > 0)));
+      // Copy WebGL2 output into reusable 2D canvas and throttle redraws to eliminate 60Hz ReadPixels stalls
+      if (out2d && !urgent && lastRoomKey === rk && (nowMs - lastRoomRenderMs) < (isSoftGl ? 900 : 50)) {
+        return out2d;
       }
       lastRoomKey = rk;
       lastRoomRenderMs = nowMs;
@@ -241,15 +247,15 @@
       var rw = rm.roomW || 1920;
       var rh = rm.roomH || 1080;
       var lights = collectLights(rm, g, timeSec || 0);
-      var posArr = new Float32Array(32);
-      var colArr = new Float32Array(32);
+      posArr.fill(0);
+      colArr.fill(0);
       for (var i = 0; i < lights.length; i += 1) {
         var l = lights[i];
         var rgb = hexToRgb01(l.color);
         posArr[i * 4] = l.x; posArr[i * 4 + 1] = l.y; posArr[i * 4 + 2] = l.z; posArr[i * 4 + 3] = l.radius;
         colArr[i * 4] = rgb[0]; colArr[i * 4 + 1] = rgb[1]; colArr[i * 4 + 2] = rgb[2]; colArr[i * 4 + 3] = l.intensity;
       }
-      var casterArr = new Float32Array(32);
+      casterArr.fill(0);
       var cCount = 0;
       if (g) {
         casterArr[0] = g.px || 960; casterArr[1] = g.py || 620; casterArr[2] = 30; casterArr[3] = g.pz || 0;
@@ -300,6 +306,16 @@
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.bindVertexArray(null);
+      if (!out2d && typeof document !== "undefined") {
+        out2d = document.createElement("canvas");
+        out2d.width = OUT_W;
+        out2d.height = OUT_H;
+        out2dCtx = out2d.getContext("2d");
+      }
+      if (out2dCtx) {
+        out2dCtx.drawImage(glCanvas, 0, 0);
+        return out2d;
+      }
       return glCanvas;
     }
 

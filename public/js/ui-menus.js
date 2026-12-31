@@ -10,7 +10,7 @@
   }
 
   function syncVersionBadges() {
-    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.63";
+    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.64";
     const label = "v" + String(ver).replace(/^v/i, "");
     if (A.titleVersionBadge) A.titleVersionBadge.textContent = label;
     if (A.pauseVersionBadge) A.pauseVersionBadge.textContent = label;
@@ -23,7 +23,7 @@
     if (A.syncPauseTipsLabel) A.syncPauseTipsLabel();
     if (A.btnPauseDeck) {
       const dkL = !A.engine.hasMechanic("deck");
-      A.btnPauseDeck.textContent = dkL ? "DECK [F4 BOSS]" : "DECK [D]";
+      A.btnPauseDeck.textContent = dkL ? "DECK [F4 BOSS]" : "DECK [K]";
       A.btnPauseDeck.classList.toggle("bb-menu-locked", dkL);
     }
     if (A.btnPauseTech) {

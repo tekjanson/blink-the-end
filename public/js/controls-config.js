@@ -29,7 +29,7 @@
         blink: ["shift", "x"],
         inventory: ["y", "i"],
         tech: ["t"],
-        deck: ["d"],
+        deck: ["k"],
         lore: ["l"],
         graph: ["g"],
       },
@@ -43,8 +43,8 @@
       { id: "blinkA", label: "BLINK ON A", pad: { attack: [2], interact: [3], jump: [1], blink: [0, 4, 5], inventory: [7], pause: [9], guide: [8] } },
     ];
     const KB_PRESETS = [
-      { id: "wasd", label: "WASD", kb: { up: ["w", "arrowup"], down: ["s", "arrowdown"], left: ["a", "arrowleft"], right: ["d", "arrowright"], attack: ["f"], interact: ["e", "enter"], jump: [" "], blink: ["shift", "x"], inventory: ["y", "i"], tech: ["t"], deck: ["d"], lore: ["l"], graph: ["g"] } },
-      { id: "arrows", label: "ARROWS + ZXC", kb: { up: ["arrowup"], down: ["arrowdown"], left: ["arrowleft"], right: ["arrowright"], attack: ["z"], interact: ["e", "enter"], jump: ["x"], blink: ["c", "shift"], inventory: ["i"], tech: ["t"], deck: ["d"], lore: ["l"], graph: ["g"] } },
+      { id: "wasd", label: "WASD", kb: { up: ["w", "arrowup"], down: ["s", "arrowdown"], left: ["a", "arrowleft"], right: ["d", "arrowright"], attack: ["f"], interact: ["e", "enter"], jump: [" "], blink: ["shift", "x"], inventory: ["y", "i"], tech: ["t"], deck: ["k"], lore: ["l"], graph: ["g"] } },
+      { id: "arrows", label: "ARROWS + ZXC", kb: { up: ["arrowup"], down: ["arrowdown"], left: ["arrowleft"], right: ["arrowright"], attack: ["z"], interact: ["e", "enter"], jump: ["x"], blink: ["c", "shift"], inventory: ["i"], tech: ["t"], deck: ["k"], lore: ["l"], graph: ["g"] } },
     ];
     const PAD_REBIND_ROWS = [
       ["attack", "Attack / Slash"],
@@ -116,6 +116,11 @@
       Object.keys(DEFAULT_CONTROL_CONFIG.kb).forEach((k) => {
         kb[k] = normKbArr(sk[k], DEFAULT_CONTROL_CONFIG.kb[k]);
       });
+      // Migrate legacy conflict where WASD right="d" collided with deck="d"
+      if (kb.right.indexOf("d") >= 0 && kb.deck.indexOf("d") >= 0) {
+        kb.deck = kb.deck.filter((key) => key !== "d");
+        if (kb.deck.length === 0) kb.deck = ["k"];
+      }
       const touch = Object.assign({}, DEFAULT_CONTROL_CONFIG.touch, st);
       return { pad, kb, touch };
     }

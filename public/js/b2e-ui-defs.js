@@ -18,7 +18,7 @@
         steps: [
           {
             id: "move",
-            title: "Move & Jump",
+            title: "Move [WASD] & Jump [Space]",
             body: "Cross the courtyard to wake the exit beacon.",
             badge: "Basics",
             hints: {
@@ -37,11 +37,11 @@
           },
           {
             id: "combo",
-            title: "3-Hit Blade Combo",
+            title: "3-Hit Blade Combo [F]",
             body: "Chain slashes - the 3rd hit triggers a heavy finisher.",
             badge: "Combat",
             hints: {
-              keyboard: "J / Z / Click",
+              keyboard: "F / Click",
               touch: "Tap HIT",
               gamepad: "X / Square",
             },
@@ -69,11 +69,11 @@
         steps: [
           {
             id: "blink-exec",
-            title: "Hold-to-Aim Blink",
+            title: "Hold-to-Aim Blink [Shift]",
             body: "Slash foes until they leak red, then hold BLINK, aim, and release to Execute.",
             badge: "Floor 1 Boss",
             hints: {
-              keyboard: "Hold K / Shift, release",
+              keyboard: "Hold Shift / X, release",
               touch: "Hold & release BLINK",
               gamepad: "Hold RT / B, release",
             },

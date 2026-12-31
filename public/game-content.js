@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const GAME_VERSION = "3.0.63";
+  const GAME_VERSION = "3.0.64";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;
@@ -111,7 +111,7 @@
     {
       id: "auto-striker", name: "Fault Tracer (Lexi)", hp: 82, speed: 348, armor: 0, startGun: 2, spriteKey: "hero-auto-striker", color: "#a855f7",
       unlockMeta: { starter: false, storyFloor: 2, cutsceneId: 5, hint: "Beat Floor 1 Boss (Meet Lexi in Ch. 2) or Beat the Game" },
-      traitName: "Lock-On", traitIcon: "bolt", traitDesc: "Every 3rd shot Exposes target & +10% speed while firing",
+      traitName: "Lock-On", traitIcon: "bolt", traitDesc: "Every 3rd hit Exposes target & +10% speed while attacking",
       hudBladeLabel: "VOLT WRENCH",
       kitSummary: "MOVE: Cyber-Skate Drift  •  ATK: Piercing Volt-Wrench Arc",
       moveKit: { style: "skater", accelK: 34, decelK: 14, jumpMult: 1.08, gravMult: 0.98, maxAirJumps: 0, airJumpPower: 0, stompRadius: 0, hoverZ: 0, trailColor: "#a855f7" },
@@ -752,10 +752,10 @@
   // Boss-Gated Mechanic Progression Ladder (0..9) — start pure Blade, unlock one major system per Boss defeated
   const MECHANIC_MILESTONES = [
     { level: 0, bossFloor: 0, id: "core",           name: "Blade & Footwork",      shortName: "BLADE",      color: "#38bdf8", unlockSummary: "Move, Basic Jump, Directional Sword Slash, Shop & Gear", grindTip: "Clear ♦ Relay Seals and beat Boss 1 to unlock Blink!" },
-    { level: 1, bossFloor: 1, id: "blink",          name: "Blink Execute",         shortName: "BLINK",      color: "#f43f5e", unlockSummary: "Hold & Release Blink Dash + Red-Leak KILL! Executes", grindTip: "Slash until foes bleed red, then Blink Execute!" },
+    { level: 1, bossFloor: 1, id: "blink",          name: "Blink Execute",         shortName: "BLINK",      color: "#f43f5e", unlockSummary: "Hold & Release Blink Dash [Shift] + Low-HP Executes", grindTip: "Slash until foes glow red, then Blink Execute!" },
     { level: 2, bossFloor: 2, id: "glide",          name: "Glide Harness",         shortName: "GLIDE",      color: "#a78bfa", unlockSummary: "Hold Jump mid-air to Glide + Plunge Crits across Void Chasms", grindTip: "Use Spring Pads & Glide across chasms on Floor 3." },
     { level: 3, bossFloor: 3, id: "skyBlink",       name: "Sky-Blink & Flyers",    shortName: "SKY-BLINK",  color: "#67e8f9", unlockSummary: "Jump Crystals, Sky-Coin Courses, L2 Overpass & Flying Rigs", grindTip: "Chain Jump Crystals to clash Flyers on Floor 4." },
-    { level: 4, bossFloor: 4, id: "deck",           name: "Wetware Card Deck",     shortName: "DECK",       color: "#f97316", unlockSummary: "[D] Deck Builder, Boss/Grit Drafts & Auto-Fire Deck Drones", grindTip: "Draft cards to deploy orbiting Deck Drones!" },
+    { level: 4, bossFloor: 4, id: "deck",           name: "Wetware Card Deck",     shortName: "DECK",       color: "#f97316", unlockSummary: "[K] Deck Builder, Boss/Grit Drafts & Auto-Fire Deck Drones", grindTip: "Draft cards to deploy orbiting Deck Drones!" },
     { level: 5, bossFloor: 5, id: "techForge",      name: "Tech Tree & Forge",     shortName: "TECH+FORGE", color: "#34d399", unlockSummary: "[T] 3-Branch Skill Tree (+2 pts), M-09 Turret, Forge +1..+5", grindTip: "Spend Skill Points and Forge gear on Floor 6." },
     { level: 6, bossFloor: 6, id: "qteFusion",      name: "Parry & Fusions",       shortName: "PARRY+FUSE", color: "#facc15", unlockSummary: "QTE Counters, Tag Fusions, All 4 Objectives & L3 Upper", grindTip: "Trigger QTE Parries & match card tags on Floor 7." },
     { level: 7, bossFloor: 7, id: "shrineDuel",     name: "Shrines & Full Duel",   shortName: "DUELIST",    color: "#e879f9", unlockSummary: "Challenge Shrines, Enemy Counter-Cards, Trinity & L4 Spire", grindTip: "Clear Shrines & counter Foe Cards on Floor 8." },
