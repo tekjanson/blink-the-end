@@ -417,9 +417,10 @@
     }
     if (A.coachBanner) {
       const tipsMode = A.coachTipsMode || "on";
-      if (tipsMode === "off") {
-        if (A.lastCoachKey !== "OFF") {
-          A.lastCoachKey = "OFF";
+      if (tipsMode === "off" || (A.b2eTutorial && A.b2eTutorial.isActive && A.b2eTutorial.isActive())) {
+        const hideKey = tipsMode === "off" ? "OFF" : "B2E_TUT";
+        if (A.lastCoachKey !== hideKey) {
+          A.lastCoachKey = hideKey;
           A.coachBanner.classList.add("hidden");
         }
         return;

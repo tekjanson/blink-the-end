@@ -81,7 +81,7 @@
     function getVersion() {
       return (A.content && A.content.GAME_VERSION) ||
         (root.__BLINK_STATIC_VERSION__) ||
-        "3.0.58";
+        "3.0.59";
     }
 
     function captureGameSnapshot() {

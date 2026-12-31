@@ -245,13 +245,19 @@
             syncButton(); renderDrawer();
           },
           onHost: function (isHostNow) {
+            if (A.b2eWorldStore && A.b2eWorldStore.bindWorld && session && session.getSnapshot) {
+              var hs = session.getSnapshot();
+              if (hs && hs.roomId) A.b2eWorldStore.bindWorld("coop-" + hs.roomId);
+            }
             if (isHostNow && A.abVisionRoom && A.abVisionRoom.getActiveRoomId) broadcastRoomSync({ visionRoomId: A.abVisionRoom.getActiveRoomId() });
             renderDrawer();
           },
           onPacket: handlePacket,
         });
         return session.start().then(function (snap) {
-          lastStatus = snap; roomInput = snap.roomId; syncButton(); renderDrawer();
+          lastStatus = snap; roomInput = snap.roomId;
+          if (A.b2eWorldStore && A.b2eWorldStore.bindWorld && snap && snap.roomId) A.b2eWorldStore.bindWorld("coop-" + snap.roomId);
+          syncButton(); renderDrawer();
           return snap;
         });
       });
@@ -292,6 +298,9 @@
       syncButton(); renderDrawer();
     }
     function broadcastRoomSync(data) {
+      if (session && session.isHost && session.isHost() && A.b2eWorldStore && A.b2eWorldStore.saveSnapshot) {
+        A.b2eWorldStore.saveSnapshot("coop-room-sync");
+      }
       return (!session || !session.isActive() || !netMod) ? 0 : session.broadcast(netMod.MSG.ROOM_SYNC, data || {}, false);
     }
     function step(dt) {
@@ -491,6 +500,10 @@
           '<div class="bb-coop-field"><label for="coopTurnUser" class="bb-coop-label">Relay Username</label><input id="coopTurnUser" class="bb-coop-input" type="text" value="' + esc(savedTurn.username || "") + '" aria-label="Optional relay username" /></div>' +
           '<div class="bb-coop-field"><label for="coopTurnCred" class="bb-coop-label">Relay Password</label><input id="coopTurnCred" class="bb-coop-input" type="password" value="' + esc(savedTurn.credential || "") + '" aria-label="Optional relay password" /></div>' +
           '<button type="button" class="bb-coop-btn" data-coop-act="save-turn" aria-label="Save relay settings">SAVE RELAY</button>' +
+          '<div class="bb-coop-actions">' +
+            '<button type="button" class="bb-coop-btn" data-coop-act="save-world" aria-label="Save cold-storage world snapshot">SAVE SNAPSHOT</button>' +
+            '<button type="button" class="bb-coop-btn" data-coop-act="load-world" aria-label="Load latest cold-storage world snapshot">LOAD SNAPSHOT</button>' +
+          "</div>" +
         "</details>";
 
       renderQrCanvas();
@@ -528,6 +541,16 @@
             collectIceConfig();
             btn.textContent = "SAVED!";
             setTimeout(function () { btn.textContent = "SAVE RELAY"; }, 1200);
+          } else if (act === "save-world" && A.b2eWorldStore && A.b2eWorldStore.saveSnapshot) {
+            A.b2eWorldStore.saveSnapshot("coop-manual").then(function (r) {
+              btn.textContent = r && r.skipped ? "HOST ONLY" : (r && r.ok ? "SAVED r" + String(r.revision || 1) : "FAILED");
+              setTimeout(function () { btn.textContent = "SAVE SNAPSHOT"; }, 1500);
+            });
+          } else if (act === "load-world" && A.b2eWorldStore && A.b2eWorldStore.loadSnapshot) {
+            A.b2eWorldStore.loadSnapshot().then(function (r) {
+              btn.textContent = r && r.ok ? "LOADED r" + String(r.revision || 1) : "NO SAVE";
+              setTimeout(function () { btn.textContent = "LOAD SNAPSHOT"; }, 1500);
+            });
           } else if (act === "share") {
             var url = buildInviteUrl();
             if (typeof navigator !== "undefined" && typeof navigator.share === "function") {

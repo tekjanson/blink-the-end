@@ -92,7 +92,7 @@
   function createWorldStore(opts) {
     var o = opts || {};
     var worldId = sanitizeId(o.worldId, "default-world");
-    var engineVersion = String(o.engineVersion || "1.1.0");
+    var engineVersion = String(o.engineVersion || "1.2.0");
     var auth = o.auth || null;
     var isHostFn = typeof o.isHost === "function" ? o.isHost : function () { return true; };
     var getPeerIdFn = typeof o.getPeerId === "function" ? o.getPeerId : function () { return "local"; };

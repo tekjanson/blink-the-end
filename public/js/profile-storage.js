@@ -271,6 +271,7 @@
     const next = (mode === "bubble" || mode === "off") ? mode : "on";
     A.coachTipsMode = next;
     try { window.localStorage.setItem("bb.coachTips.v1", next); } catch (e) {}
+    if (A.b2eUiBridge && A.b2eUiBridge.syncCoachMode) A.b2eUiBridge.syncCoachMode(next);
     A.lastCoachKey = "__REFRESH__";
     syncPauseTipsLabel();
     if (A.syncTouchHudAndCoach) A.syncTouchHudAndCoach();

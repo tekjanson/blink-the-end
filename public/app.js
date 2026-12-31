@@ -97,7 +97,11 @@
   BC.attachUiBindings(A);
   BC.attachTitleSubmenus(A);
   BC.attachWaymarkAuth(A);
+  if (BC.attachB2eUiBridge) BC.attachB2eUiBridge(A);
   BC.attachVoiceFeedback(A);
+  A.simClock = (window.B2eSimClock && typeof window.B2eSimClock.createFixedClock === "function")
+    ? window.B2eSimClock.createFixedClock({ fixedDt: FIXED_DT, maxFrameDt: 0.05, maxSubSteps: 2 })
+    : null;
   if (A.devMode && A.devMode.applyDom) A.devMode.applyDom();
   if (window.location && window.location.search) {
     const qsAll = String(window.location.search);
@@ -208,30 +212,51 @@
       if (A.engine.state.titleIdleT >= A.AUTO_DEMO_IDLE_SEC) { A.engine.startDemo(A.engine.state.demoRunIdx); A.syncPhaseOverlays(); }
     }
     const phNow = A.engine.state.phase;
+    if (A.b2eUiBridge && A.b2eUiBridge.syncPhase) A.b2eUiBridge.syncPhase(phNow);
     const abActive = Boolean(A.abTestCell && A.abTestCell.active);
     if (abActive) {
       A.abTestCell.step(dt);
+      if (A.simClock) A.simClock.reset();
       A.accum = 0;
       A.prevHeroPos = null;
       A.frozenBackdropPhase = "";
     } else if ((phNow === "playing" || A.engine.state.demoMode) && !(A.feedbackState && A.feedbackState.open)) {
       const gs = A.engine.state;
-      A.accum += dt; let steps = 0;
-      while (A.accum >= FIXED_DT && steps < 2) {
-        A.prevHeroPos = { x: gs.px, y: gs.py, z: gs.pz, roomKey: gs.floorNum + ":" + gs.roomZ + ":" + gs.roomX + ":" + gs.roomY };
-        A.engine.step(FIXED_DT);
-        A.accum -= FIXED_DT;
-        steps += 1;
+      const stepRoomKey = gs.floorNum + ":" + gs.roomZ + ":" + gs.roomX + ":" + gs.roomY + ":" + (A.engine.curRoom() ? A.engine.curRoom().type : -1);
+      if (A.simClock) {
+        const frame = A.simClock.advance(dt, function (stepDt) {
+          A.prevHeroPos = { x: gs.px, y: gs.py, z: gs.pz, roomKey: gs.floorNum + ":" + gs.roomZ + ":" + gs.roomX + ":" + gs.roomY };
+          A.engine.step(stepDt);
+          if (A.b2eUiBridge && A.b2eUiBridge.stepGameplay && phNow === "playing" && !gs.demoMode) {
+            A.b2eUiBridge.stepGameplay(stepDt, gs, A.prevHeroPos, stepRoomKey);
+          }
+        });
+        A.accum = frame.accumulator;
+        A.renderLerpT = Math.max(0, Math.min(FIXED_DT, frame.accumulator));
+        A.renderLerpAlpha = frame.alpha;
+      } else {
+        A.accum += dt; let steps = 0;
+        while (A.accum >= FIXED_DT && steps < 2) {
+          A.prevHeroPos = { x: gs.px, y: gs.py, z: gs.pz, roomKey: gs.floorNum + ":" + gs.roomZ + ":" + gs.roomX + ":" + gs.roomY };
+          A.engine.step(FIXED_DT);
+          if (A.b2eUiBridge && A.b2eUiBridge.stepGameplay && phNow === "playing" && !gs.demoMode) {
+            A.b2eUiBridge.stepGameplay(FIXED_DT, gs, A.prevHeroPos, stepRoomKey);
+          }
+          A.accum -= FIXED_DT;
+          steps += 1;
+        }
+        if (steps === 2 && A.accum > FIXED_DT) A.accum = 0;
+        A.renderLerpT = Math.max(0, Math.min(FIXED_DT, A.accum));
+        A.renderLerpAlpha = Math.max(0, Math.min(1, A.accum / FIXED_DT));
       }
-      if (steps === 2 && A.accum > FIXED_DT) A.accum = 0;
       A.frozenBackdropPhase = "";
     } else {
+      if (A.simClock) A.simClock.reset();
       A.accum = 0;
       A.prevHeroPos = null;
+      A.renderLerpT = 0;
+      A.renderLerpAlpha = 0;
     }
-    // Leftover sim time since the last fixed tick -> smooth sub-step sprite & camera interpolation on high-Hz screens
-    A.renderLerpT = Math.max(0, Math.min(FIXED_DT, A.accum));
-    A.renderLerpAlpha = Math.max(0, Math.min(1, A.accum / FIXED_DT));
     if (A.engine.state.phase !== A.lastPhase) {
       if (A.engine.state.phase === "inventory") A.invPreviewAccum = 0.05;
       A.frozenBackdropPhase = "";
@@ -360,6 +385,13 @@
     closeTestCell: () => (A.abTestCell ? A.abTestCell.close() : false),
     abTestCell: A.abTestCell,
     celPlayer: A.celPlayer,
+    simClock: A.simClock,
+    b2eTutorial: A.b2eTutorial,
+    b2eMenu: A.b2eMenu,
+    b2eWorldStore: A.b2eWorldStore,
+    openB2eMenu: A.openB2eMenu,
+    closeB2eMenu: A.closeB2eMenu,
+    startInteractiveTutorial: A.startInteractiveTutorial,
     getControlConfig: () => JSON.parse(JSON.stringify(A.controlConfig)),
   };
   window.__BLINK_APP__ = window.__AF_DEBUG__;

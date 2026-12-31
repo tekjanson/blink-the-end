@@ -9,6 +9,16 @@
   --bb-sab: env(safe-area-inset-bottom, 0px);
   --bb-sal: 0px;
   --bb-sal: env(safe-area-inset-left, 0px);
+  --b2e-surface: rgba(10, 15, 28, 0.96);
+  --b2e-border: rgba(217, 119, 6, 0.35);
+  --b2e-accent: #f59e0b;
+  --b2e-text: #f8fafc;
+  --b2e-muted: #94a3b8;
+  --b2e-menu-surface: rgba(10, 15, 28, 0.96);
+  --b2e-menu-border: rgba(217, 119, 6, 0.35);
+  --b2e-menu-accent: #f59e0b;
+  --b2e-menu-text: #f8fafc;
+  --b2e-menu-muted: #94a3b8;
 }
 
 *, *::before, *::after {

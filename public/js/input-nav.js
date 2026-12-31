@@ -47,6 +47,15 @@
       if (backEdge || pauseEdge) A.closeFeedbackModal();
       return;
     }
+    if (A.b2eMenu && A.b2eMenu.getState && A.b2eMenu.getState().open) {
+      if (navDir < 0) A.b2eMenu.handleInput("up");
+      else if (navDir > 0) A.b2eMenu.handleInput("down");
+      else if (lrDir < 0) A.b2eMenu.handleInput("left");
+      else if (lrDir > 0) A.b2eMenu.handleInput("right");
+      else if (acceptEdge) A.b2eMenu.handleInput("accept");
+      else if (backEdge || pauseEdge) A.b2eMenu.handleInput("back");
+      return;
+    }
     if (g.phaseLockMs > 0) return;
     if (g.demoMode) {
       if (navDir || lrDir || acceptEdge || backEdge || invEdge || ctrlEdge || xEdge || pauseEdge || lbEdge || rbEdge || techEdge || deckEdge || graphEdge || demoEdge || loreEdge) {

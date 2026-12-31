@@ -12,7 +12,7 @@
   //   3. Native iOS/Android PocketWaymark bridge (refreshBlob + blob rotation)
   // Exposes ready-made adapters for Google Sheets signaling and Drive snapshots.
 
-  var WAYMARK_PUBLIC_ORIGIN = "https://swiftirons.com";
+  var WAYMARK_PUBLIC_ORIGIN = "https://waymark.example.com";
   var SHEETS_API_BASE = "https://sheets.googleapis.com/v4/spreadsheets";
   var DRIVE_API_BASE = "https://www.googleapis.com/drive/v3";
   var DRIVE_UPLOAD_BASE = "https://www.googleapis.com/upload/drive/v3";

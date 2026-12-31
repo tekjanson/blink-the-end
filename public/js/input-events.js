@@ -77,6 +77,15 @@
       return;
     }
     if (inTextField) return;
+    if (A.b2eMenu && A.b2eMenu.getState && A.b2eMenu.getState().open && A.b2eMenu.handleKeyDown) {
+      if (A.b2eMenu.handleKeyDown(e)) return;
+      if (k === "escape" && !e.repeat) {
+        e.preventDefault();
+        A.b2eMenu.handleInput("back");
+        return;
+      }
+      return;
+    }
     if ((k === "f8" || (k === "b" && !e.ctrlKey && !e.metaKey && !e.altKey)) && !e.repeat && !A.rebindState.active) {
       if (A.devMode && !A.devMode.isEnabled()) return;
       e.preventDefault();
