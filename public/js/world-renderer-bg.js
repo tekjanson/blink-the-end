@@ -60,7 +60,8 @@
     const L = A.computeLayout(A.viewW, A.viewH);
     const dirSnap = (A.engine.director && typeof A.engine.director.getSnapshot === "function") ? A.engine.director.getSnapshot() : { active: false, zoom: 1, letterbox: 0, camX: g.px, camY: g.py, titleCard: null };
     const dirZoom = dirSnap && typeof dirSnap.zoom === "number" ? dirSnap.zoom : 1;
-    const hudSc = L.sc, CAM_ZOOM = 1.60 * dirZoom * (A._abCamZoom || 1);
+    const ecoZoom = (A._abSandboxCast && A._abSandboxCast.length > 0) ? 0.625 : 1.0;
+    const hudSc = L.sc, CAM_ZOOM = 1.60 * dirZoom * (A._abCamZoom || 1) * ecoZoom;
     let sc = hudSc;
     const W = L.w, H = L.h, px = L.padX, py = L.padY;
     if (g.phase !== "playing" && g.phase !== "pause" && g.phase !== "victory" && g.phase !== "gameover") {

@@ -2,7 +2,7 @@
   "use strict";
   root.BlinkClient = root.BlinkClient || {};
 
-  var BOUNDS = { xMin: 200, xMax: 1720, yMin: 240, yMax: 840 };
+  var BOUNDS = { xMin: 380, xMax: 1540, yMin: 295, yMax: 830 };
   var ECO_EDGE_TYPES = ["HUNTS", "FEARS", "HERDS_WITH", "TERRITORIAL_AGAINST", "CURIOUS_OF"];
 
   var MOOD_COLORS = {
@@ -506,7 +506,9 @@
         var label = shortName(e._sbPack.label, e._sbPack.id) + " · " + e._ecoMood;
         if (e._ecoLink && !e._ecoDead) label += " (" + e._ecoLink.replace(/^HUNTS |^FEARS /, "") + ")";
         var bx = rc.WX(e.x);
-        var by = Math.max(106, rc.WY(e.y) - (92 + (e.z || 0)) * rc.sc);
+        var by = rc.WY(e.y) - (92 + (e.z || 0)) * rc.sc;
+        if (bx < -40 || bx > (rc.W || 1280) + 40 || by < 60 || by > (rc.H || 800) + 20) continue;
+        by = Math.max(112, by);
         var tw = ctx.measureText(label).width + 10;
         var th = Math.max(15, Math.round(16 * rc.sc));
         for (var bump = 0; bump < 2; bump += 1) {
@@ -519,7 +521,7 @@
             }
           }
           if (!hit) break;
-          by = Math.max(106, by - (th + 3));
+          by = Math.max(112, by - (th + 3));
         }
         placed.push({ x: bx, y: by, w: tw, h: th });
         ctx.fillStyle = e._ecoDead ? "rgba(76, 5, 25, 0.9)" : "rgba(6, 10, 20, 0.80)";

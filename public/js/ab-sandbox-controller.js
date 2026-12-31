@@ -312,8 +312,8 @@
       if (A.engine && A.engine.state) {
         const g = A.engine.state;
         const rw = (A.content && A.content.ROOM_W) || 1920, rh = (A.content && A.content.ROOM_H) || 1080;
-        const ang = (cast.length - 1) * 2.39996, rad = 320 + ((cast.length - 1) % 3) * 130;
-        const sx = Math.max(220, Math.min(rw - 220, rw * 0.5 + Math.cos(ang) * rad)), sy = Math.max(260, Math.min(rh - 240, rh * 0.54 + Math.sin(ang) * (rad * 0.52)));
+        const ang = (cast.length - 1) * 2.39996, rad = 220 + ((cast.length - 1) % 3) * 95;
+        const sx = Math.max(430, Math.min(rw - 430, rw * 0.5 + Math.cos(ang) * rad)), sy = Math.max(320, Math.min(rh - 260, rh * 0.55 + Math.sin(ang) * (rad * 0.48)));
         g.enemies = (g.enemies || []).filter((e) => e && e._sbPack);
         g.enemies.push({ uid: uid, kind: 1, x: sx, y: sy, z: 0, vx: 0, vy: 0, vz: 0, kbX: 0, kbY: 0, radius: 30, speed: tr.speed || 120 * prof.speedMult, dmg: tr.damage || 22, hp: tr.maxHp || 120, maxHp: tr.maxHp || 120, spawnT: 0, facingAng: Math.PI, hitFlash: 0, stunT: 0, _homeX: sx, _homeY: sy, _sbPack: packRec, _ecoMood: "PATROL", _ecoAnimState: "idle" });
       }
