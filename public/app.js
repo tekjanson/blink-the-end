@@ -62,7 +62,7 @@
           if (!reg || !reg.entries || typeof reg.entries !== "object") return;
           A.castRegistry = reg;
           for (const [celId, entry] of Object.entries(reg.entries)) {
-            if (entry && Array.isArray(entry.targets) && entry.targets.includes("blink-breaker") && A.celPlayer && A.celPlayer.requestSheet) {
+            if (entry && Array.isArray(entry.targets) && (entry.targets.includes("blink-the-end") || entry.targets.includes("blink-breaker")) && A.celPlayer && A.celPlayer.requestSheet) {
               A.celPlayer.requestSheet(celId);
             }
           }
@@ -283,6 +283,45 @@
   window.__BB_RENDER_COUNT__ = 0;
   A.resize();
   A.bindMenuHoverSync();
+  (function bindCreditsModal() {
+    const openBtn = document.getElementById("btnOpenCredits");
+    const closeBtn = document.getElementById("btnCreditsClose");
+    const overlay = document.getElementById("creditsOverlay");
+    const listEl = document.getElementById("creditsList");
+    if (!openBtn || !overlay || !listEl) return;
+    let loaded = false;
+    const renderCredits = (data) => {
+      A.clearEl(listEl);
+      const items = (data && Array.isArray(data.attributions)) ? data.attributions : [];
+      if (!items.length) {
+        listEl.appendChild(A.el("p", { className: "bb-credits-intro", textContent: "No attribution records found." }));
+        return;
+      }
+      for (let i = 0; i < items.length; i += 1) {
+        const it = items[i];
+        const card = A.el("div", { className: "bb-credit-item" });
+        card.appendChild(A.el("div", { className: "bb-credit-name", textContent: (it.name || "Asset") + " — " + (it.license || "") }));
+        card.appendChild(A.el("div", { className: "bb-credit-meta", textContent: (it.author || "") + (it.usage ? " • " + it.usage : "") }));
+        if (it.url && /^https?:\/\//i.test(it.url)) {
+          card.appendChild(A.el("a", { className: "bb-credit-url", href: it.url, target: "_blank", rel: "noopener noreferrer", textContent: it.url }));
+        }
+        listEl.appendChild(card);
+      }
+    };
+    openBtn.addEventListener("click", () => {
+      overlay.classList.remove("hidden");
+      if (loaded) return;
+      loaded = true;
+      fetch("./credits.json")
+        .then((r) => (r && r.ok ? r.json() : null))
+        .then(renderCredits)
+        .catch(() => renderCredits(null));
+    });
+    if (closeBtn) closeBtn.addEventListener("click", () => overlay.classList.add("hidden"));
+    overlay.addEventListener("click", (ev) => {
+      if (ev.target === overlay) overlay.classList.add("hidden");
+    });
+  })();
   A.loadControlConfig();
   A.applyTouchControlConfig();
   A.renderControlsList();

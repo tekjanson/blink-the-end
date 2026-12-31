@@ -1,0 +1,45 @@
+{
+  "title": "Blink the End",
+  "engine": {
+    "name": "B2E Engine",
+    "version": "1.0.0",
+    "license": "MIT"
+  },
+  "attributions": [
+    {
+      "name": "Kenney Explosion Pack & Smoke Particles",
+      "author": "Kenney (kenney.nl)",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "usage": "VFX flipbook strips normalized into cel-sheet atlases",
+      "url": "https://kenney.nl/assets/explosion-pack"
+    },
+    {
+      "name": "Quaternius 3D Animal & Character Packs",
+      "author": "Quaternius (quaternius.com)",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "usage": "Source rigged .glb models baked into multi-view 12-frame cel sheets",
+      "url": "https://quaternius.com/"
+    },
+    {
+      "name": "Khronos glTF-Sample-Assets (Fox)",
+      "author": "Khronos Group contributors",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "usage": "Reference quadruped glTF model for baking and motion benchmarks",
+      "url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox"
+    },
+    {
+      "name": "Three.js (build-time baker only)",
+      "author": "Mr.doob & Three.js contributors",
+      "license": "MIT License",
+      "usage": "Headless GLB-to-cel frame baking in build tooling",
+      "url": "https://threejs.org/"
+    },
+    {
+      "name": "B2E Engine & Pocket Cloud Cel Sheet SDK",
+      "author": "SwiftIrons / Pocket Cloud",
+      "license": "MIT License",
+      "usage": "2.5D/2.75D cel player, Vision Room lighting, ecosystem AI, and P2P netcode",
+      "url": "https://github.com/pocket-cloud/android-server-cluster-setup"
+    }
+  ]
+}

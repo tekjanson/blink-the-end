@@ -80,7 +80,7 @@
         const reg = await fetchJson("./assets/cel-sheets/cast-registry.json");
         const localPacks = [];
         for (const [id, meta] of Object.entries((reg && reg.entries) || {})) {
-          if (!meta || !Array.isArray(meta.targets) || !meta.targets.includes("blink-breaker")) continue;
+          if (!meta || !Array.isArray(meta.targets) || (!meta.targets.includes("blink-the-end") && !meta.targets.includes("blink-breaker"))) continue;
           localPacks.push({
             id, label: meta.label || id,
             family: /hero|marcy|arthur|lexi|miller/.test(id) ? "biped" : (/^fx-/.test(id) ? "vfx" : "mech"),

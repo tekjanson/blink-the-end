@@ -84,7 +84,7 @@
       title,
       description,
       "Backlog",
-      "Blink the End (apps/blink-breaker)",
+      "Blink the End",
       "",
       priority,
       "",
