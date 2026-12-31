@@ -1,0 +1,554 @@
+(function (root) {
+  "use strict";
+  root.BlinkClient = root.BlinkClient || {};
+
+  // WebView 74 safe: ES5-compatible syntax only.
+  // Friendly Mobile Co-op Party UX:
+  //   - One-tap CREATE ROOM (server Quick Room or new Google Sheet)
+  //   - ?coop= auto-join parsing (room:, sheet:, local:, or bare code)
+  //   - Offline QR invite canvas + Web Share API + Clipboard copy
+  //   - Automatic TURN relay fallback config & collapsible Advanced panel
+  //   - Proper celPlayer frame sampling + 2.75D normal-mapped lighting for remote peers
+
+  var PEER_COLORS = ["#34d399", "#f472b6", "#facc15", "#a78bfa", "#fb923c", "#38bdf8", "#f87171"];
+  var TURN_STORAGE_KEY = "bb.coopTurn.v1";
+
+  function parseCoopQuery(searchStr) {
+    var raw = String(searchStr || "");
+    if (!raw) return null;
+    var q = raw.charAt(0) === "?" ? raw.slice(1) : raw;
+    var params = {};
+    var parts = q.split("&");
+    for (var i = 0; i < parts.length; i += 1) {
+      if (!parts[i]) continue;
+      var eq = parts[i].indexOf("=");
+      var k = eq >= 0 ? parts[i].slice(0, eq) : parts[i];
+      var v = eq >= 0 ? parts[i].slice(eq + 1) : "";
+      try { params[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, " ")); } catch (e) { params[k] = v; }
+    }
+    var coopRaw = String(params.coop || "").trim();
+    if (!coopRaw) return null;
+    var ci = coopRaw.indexOf(":");
+    var mode = "room";
+    var roomId = coopRaw;
+    if (ci > 0) {
+      var pref = coopRaw.slice(0, ci).toLowerCase();
+      roomId = coopRaw.slice(ci + 1).trim();
+      mode = (pref === "sheet" || pref === "local" || pref === "room") ? pref : "room";
+    } else if (/\/spreadsheets\/d\/|#\/sheet\//.test(coopRaw) || coopRaw.length >= 20) {
+      mode = "sheet";
+    }
+    if (!roomId) return null;
+    return { mode: mode, roomId: roomId, visionRoomId: String(params.room || "").trim(), playerName: String(params.name || "").trim().slice(0, 20) };
+  }
+
+  function parseJoinInput(input) {
+    var raw = String(input || "").trim();
+    if (!raw) return null;
+    var qi = raw.indexOf("?");
+    if (qi >= 0 && raw.indexOf("coop=") >= 0) return parseCoopQuery(raw.slice(qi));
+    if (/\/spreadsheets\/d\/|#\/sheet\//.test(raw) || raw.length >= 20) return { mode: "sheet", roomId: raw };
+    return { mode: "room", roomId: raw.toUpperCase() };
+  }
+
+  root.BlinkClient.parseCoopQuery = parseCoopQuery;
+  root.BlinkClient.attachAbP2pCoop = function attachAbP2pCoop(A) {
+    var netMod = root.B2eP2pNet;
+    var session = null, drawerOpen = false, mode = "room";
+    var roomInput = "", joinInput = "", passphraseInput = "";
+    var playerName = "Player " + String(10 + Math.floor(Math.random() * 89));
+    var peerList = [], remoteStates = new Map();
+    var sendAccum = 0, snapAccum = 0;
+    var cachedIce = { iceServers: null, turnServers: [], hasTurn: false };
+    var lastStatus = { active: false, mode: "room", roomId: "", status: "READY", connectedCount: 0, rttMs: 0, isHost: true, peerId: "", connectionType: "direct", hasTurn: false };
+
+    function getEl(id) { return typeof document !== "undefined" ? document.getElementById(id) : null; }
+    function esc(v) {
+      return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function colorForPeer(pid) {
+      var h = 0, s = String(pid || "");
+      for (var i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) | 0;
+      return PEER_COLORS[Math.abs(h) % PEER_COLORS.length];
+    }
+    function readSavedTurn() {
+      try {
+        var raw = root.localStorage && root.localStorage.getItem(TURN_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+    function saveTurnCfg(url, user, cred) {
+      var cleanUrl = String(url || "").trim();
+      try {
+        if (root.localStorage) {
+          if (cleanUrl) root.localStorage.setItem(TURN_STORAGE_KEY, JSON.stringify({ urls: cleanUrl, username: String(user || "").trim(), credential: String(cred || "") }));
+          else root.localStorage.removeItem(TURN_STORAGE_KEY);
+        }
+      } catch (e) {}
+    }
+    function collectIceConfig() {
+      var custom = readSavedTurn();
+      var extraTurn = (custom && custom.urls) ? [custom] : [];
+      if (typeof fetch !== "function") {
+        cachedIce = { iceServers: null, turnServers: extraTurn, hasTurn: extraTurn.length > 0 };
+        return Promise.resolve(cachedIce);
+      }
+      return fetch("./api/coop/ice", { cache: "no-cache" })
+        .then(function (r) { return r && r.ok ? r.json() : null; })
+        .then(function (d) {
+          var srvTurn = (d && Array.isArray(d.turnServers)) ? d.turnServers : [];
+          var allTurn = srvTurn.concat(extraTurn);
+          cachedIce = { iceServers: (d && Array.isArray(d.iceServers)) ? d.iceServers : null, turnServers: allTurn, hasTurn: allTurn.length > 0 };
+          return cachedIce;
+        })
+        .catch(function () {
+          cachedIce = { iceServers: null, turnServers: extraTurn, hasTurn: extraTurn.length > 0 };
+          return cachedIce;
+        });
+    }
+    function makeRoomSignalAdapter() {
+      if (typeof fetch !== "function") return null;
+      return {
+        readRange: function (code) {
+          return fetch("./api/coop/signal?room=" + encodeURIComponent(code), { cache: "no-cache" })
+            .then(function (r) { if (!r.ok) throw new Error("Room sync HTTP " + String(r.status)); return r.json(); })
+            .then(function (d) { return (d && Array.isArray(d.values)) ? d.values : []; });
+        },
+        writeCell: function (code, cellA1, value) {
+          return fetch("./api/coop/signal", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ room: code, cell: cellA1, value: String(value == null ? "" : value) }),
+          }).then(function (r) { if (!r.ok) throw new Error("Signal write HTTP " + String(r.status)); return true; });
+        },
+      };
+    }
+    function makeSheetSignalAdapter() {
+      var wa = A.waymarkAuth || A.waymark;
+      if (!wa || !wa.ensureToken) return null;
+      var st = wa.getStatus ? wa.getStatus() : null;
+      if (!st || !st.signedIn) return null;
+      var SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets";
+      return {
+        readRange: function (sheetId, range) {
+          return wa.ensureToken().then(function (tok) {
+            if (!tok) throw new Error("Sign in with Waymark first");
+            return fetch(SHEETS_API + "/" + encodeURIComponent(sheetId) + "/values/" + encodeURIComponent(range), { headers: { Authorization: "Bearer " + tok } })
+              .then(function (r) { if (!r.ok) throw new Error("Sheets read HTTP " + String(r.status)); return r.json(); })
+              .then(function (d) { return (d && Array.isArray(d.values)) ? d.values : []; });
+          });
+        },
+        writeCell: function (sheetId, cellA1, value) {
+          return wa.ensureToken().then(function (tok) {
+            if (!tok) throw new Error("Sign in with Waymark first");
+            return fetch(SHEETS_API + "/" + encodeURIComponent(sheetId) + "/values/" + encodeURIComponent(cellA1) + "?valueInputOption=RAW", {
+              method: "PUT", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+              body: JSON.stringify({ range: cellA1, majorDimension: "ROWS", values: [[String(value == null ? "" : value)]] }),
+            }).then(function (r) { if (!r.ok) throw new Error("Sheets write HTTP " + String(r.status)); return true; });
+          });
+        },
+      };
+    }
+    function buildInviteUrl() {
+      var base = (root.location && root.location.href) ? root.location.href.split("?")[0].split("#")[0] : "";
+      var activeMode = (session && session.getSnapshot) ? session.getSnapshot().mode : mode;
+      var activeCode = (session && session.getSnapshot) ? session.getSnapshot().roomId : (roomInput || "COOP1");
+      var roomQ = (A.abVisionRoom && A.abVisionRoom.getActiveRoomId) ? ("&room=" + encodeURIComponent(A.abVisionRoom.getActiveRoomId())) : "";
+      return base + "?coop=" + encodeURIComponent(activeMode + ":" + activeCode) + roomQ;
+    }
+    function ensurePlayableVision() {
+      if (!A.abTestCell) return;
+      if (!A.abTestCell.active) A.abTestCell.open({ expId: "vision-hd2d", viewMode: "full", actionA: "playable" });
+      else {
+        if (A.abTestCell.setVariantB) A.abTestCell.setVariantB("vision-hd2d");
+        if (A.abTestCell.setActionA) A.abTestCell.setActionA("playable");
+        if (A.abTestCell.setViewMode) A.abTestCell.setViewMode("full");
+      }
+      if (A.abVisionRoom && A.abVisionRoom.preloadAll) {
+        A.abVisionRoom.preloadAll().then(function () { if (A.abVisionRoom && A.abVisionRoom.applyActiveRoomToEngine) A.abVisionRoom.applyActiveRoomToEngine(); });
+      }
+    }
+    function handlePacket(fromPeerId, type, payload) {
+      if (!netMod || !payload) return;
+      if (type === netMod.MSG.HERO_STATE) {
+        var cur = remoteStates.get(fromPeerId);
+        var tx = Number(payload.x) || 960, ty = Number(payload.y) || 620, tz = Number(payload.z) || 0;
+        if (!cur) {
+          cur = { peerId: fromPeerId, name: String(payload.name || "Friend").slice(0, 20), x: tx, y: ty, z: tz, tx: tx, ty: ty, tz: tz, vx: 0, vy: 0, facing: payload.facing || 1, heroIdx: Number(payload.heroIdx) || 0, sandboxHeroId: payload.sandboxHeroId || "", slashT: 0, blinkFlashT: 0, color: colorForPeer(fromPeerId), lastAt: Date.now() };
+          remoteStates.set(fromPeerId, cur);
+        } else {
+          cur.name = String(payload.name || cur.name).slice(0, 20);
+          cur.tx = tx; cur.ty = ty; cur.tz = tz;
+          if (Math.hypot(tx - cur.x, ty - cur.y) > 220) { cur.x = tx; cur.y = ty; cur.z = tz; }
+          cur.vx = Number(payload.vx) || 0; cur.vy = Number(payload.vy) || 0;
+          cur.facing = payload.facing || cur.facing;
+          cur.heroIdx = Number(payload.heroIdx) || 0;
+          cur.sandboxHeroId = payload.sandboxHeroId || "";
+          if ((payload.slashT || 0) > 0) cur.slashT = payload.slashT;
+          if ((payload.blinkFlashT || 0) > 0) cur.blinkFlashT = payload.blinkFlashT;
+          cur.lastAt = Date.now();
+        }
+        return;
+      }
+      if (type === netMod.MSG.ROOM_SYNC) {
+        if (payload.visionRoomId && A.abVisionRoom && A.abVisionRoom.getActiveRoomId() !== payload.visionRoomId) {
+          A.abVisionRoom.setRoom(payload.visionRoomId, true);
+        }
+        return;
+      }
+      if (type === netMod.MSG.WORLD_SNAP && session && !session.isHost()) {
+        if (payload.visionRoomId && A.abVisionRoom && A.abVisionRoom.getActiveRoomId() !== payload.visionRoomId) {
+          A.abVisionRoom.setRoom(payload.visionRoomId, true);
+        }
+        var g = A.engine && A.engine.state;
+        if (g && Array.isArray(payload.enemies) && Array.isArray(g.enemies) && g.enemies.length === payload.enemies.length) {
+          for (var i = 0; i < payload.enemies.length; i += 1) {
+            g.enemies[i].x += (payload.enemies[i][0] - g.enemies[i].x) * 0.35;
+            g.enemies[i].y += (payload.enemies[i][1] - g.enemies[i].y) * 0.35;
+            g.enemies[i].hp = payload.enemies[i][2];
+          }
+        }
+      }
+    }
+
+    function connect(opts) {
+      if (!netMod) return Promise.resolve(lastStatus);
+      disconnect();
+      var o = opts || {};
+      if (o.mode === "sheet" || o.mode === "local" || o.mode === "room") mode = o.mode;
+      if (o.roomId) roomInput = String(o.roomId).trim();
+      if (o.displayName) playerName = String(o.displayName).trim().slice(0, 20);
+      if (o.passphrase !== undefined) passphraseInput = String(o.passphrase);
+      ensurePlayableVision();
+      return collectIceConfig().then(function (ice) {
+        var sig = mode === "sheet" ? makeSheetSignalAdapter() : (mode === "room" ? makeRoomSignalAdapter() : null);
+        session = netMod.createSession({
+          mode: mode, roomId: roomInput || "COOP1", displayName: playerName, passphrase: passphraseInput,
+          signal: sig, iceServers: ice.iceServers, turnServers: ice.turnServers,
+          onStatus: function (snap) { lastStatus = snap; syncButton(); renderDrawer(); },
+          onPeers: function (list) {
+            peerList = list || [];
+            var keep = {};
+            for (var i = 0; i < peerList.length; i += 1) keep[peerList[i].id] = 1;
+            remoteStates.forEach(function (_v, k) { if (!keep[k]) remoteStates.delete(k); });
+            syncButton(); renderDrawer();
+          },
+          onHost: function (isHostNow) {
+            if (isHostNow && A.abVisionRoom && A.abVisionRoom.getActiveRoomId) broadcastRoomSync({ visionRoomId: A.abVisionRoom.getActiveRoomId() });
+            renderDrawer();
+          },
+          onPacket: handlePacket,
+        });
+        return session.start().then(function (snap) {
+          lastStatus = snap; roomInput = snap.roomId; syncButton(); renderDrawer();
+          return snap;
+        });
+      });
+    }
+
+    function createQuickRoom() {
+      if (mode === "sheet") {
+        var wa = A.waymarkAuth || A.waymark;
+        if (!wa || !wa.ensureToken) return connect({ mode: "room", roomId: "RM-" + String(Math.floor(100 + Math.random() * 899)) });
+        return wa.ensureToken().then(function (tok) {
+          if (!tok) { if (wa.startLogin) wa.startLogin(); return lastStatus; }
+          return fetch("https://sheets.googleapis.com/v4/spreadsheets", {
+            method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+            body: JSON.stringify({ properties: { title: "Blink the End Co-op Room" } }),
+          }).then(function (r) { return r && r.ok ? r.json() : null; })
+            .then(function (d) {
+              if (d && d.spreadsheetId) return connect({ mode: "sheet", roomId: d.spreadsheetId });
+              return connect({ mode: "room", roomId: "RM-" + String(Math.floor(100 + Math.random() * 899)) });
+            });
+        }).catch(function () { return connect({ mode: "room", roomId: "RM-" + String(Math.floor(100 + Math.random() * 899)) }); });
+      }
+      if (mode === "local") return connect({ mode: "local", roomId: "party-" + String(Math.floor(100 + Math.random() * 899)) });
+      return (typeof fetch === "function"
+        ? fetch("./api/coop/rooms", { method: "POST" }).then(function (r) { return r && r.ok ? r.json() : null; }).catch(function () { return null; })
+        : Promise.resolve(null)
+      ).then(function (d) {
+        var code = (d && d.roomCode) ? d.roomCode : ("RM-" + String(Math.floor(100 + Math.random() * 899)));
+        return connect({ mode: "room", roomId: code });
+      });
+    }
+
+    function disconnect() {
+      if (session) { session.stop(); session = null; }
+      peerList = []; remoteStates.clear();
+      lastStatus = { active: false, mode: mode, roomId: roomInput, status: "READY", connectedCount: 0, rttMs: 0, isHost: true, peerId: "", connectionType: "direct", hasTurn: cachedIce.hasTurn };
+      syncButton(); renderDrawer();
+    }
+    function broadcastRoomSync(data) {
+      return (!session || !session.isActive() || !netMod) ? 0 : session.broadcast(netMod.MSG.ROOM_SYNC, data || {}, false);
+    }
+    function step(dt) {
+      var alpha = Math.min(1, dt * 16);
+      remoteStates.forEach(function (rp) {
+        rp.x += (rp.tx - rp.x) * alpha; rp.y += (rp.ty - rp.y) * alpha; rp.z += (rp.tz - rp.z) * alpha;
+        if (rp.slashT > 0) rp.slashT = Math.max(0, rp.slashT - dt);
+        if (rp.blinkFlashT > 0) rp.blinkFlashT = Math.max(0, rp.blinkFlashT - dt);
+      });
+      if (!session || !session.isActive() || !A.engine || !A.engine.state || !netMod) return;
+      var g = A.engine.state;
+      sendAccum += dt;
+      if (sendAccum >= 0.04) {
+        sendAccum = 0;
+        session.broadcast(netMod.MSG.HERO_STATE, {
+          name: playerName, x: Math.round(g.px || 960), y: Math.round(g.py || 620), z: Math.round(g.pz || 0),
+          vx: Math.round(g.pvx || 0), vy: Math.round(g.pvy || 0), facing: g.pFacing < 0 ? -1 : 1,
+          heroIdx: g.heroIdx || 0, sandboxHeroId: (A._abSandboxHero && A._abSandboxHero.id) || "",
+          slashT: g.slashT || 0, blinkFlashT: g.blinkFlashT || 0,
+        }, true);
+      }
+      if (session.isHost()) {
+        snapAccum += dt;
+        if (snapAccum >= 0.08) {
+          snapAccum = 0;
+          var eSnap = [], es = g.enemies || [];
+          for (var i = 0; i < es.length && i < 16; i += 1) eSnap.push([Math.round(es[i].x), Math.round(es[i].y), Math.round(es[i].hp || 0)]);
+          session.broadcast(netMod.MSG.WORLD_SNAP, { visionRoomId: A.abVisionRoom ? A.abVisionRoom.getActiveRoomId() : "", enemies: eSnap }, true);
+        }
+      }
+    }
+    function getPrimaryRemoteLight() {
+      var first = null;
+      remoteStates.forEach(function (rp) {
+        if (!first) first = { x: rp.x, y: rp.y, z: (rp.z || 0) + 60, radius: 320, color: rp.color || "#34d399", intensity: rp.blinkFlashT > 0 ? 1.4 : 0.7 };
+      });
+      return first;
+    }
+    function pushRemotePeers(rc, depthItems, orderSeq) {
+      var seq = orderSeq || 0;
+      if (remoteStates.size === 0 || !rc) return seq;
+      var HEROES = (A.content && A.content.HEROES) || [{ spriteKey: "hero-glass-phantom" }];
+      var heroCels = ["hero-marcy", "hero-arthur", "hero-lexi", "hero-miller"];
+      var vRm = (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.getActiveRoom) ? A.abVisionRoom.getActiveRoom() : null;
+      var vMap = (vRm && vRm.ready && vRm.map) ? vRm.map : null;
+      var vLightOn = Boolean(vMap && A.abHd2dLighting && A.abHd2dLighting.isEnabled && A.abHd2dLighting.isEnabled());
+      var idx = 2;
+      remoteStates.forEach(function (rp) {
+        var playerNum = idx++;
+        var pos = rc.P3(rp.x, rp.y, rp.z || 0), gPos = rc.P3(rp.x, rp.y, 0);
+        var sc = rc.sc || 1, depthSc = (vMap && A.abSpriteLighting && A.abSpriteLighting.computeDepthScale) ? A.abSpriteLighting.computeDepthScale(rp.y, vMap) : 1.0;
+        var drawH = 92 * sc * depthSc;
+        depthItems.push({
+          kind: "entity", y: rp.y, z: rp.z || 0,
+          sxMin: pos[0] - drawH * 0.6, sxMax: pos[0] + drawH * 0.6,
+          syMin: pos[1] - drawH, syMax: Math.max(pos[1], gPos[1]) + 32 * sc, order: seq++,
+          draw: function () {
+            var ctx = A.ctx, tNow = (rc.g && rc.g.time) || 0;
+            ctx.save();
+            var li = (vLightOn && A.abHd2dLighting.getDominantLightVec) ? A.abHd2dLighting.getDominantLightVec(vMap, rp.x, rp.y, rp.z || 0, tNow) : null;
+            if (vMap && A.abSpriteLighting && A.abSpriteLighting.drawProjectedShadow) {
+              A.abSpriteLighting.drawProjectedShadow(ctx, gPos[0], gPos[1] + 18 * sc, 29 * depthSc, rp.z || 0, sc, li);
+            } else {
+              ctx.fillStyle = "rgba(2, 6, 23, 0.45)";
+              ctx.beginPath(); ctx.ellipse(gPos[0], gPos[1] + 18 * sc, 28 * sc, 9 * sc, 0, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.strokeStyle = rp.color || "#34d399"; ctx.lineWidth = Math.max(2, 2.8 * sc);
+            ctx.beginPath(); ctx.ellipse(gPos[0], gPos[1] + 18 * sc, 31 * sc, 11 * sc, 0, 0, Math.PI * 2); ctx.stroke();
+            if (rp.blinkFlashT > 0 && A.drawGlowOn) A.drawGlowOn(ctx, pos[0], pos[1] - 12 * sc, 54 * sc, rp.color || "#38bdf8", 0.55);
+
+            var celId = rp.sandboxHeroId || heroCels[rp.heroIdx % heroCels.length] || "hero-marcy";
+            var moving = Math.hypot(rp.vx, rp.vy) > 25;
+            var clip = rp.slashT > 0 ? "slash" : (moving ? "run" : "idle");
+            var drew = false;
+            if (A.celPlayer && A.celPlayer.isSheetReady && A.celPlayer.isSheetReady(celId) && A.celPlayer.getSheet) {
+              var sheet = A.celPlayer.getSheet(celId);
+              var sampled = A.celPlayer.sampleCelClip(sheet.meta, clip, tNow, { speedScale: 1 });
+              var lighting = vLightOn ? {
+                relighter: A.abSpriteLighting ? A.abSpriteLighting.relightSpriteFrame : null,
+                normalImg: A.abVisionRoom.getSpriteNormal ? A.abVisionRoom.getSpriteNormal(celId) : null,
+                wx: rp.x, wy: rp.y, wz: rp.z || 0, roomMap: vMap, timeSec: tNow, lightInfo: li,
+              } : null;
+              drew = A.celPlayer.drawCelFrame(ctx, sheet, sampled.frame, pos[0], pos[1] + 18 * sc, drawH, {
+                facing: rp.facing < 0 ? -1 : 1, normalizeHeight: true, clipName: clip, lighting: lighting, depthExtrude: Boolean(vMap),
+              });
+            }
+            if (!drew && A.sprites && A.sprites.drawAnimFrame) {
+              var hero = HEROES[rp.heroIdx % HEROES.length] || HEROES[0];
+              ctx.save(); ctx.translate(pos[0], pos[1] + 8 * sc); if (rp.facing < 0) ctx.scale(-1, 1);
+              A.sprites.drawAnimFrame(ctx, hero.spriteKey, moving ? Math.floor(tNow * 8) % 4 : 0, drawH * 0.85, false, false, 4);
+              ctx.restore();
+            }
+            var label = "P" + String(playerNum) + " · " + rp.name;
+            ctx.font = "800 " + Math.max(10, Math.round(11 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
+            var tw = ctx.measureText(label).width + 12, bx = pos[0] - tw * 0.5, by = pos[1] - drawH * 0.78 - 22 * sc;
+            ctx.fillStyle = "rgba(8, 12, 22, 0.86)"; ctx.strokeStyle = rp.color || "#34d399"; ctx.lineWidth = 1.5;
+            ctx.fillRect(bx, by, tw, 18 * sc); ctx.strokeRect(bx, by, tw, 18 * sc);
+            ctx.fillStyle = "#f8fafc"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(label, pos[0], by + 9 * sc);
+            ctx.restore();
+          },
+        });
+      });
+      return seq;
+    }
+
+    function friendlyStatusLabel() {
+      if (!lastStatus.active) return "READY TO PLAY";
+      var n = (lastStatus.connectedCount || 0) + 1;
+      if (lastStatus.status === "RETRYING RELAY...") return "SWITCHING TO RELAY...";
+      if (lastStatus.status === "NETWORK BLOCKED") return "NETWORK BLOCKED";
+      if (lastStatus.connectedCount > 0) {
+        var rtt = lastStatus.rttMs > 0 ? (" · " + String(lastStatus.rttMs) + "ms") : "";
+        var rel = lastStatus.connectionType === "relay" ? " · RELAY" : "";
+        return "LIVE · " + String(n) + " PLAYERS" + rtt + rel;
+      }
+      return lastStatus.status === "CONNECTING..." ? "STARTING ROOM..." : "WAITING FOR FRIENDS";
+    }
+    function syncButton() {
+      var b = getEl("btnAbCoop");
+      if (!b) return;
+      b.textContent = lastStatus.active ? ("CO-OP: " + String((lastStatus.connectedCount || 0) + 1) + "P") : "CO-OP";
+      b.classList.toggle("bb-ab-on", Boolean(lastStatus.active));
+    }
+    function renderQrCanvas() {
+      var cv = getEl("coopQrCanvas");
+      if (!cv || !lastStatus.active) return;
+      var url = buildInviteUrl();
+      if (root.BlinkMiniQr && root.BlinkMiniQr.renderQrToCanvas) {
+        root.BlinkMiniQr.renderQrToCanvas(cv, url, { size: 156, quiet: 3 });
+      }
+    }
+    function renderDrawer() {
+      var el = getEl("abCoopDrawer");
+      if (!el) return;
+      el.classList.toggle("hidden", !drawerOpen);
+      if (!drawerOpen) return;
+      var waStatus = (A.waymarkAuth && A.waymarkAuth.getStatus) ? A.waymarkAuth.getStatus() : { signedIn: false };
+      var stClass = lastStatus.active ? ((lastStatus.connectedCount > 0) ? "is-live" : "is-warn") : "";
+      var savedTurn = readSavedTurn() || { urls: "", username: "", credential: "" };
+      var peerRows = '<div class="bb-coop-peer-row"><span><strong>P1 · ' + esc(playerName) + ' (You)</strong></span><span>' + (lastStatus.isHost ? "Host" : "Guest") + "</span></div>";
+      for (var i = 0; i < peerList.length; i += 1) {
+        var pr = peerList[i];
+        var pMeta = pr.rttMs ? (pr.rttMs + "ms") : (pr.state === "connected" ? "Live" : "Joining...");
+        peerRows += '<div class="bb-coop-peer-row"><span>P' + String(i + 2) + " · " + esc(pr.name) + "</span><span>" + esc(pMeta) + "</span></div>";
+      }
+      var activeBody = lastStatus.active
+        ? ('<div class="bb-coop-qr-card">' +
+            '<div class="bb-coop-code-pill" id="coopRoomCodeBadge">' + esc(lastStatus.roomId) + "</div>" +
+            '<div class="bb-coop-qr-frame"><canvas id="coopQrCanvas" width="156" height="156" aria-label="Scan QR code to join co-op room"></canvas></div>' +
+            '<p class="bb-coop-hint">Scan with another phone camera to jump right in!</p>' +
+          "</div>" +
+          '<div class="bb-coop-actions">' +
+            '<button type="button" class="bb-coop-btn bb-coop-btn-primary" data-coop-act="share" aria-label="Share co-op invite link">SHARE</button>' +
+            '<button type="button" class="bb-coop-btn" data-coop-act="invite" aria-label="Copy co-op invite link">COPY LINK</button>' +
+            '<button type="button" class="bb-coop-btn bb-coop-btn-danger" data-coop-act="disconnect" aria-label="Leave co-op room">LEAVE</button>' +
+          "</div>")
+        : ('<div class="bb-coop-actions">' +
+            '<button type="button" class="bb-coop-btn bb-coop-btn-primary bb-coop-btn-hero" data-coop-act="create" aria-label="Create a new co-op room">CREATE ROOM</button>' +
+          "</div>" +
+          '<div class="bb-coop-field">' +
+            '<label for="coopJoinInput" class="bb-coop-label">JOIN WITH CODE OR LINK</label>' +
+            '<div class="bb-coop-join-row">' +
+              '<input id="coopJoinInput" class="bb-coop-input" type="text" value="' + esc(joinInput) + '" placeholder="e.g. K7M-4PX or invite link" aria-label="Enter room code or invite link" />' +
+              '<button type="button" class="bb-coop-btn bb-coop-btn-join" data-coop-act="join" aria-label="Join co-op room">JOIN</button>' +
+            "</div>" +
+          "</div>" +
+          '<div class="bb-coop-field">' +
+            '<label for="coopNameInput" class="bb-coop-label">YOUR NAME</label>' +
+            '<input id="coopNameInput" class="bb-coop-input" type="text" value="' + esc(playerName) + '" aria-label="Your display name" />' +
+          "</div>" +
+          (mode === "sheet" && !waStatus.signedIn ? '<button type="button" class="bb-coop-btn" data-coop-act="signin" aria-label="Sign in to Google Account">SIGN IN TO CREATE SHEET ROOM</button>' : ""));
+
+      el.innerHTML =
+        '<div class="bb-coop-head"><span class="bb-coop-title">CO-OP PARTY</span>' +
+          '<button type="button" class="bb-coop-close" data-coop-act="close" aria-label="Close Co-op menu">✕</button></div>' +
+        '<div class="bb-coop-status ' + stClass + '"><span>' + esc(friendlyStatusLabel()) + '</span><span>' + esc(String((lastStatus.connectedCount || 0) + (lastStatus.active ? 1 : 0)) + "P") + "</span></div>" +
+        activeBody +
+        (lastStatus.lastError ? '<p class="bb-coop-hint bb-coop-err">' + esc(lastStatus.lastError) + "</p>" : "") +
+        '<div class="bb-coop-peers">' + peerRows + "</div>" +
+        '<details class="bb-coop-adv"><summary class="bb-coop-adv-sum">Connection &amp; Relay Options</summary>' +
+          '<div class="bb-coop-modes">' +
+            '<button type="button" class="bb-coop-tab' + (mode === "room" ? " is-active" : "") + '" data-coop-mode="room" aria-label="Quick Room mode">Quick Room</button>' +
+            '<button type="button" class="bb-coop-tab' + (mode === "sheet" ? " is-active" : "") + '" data-coop-mode="sheet" aria-label="Google Sheet mode">Google Sheet</button>' +
+            '<button type="button" class="bb-coop-tab' + (mode === "local" ? " is-active" : "") + '" data-coop-mode="local" aria-label="Same Device mode">Same Device</button>' +
+          "</div>" +
+          (mode === "sheet" ? '<div class="bb-coop-field"><label for="coopPassInput" class="bb-coop-label">Optional Room Passcode</label><input id="coopPassInput" class="bb-coop-input" type="password" value="' + esc(passphraseInput) + '" aria-label="Optional room passcode" /></div>' : "") +
+          '<div class="bb-coop-field"><label for="coopTurnUrl" class="bb-coop-label">Relay Server URL (optional)</label><input id="coopTurnUrl" class="bb-coop-input" type="text" value="' + esc(savedTurn.urls || "") + '" placeholder="turn:relay.example.com:3478" aria-label="Optional relay server URL" /></div>' +
+          '<div class="bb-coop-field"><label for="coopTurnUser" class="bb-coop-label">Relay Username</label><input id="coopTurnUser" class="bb-coop-input" type="text" value="' + esc(savedTurn.username || "") + '" aria-label="Optional relay username" /></div>' +
+          '<div class="bb-coop-field"><label for="coopTurnCred" class="bb-coop-label">Relay Password</label><input id="coopTurnCred" class="bb-coop-input" type="password" value="' + esc(savedTurn.credential || "") + '" aria-label="Optional relay password" /></div>' +
+          '<button type="button" class="bb-coop-btn" data-coop-act="save-turn" aria-label="Save relay settings">SAVE RELAY</button>' +
+        "</details>";
+
+      renderQrCanvas();
+      var nameEl = getEl("coopNameInput");
+      if (nameEl) nameEl.addEventListener("input", function () { playerName = String(nameEl.value || "Player").slice(0, 20); });
+      var joinEl = getEl("coopJoinInput");
+      if (joinEl) joinEl.addEventListener("input", function () { joinInput = String(joinEl.value || "").trim(); });
+      var passEl = getEl("coopPassInput");
+      if (passEl) passEl.addEventListener("input", function () { passphraseInput = String(passEl.value || ""); });
+
+      el.querySelectorAll("[data-coop-mode]").forEach(function (btn) {
+        btn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          var m = btn.getAttribute("data-coop-mode");
+          mode = (m === "sheet" || m === "local") ? m : "room";
+          renderDrawer();
+        });
+      });
+      el.querySelectorAll("[data-coop-act]").forEach(function (btn) {
+        btn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          var act = btn.getAttribute("data-coop-act");
+          if (act === "close") { drawerOpen = false; renderDrawer(); }
+          else if (act === "create") createQuickRoom();
+          else if (act === "join") {
+            var parsed = parseJoinInput(joinInput || roomInput);
+            if (parsed) connect({ mode: parsed.mode, roomId: parsed.roomId });
+          } else if (act === "disconnect") disconnect();
+          else if (act === "signin" && A.waymarkAuth && A.waymarkAuth.startLogin) A.waymarkAuth.startLogin();
+          else if (act === "save-turn") {
+            var u = (getEl("coopTurnUrl") || {}).value || "";
+            var usr = (getEl("coopTurnUser") || {}).value || "";
+            var cr = (getEl("coopTurnCred") || {}).value || "";
+            saveTurnCfg(u, usr, cr);
+            collectIceConfig();
+            btn.textContent = "SAVED!";
+            setTimeout(function () { btn.textContent = "SAVE RELAY"; }, 1200);
+          } else if (act === "share") {
+            var url = buildInviteUrl();
+            if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+              navigator.share({ title: "Join my Blink the End Co-op Room!", text: "Room " + lastStatus.roomId, url: url }).catch(function () {});
+            } else {
+              if (root.PocketUI && root.PocketUI.copyTextToClipboard) root.PocketUI.copyTextToClipboard(url);
+              btn.textContent = "COPIED!";
+              setTimeout(function () { btn.textContent = "SHARE"; }, 1200);
+            }
+          } else if (act === "invite") {
+            var link = buildInviteUrl();
+            if (root.PocketUI && root.PocketUI.copyTextToClipboard) root.PocketUI.copyTextToClipboard(link);
+            else if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).catch(function () {});
+            btn.textContent = "COPIED!";
+            setTimeout(function () { btn.textContent = "COPY LINK"; }, 1200);
+          }
+        });
+      });
+    }
+
+    function openPartyDrawer() {
+      ensurePlayableVision();
+      drawerOpen = true;
+      renderDrawer();
+      return true;
+    }
+    function toggleDrawer() { drawerOpen = !drawerOpen; renderDrawer(); return drawerOpen; }
+
+    if (typeof document !== "undefined") {
+      var bindOpen = function (id, fn) { var elB = getEl(id); if (elB) elB.addEventListener("click", function (ev) { ev.stopPropagation(); fn(); }); };
+      bindOpen("btnAbCoop", toggleDrawer);
+      bindOpen("btnTitleCoop", openPartyDrawer);
+      bindOpen("btnPauseCoop", openPartyDrawer);
+    }
+
+    A.abP2pCoop = {
+      connect: connect, createQuickRoom: createQuickRoom, disconnect: disconnect,
+      step: step, pushRemotePeers: pushRemotePeers, broadcastRoomSync: broadcastRoomSync,
+      getPrimaryRemoteLight: getPrimaryRemoteLight, toggleDrawer: toggleDrawer,
+      openPartyDrawer: openPartyDrawer, buildInviteUrl: buildInviteUrl,
+      parseCoopQuery: parseCoopQuery, parseJoinInput: parseJoinInput,
+      getStatus: function () { return Object.assign({}, lastStatus); },
+      getPeerCount: function () { return remoteStates.size; },
+    };
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);

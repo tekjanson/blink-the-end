@@ -182,7 +182,14 @@
       g.demoMode = false; g.hp = 9999; g.maxHp = 9999; g.invuln = 9999;
       g.px = ROOM_W * 0.5; g.py = ROOM_H * 0.58; g.pz = 0; g.pvx = 0; g.pvy = 0; g.pFacing = 1; g.faceBlend = 1;
       const rm = A.engine.curRoom ? A.engine.curRoom() : null;
-      if (rm) { rm.platforms = []; rm.pillars = []; rm.crates = []; rm.barrels = []; rm.cleared = true; }
+      if (rm) {
+        if (o.expId === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.applyActiveRoomToEngine) {
+          A.abVisionRoom.applyActiveRoomToEngine();
+        } else {
+          rm.platforms = []; rm.plats = []; rm.pillars = []; rm.crates = []; rm.barrels = []; rm.cleared = true;
+        }
+      }
+      if (o.expId === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.preloadAll) A.abVisionRoom.preloadAll();
       state.active = true; state.t = 0; state.paused = false; state.scrubbing = false;
       state.zoom = 1.0; state.panX = 0; state.panY = 0;
       if (!A.celPlayer && root.PocketCelPlayer && root.PocketCelPlayer.createCelPlayer) {
@@ -222,6 +229,7 @@
       const g = A.engine.state;
       const sdt = Math.min(0.08, Math.max(0.001, dt)) * curSpeed();
       g.hp = g.maxHp; g.invuln = 9999; g.blinkCharges = g.blinkMaxCharges;
+      if (A.abP2pCoop && A.abP2pCoop.step) A.abP2pCoop.step(sdt);
       if (curActA().id === "playable") {
         state.beatLabelA = "PLAYABLE"; state.beatLabelB = "PLAYABLE";
         if (!state.paused) {
@@ -433,6 +441,7 @@
       if (expId === "sat-noon-vs-now") { state.variantAIdx = idxOf("sat-noon"); state.variantBIdx = idxOf("standard"); }
       else if (expId === "standard-baseline") { state.variantAIdx = idxOf("standard"); state.variantBIdx = idxOf("standard"); }
       else if (expId === "paper-rim") { state.variantAIdx = idxOf("standard"); state.variantBIdx = idxOf("standard-rim"); }
+      else if (expId === "vision-hd2d") { state.variantAIdx = idxOf("standard"); state.variantBIdx = idxOf("vision-hd2d"); }
     }
     function cycleExperiment() {
       state.expIdx = (state.expIdx + 1) % experiments.length;

@@ -62,8 +62,15 @@
     const syGround = shadowY != null ? shadowY : pey + 40 * sc;
     const altScale = Math.max(0.42, 1 - airH / 220);
 
+    const vRm = (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.getActiveRoom) ? A.abVisionRoom.getActiveRoom() : null;
+    const vMap = (vRm && vRm.ready && vRm.map) ? vRm.map : null;
+    const vLightOn = Boolean(vMap && A.abHd2dLighting && A.abHd2dLighting.isEnabled && A.abHd2dLighting.isEnabled());
+    const vDepthSc = (vMap && A.abSpriteLighting && A.abSpriteLighting.computeDepthScale) ? A.abSpriteLighting.computeDepthScale(g.py, vMap) : 1.0;
+    const vLightInfo = (vLightOn && A.abHd2dLighting.getDominantLightVec) ? A.abHd2dLighting.getDominantLightVec(vMap, g.px, g.py, g.pz || 0, g.time || 0) : null;
     // 1. Ground shadow + distinct per-hero ground-ring flair (no fake floating charm orb!)
-    if (drawGroundShadow) {
+    if (vMap && A.abSpriteLighting && A.abSpriteLighting.drawProjectedShadow) {
+      A.abSpriteLighting.drawProjectedShadow(c, pex, syGround, 31 * vDepthSc, airH, sc, vLightInfo);
+    } else if (drawGroundShadow) {
       c.fillStyle = "rgba(2,4,10," + (0.52 * altScale).toFixed(2) + ")";
       c.beginPath();
       c.ellipse(pex, syGround, 32 * sc * altScale, 9 * sc * altScale, 0, 0, Math.PI * 2);
@@ -308,7 +315,7 @@
       const bfActive = Boolean(g.bioFusion && g.bioFusion.active);
       const HS = root.BlinkHeightScale || null;
       const heroHeightM = sbHero ? (sbHero.heightM || (HS ? HS.getSpriteHeightM(celId, sbHero.family) : 1.65)) : (HS ? HS.getSpriteHeightM(celId, "biped") : 1.65);
-      const celH = HS ? HS.heightMetersToPaintedPx(heroHeightM, sc) : (targetH * (sbHero && sbHero.scaleMult ? sbHero.scaleMult : 1.08));
+      const celH = (HS ? HS.heightMetersToPaintedPx(heroHeightM, sc) : (targetH * (sbHero && sbHero.scaleMult ? sbHero.scaleMult : 1.08))) * vDepthSc;
       if (bfActive) {
         const pulse = 0.85 + Math.sin(t * 14) * 0.15;
         c.save();
@@ -319,8 +326,14 @@
         c.beginPath(); c.ellipse(0, 18 * sc, celH * 0.48 * pulse, celH * 0.18 * pulse, 0, 0, Math.PI * 2); c.stroke();
         c.restore();
       }
+      const celLighting = vLightOn ? {
+        relighter: A.abSpriteLighting ? A.abSpriteLighting.relightSpriteFrame : null,
+        normalImg: A.abVisionRoom.getSpriteNormal ? A.abVisionRoom.getSpriteNormal(celId) : null,
+        wx: g.px, wy: g.py, wz: g.pz || 0, roomMap: vMap, timeSec: t, lightInfo: vLightInfo,
+      } : null;
       drewCel = A.celPlayer.drawCelFrame(c, celSheet, sampled.frame, 0, 30 * sc + glideFloatY, celH, {
         facing: 1, flash: flash ? 0.8 : 0, normalizeHeight: true, paintedHeight: Boolean(HS), clipName,
+        lighting: celLighting, depthExtrude: Boolean(vMap),
         rimColor: bfActive ? "#fde047" : (A.paperRimEnabled ? "#f8f4e8" : ""),
         rimAlpha: bfActive ? 0.96 : (A.paperRimEnabled ? 0.9 : 0),
         rimBlur: bfActive ? 14 : 6,

@@ -186,9 +186,22 @@
               const isDeadSb = Boolean(e._sbPack && e._ecoDead);
               const eSampled = A.celPlayer.sampleCelClip(eSheet.meta, eClip, isDeadSb ? (e._ecoDeadT || 0) : (g.time + (e.uid || 0) * 0.17), isDeadSb ? { speedScale: 1, loop: false } : { speedScale: 1 });
               const HS = root.BlinkHeightScale || null;
+              const vERm = (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.getActiveRoom) ? A.abVisionRoom.getActiveRoom() : null;
+              const vEMap = (vERm && vERm.ready && vERm.map) ? vERm.map : null;
+              const vELightOn = Boolean(vEMap && A.abHd2dLighting && A.abHd2dLighting.isEnabled && A.abHd2dLighting.isEnabled());
+              const vEDepthSc = (vEMap && A.abSpriteLighting && A.abSpriteLighting.computeDepthScale) ? A.abSpriteLighting.computeDepthScale(e.y, vEMap) : 1.0;
+              const vELightInfo = (vELightOn && A.abHd2dLighting.getDominantLightVec) ? A.abHd2dLighting.getDominantLightVec(vEMap, e.x, e.y, ez, g.time) : null;
+              if (vEMap && !e.isFlying && A.abSpriteLighting && A.abSpriteLighting.drawProjectedShadow) {
+                A.abSpriteLighting.drawProjectedShadow(A.ctx, 0, th * 0.24, (e.radius || 24) * vEDepthSc, 0, sc, vELightInfo);
+              }
               const eHeightM = (sbFoe && sbFoe.heightM) || (HS ? HS.getSpriteHeightM(enemyCelId, (sbFoe && sbFoe.family) || "biped") : 1.65);
-              const eDrawH = HS ? HS.heightMetersToPaintedPx(eHeightM, sc) : (sbFoe ? (92 * sc * (sbFoe.scaleMult || 1.0)) : (th * 1.15));
+              const eDrawH = (HS ? HS.heightMetersToPaintedPx(eHeightM, sc) : (sbFoe ? (92 * sc * (sbFoe.scaleMult || 1.0)) : (th * 1.15))) * vEDepthSc;
               const eAlpha = isDeadSb ? Math.max(0.12, 1 - Math.max(0, ((e._ecoDeadT || 0) - 0.85) / 0.65)) : 1;
+              const eLighting = vELightOn ? {
+                relighter: A.abSpriteLighting ? A.abSpriteLighting.relightSpriteFrame : null,
+                normalImg: A.abVisionRoom.getSpriteNormal ? A.abVisionRoom.getSpriteNormal(enemyCelId) : null,
+                wx: e.x, wy: e.y, wz: ez, roomMap: vEMap, timeSec: g.time, lightInfo: vELightInfo,
+              } : null;
               drewEnemyCel = A.celPlayer.drawCelFrame(A.ctx, eSheet, eSampled.frame, 0, ((e.isFlying || e.kind === 11) ? -th * 0.14 : th * 0.24) - (e.z || 0) * sc, eDrawH, {
                 facing: foeCard.scaleX < 0 ? -1 : 1,
                 alpha: eAlpha,
@@ -196,6 +209,8 @@
                 normalizeHeight: true,
                 clipName: eClip,
                 flash: e.hitFlash > 0 ? 0.8 : 0,
+                lighting: eLighting,
+                depthExtrude: Boolean(vEMap),
                 rimColor: A.paperRimEnabled ? "#f8f4e8" : "",
                 rimAlpha: A.paperRimEnabled ? 0.9 : 0,
                 rimBlur: 6,
@@ -416,6 +431,12 @@
     }
     if (A.abRoomBuilder && A.abRoomBuilder.pushBookProps) {
       orderSeq = A.abRoomBuilder.pushBookProps(rc, depthItems, orderSeq);
+    }
+    if (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.pushVisionWorldItems) {
+      orderSeq = A.abVisionRoom.pushVisionWorldItems(rc, depthItems, orderSeq);
+    }
+    if (A.abP2pCoop && A.abP2pCoop.pushRemotePeers) {
+      orderSeq = A.abP2pCoop.pushRemotePeers(rc, depthItems, orderSeq);
     }
 
     const sortedDepth = A.content.sortDepthItems ? A.content.sortDepthItems(depthItems) : depthItems;

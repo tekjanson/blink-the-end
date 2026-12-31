@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 2,
+  "rooms": {
+    "vision-bay3-foundry": {
+      "id": "vision-bay3-foundry",
+      "label": "Bay 3 Foundry",
+      "floorNum": 3,
+      "chapterRef": "Ch. 15 · The Foundry Detour",
+      "compilerMode": "geometry-first-v2",
+      "dir": "vision-bay3-foundry",
+      "mapFile": "vision-bay3-foundry/room-map.json",
+      "bgFile": "vision-bay3-foundry/bg.webp",
+      "normalFile": "vision-bay3-foundry/normal.webp",
+      "depthFile": "vision-bay3-foundry/depth.webp",
+      "elevatedFile": "vision-bay3-foundry/elevated.png",
+      "occludersFile": "vision-bay3-foundry/occluders.png",
+      "qaFile": "vision-bay3-foundry/map-qa.png"
+    },
+    "vision-mbta-courtyard": {
+      "id": "vision-mbta-courtyard",
+      "label": "MBTA Courtyard",
+      "floorNum": 1,
+      "chapterRef": "Ch. 4 · Wetware & Oak St",
+      "compilerMode": "geometry-first-v2",
+      "dir": "vision-mbta-courtyard",
+      "mapFile": "vision-mbta-courtyard/room-map.json",
+      "bgFile": "vision-mbta-courtyard/bg.webp",
+      "normalFile": "vision-mbta-courtyard/normal.webp",
+      "depthFile": "vision-mbta-courtyard/depth.webp",
+      "elevatedFile": "vision-mbta-courtyard/elevated.png",
+      "occludersFile": "vision-mbta-courtyard/occluders.png",
+      "qaFile": "vision-mbta-courtyard/map-qa.png"
+    },
+    "vision-glass-conservatory": {
+      "id": "vision-glass-conservatory",
+      "label": "Glass Conservatory",
+      "floorNum": 10,
+      "chapterRef": "Ch. 25 · Glass Sanctum",
+      "compilerMode": "geometry-first-v2",
+      "dir": "vision-glass-conservatory",
+      "mapFile": "vision-glass-conservatory/room-map.json",
+      "bgFile": "vision-glass-conservatory/bg.webp",
+      "normalFile": "vision-glass-conservatory/normal.webp",
+      "depthFile": "vision-glass-conservatory/depth.webp",
+      "elevatedFile": "vision-glass-conservatory/elevated.png",
+      "occludersFile": "vision-glass-conservatory/occluders.png",
+      "qaFile": "vision-glass-conservatory/map-qa.png"
+    }
+  },
+  "normals": {
+    "hero-marcy": "normals/hero-marcy-cel12-normal.webp",
+    "enemy-swarmer": "normals/enemy-swarmer-cel12-normal.webp",
+    "enemy-brute": "normals/enemy-brute-cel12-normal.webp",
+    "enemy-charger": "normals/enemy-charger-cel12-normal.webp",
+    "enemy-sniper": "normals/enemy-sniper-cel12-normal.webp"
+  },
+  "props": {
+    "bay3-welding-arm": {
+      "id": "bay3-welding-arm",
+      "cadProjectId": "b2e-bay3-welding-arm",
+      "label": "Bay 3 Welding Arm (CAD)",
+      "file": "props/cad-bay3-welding-arm.png",
+      "normalFile": "props/cad-bay3-welding-arm-normal.webp",
+      "bboxMm": {
+        "x": 94.3,
+        "y": 100.5,
+        "z": 81.2
+      },
+      "printCheck": "PASS 33/33",
+      "partsCount": 5
+    }
+  },
+  "updatedAt": "2026-12-31T03:59:01.464Z"
+}

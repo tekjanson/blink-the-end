@@ -77,10 +77,14 @@
     A.ctx.fillStyle = "#080c16"; A.ctx.fillRect(0, 0, W, H);
 
     const rm = A.engine.curRoom(), biome = BIOMES[g.floorNum - 1];
+    const vRec = (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.getActiveRoom) ? A.abVisionRoom.getActiveRoom() : null;
+    const isVisionActive = Boolean(vRec && vRec.ready && vRec.bgImg && vRec.map);
+    const activeRoomW = isVisionActive ? (vRec.map.roomW || 1920) : ROOM_W;
+    const activeRoomH = isVisionActive ? (vRec.map.roomH || 1080) : ROOM_H;
     // Row 34: full-bleed world canvas from y=0 with floating HUD pills overlaid (no black top band)
     const wy0 = 0, vh = Math.max(120, H);
     // Uniform 1:1 world scale — fills portrait iPhone, 4:3 Retroid, and 16:9 desktop with zero empty slab
-    const worldScale = Math.max(W / ROOM_W, vh / ROOM_H, Math.min(W / VIEW_W, vh / VIEW_H)) * CAM_ZOOM;
+    const worldScale = Math.max(W / activeRoomW, vh / activeRoomH, Math.min(W / VIEW_W, vh / VIEW_H)) * CAM_ZOOM;
     const sxScale = worldScale, syScale = worldScale;
     const effViewW = W / worldScale, effViewH = vh / worldScale;
     // Interpolate hero & camera between fixed 60Hz sim ticks to eliminate judder when zoomed in
@@ -99,8 +103,8 @@
     }
     const focusX = ((dirSnap && dirSnap.active && typeof dirSnap.camX === "number") ? dirSnap.camX : renderPx) + (A._abCamPanX || 0);
     const focusY = ((dirSnap && dirSnap.active && typeof dirSnap.camY === "number") ? dirSnap.camY : renderPy) + (A._abCamPanY || 0);
-    const rCamX = Math.max(0, Math.min(Math.max(0, ROOM_W - effViewW), focusX - effViewW * 0.5));
-    const rCamY = Math.max(0, Math.min(Math.max(0, ROOM_H - effViewH), focusY - effViewH * 0.5));
+    const rCamX = Math.max(0, Math.min(Math.max(0, activeRoomW - effViewW), focusX - effViewW * 0.5));
+    const rCamY = Math.max(0, Math.min(Math.max(0, activeRoomH - effViewH), focusY - effViewH * 0.5));
     // Row 19: gentle aerial lift clamped so jumping/double-jumping never detaches the North facade
     const camLiftPx = Math.min(g.camZ || 0, 140) * 0.36 * syScale;
     A.lastWorldProj = { worldScale, rCamX, rCamY, wy0, camLiftPx };
@@ -233,9 +237,71 @@
       return [gx, gy];
     };
 
-    // World-space viewport clip + Grounded Boston Architectural Backdrop (no cartoon skybox seam on jumps!)
+    const rigAtlas = A.sprites.get("hero-rig-atlas");
+    const cardAtlas = A.sprites.get("card-art-atlas");
+    const depthItems = [];
+    let orderSeq = 0;
+
+    rc.ready = true;
+    rc.CAM_ZOOM = CAM_ZOOM;
+    rc.vh = vh;
+    rc.g = g; rc.L = L; rc.W = W; rc.H = H; rc.wy0 = wy0; rc.rm = rm; rc.biome = biome;
+    rc.dirSnap = dirSnap; rc.sc = sc; rc.hudSc = hudSc; rc.sxScale = sxScale; rc.syScale = syScale;
+    rc.rCamX = rCamX; rc.rCamY = rCamY; rc.worldScale = worldScale; rc.camLiftPx = camLiftPx;
+    rc.effViewW = effViewW; rc.effViewH = effViewH;
+    rc.WX = WX; rc.WY = WY; rc.P3 = P3; rc.depthItems = depthItems; rc.orderSeq = orderSeq;
+    rc.getBoxScreenBounds = getBoxScreenBounds; rc.drawBoxShadow = drawBoxShadow;
+    rc.drawQuadTex = drawQuadTex; rc.drawFacetedBox3D = drawFacetedBox3D; rc.drawFacetedGem3D = drawFacetedGem3D;
+    rc.bossRef = null; rc.pex = renderPx; rc.pey = renderPy;
+    rc.renderPx = renderPx; rc.renderPy = renderPy; rc.renderPz = renderPz;
+    rc.rigAtlas = rigAtlas; rc.cardAtlas = cardAtlas;
+    rc.ROOM_W = activeRoomW; rc.ROOM_H = activeRoomH;
+    rc.isVisionActive = isVisionActive;
+
+    // World-space viewport clip
     A.ctx.save();
     A.ctx.beginPath(); A.ctx.rect(0, wy0, W, vh); A.ctx.clip();
+
+    if (isVisionActive) {
+      // Vision HD-2D / 2.75D: paint lit room FIRST at native 1920x1080 bounds (zero old-floor overhang!)
+      A.ctx.fillStyle = "#080c16";
+      A.ctx.fillRect(0, wy0, W, vh);
+      A.abVisionRoom.drawVisionRoomBg(rc);
+      drawLivingBg(L, g, wy0, sxScale, syScale);
+      if (g.bloodPuddles && g.bloodPuddles.length > 0) {
+        A.ctx.save();
+        A.ctx.fillStyle = "#5c1b18";
+        A.ctx.strokeStyle = "#b91c1c";
+        A.ctx.lineWidth = Math.max(1, 1.2 * sc);
+        for (let bi = 0; bi < g.bloodPuddles.length; bi += 1) {
+          const bp = g.bloodPuddles[bi];
+          A.ctx.globalAlpha = Math.max(0, Math.min(0.68, (bp.life / Math.max(0.1, bp.maxLife)) * 0.72));
+          A.ctx.beginPath();
+          A.ctx.ellipse(WX(bp.x), WY(bp.y), bp.rx * sc, bp.ry * sc, 0, 0, Math.PI * 2);
+          A.ctx.fill();
+          A.ctx.stroke();
+        }
+        A.ctx.restore();
+      }
+      if (g.blinkAiming) { A.ctx.fillStyle = "rgba(8,24,44,0.42)"; A.ctx.fillRect(0, wy0, W, vh); }
+      if (A.abVisionRoom.drawVisionDoorways) A.abVisionRoom.drawVisionDoorways(rc);
+      if (rm.type === ROOM_COMBAT && !rm.cleared && rm.objType === OBJ_KOTH) {
+        const kx = WX(rm.kothX), ky = WY(rm.kothY), kr = rm.kothR * sxScale;
+        const pIn = Math.hypot(g.px - rm.kothX, g.py - rm.kothY) <= rm.kothR;
+        const kCol = pIn ? "#facc15" : "#38bdf8";
+        A.ctx.save(); A.ctx.globalAlpha = pIn ? 0.18 : 0.10; A.ctx.fillStyle = kCol;
+        A.ctx.beginPath(); A.ctx.arc(kx, ky, kr, 0, Math.PI * 2); A.ctx.fill(); A.ctx.restore();
+        A.drawRingOn(A.ctx, kx, ky, kr, kCol, 0.92, 5 * sc);
+      }
+      if (rm.portal && rm.portal.active) {
+        const pt = rm.portal;
+        A.drawGlowOn(A.ctx, WX(pt.x), WY(pt.y) - 36 * sc, 118 * sc, "#a855f7", 0.45);
+      }
+      for (const sw of g.shocks) { A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), sw.r * sxScale, sw.color, 0.9, 14 * sc); A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), (sw.r - 4) * sxScale, "#fff", 0.72, 4 * sc); }
+      return;
+    }
+
+    // Grounded Boston Architectural Backdrop (Standard mode)
     const skyKey = g.floorNum + ":" + wy0 + ":" + H;
     if (!A.cachedSkyGrad || A.cachedSkyKey !== skyKey) {
       const sg = A.ctx.createLinearGradient(0, wy0, 0, H);
@@ -336,8 +402,6 @@
     }
 
     // Objective Mini-Game Ground Zone (KOTH flat circle) & Room Floor Rings
-    const rigAtlas = A.sprites.get("hero-rig-atlas");
-    const cardAtlas = A.sprites.get("card-art-atlas");
     if (rm.type === ROOM_COMBAT && !rm.cleared && rm.objType === OBJ_KOTH) {
       const kx = WX(rm.kothX), ky = WY(rm.kothY), kr = rm.kothR * sxScale;
       const pIn = Math.hypot(g.px - rm.kothX, g.py - rm.kothY) <= rm.kothR;
@@ -435,23 +499,6 @@
       A.ctx.fillStyle = `rgba(2,4,10,${(0.55 * altScale).toFixed(2)})`;
       A.ctx.beginPath(); A.ctx.ellipse(shxP, shyP + 26 * sc, 32 * sc * altScale, 9 * sc * altScale, 0, 0, Math.PI * 2); A.ctx.fill();
     }
-
-    // === 2.5D TOPOLOGICAL DEPTH-SORTED WORLD PASS ===
-    const depthItems = [];
-    let orderSeq = 0;
-
-    rc.ready = true;
-    rc.CAM_ZOOM = CAM_ZOOM;
-    rc.vh = vh;
-    rc.g = g; rc.L = L; rc.W = W; rc.H = H; rc.wy0 = wy0; rc.rm = rm; rc.biome = biome;
-    rc.dirSnap = dirSnap; rc.sc = sc; rc.hudSc = hudSc; rc.sxScale = sxScale; rc.syScale = syScale;
-    rc.rCamX = rCamX; rc.rCamY = rCamY; rc.worldScale = worldScale; rc.camLiftPx = camLiftPx;
-    rc.WX = WX; rc.WY = WY; rc.P3 = P3; rc.depthItems = depthItems; rc.orderSeq = orderSeq;
-    rc.getBoxScreenBounds = getBoxScreenBounds; rc.drawBoxShadow = drawBoxShadow;
-    rc.drawQuadTex = drawQuadTex; rc.drawFacetedBox3D = drawFacetedBox3D; rc.drawFacetedGem3D = drawFacetedGem3D;
-    rc.bossRef = null; rc.pex = renderPx; rc.pey = renderPy;
-    rc.renderPx = renderPx; rc.renderPy = renderPy; rc.renderPz = renderPz;
-    rc.rigAtlas = rigAtlas; rc.cardAtlas = cardAtlas;
   }
     A.drawLivingBg = drawLivingBg;
     A.renderWorldBg = renderWorldBg;

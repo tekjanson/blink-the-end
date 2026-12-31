@@ -79,10 +79,20 @@
       const pRef = { x: g.px, y: g.py };
       ctx.resolvePillarPush(rm, pRef, 22);
       ctx.resolvePlatformWalls(rm, pRef, g.pz, 22);
+      if (ctx.resolveVisionGridPush) ctx.resolveVisionGridPush(rm, pRef, g.pz, 22);
       g.px = pRef.x; g.py = pRef.y;
 
-      // Refresh grounding after horizontal move so render/HUD always see exact platform height
+      // Refresh grounding after horizontal move so render/HUD always see exact platform/ramp height
+      const prevGz = g.groundZ || 0;
       g.groundZ = ctx.groundZAt(rm, g.px, g.py, g.pz);
+      if (g.pvz <= 0 && g.pz <= prevGz + 8) {
+        const onRamp = ctx.rampZAt ? ctx.rampZAt(rm, g.px, g.py) >= 0 : false;
+        if (g.groundZ > g.pz && g.groundZ - g.pz <= 28) {
+          g.pz = g.groundZ;
+        } else if (onRamp && g.pz - g.groundZ <= 26) {
+          g.pz = g.groundZ;
+        }
+      }
       g.airHeight = Math.max(0, g.pz - g.groundZ);
       g.onGround = g.airHeight <= 1.5 && g.pvz <= 0;
 
@@ -140,10 +150,14 @@
       else if (inGap && g.pz <= 2) { g.px = g.lastSafeX; g.py = g.lastSafeY; g.pvx = 0; g.pvy = 0; g.pz = 0; g.pvz = 0; ctx.setBanner("FELL INTO GAP! BLINK OR GLIDE!", 1.2); ctx.hurtPlayer(14); if (g.phase !== "playing") return; }
 
       const dh = DOOR_W * 0.5;
-      const inN = rm.cleared && (rm.doors & 1) && Math.abs(g.px - ROOM_W * 0.5) < dh - 8;
-      const inE = rm.cleared && (rm.doors & 2) && Math.abs(g.py - ROOM_H * 0.5) < dh - 8;
-      const inS = rm.cleared && (rm.doors & 4) && Math.abs(g.px - ROOM_W * 0.5) < dh - 8;
-      const inW = rm.cleared && (rm.doors & 8) && Math.abs(g.py - ROOM_H * 0.5) < dh - 8;
+      const useVisDoors = Boolean(rm && rm.visionMap && rm.visionMap.walkBounds && rm.visionDoorBounds);
+      const vWb = useVisDoors ? rm.visionMap.walkBounds : null;
+      const vCx = useVisDoors ? ((rm.visionMap.roomW || 1920) * 0.5) : (ROOM_W * 0.5);
+      const vCy = useVisDoors ? ((rm.visionMap.roomH || 1080) * 0.5) : (ROOM_H * 0.5);
+      const inN = rm.cleared && (rm.doors & 1) && Math.abs(g.px - vCx) < dh - 8;
+      const inE = rm.cleared && (rm.doors & 2) && Math.abs(g.py - vCy) < dh - 8;
+      const inS = rm.cleared && (rm.doors & 4) && Math.abs(g.px - vCx) < dh - 8;
+      const inW = rm.cleared && (rm.doors & 8) && Math.abs(g.py - vCy) < dh - 8;
       if (rm.cleared && g.portalCd <= 0) {
         const blockBossSeal = (dstRm, pushX, pushY) => {
           if (dstRm && dstRm.type === ROOM_BOSS && (g.floorSealsBroken || 0) < (g.floorSealsRequired || 0)) {
@@ -173,25 +187,39 @@
           onSfx("shrine");
           return;
         }
-        if (inN && g.py <= WALL_T + 34) {
-          if (blockBossSeal(g.rooms[g.roomY - 1] && g.rooms[g.roomY - 1][g.roomX], g.px, WALL_T + 68)) return;
+        const nTrig = vWb ? vWb.minY + 34 : WALL_T + 34;
+        const eTrig = vWb ? vWb.maxX - 34 : ROOM_W - WALL_T - 34;
+        const sTrig = vWb ? vWb.maxY - 34 : ROOM_H - WALL_T - 34;
+        const wTrig = vWb ? vWb.minX + 34 : WALL_T + 34;
+        const nRm = g.rooms[g.roomY - 1] && g.rooms[g.roomY - 1][g.roomX];
+        const eRm = g.rooms[g.roomY] && g.rooms[g.roomY][g.roomX + 1];
+        const sRm = g.rooms[g.roomY + 1] && g.rooms[g.roomY + 1][g.roomX];
+        const wRm = g.rooms[g.roomY] && g.rooms[g.roomY][g.roomX - 1];
+        if (inN && nRm && nRm.exists && g.py <= nTrig) {
+          if (blockBossSeal(nRm, g.px, nTrig + 34)) return;
           g.portalCd = 0.35; g.doorsTraversed += 1; ctx.enterRoom(g.roomX, g.roomY - 1, 0); return;
         }
-        if (inE && g.px >= ROOM_W - WALL_T - 34) {
-          if (blockBossSeal(g.rooms[g.roomY] && g.rooms[g.roomY][g.roomX + 1], ROOM_W - WALL_T - 68, g.py)) return;
+        if (inE && eRm && eRm.exists && g.px >= eTrig) {
+          if (blockBossSeal(eRm, eTrig - 34, g.py)) return;
           g.portalCd = 0.35; g.doorsTraversed += 1; ctx.enterRoom(g.roomX + 1, g.roomY, 1); return;
         }
-        if (inS && g.py >= ROOM_H - WALL_T - 34) {
-          if (blockBossSeal(g.rooms[g.roomY + 1] && g.rooms[g.roomY + 1][g.roomX], g.px, ROOM_H - WALL_T - 68)) return;
+        if (inS && sRm && sRm.exists && g.py >= sTrig) {
+          if (blockBossSeal(sRm, g.px, sTrig - 34)) return;
           g.portalCd = 0.35; g.doorsTraversed += 1; ctx.enterRoom(g.roomX, g.roomY + 1, 2); return;
         }
-        if (inW && g.px <= WALL_T + 34) {
-          if (blockBossSeal(g.rooms[g.roomY] && g.rooms[g.roomY][g.roomX - 1], WALL_T + 68, g.py)) return;
+        if (inW && wRm && wRm.exists && g.px <= wTrig) {
+          if (blockBossSeal(wRm, wTrig + 34, g.py)) return;
           g.portalCd = 0.35; g.doorsTraversed += 1; ctx.enterRoom(g.roomX - 1, g.roomY, 3); return;
         }
       }
-      g.px = clamp(g.px, inW ? WALL_T + 8 : WALL_T + 26, inE ? ROOM_W - WALL_T - 8 : ROOM_W - WALL_T - 26);
-      g.py = clamp(g.py, inN ? WALL_T + 8 : WALL_T + 26, inS ? ROOM_H - WALL_T - 8 : ROOM_H - WALL_T - 26);
+      if (rm && rm.visionMap && rm.visionMap.walkBounds) {
+        const wb = rm.visionMap.walkBounds;
+        g.px = clamp(g.px, (useVisDoors && inW) ? wb.minX + 10 : wb.minX + 22, (useVisDoors && inE) ? wb.maxX - 10 : wb.maxX - 22);
+        g.py = clamp(g.py, (useVisDoors && inN) ? wb.minY + 10 : wb.minY + 22, (useVisDoors && inS) ? wb.maxY - 10 : wb.maxY - 22);
+      } else {
+        g.px = clamp(g.px, inW ? WALL_T + 8 : WALL_T + 26, inE ? ROOM_W - WALL_T - 8 : ROOM_W - WALL_T - 26);
+        g.py = clamp(g.py, inN ? WALL_T + 8 : WALL_T + 26, inS ? ROOM_H - WALL_T - 8 : ROOM_H - WALL_T - 26);
+      }
 
       const cdC = Math.hypot(g.px - ROOM_W * 0.5, g.py - ROOM_H * 0.5);
       if (rm.type === ROOM_SHRINE && !rm.rewardTaken && !rm.shrineActive && cdC < 64) {

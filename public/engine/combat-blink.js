@@ -204,6 +204,11 @@
       g.px = tx; g.py = ty; g.invuln = Math.max(g.invuln, ctx.BAL.blinkTransitInvuln || 0.14); g.blinkFlashT = 0.22;
       if (!isFree) g.blinkCharges = Math.max(0, g.blinkCharges - 1);
       const tz = ctx.groundZAt(rmNowBlink, g.px, g.py, Math.max(g.pz + 42, 80));
+      if (ctx.resolveVisionGridPush) {
+        const bRef = { x: g.px, y: g.py };
+        ctx.resolveVisionGridPush(rmNowBlink, bRef, Math.max(g.pz, tz), 22);
+        g.px = bRef.x; g.py = bRef.y;
+      }
       const wasPlunge = (oz - startGz >= 34) || (oz - tz >= 38);
       if (tz > g.pz) g.pz = tz;
       if (!isFree && g.blinkCharges < g.blinkMaxCharges && g.blinkRechargeT <= 0) g.blinkRechargeT = ctx.getBlinkRechargeDur();

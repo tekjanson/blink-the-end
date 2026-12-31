@@ -602,6 +602,7 @@
     A.waymark = {
       init,
       login,
+      startLogin: login,
       logout,
       getStatus,
       getQueue,
@@ -609,10 +610,12 @@
       appendBugRow,
       undoBugRow,
       flushQueue,
+      ensureToken,
       onChange,
       boardUrl: WAYMARK_BOARD_URL,
       sheetId: DEFAULT_BUG_SHEET_ID,
       helpers,
     };
+    A.waymarkAuth = A.waymark;
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

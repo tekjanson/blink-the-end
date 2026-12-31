@@ -437,8 +437,13 @@
             var mult = mood === "STALK" ? 0.62 : (tr.role === "pack_hunter" ? 1.18 : 1.08);
             anim = mood === "STALK" ? "walk" : "run";
             var flank = (tr.role === "pack_hunter" || tr.role === "marine_pack") ? ((i % 2 === 0 ? 1 : -1) * 0.32) : 0;
-            tvx = (ux - uy * flank) * tr.speed * mult;
-            tvy = (uy + ux * flank) * tr.speed * mult;
+            var nvH = (typeof globalThis !== "undefined" && globalThis.__BLINK_APP_CTX__ && globalThis.__BLINK_APP_CTX__.abVisionRoom && globalThis.__BLINK_APP_CTX__.abVisionRoom.steerOnNavGrid)
+              ? globalThis.__BLINK_APP_CTX__.abVisionRoom.steerOnNavGrid(e, prey.x, prey.y, Date.now())
+              : null;
+            var sx = nvH ? nvH.dx : ux;
+            var sy = nvH ? nvH.dy : uy;
+            tvx = (sx - sy * flank) * tr.speed * mult;
+            tvy = (sy + sx * flank) * tr.speed * mult;
           }
         } else if (herdCnt > 0 && Math.hypot((herdX / herdCnt) - e.x, (herdY / herdCnt) - e.y) > 125) {
           mood = "HERD";

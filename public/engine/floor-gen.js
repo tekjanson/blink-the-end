@@ -425,6 +425,7 @@
     }
 
     function enterRoom(nx, ny, fromDir, nz) {
+      const prevRm = ctx.curRoom();
       g.roomX = nx; g.roomY = ny;
       if (typeof nz === "number" && nz >= 0 && nz < GRID_LAYERS) {
         g.roomZ = nz;
@@ -542,6 +543,13 @@
       else if (rm.type === ROOM_FORGE) ctx.setBanner("FORGE ANVIL - PRESS [A] TO UPGRADE GEAR", 2.2);
       else if (rm.type === ROOM_SHRINE && !rm.rewardTaken) ctx.setBanner("CHALLENGE SHRINE - STEP TO START AMBUSH!", 2.2);
       else if (rm.type === ROOM_HEAL) ctx.setBanner(!rm.rewardTaken ? "SANCTUARY ALTAR - STAND BY PILLAR OR PRESS [A] TO HEAL" : "SANCTUARY ALTAR - DEPLETED", 2.4);
+      if (rm.visionMap && rm.visionMap.walkBounds) {
+        const wb = rm.visionMap.walkBounds;
+        g.px = clamp(g.px, wb.minX + 56, wb.maxX - 56);
+        g.py = clamp(g.py, wb.minY + 56, wb.maxY - 56);
+        g.lastSafeX = g.px; g.lastSafeY = g.py;
+      }
+      if (typeof ctx.onRoomEnter === "function") ctx.onRoomEnter(rm, fromDir, prevRm);
     }
 
     const SHOP_TONICS = [

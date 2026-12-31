@@ -254,8 +254,40 @@
 
       const dx = -drawW * anchorX;
       const dy = -scaledDrawH * anchorY;
+      const lt = o.lighting || null;
+      const li = lt && lt.lightInfo ? lt.lightInfo : null;
+      const extrudePx = o.depthExtrude ? (typeof o.depthExtrude === "number" ? o.depthExtrude : 2.6) : 0;
 
-      if (o.rimColor && Number(o.rimAlpha) > 0.01) {
+      // Subtle 2.75D standee thickness back-relief opposite the dominant room light
+      if (extrudePx > 0.2) {
+        const exOff = (li ? -li.dirX : 0.6) * extrudePx * facing;
+        const eyOff = (li ? -li.dirY * 0.45 : 0.4) * extrudePx;
+        const extKey = `${sheet.id}:${fi}:ext`;
+        let extC = tintCache.get(extKey);
+        if (extC === undefined) {
+          extC = createTintCanvas(sheet.img, cols, fw, fh, fi, "#0f172a", 0.68);
+          if (tintCache.size > 120) tintCache.clear();
+          tintCache.set(extKey, extC);
+        }
+        if (extC) {
+          ctx.save();
+          ctx.globalAlpha *= 0.62;
+          ctx.drawImage(extC, 0, 0, fw, fh, dx + exOff, dy + eyOff, drawW, scaledDrawH);
+          ctx.restore();
+        }
+      }
+
+      // Per-pixel WebGL2 2.75D normal-mapped relighting when lighting context is supplied
+      const relitCanvas = (lt && lt.relighter && typeof lt.relighter === "function")
+        ? lt.relighter(sheet.id, sheet.img, lt.normalImg || null, sx, sy, fw, fh, {
+            wx: lt.wx, wy: lt.wy, wz: lt.wz, roomMap: lt.roomMap,
+            timeSec: lt.timeSec, facing: facing, rimStrength: lt.rimStrength,
+          })
+        : null;
+
+      if (relitCanvas) {
+        ctx.drawImage(relitCanvas, dx, dy, drawW, scaledDrawH);
+      } else if (o.rimColor && Number(o.rimAlpha) > 0.01) {
         ctx.save();
         ctx.shadowColor = o.rimColor;
         ctx.shadowBlur = Number(o.rimBlur) || 12;
@@ -265,6 +297,24 @@
         ctx.restore();
       } else {
         ctx.drawImage(sheet.img, sx, sy, fw, fh, dx, dy, drawW, scaledDrawH);
+      }
+
+      // Clipped Canvas 2D directional light tint fallback when WebGL2 relighter is absent
+      if (!relitCanvas && li && li.color && li.strength > 0.05) {
+        const lk = `${sheet.id}:${fi}:lit:${li.color}`;
+        let ltc = tintCache.get(lk);
+        if (ltc === undefined) {
+          ltc = createTintCanvas(sheet.img, cols, fw, fh, fi, li.color, 0.28);
+          if (tintCache.size > 120) tintCache.clear();
+          tintCache.set(lk, ltc);
+        }
+        if (ltc) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha *= clamp(li.strength * 0.45, 0.05, 0.36);
+          ctx.drawImage(ltc, 0, 0, fw, fh, dx, dy, drawW, scaledDrawH);
+          ctx.restore();
+        }
       }
 
       if (o.flash > 0.01 || o.tintColor) {

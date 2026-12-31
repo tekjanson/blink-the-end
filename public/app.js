@@ -74,7 +74,11 @@
   if (BC.attachAbRoomBuilder) BC.attachAbRoomBuilder(A);
   if (BC.attachAbSandboxController) BC.attachAbSandboxController(A);
   if (BC.attachAbAnimVault) BC.attachAbAnimVault(A);
+  if (BC.attachAbHd2dLighting) BC.attachAbHd2dLighting(A);
+  if (window.BlinkSpriteLighting && window.BlinkSpriteLighting.attachAbSpriteLighting) window.BlinkSpriteLighting.attachAbSpriteLighting(A);
   if (BC.attachAbTestCell) BC.attachAbTestCell(A);
+  if (BC.attachAbVisionRoom) BC.attachAbVisionRoom(A);
+  if (BC.attachAbP2pCoop) BC.attachAbP2pCoop(A);
   if (BC.attachGearVisuals) BC.attachGearVisuals(A);
   if (BC.attachWorldDoorways) BC.attachWorldDoorways(A);
   BC.attachWorldRendererBg(A);
@@ -95,13 +99,31 @@
   BC.attachWaymarkAuth(A);
   BC.attachVoiceFeedback(A);
   if (A.devMode && A.devMode.applyDom) A.devMode.applyDom();
-  if (A.devMode && A.devMode.isEnabled && A.devMode.isEnabled() && window.location && window.location.search) {
-    const qs = String(window.location.search);
-    if (/[?&]vault=1\b/i.test(qs) && A.abTestCell && A.abAnimVault) {
-      A.abTestCell.open({ deferPreload: true });
-      A.abAnimVault.open();
-    } else if (/[?&]ab=1\b/i.test(qs) && A.abTestCell) {
-      A.abTestCell.open();
+  if (window.location && window.location.search) {
+    const qsAll = String(window.location.search);
+    const spAll = new URLSearchParams(qsAll);
+    const coopParsed = (A.abP2pCoop && A.abP2pCoop.parseCoopQuery) ? A.abP2pCoop.parseCoopQuery(qsAll) : null;
+    if (coopParsed && A.abTestCell && A.abP2pCoop) {
+      if (coopParsed.visionRoomId && A.abVisionRoom && A.abVisionRoom.setRoom) A.abVisionRoom.setRoom(coopParsed.visionRoomId, true);
+      A.abTestCell.open({ expId: "vision-hd2d", viewMode: "full", actionA: "playable" });
+      if (A.abVisionRoom && A.abVisionRoom.preloadAll) {
+        A.abVisionRoom.preloadAll().then(() => { if (A.abVisionRoom) A.abVisionRoom.applyActiveRoomToEngine(); });
+      }
+      A.abP2pCoop.connect({ mode: coopParsed.mode, roomId: coopParsed.roomId, displayName: coopParsed.playerName || undefined });
+    } else if (A.devMode && A.devMode.isEnabled && A.devMode.isEnabled()) {
+      if (/[?&]vault=1\b/i.test(qsAll) && A.abTestCell && A.abAnimVault) {
+        A.abTestCell.open({ deferPreload: true });
+        A.abAnimVault.open();
+      } else if (/[?&]ab=1\b/i.test(qsAll) && A.abTestCell) {
+        const expQ = spAll.get("exp") || "";
+        const viewQ = spAll.get("view") || "";
+        const roomQ = spAll.get("room") || "";
+        if (roomQ && A.abVisionRoom && A.abVisionRoom.setRoom) A.abVisionRoom.setRoom(roomQ, true);
+        A.abTestCell.open({ expId: expQ || undefined, viewMode: viewQ || undefined });
+        if (expQ === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.preloadAll) {
+          A.abVisionRoom.preloadAll().then(() => { if (A.abVisionRoom) A.abVisionRoom.applyActiveRoomToEngine(); });
+        }
+      }
     }
   }
   if (A.rig25d && A.rig25d.preloadMotionClips) {

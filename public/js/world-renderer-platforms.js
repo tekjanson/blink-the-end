@@ -6,8 +6,12 @@
   function renderWorldPlatforms(rc) {
     const { g, L, W, H, wy0, rm, biome, sc, sxScale, syScale, WX, WY, P3, depthItems, getBoxScreenBounds, drawBoxShadow, drawQuadTex, drawFacetedBox3D, drawFacetedGem3D, rigAtlas } = rc;
     let orderSeq = rc.orderSeq;
+    // Experimental Vision HD-2D painted elevated platform cutouts (Test Cell Side B only)
+    const visionPlatsDrawn = (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.drawVisionPlatforms)
+      ? A.abVisionRoom.drawVisionPlatforms(rc)
+      : false;
     // Elevated Solid & Floating 2D Architectural Platforms (pre-baked biome textures + hover thrusters)
-    for (const pl of rm.plats) {
+    for (const pl of (visionPlatsDrawn ? [] : rm.plats)) {
       const zBase = pl.floating ? Math.max(0, pl.z - (pl.thick || 26)) : 0;
       const sb = getBoxScreenBounds(pl.x, pl.y, pl.w, pl.h, zBase, pl.z);
       depthItems.push({
@@ -223,7 +227,8 @@
     }
 
     // Cover Obstacles: low brick planters/bollards outdoors (F1), full structural columns indoors (F2-F10)
-    for (const pl of rm.pillars) {
+    // Skip generic 3D box pillars in Vision HD-2D mode (painted columns + occluders are already rendered!)
+    for (const pl of (visionPlatsDrawn ? [] : rm.pillars)) {
       const obsH = pl.height || pl.h || 112;
       const sb = getBoxScreenBounds(pl.x, pl.y, pl.w, pl.h, 0, obsH);
       depthItems.push({

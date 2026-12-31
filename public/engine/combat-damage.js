@@ -494,6 +494,7 @@
         }
       }
       ctx.resolvePillarPush(rm, pt, 28);
+      if (ctx.clampBlinkToVision) ctx.clampBlinkToVision(rm, g.px, g.py, pt, g.pz, 24);
       g.blinkTx = pt.x; g.blinkTy = pt.y;
       if (g.blinkSnapAnchorIdx < 0) {
         const snapFoe = g.blinkSnapUid ? g.enemies.find((e) => e.uid === g.blinkSnapUid && e.isFlying) : null;
