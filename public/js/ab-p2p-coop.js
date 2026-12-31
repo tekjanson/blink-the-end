@@ -58,7 +58,10 @@
     var roomInput = "", joinInput = "", passphraseInput = "";
     var playerName = "Player " + String(10 + Math.floor(Math.random() * 89));
     var peerList = [], remoteStates = new Map();
-    var sendAccum = 0, snapAccum = 0;
+    var sendAccum = 0, snapAccum = 0, localTick = 0, snapBuf = null;
+    if (root.B2eSimClock && typeof root.B2eSimClock.createSnapshotBuffer === "function") {
+      snapBuf = root.B2eSimClock.createSnapshotBuffer({ interpDelayMs: 90, snapThreshold: 220, numericFields: ["x", "y", "z", "vx", "vy"] });
+    }
     var cachedIce = { iceServers: null, turnServers: [], hasTurn: false };
     var lastStatus = { active: false, mode: "room", roomId: "", status: "READY", connectedCount: 0, rttMs: 0, isHost: true, peerId: "", connectionType: "direct", hasTurn: false };
 
@@ -124,6 +127,10 @@
     }
     function makeSheetSignalAdapter() {
       var wa = A.waymarkAuth || A.waymark;
+      if (wa && typeof wa.createSheetSignalAdapter === "function") {
+        var stA = wa.getStatus ? wa.getStatus() : null;
+        if (stA && stA.signedIn) return wa.createSheetSignalAdapter();
+      }
       if (!wa || !wa.ensureToken) return null;
       var st = wa.getStatus ? wa.getStatus() : null;
       if (!st || !st.signedIn) return null;
@@ -186,6 +193,11 @@
           if ((payload.slashT || 0) > 0) cur.slashT = payload.slashT;
           if ((payload.blinkFlashT || 0) > 0) cur.blinkFlashT = payload.blinkFlashT;
           cur.lastAt = Date.now();
+        }
+        if (snapBuf) {
+          var ents = {};
+          ents[fromPeerId] = { x: tx, y: ty, z: tz, vx: Number(payload.vx) || 0, vy: Number(payload.vy) || 0, facing: cur.facing };
+          snapBuf.push({ tick: typeof payload.tick === "number" ? payload.tick : -1, serverTimeMs: typeof payload.serverTimeMs === "number" ? payload.serverTimeMs : Date.now(), entities: ents });
         }
         return;
       }
@@ -274,6 +286,8 @@
     function disconnect() {
       if (session) { session.stop(); session = null; }
       peerList = []; remoteStates.clear();
+      if (snapBuf) snapBuf.clear();
+      localTick = 0;
       lastStatus = { active: false, mode: mode, roomId: roomInput, status: "READY", connectedCount: 0, rttMs: 0, isHost: true, peerId: "", connectionType: "direct", hasTurn: cachedIce.hasTurn };
       syncButton(); renderDrawer();
     }
@@ -281,9 +295,15 @@
       return (!session || !session.isActive() || !netMod) ? 0 : session.broadcast(netMod.MSG.ROOM_SYNC, data || {}, false);
     }
     function step(dt) {
+      var sampled = snapBuf ? snapBuf.sample(Date.now()) : null;
       var alpha = Math.min(1, dt * 16);
-      remoteStates.forEach(function (rp) {
-        rp.x += (rp.tx - rp.x) * alpha; rp.y += (rp.ty - rp.y) * alpha; rp.z += (rp.tz - rp.z) * alpha;
+      remoteStates.forEach(function (rp, pid) {
+        var se = sampled && sampled.entities && sampled.entities[pid];
+        if (se) {
+          rp.x = se.x; rp.y = se.y; rp.z = se.z;
+        } else {
+          rp.x += (rp.tx - rp.x) * alpha; rp.y += (rp.ty - rp.y) * alpha; rp.z += (rp.tz - rp.z) * alpha;
+        }
         if (rp.slashT > 0) rp.slashT = Math.max(0, rp.slashT - dt);
         if (rp.blinkFlashT > 0) rp.blinkFlashT = Math.max(0, rp.blinkFlashT - dt);
       });
@@ -292,7 +312,9 @@
       sendAccum += dt;
       if (sendAccum >= 0.04) {
         sendAccum = 0;
+        localTick += 1;
         session.broadcast(netMod.MSG.HERO_STATE, {
+          tick: localTick, serverTimeMs: Date.now(),
           name: playerName, x: Math.round(g.px || 960), y: Math.round(g.py || 620), z: Math.round(g.pz || 0),
           vx: Math.round(g.pvx || 0), vy: Math.round(g.pvy || 0), facing: g.pFacing < 0 ? -1 : 1,
           heroIdx: g.heroIdx || 0, sandboxHeroId: (A._abSandboxHero && A._abSandboxHero.id) || "",

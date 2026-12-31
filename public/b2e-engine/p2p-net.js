@@ -138,6 +138,26 @@
     var obj = typeof raw === "string" ? safeJsonParse(raw) : raw;
     return (!obj || typeof obj.t !== "string") ? null : { type: obj.t, payload: obj.p || {} };
   }
+  function encodeSnapshot(tick, entities, meta) {
+    var out = {
+      tick: typeof tick === "number" ? Math.floor(tick) : 0,
+      serverTimeMs: (meta && typeof meta.serverTimeMs === "number") ? meta.serverTimeMs : Date.now(),
+      entities: (entities && typeof entities === "object") ? entities : {},
+    };
+    if (meta && meta.visionRoomId) out.visionRoomId = String(meta.visionRoomId);
+    if (meta && meta.extra) out.meta = meta.extra;
+    return out;
+  }
+  function decodeSnapshot(payload) {
+    if (!payload || typeof payload !== "object") return null;
+    return {
+      tick: typeof payload.tick === "number" ? Math.floor(payload.tick) : 0,
+      serverTimeMs: typeof payload.serverTimeMs === "number" ? payload.serverTimeMs : Date.now(),
+      entities: (payload.entities && typeof payload.entities === "object") ? payload.entities : {},
+      visionRoomId: payload.visionRoomId ? String(payload.visionRoomId) : "",
+      meta: payload.meta || null,
+    };
+  }
   function isTurnEntry(s) {
     var u = Array.isArray(s && s.urls) ? s.urls.join(",") : String((s && s.urls) || "");
     return /\bturns?:/i.test(u);
@@ -162,7 +182,11 @@
     var nonce = makePeerId();
     var displayName = String(o.displayName || "Player").slice(0, 20);
     var passphrase = String(o.passphrase || "");
+    var waymarkAuth = o.waymarkAuth || null;
     var signal = o.signal || null;
+    if (mode === "sheet" && !signal && waymarkAuth && typeof waymarkAuth.createSheetSignalAdapter === "function") {
+      signal = waymarkAuth.createSheetSignalAdapter();
+    }
     var iceCfg = normalizeIceConfig(o.iceServers, o.turnServers);
     var onStatus = typeof o.onStatus === "function" ? o.onStatus : function () {};
     var onPeers = typeof o.onPeers === "function" ? o.onPeers : function () {};
@@ -217,7 +241,7 @@
         active: active, mode: mode, roomId: roomId, peerId: peerId, displayName: displayName,
         isHost: isHost, hostId: hostId, slot: mySlot, connectedCount: conn,
         rttMs: bestRtt, status: statusText, lastError: lastError,
-        connectionType: effType, hasTurn: iceCfg.turnServers.length > 0,
+        connectionType: effType, hasTurn: iceCfg.turnServers.length > 0, hasWaymarkAuth: Boolean(waymarkAuth),
       };
     }
 
@@ -516,6 +540,7 @@
     sanitizeRoomCode: sanitizeRoomCode, normalizeQuickCode: normalizeQuickCode,
     electHost: electHost, parseSignalColumn: parseSignalColumn, claimSlot: claimSlot,
     cellA1: cellA1, encodePacket: encodePacket, decodePacket: decodePacket,
+    encodeSnapshot: encodeSnapshot, decodeSnapshot: decodeSnapshot,
     normalizeIceConfig: normalizeIceConfig, createSession: createSession,
   };
 });

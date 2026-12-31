@@ -4,10 +4,8 @@
   const DEFAULT_BUG_SHEET_ID = "1PheyJMYOnCxNjmOZn56nnnAuHj3eAqYQNLve7HMMr3M";
   const DEFAULT_BUG_SHEET_TAB = "Sheet1";
   const WAYMARK_PUBLIC_ORIGIN = "https://swiftirons.com";
-  const MOBILE_REFRESH_URL = `${WAYMARK_PUBLIC_ORIGIN}/waymark/auth/mobile-refresh`;
   const WAYMARK_BOARD_URL = `${WAYMARK_PUBLIC_ORIGIN}/waymark/#/sheet/${DEFAULT_BUG_SHEET_ID}`;
   const SHEETS_API_BASE = "https://sheets.googleapis.com/v4/spreadsheets";
-  const USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
   const QUEUE_KEY = "bb.bugQueue.v1";
   const RECENT_KEY = "bb.bugRecent.v1";
   const WEB_BLOB_KEY = "bb.waymarkBlob.v1";
@@ -34,6 +32,24 @@
     ["gameplay", /\b(gameplay|floor|room|door|stairs|portal|objective|run|level|map|minimap)\b/i],
     ["idea", /\b(idea|what if|maybe|could we|would be cool|feature|suggestion|explore)\b/i],
   ];
+
+  function resolveB2eWaymarkAuth() {
+    if (root && root.B2eWaymarkAuth && typeof root.B2eWaymarkAuth.createAuthClient === "function") {
+      return root.B2eWaymarkAuth;
+    }
+    if (typeof require === "function") {
+      try {
+        return require("../b2e-engine/waymark-auth.js");
+      } catch {
+        try {
+          return require("../../../../shared/b2e-engine/runtime/waymark-auth.js");
+        } catch {
+          return null;
+        }
+      }
+    }
+    return null;
+  }
 
   function inferBugPriority(text, explicitPriority) {
     const exp = String(explicitPriority || "").trim().toUpperCase();
@@ -155,88 +171,22 @@
 
   root.BlinkClient = root.BlinkClient || {};
   root.BlinkClient.attachWaymarkAuth = function attachWaymarkAuth(A) {
-    let accessToken = null;
-    let tokenExpiry = 0;
-    let currentUser = null;
+    const b2eAuthMod = resolveB2eWaymarkAuth();
+    if (!b2eAuthMod) {
+      throw new Error("B2eWaymarkAuth runtime module is required");
+    }
+
+    const core = b2eAuthMod.createAuthClient({
+      origin: WAYMARK_PUBLIC_ORIGIN,
+      blobStorageKey: WEB_BLOB_KEY,
+      defaultReturnPath: "/blink-the-end/",
+      sheetsApiBase: SHEETS_API_BASE,
+    });
+
     let lastError = "";
     let flushing = false;
+    let wasSignedIn = false;
     const listeners = [];
-
-    function notify() {
-      const snap = getStatus();
-      for (let i = 0; i < listeners.length; i += 1) {
-        try { listeners[i](snap); } catch { /* ignore listener errors */ }
-      }
-    }
-
-    function onChange(fn) {
-      if (typeof fn === "function") listeners.push(fn);
-    }
-
-    function isSameOriginWaymark() {
-      return Boolean(root.location && root.location.origin === WAYMARK_PUBLIC_ORIGIN);
-    }
-
-    function getNativeWaymark() {
-      const b = root.PocketWaymark;
-      return b && typeof b.startLogin === "function" && typeof b.getBlob === "function" ? b : null;
-    }
-
-    function readStoredBlob() {
-      try { return (root.localStorage && root.localStorage.getItem(WEB_BLOB_KEY)) || ""; } catch { return ""; }
-    }
-
-    function writeStoredBlob(b) {
-      try { if (root.localStorage && b) root.localStorage.setItem(WEB_BLOB_KEY, String(b)); } catch { /* ignore */ }
-    }
-
-    function clearStoredBlob() {
-      try { if (root.localStorage) root.localStorage.removeItem(WEB_BLOB_KEY); } catch { /* ignore */ }
-    }
-
-    async function refreshMobileBlob(blobOverride) {
-      const native = getNativeWaymark();
-      const blob = typeof blobOverride === "string"
-        ? blobOverride
-        : (native ? (native.getBlob() || "") : readStoredBlob());
-      if (!blob) return false;
-      try {
-        let data = null;
-        let status = 0;
-        if (native && typeof native.refreshBlob === "function") {
-          const out = await native.refreshBlob(blob);
-          status = (out && out.status) || 0;
-          data = out && out.ok ? out : null;
-        } else {
-          const res = await fetch(MOBILE_REFRESH_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ blob }),
-          });
-          status = res.status;
-          data = res.ok ? await res.json() : null;
-        }
-        if (!data || !data.access_token) {
-          if (status === 401) {
-            if (native && typeof native.clearBlob === "function") native.clearBlob();
-            else clearStoredBlob();
-          }
-          accessToken = null;
-          tokenExpiry = 0;
-          return false;
-        }
-        accessToken = data.access_token;
-        tokenExpiry = Date.now() + (Number(data.expires_in) || 3600) * 1000 - 60000;
-        if (data.blob) {
-          if (native && typeof native.setBlob === "function") native.setBlob(data.blob);
-          else writeStoredBlob(data.blob);
-        }
-        lastError = "";
-        return true;
-      } catch {
-        return false;
-      }
-    }
 
     function getQueue() {
       return readJsonList(QUEUE_KEY);
@@ -251,191 +201,41 @@
     }
 
     function getStatus() {
+      const st = core.getStatus();
       return {
-        signedIn: Boolean(accessToken && Date.now() < tokenExpiry),
-        user: currentUser,
+        signedIn: st.signedIn,
+        user: st.user,
         queuedCount: getQueue().length,
         recentCount: getRecent().length,
-        lastError,
+        lastError: lastError || st.lastError,
         sheetId: DEFAULT_BUG_SHEET_ID,
         sheetTab: DEFAULT_BUG_SHEET_TAB,
         boardUrl: WAYMARK_BOARD_URL,
-        sameOrigin: isSameOriginWaymark(),
+        sameOrigin: st.sameOrigin,
+        hasNativeBridge: st.hasNativeBridge,
       };
     }
 
-    async function fetchUserInfo(token) {
-      try {
-        const res = await fetch(USERINFO_URL, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok) return null;
-        return await res.json();
-      } catch {
-        return null;
+    function notify() {
+      const snap = getStatus();
+      for (let i = 0; i < listeners.length; i += 1) {
+        try { listeners[i](snap); } catch { /* ignore listener errors */ }
       }
     }
 
-    async function refreshSameOrigin() {
-      if (!isSameOriginWaymark()) return false;
-      try {
-        const res = await fetch("/waymark/auth/refresh", {
-          method: "POST",
-          credentials: "include",
-        });
-        if (!res.ok) {
-          accessToken = null;
-          tokenExpiry = 0;
-          return false;
-        }
-        const data = await res.json();
-        if (!data || !data.access_token) return false;
-        accessToken = data.access_token;
-        tokenExpiry = Date.now() + (Number(data.expires_in) || 3600) * 1000 - 60000;
-        lastError = "";
-        return true;
-      } catch {
-        return false;
-      }
+    function onChange(fn) {
+      if (typeof fn === "function") listeners.push(fn);
     }
 
-    async function ensureToken() {
-      if (accessToken && Date.now() < tokenExpiry) return accessToken;
-      const ok = await refreshSameOrigin();
-      if (ok && accessToken) {
-        if (!currentUser) currentUser = await fetchUserInfo(accessToken);
-        notify();
-        return accessToken;
-      }
-      const mok = await refreshMobileBlob();
-      if (mok && accessToken) {
-        if (!currentUser) currentUser = await fetchUserInfo(accessToken);
-        notify();
-        return accessToken;
-      }
-      return null;
-    }
-
-    function cleanAuthHash() {
-      try {
-        const h = (root.location && root.location.hash) || "";
-        if (h === "#waymark_auth_success" || h === "#waymark_auth_error" || h.indexOf("#waymark_blob=") === 0) {
-          const clean = root.location.pathname + (root.location.search || "");
-          root.history.replaceState(null, "", clean);
-        }
-      } catch { /* ignore */ }
-    }
-
-    async function handleNativeBlob(blob) {
-      const ok = await refreshMobileBlob(blob);
-      if (ok && accessToken) {
-        currentUser = await fetchUserInfo(accessToken);
-        lastError = "";
-        flushQueue().catch(() => {});
-        notify();
-        return { ok: true, user: currentUser };
-      }
-      lastError = "Google Waymark sign-in failed to exchange session.";
+    core.onChange((st) => {
+      if (st.lastError && !lastError) lastError = st.lastError;
+      const justSignedIn = st.signedIn && !wasSignedIn;
+      wasSignedIn = st.signedIn;
       notify();
-      return { ok: false, error: lastError };
-    }
-
-    async function init() {
-      root.__POCKET_WAYMARK_BLOB__ = (blob) => {
-        handleNativeBlob(blob).catch(() => {});
-      };
-      root.__POCKET_WAYMARK_ERROR__ = (msg) => {
-        lastError = msg || "Google Waymark sign-in failed or was cancelled.";
-        notify();
-      };
-      const h = (root.location && root.location.hash) || "";
-      const hadSuccessHash = h === "#waymark_auth_success";
-      const hadBlobHash = h.indexOf("#waymark_blob=") === 0;
-      if (hadBlobHash) {
-        const incoming = decodeURIComponent(h.slice("#waymark_blob=".length));
-        if (incoming) writeStoredBlob(incoming);
-      } else if (h === "#waymark_auth_error") {
-        lastError = "Google Waymark sign-in was cancelled or failed.";
-      }
-      cleanAuthHash();
-      const tok = await ensureToken();
-      if (tok) {
-        if (!currentUser) currentUser = await fetchUserInfo(tok);
-        notify();
+      if (justSignedIn && !flushing && getQueue().length > 0) {
         flushQueue().catch(() => {});
-      } else {
-        if (hadSuccessHash) {
-          lastError = "Signed in at Google, but browser blocked session cookie — tap Sign In again.";
-        } else if (hadBlobHash) {
-          lastError = "Google Waymark sign-in returned an expired session — tap Sign In again.";
-        }
-        notify();
       }
-      return currentUser;
-    }
-
-    function login() {
-      lastError = "";
-      const native = getNativeWaymark();
-      if (native) {
-        return new Promise((resolve) => {
-          let settled = false;
-          const finish = (r) => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            resolve(r);
-          };
-          const timer = setTimeout(() => {
-            lastError = "Sign-in timed out.";
-            notify();
-            finish({ ok: false, error: lastError });
-          }, 180000);
-          root.__POCKET_WAYMARK_BLOB__ = (blob) => {
-            handleNativeBlob(blob).then(finish);
-          };
-          root.__POCKET_WAYMARK_ERROR__ = (msg) => {
-            lastError = msg || "Google Waymark sign-in failed or was cancelled.";
-            notify();
-            finish({ ok: false, error: lastError });
-          };
-          try {
-            native.startLogin();
-          } catch {
-            lastError = "Could not launch browser sign-in.";
-            notify();
-            finish({ ok: false, error: lastError });
-          }
-        });
-      }
-      if (isSameOriginWaymark()) {
-        const ret = (root.location && root.location.pathname) || "/blink-the-end/";
-        root.location.href = `/waymark/auth/login?returnTo=${encodeURIComponent(ret)}`;
-        return Promise.resolve({ ok: true, redirecting: true });
-      }
-      const origin = root.location ? root.location.origin : "";
-      const returnUrl = root.location ? (root.location.origin + root.location.pathname + (root.location.search || "")) : "";
-      root.location.href = `${WAYMARK_PUBLIC_ORIGIN}/waymark/auth/bridge?origin=${encodeURIComponent(origin)}&returnUrl=${encodeURIComponent(returnUrl)}&mode=redirect`;
-      return Promise.resolve({ ok: true, redirecting: true });
-    }
-
-    async function logout() {
-      accessToken = null;
-      tokenExpiry = 0;
-      currentUser = null;
-      lastError = "";
-      clearStoredBlob();
-      const native = getNativeWaymark();
-      if (native && typeof native.clearBlob === "function") {
-        try { native.clearBlob(); } catch { /* ignore */ }
-      }
-      if (isSameOriginWaymark()) {
-        try {
-          await fetch("/waymark/auth/logout", { method: "POST", credentials: "include" });
-        } catch { /* ignore */ }
-      }
-      notify();
-    }
+    });
 
     function enqueue(entry) {
       const q = getQueue();
@@ -463,29 +263,17 @@
       notify();
     }
 
-    async function postRow(token, row) {
-      const range = encodeURIComponent(`${DEFAULT_BUG_SHEET_TAB}!A1`);
-      const url = `${SHEETS_API_BASE}/${DEFAULT_BUG_SHEET_ID}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
-      return fetch(url, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ values: [row] }),
-      });
-    }
-
     async function appendBugRow(rawEntry, opts) {
       const fromQueue = Boolean(opts && opts.fromQueue);
+      const st = core.getStatus();
       const id = rawEntry.id || `bug_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-      const reporter = (currentUser && (currentUser.name || currentUser.email)) ||
+      const reporter = (st.user && (st.user.name || st.user.email)) ||
         (A && A.browserPlayerName) || "Pilot";
       const entry = Object.assign({ id, ts: Date.now() }, rawEntry, {
         reportedBy: rawEntry.reportedBy || reporter,
       });
       const row = buildBugSheetRow(entry);
-      const tok = await ensureToken();
+      const tok = await core.ensureToken();
       if (!tok) {
         if (!fromQueue) {
           enqueue(entry);
@@ -498,15 +286,15 @@
         return { ok: false, queued: true, id, row };
       }
 
+      const range = encodeURIComponent(`${DEFAULT_BUG_SHEET_TAB}!A1`);
+      const url = `${SHEETS_API_BASE}/${DEFAULT_BUG_SHEET_ID}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
       let res;
       try {
-        res = await postRow(tok, row);
-        if (res.status === 401) {
-          accessToken = null;
-          tokenExpiry = 0;
-          const refreshed = await ensureToken();
-          if (refreshed) res = await postRow(refreshed, row);
-        }
+        res = await core.fetchAuthorized(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ values: [row] }),
+        });
       } catch (err) {
         lastError = String((err && err.message) || "Network error");
         if (!fromQueue) {
@@ -523,8 +311,7 @@
       if (!res.ok) {
         let msg = `Sheets append failed (${res.status})`;
         if (res.status === 401) {
-          accessToken = null;
-          tokenExpiry = 0;
+          core.invalidateToken();
           msg = "Session expired — please sign in to Waymark again.";
         } else if (res.status === 403) {
           msg = "Permission denied — ensure this Google account can edit the bug board.";
@@ -555,13 +342,10 @@
 
     async function undoBugRow(id, updatedRange) {
       if (updatedRange) {
-        const tok = await ensureToken();
+        const tok = await core.ensureToken();
         if (!tok) return { ok: false, error: "Sign in required to undo synced row." };
         const url = `${SHEETS_API_BASE}/${DEFAULT_BUG_SHEET_ID}/values/${encodeURIComponent(updatedRange)}:clear`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${tok}` },
-        });
+        const res = await core.fetchAuthorized(url, { method: "POST" });
         if (!res.ok) return { ok: false, error: `Undo failed (${res.status})` };
       } else if (id) {
         const nextQ = getQueue().filter((item) => item.id !== id);
@@ -575,7 +359,7 @@
       if (flushing) return { ok: true, synced: 0, remaining: getQueue().length };
       const q = getQueue();
       if (!q.length) return { ok: true, synced: 0, remaining: 0 };
-      const tok = await ensureToken();
+      const tok = await core.ensureToken();
       if (!tok) return { ok: false, synced: 0, remaining: q.length };
       flushing = true;
       let synced = 0;
@@ -599,6 +383,23 @@
       return { ok: remaining.length === 0, synced, remaining: remaining.length };
     }
 
+    function init() {
+      return core.init().then((user) => {
+        if (user) flushQueue().catch(() => {});
+        return user;
+      });
+    }
+
+    function login() {
+      lastError = "";
+      return core.login();
+    }
+
+    function logout() {
+      lastError = "";
+      return core.logout();
+    }
+
     A.waymark = {
       init,
       login,
@@ -610,7 +411,12 @@
       appendBugRow,
       undoBugRow,
       flushQueue,
-      ensureToken,
+      ensureToken: core.ensureToken,
+      getCachedToken: core.getCachedToken,
+      fetchAuthorized: core.fetchAuthorized,
+      createSheetSignalAdapter: core.createSheetSignalAdapter,
+      createCoopSheet: core.createCoopSheet,
+      createDriveTransport: core.createDriveTransport,
       onChange,
       boardUrl: WAYMARK_BOARD_URL,
       sheetId: DEFAULT_BUG_SHEET_ID,
