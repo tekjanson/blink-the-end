@@ -184,14 +184,11 @@
       const rw = content.ROOM_W || 1920;
       const rh = content.ROOM_H || 1080;
       if (P && P.makeEnemy) {
-        g.enemies = [P.makeEnemy(g, 1, rw * 0.5 + 220, rh * 0.56)];
+        const foe = P.makeEnemy(g, 1, rw * 0.5 + 220, rh * 0.56);
+        foe.hp = 150; foe.maxHp = 150;
+        g.enemies = [foe];
       } else {
-        g.enemies = [{
-          uid: 9001, kind: 1, x: rw * 0.5 + 220, y: rh * 0.56, z: 0,
-          vx: 0, vy: 0, kbX: 0, kbY: 0, radius: 30, speed: 90,
-          hp: 5000, maxHp: 5000, spawnT: 0, facingAng: Math.PI, hitFlash: 0, stunT: 0,
-          _homeX: rw * 0.5 + 220, _homeY: rh * 0.56,
-        }];
+        g.enemies = [{ uid: 9001, kind: 1, x: rw * 0.5 + 220, y: rh * 0.56, z: 0, vx: 0, vy: 0, kbX: 0, kbY: 0, radius: 30, speed: 90, hp: 150, maxHp: 150, spawnT: 0, facingAng: Math.PI, hitFlash: 0, stunT: 0, _homeX: rw * 0.5 + 220, _homeY: rh * 0.56 }];
       }
     }
 
@@ -218,10 +215,13 @@
         return '<button type="button" class="bb-sb-btn is-' + esc(m.category) + (isOn ? " is-active" : "") + '" data-sb-move="' + esc(m.clipName) + '" aria-label="Trigger move ' + esc(m.label) + '">' + esc(keyTxt + m.label) + "</button>";
       }).join("");
 
+      const ecoStats = (ecoAi && ecoAi.getStats) ? ecoAi.getStats() : { kgLive: false, kgEdgeCount: 0, killCount: 0 };
       const summaryParts = [];
       if (hero) summaryParts.push(hero.label.replace(/\s*\(GLB[^)]*\)/i, ""));
       if (cast.length > 0) summaryParts.push(cast.length + " NPCs");
       else if (foe) summaryParts.push("vs " + foe.label.replace(/\s*\(GLB[^)]*\)/i, ""));
+      if (ecoStats.kgLive) summaryParts.push("KG " + ecoStats.kgEdgeCount);
+      if (ecoStats.killCount > 0) summaryParts.push("KO " + ecoStats.killCount);
       if (biome) summaryParts.push(biome.label.replace(/^(New England|Boston|Coastal)\s+/i, ""));
       const showAb = Boolean(typeof document !== "undefined" && document.body && document.body.classList && document.body.classList.contains("bb-sandbox-show-ab"));
 
@@ -307,22 +307,15 @@
       A._abSandboxFoe = packRec;
       if (meta && img) registerIfReady(packId, meta, img);
       else ensurePackLoaded(packId, info.celBaseUrl).then(() => renderBar());
+      if (ecoAi && ecoAi.ensureKnowledgeGraphLoaded) ecoAi.ensureKnowledgeGraphLoaded(() => renderBar());
+      const tr = (ecoAi && ecoAi.getTraits) ? ecoAi.getTraits(packId, fam) : { maxHp: 120, damage: 24, speed: 140 };
       if (A.engine && A.engine.state) {
         const g = A.engine.state;
-        const rw = (A.content && A.content.ROOM_W) || 1920;
-        const rh = (A.content && A.content.ROOM_H) || 1080;
-        const ang = (cast.length - 1) * 2.39996;
-        const rad = 320 + ((cast.length - 1) % 3) * 130;
-        const sx = Math.max(220, Math.min(rw - 220, rw * 0.5 + Math.cos(ang) * rad));
-        const sy = Math.max(260, Math.min(rh - 240, rh * 0.54 + Math.sin(ang) * (rad * 0.52)));
-        const existing = (g.enemies || []).filter((e) => e && e._sbPack);
-        g.enemies = existing;
-        g.enemies.push({
-          uid: uid, kind: 1, x: sx, y: sy, z: 0, vx: 0, vy: 0, vz: 0, kbX: 0, kbY: 0,
-          radius: 30, speed: 120 * prof.speedMult, hp: 5000, maxHp: 5000,
-          spawnT: 0, facingAng: Math.PI, hitFlash: 0, stunT: 0,
-          _homeX: sx, _homeY: sy, _sbPack: packRec, _ecoMood: "PATROL", _ecoAnimState: "idle",
-        });
+        const rw = (A.content && A.content.ROOM_W) || 1920, rh = (A.content && A.content.ROOM_H) || 1080;
+        const ang = (cast.length - 1) * 2.39996, rad = 320 + ((cast.length - 1) % 3) * 130;
+        const sx = Math.max(220, Math.min(rw - 220, rw * 0.5 + Math.cos(ang) * rad)), sy = Math.max(260, Math.min(rh - 240, rh * 0.54 + Math.sin(ang) * (rad * 0.52)));
+        g.enemies = (g.enemies || []).filter((e) => e && e._sbPack);
+        g.enemies.push({ uid: uid, kind: 1, x: sx, y: sy, z: 0, vx: 0, vy: 0, vz: 0, kbX: 0, kbY: 0, radius: 30, speed: tr.speed || 120 * prof.speedMult, dmg: tr.damage || 22, hp: tr.maxHp || 120, maxHp: tr.maxHp || 120, spawnT: 0, facingAng: Math.PI, hitFlash: 0, stunT: 0, _homeX: sx, _homeY: sy, _sbPack: packRec, _ecoMood: "PATROL", _ecoAnimState: "idle" });
       }
       renderBar();
       return true;
@@ -455,18 +448,17 @@
           g.slashT = g.slashDur;
           g.slashDir = dir;
           if (Array.isArray(g.enemies)) {
+            const hTr = (ecoAi && ecoAi.getTraits) ? ecoAi.getTraits(A._abSandboxHero.id, A._abSandboxHero.family) : { damage: 34 };
+            const hitDmg = Math.max(32, Math.round((hTr.damage || 34) * 1.35));
             for (let i = 0; i < g.enemies.length; i += 1) {
               const foe = g.enemies[i];
-              const dx = foe.x - g.px;
-              const dy = foe.y - g.py;
-              const dist = Math.hypot(dx, dy);
+              if (!foe || foe._ecoDead || foe.hp <= 0) continue;
+              const dx = foe.x - g.px, dy = foe.y - g.py, dist = Math.hypot(dx, dy);
               if (dist < 220) {
-                foe.hitFlash = 0.24;
-                foe.stunT = 0.28;
-                const nx = dist > 1 ? dx / dist : dir;
-                const ny = dist > 1 ? dy / dist : 0;
-                foe.kbX = (foe.kbX || 0) + nx * 240;
-                foe.kbY = (foe.kbY || 0) + ny * 110;
+                foe.hp = Math.max(0, foe.hp - hitDmg); foe.hitFlash = 0.24; foe.stunT = 0.28;
+                const nx = dist > 1 ? dx / dist : dir, ny = dist > 1 ? dy / dist : 0;
+                foe.kbX = (foe.kbX || 0) + nx * 240; foe.kbY = (foe.kbY || 0) + ny * 110;
+                if (foe.hp <= 0 && ecoAi && ecoAi.markDead) ecoAi.markDead(foe, "HERO");
               }
             }
           }
@@ -496,22 +488,26 @@
       }
       if (g && Array.isArray(g.enemies)) {
         const hasEco = g.enemies.some((en) => en && en._sbPack && en._sbPack.id);
+        let dirtyBar = false;
         if (hasEco && ecoAi && ecoAi.stepEcosystem) {
-          ecoAi.stepEcosystem(dt, g, A._abSandboxHero);
+          const res = ecoAi.stepEcosystem(dt, g, A._abSandboxHero);
+          if (res && ((res.removedUids && res.removedUids.length) || (res.killEvents && res.killEvents.length))) dirtyBar = true;
         } else {
           for (let i = 0; i < g.enemies.length; i += 1) {
             const foe = g.enemies[i];
             if (foe.hitFlash > 0) foe.hitFlash = Math.max(0, foe.hitFlash - dt);
             if (foe.stunT > 0) foe.stunT = Math.max(0, foe.stunT - dt);
-            if (foe.kbX || foe.kbY) {
-              foe.x = Math.max(180, Math.min(1740, foe.x + (foe.kbX || 0) * dt));
-              foe.y = Math.max(220, Math.min(860, foe.y + (foe.kbY || 0) * dt));
-              foe.kbX = (foe.kbX || 0) * 0.84;
-              foe.kbY = (foe.kbY || 0) * 0.84;
-            }
+            if (foe.kbX || foe.kbY) { foe.x = Math.max(180, Math.min(1740, foe.x + (foe.kbX || 0) * dt)); foe.y = Math.max(220, Math.min(860, foe.y + (foe.kbY || 0) * dt)); foe.kbX = (foe.kbX || 0) * 0.84; foe.kbY = (foe.kbY || 0) * 0.84; }
             foe.facingAng = Math.atan2(g.py - foe.y, g.px - foe.x);
           }
         }
+        const aliveUids = new Set(g.enemies.map((e) => e && e.uid));
+        const prevLen = A._abSandboxCast.length;
+        if (prevLen) {
+          A._abSandboxCast = A._abSandboxCast.filter((c) => aliveUids.has(c.uid));
+          if (A._abSandboxCast.length !== prevLen) { A._abSandboxFoe = A._abSandboxCast[A._abSandboxCast.length - 1] || null; dirtyBar = true; }
+        }
+        if (dirtyBar) renderBar();
       }
     }
 
@@ -640,6 +636,9 @@
       });
     }
 
-    A.abSandbox = { resolveClipForState, getAvailableMoves, getProfile, getSeedImage, setPlayableHero, setSandboxFoe, addSandboxNpc, removeSandboxNpc, spawnEcosystemPreset, enterEcosystemCell, clearNpcs, setSandboxBiome, triggerMove, step, drawBiomeBackdrop, pushBiomeProps, renderBar, clearHero, clearFoe, clearBiome, clearAll };
+    function setEcologyGraph(graphData) {
+      if (ecoAi && ecoAi.setKnowledgeGraph && ecoAi.setKnowledgeGraph(graphData)) renderBar();
+    }
+    A.abSandbox = { resolveClipForState, getAvailableMoves, getProfile, getSeedImage, setEcologyGraph, setPlayableHero, setSandboxFoe, addSandboxNpc, removeSandboxNpc, spawnEcosystemPreset, enterEcosystemCell, clearNpcs, setSandboxBiome, triggerMove, step, drawBiomeBackdrop, pushBiomeProps, renderBar, clearHero, clearFoe, clearBiome, clearAll };
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

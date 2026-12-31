@@ -228,7 +228,6 @@
           A.engine.step(Math.min(FIXED_DT, sdt));
           if (A.abSandbox && A.abSandbox.step) A.abSandbox.step(sdt, g);
         }
-        for (let i = 0; i < g.enemies.length; i += 1) g.enemies[i].hp = Math.max(g.enemies[i].maxHp * 0.5, g.enemies[i].hp);
         return;
       }
       const loopDur = getLoopDur();

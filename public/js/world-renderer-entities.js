@@ -183,10 +183,13 @@
                 : ((foeStun || e.hitFlash > 0) ? "hit"
                   : ((foeWindup || foeCharging) ? (eSheet.meta.clips.attack ? "attack" : "charge")
                   : (foeSpeed > 16 ? (eSheet.meta.clips.run ? "run" : "walk") : "idle")));
-              const eSampled = A.celPlayer.sampleCelClip(eSheet.meta, eClip, g.time + (e.uid || 0) * 0.17, { speedScale: 1 });
+              const isDeadSb = Boolean(e._sbPack && e._ecoDead);
+              const eSampled = A.celPlayer.sampleCelClip(eSheet.meta, eClip, isDeadSb ? (e._ecoDeadT || 0) : (g.time + (e.uid || 0) * 0.17), isDeadSb ? { speedScale: 1, loop: false } : { speedScale: 1 });
               const eDrawH = th * (sbFoe && sbFoe.scaleMult ? sbFoe.scaleMult : 1.15);
+              const eAlpha = isDeadSb ? Math.max(0.12, 1 - Math.max(0, ((e._ecoDeadT || 0) - 0.85) / 0.65)) : 1;
               drewEnemyCel = A.celPlayer.drawCelFrame(A.ctx, eSheet, eSampled.frame, 0, ((e.isFlying || e.kind === 11) ? -th * 0.14 : th * 0.24) - (e.z || 0) * sc, eDrawH, {
                 facing: foeCard.scaleX < 0 ? -1 : 1,
+                alpha: eAlpha,
                 flash: e.hitFlash > 0 ? 0.8 : 0,
                 rimColor: A.paperRimEnabled ? "#f8f4e8" : "",
                 rimAlpha: A.paperRimEnabled ? 0.9 : 0,

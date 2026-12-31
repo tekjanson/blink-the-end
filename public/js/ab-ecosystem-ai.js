@@ -3,6 +3,7 @@
   root.BlinkClient = root.BlinkClient || {};
 
   var BOUNDS = { xMin: 200, xMax: 1720, yMin: 240, yMax: 840 };
+  var ECO_EDGE_TYPES = ["HUNTS", "FEARS", "HERDS_WITH", "TERRITORIAL_AGAINST", "CURIOUS_OF"];
 
   var MOOD_COLORS = {
     STALK: "#a78bfa",
@@ -17,89 +18,60 @@
     FEARLESS: "#f472b6",
     SWARM: "#f97316",
     FLARE: "#fde047",
+    KO: "#f43f5e",
   };
 
-  var SPECIES_ECOLOGY = {
-    "grasshopper-mouse": { role: "fearless_hunter", hunts: ["bark-scorpion", "glb-cobra", "glb-snake", "glb-spider", "insect", "arachnid"], fears: ["glb-trex", "glb-wolf", "cat-milo"], speed: 175, sight: 460, attack: 95, flee: 240 },
-    "cat-milo": { role: "ambush", hunts: ["glb-rat", "grasshopper-mouse", "sparrow-pip", "glb-frog", "glb-clownfish"], fears: ["glb-wolf", "glb-husky", "glb-trex", "glb-velociraptor"], speed: 165, sight: 420, attack: 95, flee: 260 },
-    "bark-scorpion": { role: "ambush", hunts: ["glb-rat", "glb-frog", "sparrow-pip", "insect"], fears: ["grasshopper-mouse", "glb-trex", "glb-triceratops", "glb-bull"], speed: 120, sight: 360, attack: 88, flee: 250 },
-    "glb-wolf": { role: "pack_hunter", hunts: ["glb-deer", "glb-alpaca", "glb-rat", "glb-frog", "cat-milo", "glb-cow", "glb-donkey", "glb-fox"], fears: ["glb-trex", "glb-triceratops"], herdsWith: ["glb-wolf", "glb-husky"], speed: 185, sight: 500, attack: 105, flee: 240 },
-    "glb-fox": { role: "ambush", hunts: ["glb-rat", "glb-frog", "sparrow-pip", "grasshopper-mouse"], fears: ["glb-wolf", "glb-trex", "glb-velociraptor"], speed: 175, sight: 430, attack: 92, flee: 290 },
-    "glb-husky": { role: "companion", hunts: ["glb-rat", "glb-cobra"], fears: ["glb-trex"], herdsWith: ["glb-husky", "glb-shiba", "glb-wolf"], curiousOf: ["player"], speed: 172, sight: 420, attack: 98, flee: 200 },
-    "glb-shiba": { role: "companion", hunts: ["glb-rat"], fears: ["glb-trex", "glb-wolf"], herdsWith: ["glb-shiba", "glb-husky"], curiousOf: ["player"], speed: 168, sight: 410, attack: 92, flee: 250 },
-    "glb-trex": { role: "apex", hunts: ["glb-triceratops", "glb-stegosaurus", "glb-apatosaurus", "glb-parasaurolophus", "glb-deer", "glb-cow", "glb-bull", "glb-horse", "glb-wolf", "glb-velociraptor", "glb-cobra", "cat-milo", "player"], fears: [], speed: 155, sight: 560, attack: 130, flee: 0 },
-    "glb-velociraptor": { role: "pack_hunter", hunts: ["glb-parasaurolophus", "glb-deer", "glb-rat", "glb-frog", "glb-alpaca", "cat-milo", "grasshopper-mouse"], fears: ["glb-trex", "glb-triceratops"], herdsWith: ["glb-velociraptor"], speed: 198, sight: 520, attack: 105, flee: 240 },
-    "glb-triceratops": { role: "territorial", hunts: [], fears: ["glb-trex", "glb-velociraptor"], herdsWith: ["glb-triceratops", "glb-stegosaurus", "glb-apatosaurus", "glb-parasaurolophus"], territorial: true, speed: 138, sight: 420, attack: 120, flee: 240 },
-    "glb-stegosaurus": { role: "territorial", hunts: [], fears: ["glb-trex", "glb-velociraptor"], herdsWith: ["glb-stegosaurus", "glb-triceratops", "glb-apatosaurus"], territorial: true, speed: 128, sight: 400, attack: 118, flee: 230 },
-    "glb-bull": { role: "territorial", hunts: [], fears: ["glb-trex"], herdsWith: ["glb-cow", "glb-bull"], territorial: true, speed: 148, sight: 380, attack: 110, flee: 220 },
-    "glb-stag": { role: "territorial", hunts: [], fears: ["glb-wolf", "glb-trex", "glb-velociraptor"], herdsWith: ["glb-deer", "glb-stag"], territorial: true, speed: 170, sight: 420, attack: 104, flee: 220 },
-    "glb-deer": { role: "grazer", hunts: [], fears: ["glb-wolf", "glb-fox", "glb-trex", "glb-velociraptor", "glb-cobra", "cat-milo"], herdsWith: ["glb-deer", "glb-stag", "glb-alpaca", "glb-horse"], speed: 195, sight: 440, attack: 75, flee: 340 },
-    "glb-alpaca": { role: "grazer", hunts: [], fears: ["glb-wolf", "glb-trex", "glb-velociraptor"], herdsWith: ["glb-alpaca", "glb-deer", "glb-cow"], speed: 162, sight: 390, attack: 75, flee: 300 },
-    "glb-cow": { role: "grazer", hunts: [], fears: ["glb-wolf", "glb-trex", "glb-velociraptor"], herdsWith: ["glb-cow", "glb-bull", "glb-donkey"], speed: 122, sight: 360, attack: 80, flee: 270 },
-    "glb-horse": { role: "grazer", hunts: [], fears: ["glb-wolf", "glb-trex", "glb-velociraptor"], herdsWith: ["glb-horse", "glb-donkey", "glb-deer"], speed: 205, sight: 450, attack: 88, flee: 330 },
-    "glb-donkey": { role: "grazer", hunts: [], fears: ["glb-wolf", "glb-trex"], herdsWith: ["glb-donkey", "glb-horse", "glb-cow"], speed: 145, sight: 380, attack: 88, flee: 280 },
-    "glb-apatosaurus": { role: "grazer", hunts: [], fears: ["glb-trex"], herdsWith: ["glb-apatosaurus", "glb-triceratops", "glb-stegosaurus", "glb-parasaurolophus"], speed: 96, sight: 420, attack: 135, flee: 190 },
-    "glb-parasaurolophus": { role: "grazer", hunts: [], fears: ["glb-trex", "glb-velociraptor"], herdsWith: ["glb-parasaurolophus", "glb-triceratops", "glb-apatosaurus"], speed: 168, sight: 440, attack: 82, flee: 330 },
-    "glb-cobra": { role: "ambush", hunts: ["glb-rat", "glb-frog", "sparrow-pip", "grasshopper-mouse"], fears: ["glb-trex", "glb-triceratops", "glb-wolf", "glb-bull"], speed: 142, sight: 400, attack: 100, flee: 260 },
-    "glb-snake": { role: "ambush", hunts: ["glb-rat", "glb-frog", "sparrow-pip"], fears: ["grasshopper-mouse", "glb-trex", "glb-wolf", "cat-milo"], speed: 136, sight: 380, attack: 94, flee: 270 },
-    "glb-spider": { role: "ambush", hunts: ["glb-rat", "glb-frog", "sparrow-pip", "insect"], fears: ["grasshopper-mouse", "glb-trex", "glb-bull", "cat-milo"], speed: 146, sight: 390, attack: 92, flee: 250 },
-    "glb-rat": { role: "small_prey", hunts: [], fears: ["cat-milo", "glb-cobra", "glb-snake", "glb-fox", "glb-wolf", "glb-spider", "glb-trex", "bark-scorpion"], herdsWith: ["glb-rat"], speed: 192, sight: 390, attack: 60, flee: 320 },
-    "glb-frog": { role: "small_prey", hunts: ["insect"], fears: ["glb-cobra", "glb-snake", "cat-milo", "glb-fox", "glb-spider", "glb-wolf"], herdsWith: ["glb-frog"], speed: 170, sight: 370, attack: 60, flee: 300 },
-    "sparrow-pip": { role: "small_prey", hunts: ["insect"], fears: ["cat-milo", "glb-cobra", "glb-snake", "glb-fox", "bark-scorpion", "glb-trex"], herdsWith: ["sparrow-pip"], speed: 210, sight: 440, attack: 60, flee: 340 },
-    "glb-great-shark": { role: "marine_apex", hunts: ["glb-clownfish", "glb-pufferfish", "glb-blobfish", "glb-lionfish", "glb-anglerfish", "glb-manta-ray", "glb-swordfish", "glb-dolphin"], fears: ["glb-whale"], speed: 185, sight: 540, attack: 122, flee: 190 },
-    "glb-shark": { role: "marine_apex", hunts: ["glb-clownfish", "glb-pufferfish", "glb-blobfish", "glb-lionfish", "glb-manta-ray"], fears: ["glb-great-shark", "glb-whale"], speed: 178, sight: 500, attack: 112, flee: 220 },
-    "glb-goblin-shark": { role: "marine_apex", hunts: ["glb-clownfish", "glb-blobfish", "glb-anglerfish", "glb-piranha"], fears: ["glb-great-shark", "glb-whale"], speed: 152, sight: 460, attack: 110, flee: 220 },
-    "glb-piranha": { role: "marine_pack", hunts: ["glb-clownfish", "glb-blobfish", "glb-manta-ray", "glb-dolphin", "glb-great-shark"], fears: ["glb-whale"], herdsWith: ["glb-piranha"], speed: 194, sight: 440, attack: 88, flee: 180 },
-    "glb-dolphin": { role: "marine_pack", hunts: ["glb-clownfish", "glb-piranha", "glb-great-shark"], fears: [], herdsWith: ["glb-dolphin", "glb-whale"], curiousOf: ["player"], speed: 196, sight: 490, attack: 100, flee: 0 },
-    "glb-whale": { role: "marine_gentle", hunts: [], fears: [], herdsWith: ["glb-whale", "glb-dolphin", "glb-manta-ray"], speed: 94, sight: 460, attack: 130, flee: 0 },
-    "glb-manta-ray": { role: "marine_gentle", hunts: [], fears: ["glb-great-shark", "glb-shark"], herdsWith: ["glb-manta-ray", "glb-whale"], speed: 148, sight: 410, attack: 75, flee: 280 },
-    "glb-clownfish": { role: "marine_prey", hunts: [], fears: ["glb-great-shark", "glb-shark", "glb-piranha", "glb-anglerfish", "glb-goblin-shark", "glb-swordfish", "cat-milo"], herdsWith: ["glb-clownfish"], speed: 162, sight: 360, attack: 55, flee: 280 },
-    "glb-pufferfish": { role: "marine_prey", hunts: [], fears: ["glb-great-shark", "glb-shark", "glb-piranha"], territorial: true, speed: 118, sight: 320, attack: 84, flee: 200 },
-    "glb-blobfish": { role: "marine_prey", hunts: [], fears: ["glb-great-shark", "glb-shark", "glb-goblin-shark", "glb-piranha"], speed: 88, sight: 300, attack: 55, flee: 220 },
-    "glb-anglerfish": { role: "ambush", hunts: ["glb-clownfish", "glb-blobfish", "glb-pufferfish"], fears: ["glb-great-shark", "glb-whale"], speed: 116, sight: 360, attack: 96, flee: 230 },
-    "glb-lionfish": { role: "marine_prey", hunts: ["glb-clownfish"], fears: ["glb-great-shark", "glb-shark"], territorial: true, speed: 124, sight: 340, attack: 86, flee: 210 },
-    "glb-swordfish": { role: "marine_apex", hunts: ["glb-clownfish", "glb-piranha", "glb-blobfish"], fears: ["glb-great-shark", "glb-whale"], speed: 206, sight: 500, attack: 108, flee: 220 },
-    "glb-knight": { role: "companion", hunts: ["glb-cobra", "glb-snake", "glb-spider", "glb-trex", "enemy-"], fears: [], curiousOf: ["player"], speed: 158, sight: 440, attack: 108, flee: 0 },
+  var DEFAULT_FAMILY_TRAITS = {
+    quadruped: { role: "grazer", maxHp: 125, damage: 22, speed: 156, sight: 400, attack: 85, flee: 280, territorial: false },
+    serpentine: { role: "ambush", maxHp: 95, damage: 26, speed: 138, sight: 390, attack: 95, flee: 260, territorial: false },
+    arachnid: { role: "ambush", maxHp: 85, damage: 24, speed: 136, sight: 370, attack: 90, flee: 250, territorial: false },
+    insect: { role: "small_prey", maxHp: 60, damage: 14, speed: 162, sight: 350, attack: 60, flee: 270, territorial: false },
+    crustacean: { role: "territorial", maxHp: 110, damage: 24, speed: 126, sight: 360, attack: 88, flee: 220, territorial: true },
+    cephalopod: { role: "ambush", maxHp: 115, damage: 24, speed: 148, sight: 390, attack: 90, flee: 260, territorial: false },
+    aquatic: { role: "marine_prey", maxHp: 80, damage: 16, speed: 140, sight: 370, attack: 70, flee: 260, territorial: false },
+    avian: { role: "companion", maxHp: 80, damage: 18, speed: 185, sight: 440, attack: 88, flee: 240, territorial: false },
+    hopper: { role: "small_prey", maxHp: 65, damage: 14, speed: 168, sight: 380, attack: 62, flee: 290, territorial: false },
+    mech: { role: "mech_guard", maxHp: 220, damage: 34, speed: 148, sight: 460, attack: 112, flee: 0, territorial: false },
+    biped: { role: "companion", maxHp: 145, damage: 26, speed: 158, sight: 420, attack: 96, flee: 220, territorial: false },
+    vfx: { role: "vfx", maxHp: 40, damage: 0, speed: 0, sight: 0, attack: 0, flee: 0, territorial: false },
   };
 
-  var FAMILY_DEFAULTS = {
-    quadruped: { role: "grazer", hunts: [], fears: ["glb-trex", "glb-wolf"], speed: 156, sight: 400, attack: 85, flee: 280 },
-    serpentine: { role: "ambush", hunts: ["glb-rat", "glb-frog", "sparrow-pip"], fears: ["grasshopper-mouse", "glb-trex"], speed: 138, sight: 390, attack: 95, flee: 260 },
-    arachnid: { role: "ambush", hunts: ["insect", "glb-rat", "glb-frog"], fears: ["grasshopper-mouse", "glb-trex"], speed: 136, sight: 370, attack: 90, flee: 250 },
-    insect: { role: "small_prey", hunts: [], fears: ["grasshopper-mouse", "glb-frog", "sparrow-pip", "cat-milo"], speed: 162, sight: 350, attack: 60, flee: 270 },
-    aquatic: { role: "marine_prey", hunts: [], fears: ["glb-great-shark", "glb-shark"], speed: 140, sight: 370, attack: 70, flee: 260 },
-    avian: { role: "companion", hunts: ["insect"], fears: ["glb-trex"], speed: 185, sight: 440, attack: 88, flee: 240 },
-    hopper: { role: "small_prey", hunts: ["insect"], fears: ["glb-cobra", "glb-snake", "cat-milo", "glb-fox"], speed: 168, sight: 380, attack: 62, flee: 290 },
-    mech: { role: "mech_guard", hunts: ["glb-trex", "glb-great-shark", "glb-cobra"], fears: [], curiousOf: ["player"], speed: 148, sight: 460, attack: 112, flee: 0 },
-    biped: { role: "companion", hunts: ["enemy-"], fears: ["glb-trex"], curiousOf: ["player"], speed: 158, sight: 420, attack: 96, flee: 220 },
-  };
-
-  var ECOSYSTEM_PRESETS = [
+  var DEFAULT_PRESETS = [
     { id: "woodland", label: "WOODLAND", biomeId: "new-england-autumn", packs: ["glb-wolf", "glb-deer", "glb-fox", "glb-rat", "glb-cobra", "glb-frog"] },
     { id: "dino", label: "DINO", biomeId: "desert-ruins", packs: ["glb-trex", "glb-triceratops", "glb-velociraptor", "glb-apatosaurus", "glb-stegosaurus"] },
     { id: "desert", label: "DESERT", biomeId: "desert-ruins", packs: ["grasshopper-mouse", "bark-scorpion", "glb-cobra", "sparrow-pip", "cat-milo"] },
     { id: "ocean", label: "OCEAN", biomeId: "coastal-reef", packs: ["glb-great-shark", "glb-dolphin", "glb-whale", "glb-clownfish", "glb-piranha", "glb-manta-ray"] },
   ];
 
-  function getEcology(packId, family) {
-    var id = String(packId || "");
-    var sp = SPECIES_ECOLOGY[id];
-    if (sp) return Object.assign({ id: id, family: family || "biped", hunts: [], fears: [], herdsWith: [], curiousOf: [] }, sp);
-    if (/^hero-/.test(id)) return { id: id, family: "biped", role: "companion", hunts: ["enemy-"], fears: [], herdsWith: ["player"], curiousOf: ["player"], speed: 165, sight: 450, attack: 105, flee: 0 };
-    if (/^enemy-/.test(id) || /^glb-.*(mech|drone|walker)/.test(id)) return { id: id, family: family || "mech", role: "mech_guard", hunts: ["glb-trex", "glb-wolf", "glb-velociraptor"], fears: [], herdsWith: [], curiousOf: ["player"], speed: 152, sight: 460, attack: 112, flee: 0 };
-    var def = FAMILY_DEFAULTS[String(family || "biped").toLowerCase()] || FAMILY_DEFAULTS.biped;
-    return Object.assign({ id: id, family: family || "biped", hunts: [], fears: [], herdsWith: [], curiousOf: [] }, def);
-  }
-
-  function listMatches(list, targetId, targetFam) {
-    if (!Array.isArray(list) || !list.length) return false;
-    for (var i = 0; i < list.length; i += 1) {
-      var rule = list[i];
-      if (rule === targetId || rule === targetFam) return true;
-      if (rule && rule.charAt(rule.length - 1) === "-" && String(targetId || "").indexOf(rule) === 0) return true;
-    }
-    return false;
-  }
+  // Minimal offline fallback used ONLY before live /video-studio/api/animation-graph loads
+  var OFFLINE_SEED_TRAITS = {
+    "grasshopper-mouse": { role: "fearless_hunter", maxHp: 95, damage: 28, speed: 175, sight: 460, attack: 95, flee: 230, territorial: false },
+    "cat-milo": { role: "ambush", maxHp: 115, damage: 28, speed: 168, sight: 430, attack: 95, flee: 250, territorial: false },
+    "bark-scorpion": { role: "ambush", maxHp: 90, damage: 26, speed: 125, sight: 370, attack: 88, flee: 250, territorial: false },
+    "glb-wolf": { role: "pack_hunter", maxHp: 165, damage: 34, speed: 185, sight: 500, attack: 105, flee: 240, territorial: false },
+    "glb-deer": { role: "grazer", maxHp: 110, damage: 16, speed: 195, sight: 440, attack: 75, flee: 340, territorial: false },
+    "glb-trex": { role: "apex", maxHp: 380, damage: 58, speed: 155, sight: 560, attack: 130, flee: 0, territorial: false },
+    "glb-triceratops": { role: "territorial", maxHp: 310, damage: 44, speed: 138, sight: 420, attack: 120, flee: 240, territorial: true },
+    "glb-rat": { role: "small_prey", maxHp: 55, damage: 12, speed: 192, sight: 390, attack: 60, flee: 320, territorial: false },
+    "glb-great-shark": { role: "marine_apex", maxHp: 300, damage: 46, speed: 185, sight: 540, attack: 122, flee: 190, territorial: false },
+    "glb-clownfish": { role: "marine_prey", maxHp: 45, damage: 8, speed: 162, sight: 360, attack: 55, flee: 280, territorial: false },
+  };
+  var OFFLINE_SEED_EDGES = [
+    ["cel:grasshopper-mouse", "HUNTS", "cel:bark-scorpion"],
+    ["cel:bark-scorpion", "FEARS", "cel:grasshopper-mouse"],
+    ["cel:cat-milo", "HUNTS", "cel:glb-rat"],
+    ["cel:glb-rat", "FEARS", "cel:cat-milo"],
+    ["cel:glb-wolf", "HUNTS", "cel:glb-deer"],
+    ["cel:glb-deer", "FEARS", "cel:glb-wolf"],
+    ["cel:cat-milo", "FEARS", "cel:glb-wolf"],
+    ["cel:glb-trex", "HUNTS", "cel:glb-triceratops"],
+    ["cel:glb-triceratops", "TERRITORIAL_AGAINST", "cel:glb-trex"],
+    ["cel:glb-triceratops", "FEARS", "cel:glb-trex"],
+    ["cel:glb-great-shark", "HUNTS", "cel:glb-clownfish"],
+    ["cel:glb-clownfish", "FEARS", "cel:glb-great-shark"],
+    ["anim_family:serpentine", "HUNTS", "cel:glb-rat"],
+    ["anim_family:arachnid", "FEARS", "cel:grasshopper-mouse"],
+  ];
 
   function shortName(label, id) {
     var s = String(label || id || "").replace(/\s*\(GLB[^)]*\)/i, "").replace(/^CC0\s+/i, "");
@@ -110,38 +82,200 @@
 
   function createAbEcosystemAi() {
     var clashSparks = [];
+    var killFeed = [];
+    var outEdges = new Map();
+    var traitsById = {};
+    var familyTraits = {};
+    var presets = DEFAULT_PRESETS.slice();
+    var kgLive = false;
+    var kgEdgeCount = 0;
+    var kgFetchStarted = false;
+    var killCount = 0;
 
-    function emitSpark(x, y, col) {
-      if (clashSparks.length > 20) clashSparks.shift();
-      clashSparks.push({ x: x, y: y, t: 0, dur: 0.34, color: col || "#fef08a" });
+    function resetEdgeIndex() {
+      outEdges = new Map();
+      kgEdgeCount = 0;
+    }
+
+    function addEdgeToIndex(from, type, to, weight, reason) {
+      if (!from || !to || !type || ECO_EDGE_TYPES.indexOf(type) < 0) return;
+      var byType = outEdges.get(from);
+      if (!byType) { byType = new Map(); outEdges.set(from, byType); }
+      var targets = byType.get(type);
+      if (!targets) { targets = new Map(); byType.set(type, targets); }
+      targets.set(to, { weight: Number(weight) || 1, reason: reason || type });
+      kgEdgeCount += 1;
+    }
+
+    function loadOfflineSeed() {
+      resetEdgeIndex();
+      traitsById = Object.assign({}, OFFLINE_SEED_TRAITS);
+      familyTraits = Object.assign({}, DEFAULT_FAMILY_TRAITS);
+      for (var i = 0; i < OFFLINE_SEED_EDGES.length; i += 1) {
+        var r = OFFLINE_SEED_EDGES[i];
+        addEdgeToIndex(r[0], r[1], r[2], 1, "offline seed");
+      }
+      kgLive = false;
+    }
+
+    function setKnowledgeGraph(graphData) {
+      if (!graphData || typeof graphData !== "object") return false;
+      var eco = graphData.ecology || null;
+      var rawEdges = (eco && Array.isArray(eco.edges)) ? eco.edges : (Array.isArray(graphData.edges) ? graphData.edges : []);
+      var ecoCount = 0;
+      resetEdgeIndex();
+      if (eco && eco.familyTraits && typeof eco.familyTraits === "object") {
+        familyTraits = Object.assign({}, DEFAULT_FAMILY_TRAITS, eco.familyTraits);
+      } else {
+        familyTraits = Object.assign({}, DEFAULT_FAMILY_TRAITS);
+      }
+      traitsById = {};
+      if (eco && eco.traitsById && typeof eco.traitsById === "object") {
+        Object.assign(traitsById, eco.traitsById);
+      }
+      if (Array.isArray(graphData.packs)) {
+        for (var p = 0; p < graphData.packs.length; p += 1) {
+          var pk = graphData.packs[p];
+          if (pk && pk.id && pk.ecology) traitsById[pk.id] = pk.ecology;
+        }
+      }
+      if (eco && Array.isArray(eco.presets) && eco.presets.length) {
+        presets = eco.presets.slice();
+      }
+      for (var i = 0; i < rawEdges.length; i += 1) {
+        var e = rawEdges[i];
+        if (!e || !e.from || !e.to || !e.type) continue;
+        if (ECO_EDGE_TYPES.indexOf(e.type) < 0) continue;
+        addEdgeToIndex(e.from, e.type, e.to, e.weight, e.reason || e.type);
+        ecoCount += 1;
+      }
+      kgLive = ecoCount > 0;
+      return kgLive;
+    }
+
+    function ensureKnowledgeGraphLoaded(onLoaded) {
+      if (kgLive || kgFetchStarted || typeof fetch !== "function") return;
+      kgFetchStarted = true;
+      fetch("/video-studio/api/animation-graph", { cache: "no-cache" })
+        .then(function (r) { return r && r.ok ? r.json() : null; })
+        .then(function (g) {
+          if (g && setKnowledgeGraph(g) && typeof onLoaded === "function") onLoaded(g);
+        })
+        .catch(function () {});
+    }
+
+    function hasEdge(fromId, edgeType, toId) {
+      var byType = outEdges.get(fromId);
+      if (!byType) return null;
+      var targets = byType.get(edgeType);
+      if (!targets) return null;
+      return targets.get(toId) || null;
+    }
+
+    function resolveEdge(srcId, srcFam, dstId, dstFam, edgeType) {
+      var srcPack = "cel:" + String(srcId || "");
+      var srcFamily = "anim_family:" + String(srcFam || "quadruped").toLowerCase();
+      var dstNodes = dstId === "player"
+        ? ["entity:player"]
+        : ["cel:" + String(dstId || ""), "anim_family:" + String(dstFam || "").toLowerCase()];
+      var srcNodes = [srcPack, srcFamily];
+      for (var s = 0; s < srcNodes.length; s += 1) {
+        for (var d = 0; d < dstNodes.length; d += 1) {
+          if (!dstNodes[d] || dstNodes[d] === "anim_family:") continue;
+          var hit = hasEdge(srcNodes[s], edgeType, dstNodes[d]);
+          if (hit) return hit;
+        }
+      }
+      return null;
+    }
+
+    function getTraits(packId, family) {
+      var id = String(packId || "");
+      var fam = String(family || "quadruped").toLowerCase();
+      var sp = traitsById[id];
+      if (sp) return Object.assign({ id: id, family: fam }, sp);
+      var def = familyTraits[fam] || DEFAULT_FAMILY_TRAITS[fam] || DEFAULT_FAMILY_TRAITS.quadruped;
+      return Object.assign({ id: id, family: fam }, def);
+    }
+
+    function emitSpark(x, y, col, maxR) {
+      if (clashSparks.length > 24) clashSparks.shift();
+      clashSparks.push({ x: x, y: y, t: 0, dur: 0.38, color: col || "#fef08a", maxR: maxR || 40 });
+    }
+
+    function pushKillEvent(msg) {
+      killCount += 1;
+      killFeed.push({ text: msg, t: 0, dur: 3.4 });
+      if (killFeed.length > 4) killFeed.shift();
+    }
+
+    function markDead(ent, killerLabel, killEvents) {
+      if (!ent || ent._ecoDead) return;
+      ent.hp = 0;
+      ent._ecoDead = true;
+      ent._ecoDeadT = 0;
+      ent._ecoMood = "KO";
+      ent._ecoMoodCol = MOOD_COLORS.KO;
+      ent._ecoAnimState = "death";
+      ent._ecoLink = "KO";
+      ent.vx = 0;
+      ent.vy = 0;
+      var victim = ent._sbPack ? shortName(ent._sbPack.label, ent._sbPack.id) : "NPC";
+      var msg = killerLabel ? (killerLabel + " KO'D " + victim) : (victim + " KO'D");
+      emitSpark(ent.x, ent.y, MOOD_COLORS.KO, 68);
+      pushKillEvent(msg);
+      if (Array.isArray(killEvents)) killEvents.push(msg);
     }
 
     function stepEcosystem(dt, g, playerHeroInfo) {
-      if (!g || !Array.isArray(g.enemies)) return;
+      var removedUids = [];
+      var killEvents = [];
+      if (!g || !Array.isArray(g.enemies)) return { removedUids: removedUids, killEvents: killEvents };
       var i, j, e, o;
       for (i = clashSparks.length - 1; i >= 0; i -= 1) {
         clashSparks[i].t += dt;
         if (clashSparks[i].t >= clashSparks[i].dur) clashSparks.splice(i, 1);
       }
+      for (i = killFeed.length - 1; i >= 0; i -= 1) {
+        killFeed[i].t += dt;
+        if (killFeed[i].t >= killFeed[i].dur) killFeed.splice(i, 1);
+      }
 
-      var actors = [];
+      // Advance dead NPC death timers and collect expired UIDs for removal
+      var living = [];
       for (i = 0; i < g.enemies.length; i += 1) {
         e = g.enemies[i];
         if (!e || !e._sbPack || !e._sbPack.id) continue;
-        actors.push({ ent: e, id: e._sbPack.id, fam: e._sbPack.family, eco: getEcology(e._sbPack.id, e._sbPack.family) });
+        if (e.hp <= 0 && !e._ecoDead) markDead(e, "", killEvents);
+        if (e._ecoDead) {
+          e._ecoDeadT = (e._ecoDeadT || 0) + dt;
+          e._ecoMood = "KO";
+          e._ecoMoodCol = MOOD_COLORS.KO;
+          e._ecoAnimState = "death";
+          e.vx = 0;
+          e.vy = 0;
+          if (e._ecoDeadT >= 1.5) removedUids.push(e.uid);
+          continue;
+        }
+        living.push({ ent: e, id: e._sbPack.id, fam: e._sbPack.family, tr: getTraits(e._sbPack.id, e._sbPack.family) });
       }
-      if (!actors.length) return;
+
+      if (removedUids.length) {
+        var rmSet = new Set(removedUids);
+        g.enemies = g.enemies.filter(function (en) { return !en || !rmSet.has(en.uid); });
+      }
+      if (!living.length) return { removedUids: removedUids, killEvents: killEvents };
 
       var playerId = (playerHeroInfo && playerHeroInfo.id) || "player";
       var playerFam = (playerHeroInfo && playerHeroInfo.family) || "biped";
 
-      for (i = 0; i < actors.length; i += 1) {
-        var A = actors[i];
+      for (i = 0; i < living.length; i += 1) {
+        var A = living[i];
         e = A.ent;
-        var eco = A.eco;
+        if (e._ecoDead) continue;
+        var tr = A.tr;
         if (typeof e._ecoCd !== "number") e._ecoCd = 0;
         if (typeof e._ecoWanderT !== "number") e._ecoWanderT = 0;
-        if (typeof e._ecoMood !== "string") e._ecoMood = "PATROL";
         if (typeof e.z !== "number") e.z = 0;
         if (typeof e.vz !== "number") e.vz = 0;
         e._ecoCd = Math.max(0, e._ecoCd - dt);
@@ -162,37 +296,51 @@
         if (e.stunT > 0) {
           e.stunT = Math.max(0, e.stunT - dt);
           e._ecoAnimState = "hurt";
+          if (!e._ecoMood) e._ecoMood = "STUN";
           e.x = Math.max(BOUNDS.xMin, Math.min(BOUNDS.xMax, e.x));
           e.y = Math.max(BOUNDS.yMin, Math.min(BOUNDS.yMax, e.y));
           continue;
         }
 
-        var threat = null, threatD = Infinity;
+        var threat = null, threatD = Infinity, threatTerr = false;
         var prey = null, preyD = Infinity;
         var herdX = 0, herdY = 0, herdCnt = 0;
+        var curious = null;
         var sepX = 0, sepY = 0;
 
-        for (j = 0; j < actors.length; j += 1) {
+        for (j = 0; j < living.length; j += 1) {
           if (i === j) continue;
-          var B = actors[j];
+          var B = living[j];
           o = B.ent;
+          if (o._ecoDead) continue;
           var dx = o.x - e.x;
           var dy = o.y - e.y;
           var d = Math.hypot(dx, dy) || 0.01;
-          var sepR = listMatches(eco.hunts, B.id, B.fam) ? 105 : 175;
+          var isHunted = Boolean(resolveEdge(A.id, A.fam, B.id, B.fam, "HUNTS"));
+          var isTerr = Boolean(resolveEdge(A.id, A.fam, B.id, B.fam, "TERRITORIAL_AGAINST"));
+          var isFear = Boolean(resolveEdge(A.id, A.fam, B.id, B.fam, "FEARS"));
+          var isHerd = Boolean(resolveEdge(A.id, A.fam, B.id, B.fam, "HERDS_WITH"));
+          var sepR = isHunted ? 98 : 175;
           if (d < sepR) {
             var push = (sepR - d) / sepR;
             sepX -= (dx / d) * push * 235;
             sepY -= (dy / d) * push * 235;
           }
-          if (d <= eco.sight) {
-            if (listMatches(eco.fears, B.id, B.fam) && d < threatD) { threatD = d; threat = { x: o.x, y: o.y, ent: o, id: B.id, d: d }; }
-            if (listMatches(eco.hunts, B.id, B.fam) && d < preyD) { preyD = d; prey = { x: o.x, y: o.y, ent: o, id: B.id, d: d }; }
-            if (listMatches(eco.herdsWith, B.id, B.fam)) { herdX += o.x; herdY += o.y; herdCnt += 1; }
+          if (d <= tr.sight) {
+            if ((isFear || isTerr) && d < threatD) {
+              threatD = d;
+              threat = { x: o.x, y: o.y, ent: o, id: B.id, label: shortName(o._sbPack.label, B.id), d: d };
+              threatTerr = isTerr || Boolean(tr.territorial);
+            }
+            if (isHunted && d < preyD) {
+              preyD = d;
+              prey = { x: o.x, y: o.y, ent: o, id: B.id, label: shortName(o._sbPack.label, B.id), d: d };
+            }
+            if (isHerd) { herdX += o.x; herdY += o.y; herdCnt += 1; }
           }
         }
 
-        // Also interact with the player using player's species ecology
+        // Player interaction governed by KG entity:player / hero pack edges
         var pdx = g.px - e.x;
         var pdy = g.py - e.y;
         var pd = Math.hypot(pdx, pdy) || 0.01;
@@ -200,39 +348,55 @@
           sepX -= (pdx / pd) * ((125 - pd) / 125) * 160;
           sepY -= (pdy / pd) * ((125 - pd) / 125) * 160;
         }
-        if (pd <= eco.sight) {
-          if (listMatches(eco.fears, playerId, playerFam) && pd < threatD) { threatD = pd; threat = { x: g.px, y: g.py, ent: null, id: playerId, d: pd }; }
-          if (listMatches(eco.hunts, playerId, playerFam) && pd < preyD) { preyD = pd; prey = { x: g.px, y: g.py, ent: null, id: playerId, d: pd }; }
+        if (pd <= tr.sight) {
+          if ((resolveEdge(A.id, A.fam, "player", "", "FEARS") || resolveEdge(A.id, A.fam, playerId, playerFam, "FEARS")) && pd < threatD) {
+            threatD = pd;
+            threat = { x: g.px, y: g.py, ent: null, id: playerId, label: "HERO", d: pd };
+            threatTerr = Boolean(tr.territorial);
+          }
+          if ((resolveEdge(A.id, A.fam, "player", "", "HUNTS") || resolveEdge(A.id, A.fam, playerId, playerFam, "HUNTS")) && pd < preyD) {
+            preyD = pd;
+            prey = { x: g.px, y: g.py, ent: null, id: playerId, label: "HERO", d: pd };
+          }
+          if (resolveEdge(A.id, A.fam, "player", "", "CURIOUS_OF") && pd > 165 && pd < 480) {
+            curious = { x: g.px, y: g.py, d: pd };
+          }
         }
 
         var tvx = 0, tvy = 0;
         var mood = "PATROL";
         var anim = "walk";
+        var linkNote = "";
+        var myName = shortName(e._sbPack.label, A.id);
 
-        if (threat && eco.flee > 0 && threatD < eco.flee) {
-          if (eco.territorial && threatD < eco.attack * 1.45) {
-            mood = eco.id === "glb-pufferfish" ? "FLARE" : "CHARGE";
+        if (threat && (threatTerr || (tr.flee > 0 && threatD < tr.flee))) {
+          if (threatTerr && threatD < tr.attack * 1.65) {
+            mood = tr.id === "glb-pufferfish" ? "FLARE" : "CHARGE";
             anim = "attack";
+            linkNote = "VS " + threat.label;
             var cdx = threat.x - e.x, cdy = threat.y - e.y;
             var cd = Math.hypot(cdx, cdy) || 1;
-            tvx = (cdx / cd) * eco.speed * 1.25;
-            tvy = (cdy / cd) * eco.speed * 1.25;
-            if (threat.ent && cd < eco.attack && e._ecoCd <= 0) {
-              e._ecoCd = 1.25;
+            tvx = (cdx / cd) * tr.speed * 1.25;
+            tvy = (cdy / cd) * tr.speed * 1.25;
+            if (threat.ent && !threat.ent._ecoDead && cd < tr.attack && e._ecoCd <= 0) {
+              e._ecoCd = 1.15;
+              threat.ent.hp -= Math.max(12, tr.damage || 26);
               threat.ent.hitFlash = 0.24;
-              threat.ent.stunT = 0.26;
+              threat.ent.stunT = 0.24;
               threat.ent.kbX = (cdx / cd) * 260;
               threat.ent.kbY = (cdy / cd) * 120;
-              emitSpark((e.x + threat.x) * 0.5, (e.y + threat.y) * 0.5, MOOD_COLORS[mood]);
+              emitSpark((e.x + threat.x) * 0.5, (e.y + threat.y) * 0.5, MOOD_COLORS[mood], 44);
+              if (threat.ent.hp <= 0) markDead(threat.ent, myName, killEvents);
             }
           } else {
             mood = "FLEE";
             anim = "run";
+            linkNote = "FEARS " + threat.label;
             var fdx = e.x - threat.x, fdy = e.y - threat.y;
             var fd = Math.hypot(fdx, fdy) || 1;
-            tvx = (fdx / fd) * eco.speed * 1.38;
-            tvy = (fdy / fd) * eco.speed * 1.38;
-            if (e.z <= 0 && e._ecoCd <= 0 && eco.family === "hopper" && threatD < 180) {
+            tvx = (fdx / fd) * tr.speed * 1.38;
+            tvy = (fdy / fd) * tr.speed * 1.38;
+            if (e.z <= 0 && e._ecoCd <= 0 && A.fam === "hopper" && threatD < 180) {
               e.vz = 380; e._ecoCd = 1.4; anim = "jump";
             }
           }
@@ -240,65 +404,62 @@
           var adx = prey.x - e.x, ady = prey.y - e.y;
           var ad = Math.hypot(adx, ady) || 1;
           var ux = adx / ad, uy = ady / ad;
-          if (ad <= eco.attack) {
+          linkNote = "HUNTS " + prey.label;
+          if (ad <= tr.attack) {
             mood = "STRIKE";
             anim = "attack";
-            tvx = ux * eco.speed * 0.55;
-            tvy = uy * eco.speed * 0.55;
+            tvx = ux * tr.speed * 0.5;
+            tvy = uy * tr.speed * 0.5;
             if (e._ecoCd <= 0) {
-              e._ecoCd = eco.role === "fearless_hunter" ? 0.95 : 1.35;
-              if (prey.ent) {
+              e._ecoCd = tr.role === "fearless_hunter" ? 0.9 : 1.25;
+              if (prey.ent && !prey.ent._ecoDead) {
+                prey.ent.hp -= Math.max(12, tr.damage || 22);
                 prey.ent.hitFlash = 0.26;
-                prey.ent.stunT = 0.24;
+                prey.ent.stunT = 0.22;
                 prey.ent.kbX = ux * 230;
                 prey.ent.kbY = uy * 110;
+                if (prey.ent.hp <= 0) markDead(prey.ent, myName, killEvents);
               }
-              emitSpark((e.x + prey.x) * 0.5, (e.y + prey.y) * 0.5, eco.role === "fearless_hunter" ? MOOD_COLORS.FEARLESS : MOOD_COLORS.STRIKE);
+              emitSpark((e.x + prey.x) * 0.5, (e.y + prey.y) * 0.5, tr.role === "fearless_hunter" ? MOOD_COLORS.FEARLESS : MOOD_COLORS.STRIKE, 42);
             }
           } else {
-            mood = eco.role === "fearless_hunter" ? "FEARLESS" : (eco.role === "marine_pack" ? "SWARM" : (eco.role === "ambush" && ad > 190 ? "STALK" : "HUNT"));
-            var mult = mood === "STALK" ? 0.62 : (eco.role === "pack_hunter" ? 1.18 : 1.08);
+            mood = tr.role === "fearless_hunter" ? "FEARLESS" : (tr.role === "marine_pack" ? "SWARM" : (tr.role === "ambush" && ad > 190 ? "STALK" : "HUNT"));
+            var mult = mood === "STALK" ? 0.62 : (tr.role === "pack_hunter" ? 1.18 : 1.08);
             anim = mood === "STALK" ? "walk" : "run";
-            var flank = (eco.role === "pack_hunter" || eco.role === "marine_pack") ? ((i % 2 === 0 ? 1 : -1) * 0.32) : 0;
-            tvx = (ux - uy * flank) * eco.speed * mult;
-            tvy = (uy + ux * flank) * eco.speed * mult;
+            var flank = (tr.role === "pack_hunter" || tr.role === "marine_pack") ? ((i % 2 === 0 ? 1 : -1) * 0.32) : 0;
+            tvx = (ux - uy * flank) * tr.speed * mult;
+            tvy = (uy + ux * flank) * tr.speed * mult;
           }
-        } else if (herdCnt > 0 && (Math.hypot((herdX / herdCnt) - e.x, (herdY / herdCnt) - e.y) > 125)) {
+        } else if (herdCnt > 0 && Math.hypot((herdX / herdCnt) - e.x, (herdY / herdCnt) - e.y) > 125) {
           mood = "HERD";
           anim = "walk";
           var hx = (herdX / herdCnt) - e.x, hy = (herdY / herdCnt) - e.y;
           var hd = Math.hypot(hx, hy) || 1;
-          tvx = (hx / hd) * eco.speed * 0.72;
-          tvy = (hy / hd) * eco.speed * 0.72;
-        } else if (listMatches(eco.curiousOf, "player", "biped") && pd > 165 && pd < 480) {
+          tvx = (hx / hd) * tr.speed * 0.72;
+          tvy = (hy / hd) * tr.speed * 0.72;
+        } else if (curious) {
           mood = "CURIOUS";
           anim = "walk";
-          tvx = (pdx / pd) * eco.speed * 0.78;
-          tvy = (pdy / pd) * eco.speed * 0.78;
+          tvx = (pdx / pd) * tr.speed * 0.78;
+          tvy = (pdy / pd) * tr.speed * 0.78;
         } else {
           if (e._ecoWanderT <= 0) {
             e._ecoWanderT = 1.6 + Math.random() * 2.6;
-            if ((eco.role === "grazer" || eco.role === "territorial") && Math.random() < 0.48) {
+            if ((tr.role === "grazer" || tr.role === "territorial") && Math.random() < 0.45) {
               e._ecoWx = 0; e._ecoWy = 0; e._ecoRest = true;
             } else {
               var ang = Math.random() * Math.PI * 2;
-              e._ecoWx = Math.cos(ang) * eco.speed * 0.52;
-              e._ecoWy = Math.sin(ang) * eco.speed * 0.42;
+              e._ecoWx = Math.cos(ang) * tr.speed * 0.55;
+              e._ecoWy = Math.sin(ang) * tr.speed * 0.45;
               e._ecoRest = false;
             }
           }
           tvx = e._ecoWx || 0;
           tvy = e._ecoWy || 0;
-          if (e._ecoRest) {
-            mood = (eco.role === "grazer" || eco.role === "territorial") ? "GRAZE" : "PATROL";
-            anim = mood === "GRAZE" ? "eat" : "idle";
-          } else {
-            mood = "PATROL";
-            anim = "walk";
-          }
+          mood = e._ecoRest && (tr.role === "grazer" || tr.role === "territorial") ? "GRAZE" : "PATROL";
+          anim = mood === "GRAZE" ? "eat" : "walk";
         }
 
-        // Smooth velocity + separation + arena wall bounce
         e.vx = (e.vx || 0) * 0.76 + (tvx + sepX) * 0.24;
         e.vy = (e.vy || 0) * 0.76 + (tvy + sepY) * 0.24;
         e.x += e.vx * dt;
@@ -312,7 +473,10 @@
         e._ecoMood = mood;
         e._ecoMoodCol = MOOD_COLORS[mood] || "#94a3b8";
         e._ecoAnimState = e.z > 6 ? "jump" : anim;
+        e._ecoLink = linkNote;
       }
+
+      return { removedUids: removedUids, killEvents: killEvents };
     }
 
     function drawNpcBadges(ctx, rc, enemies) {
@@ -321,13 +485,12 @@
       for (i = 0; i < clashSparks.length; i += 1) {
         sp = clashSparks[i];
         var u = sp.t / Math.max(0.01, sp.dur);
-        var sx = rc.WX(sp.x), sy = rc.WY(sp.y) - 18 * rc.sc;
         ctx.save();
         ctx.globalAlpha = Math.max(0, 1 - u);
         ctx.strokeStyle = sp.color;
         ctx.lineWidth = Math.max(2, 3.5 * rc.sc);
         ctx.beginPath();
-        ctx.arc(sx, sy, (8 + u * 38) * rc.sc, 0, Math.PI * 2);
+        ctx.arc(rc.WX(sp.x), rc.WY(sp.y) - 18 * rc.sc, (8 + u * (sp.maxR || 40)) * rc.sc, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
@@ -341,24 +504,25 @@
         e = enemies[i];
         if (!e || !e._sbPack || !e._ecoMood) continue;
         var label = shortName(e._sbPack.label, e._sbPack.id) + " · " + e._ecoMood;
+        if (e._ecoLink && !e._ecoDead) label += " (" + e._ecoLink.replace(/^HUNTS |^FEARS /, "") + ")";
         var bx = rc.WX(e.x);
-        var by = rc.WY(e.y) - (92 + (e.z || 0)) * rc.sc;
+        var by = Math.max(106, rc.WY(e.y) - (92 + (e.z || 0)) * rc.sc);
         var tw = ctx.measureText(label).width + 10;
         var th = Math.max(15, Math.round(16 * rc.sc));
-        for (var bump = 0; bump < 4; bump += 1) {
+        for (var bump = 0; bump < 2; bump += 1) {
           var hit = false;
           for (var pk = 0; pk < placed.length; pk += 1) {
             var p = placed[pk];
-            if (Math.abs(bx - p.x) < (tw + p.w) * 0.52 && Math.abs(by - p.y) < th + 4) {
+            if (Math.abs(bx - p.x) < (tw + p.w) * 0.5 && Math.abs(by - p.y) < th + 3) {
               hit = true;
               break;
             }
           }
           if (!hit) break;
-          by -= (th + 5);
+          by = Math.max(106, by - (th + 3));
         }
         placed.push({ x: bx, y: by, w: tw, h: th });
-        ctx.fillStyle = "rgba(6, 10, 20, 0.80)";
+        ctx.fillStyle = e._ecoDead ? "rgba(76, 5, 25, 0.9)" : "rgba(6, 10, 20, 0.80)";
         ctx.fillRect(bx - tw * 0.5, by - th * 0.5, tw, th);
         ctx.strokeStyle = e._ecoMoodCol || "#94a3b8";
         ctx.lineWidth = 1.2;
@@ -366,22 +530,45 @@
         ctx.fillStyle = e._ecoMoodCol || "#e2e8f0";
         ctx.fillText(label, bx, by + 0.5);
       }
+
+      if (killFeed.length > 0 && rc.W) {
+        var latest = killFeed[killFeed.length - 1];
+        var a = Math.min(1, (latest.dur - latest.t) * 1.4);
+        ctx.globalAlpha = Math.max(0, a);
+        ctx.font = "900 12px ui-monospace, monospace";
+        var kw = ctx.measureText(latest.text).width + 18;
+        var kx = rc.W * 0.5;
+        var ky = Math.max(128, (rc.H || 600) - 96);
+        ctx.fillStyle = "rgba(127, 29, 29, 0.92)";
+        ctx.fillRect(kx - kw * 0.5, ky - 11, kw, 22);
+        ctx.strokeStyle = "#fda4af";
+        ctx.strokeRect(kx - kw * 0.5, ky - 11, kw, 22);
+        ctx.fillStyle = "#fff1f2";
+        ctx.fillText(latest.text, kx, ky + 0.5);
+      }
       ctx.restore();
     }
+
+    loadOfflineSeed();
 
     return {
       stepEcosystem: stepEcosystem,
       drawNpcBadges: drawNpcBadges,
-      getEcology: getEcology,
-      ECOSYSTEM_PRESETS: ECOSYSTEM_PRESETS,
+      setKnowledgeGraph: setKnowledgeGraph,
+      ensureKnowledgeGraphLoaded: ensureKnowledgeGraphLoaded,
+      resolveEdge: resolveEdge,
+      getTraits: getTraits,
+      markDead: markDead,
+      getStats: function () { return { kgLive: kgLive, kgEdgeCount: kgEdgeCount, killCount: killCount }; },
+      get ECOSYSTEM_PRESETS() { return presets; },
     };
   }
 
   root.BlinkClient.EcosystemAi = {
     BOUNDS: BOUNDS,
     MOOD_COLORS: MOOD_COLORS,
-    ECOSYSTEM_PRESETS: ECOSYSTEM_PRESETS,
-    getEcology: getEcology,
+    ECO_EDGE_TYPES: ECO_EDGE_TYPES,
+    ECOSYSTEM_PRESETS: DEFAULT_PRESETS,
     createAbEcosystemAi: createAbEcosystemAi,
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

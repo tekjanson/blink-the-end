@@ -341,7 +341,11 @@
           onSfx("victory");
         }
       }
-      compactInPlace(g.enemies, (x) => x.hp > 0);
+      if (e.hp <= 0 && e._sbPack && !e._ecoDead) {
+        e._ecoDead = true; e._ecoDeadT = 0; e._ecoMood = "KO"; e._ecoMoodCol = "#f43f5e"; e._ecoAnimState = "death";
+        e.vx = 0; e.vy = 0;
+      }
+      compactInPlace(g.enemies, (x) => x.hp > 0 || Boolean(x._sbPack && x._ecoDead && (x._ecoDeadT || 0) < 1.5));
     }
 
     function detonateTnt(c) {

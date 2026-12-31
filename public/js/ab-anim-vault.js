@@ -73,6 +73,7 @@
         state.graph = gRes;
         state.omniIndex = oRes && oRes.ok ? oRes : { entries: gRes.omniDirectors || [] };
         state.celBaseUrl = "/video-studio/api/cel-sheets";
+        if (A.abSandbox && A.abSandbox.setEcologyGraph) A.abSandbox.setEcologyGraph(gRes);
       } else {
         state.liveConnected = false;
         state.celBaseUrl = "./assets/cel-sheets";

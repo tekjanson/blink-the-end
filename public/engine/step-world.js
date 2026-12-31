@@ -182,6 +182,14 @@
           }
           e.hp -= burnDmg;
         }
+        if (e._sbPack) {
+          if (e.kbX || e.kbY) {
+            e.x = clamp(e.x + e.kbX * dt, WALL_T + e.radius, ROOM_W - WALL_T - e.radius);
+            e.y = clamp(e.y + e.kbY * dt, WALL_T + e.radius, ROOM_H - WALL_T - e.radius);
+            const decSb = Math.pow(0.06, dt); e.kbX *= decSb; e.kbY *= decSb;
+          }
+          continue;
+        }
         const dx = g.px - e.x, dy = g.py - e.y, d = Math.max(1, Math.hypot(dx, dy));
         const enx = dx / d, eny = dy / d;
         if (e.stunT <= 0) {
