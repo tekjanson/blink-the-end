@@ -69,8 +69,72 @@
       onSfx("shrine");
     }
 
+    function isBioFusionTarget(e) {
+      return Boolean(e && e.hp > 0 && !e._ecoDead && e.spawnT <= 0 && e._sbPack && e._sbPack.id && e._sbPack.family !== "mech" && e._sbPack.family !== "vfx");
+    }
+
+    function unfuseBioForm(reasonLabel, ejectX, ejectY) {
+      if (!g.bioFusion || !g.bioFusion.active) return false;
+      const bf = g.bioFusion;
+      g.bioFusion = null;
+      const sx = clamp(ejectX != null ? ejectX : g.px, WALL_T + 38, ROOM_W - WALL_T - 38);
+      const sy = clamp(ejectY != null ? ejectY : g.py, WALL_T + 38, ROOM_H - WALL_T - 38);
+      if (Array.isArray(g.enemies)) {
+        g.enemies.push({
+          uid: bf.npcUid || (9800 + Math.floor(Math.random() * 1000)),
+          kind: 1, x: sx, y: sy, z: 0, vx: 0, vy: 0, vz: 0, kbX: 0, kbY: 0,
+          radius: bf.hitRadius || 28, speed: bf.speed || 150, dmg: bf.dmg || 24,
+          hp: Math.max(15, bf.hp || 80), maxHp: bf.maxHp || 120,
+          spawnT: 0, facingAng: g.pAngle || 0, hitFlash: 0.25, stunT: 0.9,
+          _homeX: sx, _homeY: sy, _sbPack: bf.sbPack || { id: bf.packId, label: bf.label, family: bf.family, scaleMult: bf.scaleMult, speedMult: bf.speedMult, jumpVz: bf.jumpVz },
+          _ecoMood: "STUN", _ecoAnimState: "hurt",
+        });
+      }
+      ctx.spawnRing(g.px, g.py, 130, "#38bdf8", 0.38, g.pz);
+      ctx.spawnRing(g.px, g.py, 95, "#fde047", 0.32, g.pz);
+      ctx.spawnParts(g.px, g.py, "#fde047", 18, 220);
+      ctx.setBanner(reasonLabel || "⚡ WORMHOLE SEPARATED!", 2.2);
+      onSfx("dash");
+      if (typeof ctx.onBioFusionChange === "function") ctx.onBioFusionChange(null, bf);
+      return true;
+    }
+
+    function enterBioFusion(e) {
+      if (!isBioFusionTarget(e)) return false;
+      const pk = e._sbPack;
+      g.enemies = g.enemies.filter((x) => x !== e);
+      g.bioFusion = {
+        active: true, packId: pk.id, label: pk.label || pk.id, family: pk.family || "quadruped",
+        scaleMult: pk.scaleMult || 1.0, speedMult: pk.speedMult || 1.0, jumpVz: pk.jumpVz || 480,
+        hitRadius: e.radius || 28, hp: e.hp, maxHp: e.maxHp || 120, dmg: e.dmg || 26, speed: e.speed || 150,
+        npcUid: e.uid, sbPack: pk, timeLeft: 1800, maxDur: 1800,
+      };
+      g.px = clamp(e.x, WALL_T + 38, ROOM_W - WALL_T - 38);
+      g.py = clamp(e.y, WALL_T + 38, ROOM_H - WALL_T - 38);
+      g.invuln = Math.max(g.invuln, 0.85);
+      g.shake = 12; g.hitstop = 0.06; g.blinkFlashT = 0.32;
+      ctx.spawnRing(g.px, g.py, 165, "#fde047", 0.45, g.pz);
+      ctx.spawnRing(g.px, g.py, 120, "#38bdf8", 0.38, g.pz);
+      ctx.spawnParts(g.px, g.py, "#fde047", 28, 280);
+      ctx.setBanner("⚡ WORMHOLE FUSION: " + String(g.bioFusion.label).toUpperCase() + "! [30:00] — BLINK TO SEPARATE", 3.6);
+      onSfx("levelUp");
+      if (typeof ctx.onBioFusionChange === "function") ctx.onBioFusionChange(g.bioFusion, null);
+      return true;
+    }
+
     function executeBlink(freeBlink = false) {
       if (!ctx.hasMechanic("blink")) return false;
+      if (g.bioFusion && g.bioFusion.active) {
+        ctx.updateBlinkTarget();
+        const oxF = g.px, oyF = g.py, ozF = g.pz;
+        const txF = g.blinkTx, tyF = g.blinkTy;
+        for (let s = 0; s < 4; s += 1) ctx.spawnGhost(oxF + (txF - oxF) * (s / 4), oyF + (tyF - oyF) * (s / 4), ozF, "#fde047");
+        g.px = txF; g.py = tyF;
+        g.invuln = Math.max(g.invuln, 0.55);
+        g.blinkFlashT = 0.26;
+        unfuseBioForm("⚡ WORMHOLE SEPARATED!", oxF, oyF);
+        return true;
+      }
       const qteTriggered = g.qte.active;
       const isFree = Boolean(freeBlink || qteTriggered);
       if (!isFree && g.blinkCharges <= 0) return false;
@@ -156,6 +220,18 @@
         }
       }
       const bDmg = ctx.getBlinkDmg(), segDx = tx - ox, segDy = ty - oy, segLen2 = segDx * segDx + segDy * segDy;
+      for (let bi = 0; bi < g.enemies.length; bi += 1) {
+        const be = g.enemies[bi];
+        if (!isBioFusionTarget(be)) continue;
+        let hitBio = Math.hypot(be.x - tx, be.y - ty) < be.radius + 72;
+        if (!hitBio && segLen2 > 1) {
+          const uB = clamp(((be.x - ox) * segDx + (be.y - oy) * segDy) / segLen2, 0, 1);
+          if (Math.hypot(be.x - (ox + uB * segDx), be.y - (oy + uB * segDy)) < be.radius + 54) hitBio = true;
+        }
+        if (hitBio) {
+          return enterBioFusion(be);
+        }
+      }
       const killsBefore = g.kills;
       let hitAny = false;
       let hitFlyer = false;
@@ -334,5 +410,6 @@
     }
 
     ctx.completeRoomObjective = completeRoomObjective; ctx.executeBlink = executeBlink; ctx.executeQteCounter = executeQteCounter;
+    ctx.isBioFusionTarget = isBioFusionTarget; ctx.enterBioFusion = enterBioFusion; ctx.unfuseBioForm = unfuseBioForm;
   };
 });

@@ -11,7 +11,7 @@
     const { g, content, opts, director, paperMathMod, paperDirMod, PI, clamp, makeRng, compactInPlace, onSfx, onLoreUnlock, onCutsceneSeen, onProgressionChange } = ctx;
     const { ROOM_W, ROOM_H, WALL_T, GRID_LAYERS, DOOR_UP, DOOR_DOWN, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL } = content;
     function decorateRoom3d(rm, floorNum, variant, customSeed) {
-      rm.gaps = []; rm.plats = []; rm.pillars = []; rm.pads = [];
+      rm.gaps = []; rm.plats = []; rm.pillars = []; rm.pads = []; rm.bookProps = [];
       rm.skyAnchors = []; rm.skyCoins = []; rm.skyCourseCleared = false;
       rm.stairUp = null; rm.stairDown = null;
       rm.lorePuzzle = { active: false, collected: false, x: 1320, y: 285, z: 168, relicId: -1 };
@@ -548,9 +548,81 @@
         addAnchorSafe(rf(360, ROOM_W - 360), rf(250, ROOM_H - 250), rf(114, 150), ROOM_W * 0.5, 570, 140, 130);
       }
 
+      // Place canonical required book world-building props for this floor
+      const bpMod = (typeof globalThis !== "undefined" && globalThis.BlinkBookProps) || (typeof require === "function" ? (() => { try { return require("./book-props-catalog"); } catch (e) { return null; } })() : null);
+      if (bpMod && bpMod.getRequiredPropsForFloor) {
+        const reqs = bpMod.getRequiredPropsForFloor(floorNum);
+        for (let riB = 0; riB < reqs.length; riB += 1) {
+          const rp = reqs[riB];
+          const spot = findOpenFloorSpot(riB % 2 === 0 ? 370 : ROOM_W - 370, 310 + riB * 140, rp.radius || 44, true);
+          rm.bookProps.push({ id: rp.id, label: rp.label, x: spot.x, y: spot.y, scale: rp.scale || 1.2, radius: rp.radius || 44, localSrc: rp.localSrc, celSrc: rp.celSrc, chapterRef: rp.chapterRef || "", required: true });
+        }
+      }
+
       applyStairs();
     }
 
+    function buildCustomTestRoom(rm, spec) {
+      const s = spec || {}, fl = clamp(Math.round(Number(s.floorNum) || g.floorNum || 1), 1, content.MAX_FLOORS || 10);
+      const seed = (Number(s.seed) >>> 0) || (Date.now() >>> 0) || 1337, rr = makeRng(seed), rf = (a, b) => a + rr() * (b - a);
+      const MIN_X = WALL_T + 90, MAX_X = ROOM_W - WALL_T - 90, MIN_Y = WALL_T + 90, MAX_Y = ROOM_H - WALL_T - 90;
+      g.floorNum = fl; g.crates = [];
+      rm.gaps = []; rm.plats = []; rm.pillars = []; rm.pads = []; rm.bookProps = []; rm.skyAnchors = []; rm.skyCoins = []; rm.cleared = true;
+      const solid = () => rm.plats.filter((p) => !p.floating).concat(rm.pillars);
+      const blocked = (x, y, w, h) => {
+        if (x < ROOM_W * 0.5 + 175 && x + w > ROOM_W * 0.5 - 175 && (y < WALL_T + 140 || y + h > ROOM_H - WALL_T - 140)) return true;
+        if (y < ROOM_H * 0.5 + 150 && y + h > ROOM_H * 0.5 - 150 && (x < WALL_T + 145 || x + w > ROOM_W - WALL_T - 145)) return true;
+        return Math.abs(x + w * 0.5 - ROOM_W * 0.5) < (w * 0.5 + 165) && Math.abs(y + h * 0.5 - ROOM_H * 0.5) < (h * 0.5 + 125);
+      };
+      const overlaps = (x, y, w, h, boxes, pad) => {
+        for (let i = 0; i < boxes.length; i += 1) { const b = boxes[i]; if (x - pad < b.x + b.w && x + w + pad > b.x && y - pad < b.y + b.h && y + h + pad > b.y) return true; }
+        return false;
+      };
+      const findSpot = (r, pad) => {
+        const bpBoxes = rm.bookProps.map((bp) => ({ x: bp.x - bp.radius, y: bp.y - bp.radius, w: bp.radius * 2, h: bp.radius * 2 }));
+        for (let a = 0; a < 90; a += 1) {
+          const cx = Math.round(rf(MIN_X + r, MAX_X - r)), cy = Math.round(rf(MIN_Y + r, MAX_Y - r));
+          if (!blocked(cx - r, cy - r, r * 2, r * 2) && !overlaps(cx - r, cy - r, r * 2, r * 2, solid().concat(bpBoxes), pad)) return { x: cx, y: cy };
+        }
+        return { x: Math.round(clamp(rf(MIN_X + 120, MAX_X - 120), MIN_X + r, MAX_X - r)), y: Math.round(clamp(rf(MIN_Y + 120, MAX_Y - 120), MIN_Y + r, MAX_Y - r)) };
+      };
+      const nPlats = clamp(Math.round(Number(s.platforms) || 0), 0, 6);
+      for (let i = 0; i < nPlats; i += 1) {
+        const w = Math.round(rf(220, 310)), h = Math.round(rf(120, 175)), z = i % 2 === 0 ? 64 : 128;
+        for (let a = 0; a < 80; a += 1) {
+          const x = Math.round(rf(MIN_X + 30, MAX_X - w - 30)), y = Math.round(rf(MIN_Y + 30, MAX_Y - h - 30));
+          if (blocked(x, y, w, h) || overlaps(x, y, w, h, solid(), 52)) continue;
+          rm.plats.push(ctx.makePlat(x, y, w, h, z, i === 3 ? { floating: true, thick: 24, label: "BRIDGE" } : null));
+          rm.pads.push(ctx.makePad(clamp(x + w + 40, MIN_X + 20, MAX_X - 20), Math.round(y + h * 0.5), 0, 36, 690));
+          break;
+        }
+      }
+      const nPil = clamp(Math.round(Number(s.pillars) || 0), 0, 8), nAnch = clamp(Math.round(Number(s.skyAnchors) || 0), 0, 8);
+      for (let i = 0; i < nPil; i += 1) { const sp = findSpot(42, 48); rm.pillars.push({ x: sp.x - 38, y: sp.y - 38, w: 76, h: 76, height: 112, style: "" }); }
+      for (let i = 0; i < nAnch; i += 1) { const sp = findSpot(36, 120); rm.skyAnchors.push({ x: sp.x, y: sp.y, z: 120 + (i % 3) * 32, r: 34, cooldown: 0, nextX: ROOM_W * 0.5, nextY: ROOM_H * 0.55, nextZ: 140 }); }
+      const nCrates = clamp(Math.round(Number(s.crates) || 0), 0, 10), nTnt = clamp(Math.round(Number(s.tntBarrels) || 0), 0, 8), nHeal = clamp(Math.round(Number(s.healPads) || 0), 0, 3);
+      for (let i = 0; i < nCrates; i += 1) { const sp = findSpot(26, 36); g.crates.push({ kind: content.CRATE_GOLD || 0, x: sp.x, y: sp.y, r: 24, hp: 30, maxHp: 30, hitFlash: 0, fuseT: 0 }); }
+      for (let i = 0; i < nTnt; i += 1) { const sp = findSpot(26, 40); g.crates.push({ kind: content.CRATE_TNT || 1, x: sp.x, y: sp.y, r: 24, hp: 20, maxHp: 20, hitFlash: 0, fuseT: 0 }); }
+      for (let i = 0; i < nHeal; i += 1) { const sp = findSpot(34, 48); rm.pads.push(ctx.makePad(sp.x, sp.y, 0, 38, 690)); }
+      const bpMod = (typeof globalThis !== "undefined" && globalThis.BlinkBookProps) || (typeof require === "function" ? (() => { try { return require("./book-props-catalog"); } catch (e) { return null; } })() : null);
+      const reqMap = Object.assign({}, (s.bookProps && typeof s.bookProps === "object") ? s.bookProps : {});
+      if (s.includeFloorRequired !== false && bpMod && bpMod.getRequiredPropsForFloor) {
+        const reqs = bpMod.getRequiredPropsForFloor(fl);
+        for (let i = 0; i < reqs.length; i += 1) { if (!reqMap[reqs[i].id]) reqMap[reqs[i].id] = 1; }
+      }
+      const pKeys = Object.keys(reqMap);
+      for (let pi = 0; pi < pKeys.length; pi += 1) {
+        const pid = pKeys[pi], qty = clamp(Math.round(Number(reqMap[pid]) || 0), 0, 6);
+        const def = (bpMod && bpMod.getBookPropById && bpMod.getBookPropById(pid)) || { id: pid, label: pid, scale: 1.25, radius: 44, localSrc: "./assets/props/" + pid + ".png", celSrc: "/video-studio/api/cel-sheets/" + pid + "/seed.png" };
+        for (let q = 0; q < qty; q += 1) {
+          const sp = findSpot(def.radius || 44, 40);
+          rm.bookProps.push({ id: def.id, label: def.label, x: sp.x, y: sp.y, scale: def.scale || 1.25, radius: def.radius || 44, localSrc: def.localSrc, celSrc: def.celSrc, chapterRef: def.chapterRef || "", required: Boolean(def.requiredOnFloors && def.requiredOnFloors.indexOf(fl) >= 0) });
+        }
+      }
+      return { ok: true, seed, floorNum: fl, counts: { platforms: rm.plats.length, pillars: rm.pillars.length, skyAnchors: rm.skyAnchors.length, crates: nCrates, tntBarrels: nTnt, healPads: nHeal, bookProps: rm.bookProps.length } };
+    }
+
     ctx.decorateRoom3d = decorateRoom3d;
+    ctx.buildCustomTestRoom = buildCustomTestRoom;
   };
 });

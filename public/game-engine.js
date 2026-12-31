@@ -452,6 +452,10 @@
         if (typeof inp.blinkHeld === "boolean") { g.prevBlinkHeld = g.blinkHeld; g.blinkHeld = g.phase === "playing" ? inp.blinkHeld : false; }
         if (inp.blinkExecReq) g.blinkExecReq = true;
       },
+      enterBioFusion: (e) => (ctx.enterBioFusion ? ctx.enterBioFusion(e) : false),
+      unfuseBioForm: (lbl, x, y) => (ctx.unfuseBioForm ? ctx.unfuseBioForm(lbl, x, y) : false),
+      setBioFusionListener: (fn) => { ctx.onBioFusionChange = typeof fn === "function" ? fn : null; },
+      buildCustomTestRoom: (spec) => (ctx.buildCustomTestRoom ? ctx.buildCustomTestRoom(ctx.curRoom(), spec) : null),
       _debug: () => g,
     };
   }

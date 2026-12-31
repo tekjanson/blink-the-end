@@ -305,10 +305,23 @@
         clipTime = t;
       }
       const sampled = A.celPlayer.sampleCelClip(celSheet.meta, clipName, clipTime, { speedScale: 1 });
+      const bfActive = Boolean(g.bioFusion && g.bioFusion.active);
       const celH = targetH * (sbHero && sbHero.scaleMult ? sbHero.scaleMult : 1.08);
+      if (bfActive) {
+        const pulse = 0.85 + Math.sin(t * 14) * 0.15;
+        c.save();
+        c.globalAlpha = 0.36;
+        c.fillStyle = "#fde047";
+        c.beginPath(); c.ellipse(0, -celH * 0.32, celH * 0.42 * pulse, celH * 0.54 * pulse, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = "#38bdf8"; c.lineWidth = Math.max(2, 3.2 * sc);
+        c.beginPath(); c.ellipse(0, 18 * sc, celH * 0.48 * pulse, celH * 0.18 * pulse, 0, 0, Math.PI * 2); c.stroke();
+        c.restore();
+      }
       drewCel = A.celPlayer.drawCelFrame(c, celSheet, sampled.frame, 0, 30 * sc + glideFloatY, celH, {
         facing: 1, flash: flash ? 0.8 : 0, normalizeHeight: true, clipName,
-        rimColor: A.paperRimEnabled ? "#f8f4e8" : "", rimAlpha: A.paperRimEnabled ? 0.9 : 0, rimBlur: 6,
+        rimColor: bfActive ? "#fde047" : (A.paperRimEnabled ? "#f8f4e8" : ""),
+        rimAlpha: bfActive ? 0.96 : (A.paperRimEnabled ? 0.9 : 0),
+        rimBlur: bfActive ? 14 : 6,
       });
       if (slashing && (!sbHero || (sbManual && sbManual.category === "attack")) && A.celPlayer.isSheetReady("fx-slash-arc")) {
         const sDur = Math.max(0.08, g.slashDur || 0.42);

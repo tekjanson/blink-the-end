@@ -72,6 +72,7 @@
       floorRetries: 0,
       blinkVariableActive: false,
       blinkDesiredR: 0,
+      bioFusion: null,
       flaskCharge: 50,
       flaskCharges: 0,
       flaskMaxCharges: 2,

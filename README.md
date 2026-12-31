@@ -10,7 +10,7 @@
 
 A 2D action roguelite + wetware deck duel set across a quiet, overgrown autumn Boston. Play as **Marcy** alongside **M-09 "Moth"**, follow **Lexi's** clues up a decaying 10-tier tower, uncover 24 relics and 11 fully voiced animated cutscenes, and silence **The Steward AI**.
 
-## Play & Download Right Now (v3.0.53)
+## Play & Download Right Now (v3.0.54)
 
 | Platform | Link |
 |---|---|
@@ -31,7 +31,7 @@ A 2D action roguelite + wetware deck duel set across a quiet, overgrown autumn B
 
 You can also read it right inside the game via **READ NOVEL `[N]`** on the title screen or inside **Lore & Story**, with saved bookmarks, part filters, and adjustable text size.
 
-## What's Inside (v3.0.53)
+## What's Inside (v3.0.54)
 
 - **Boss-Gated Progression (Starts Pure Blade):** Floor 1 starts clean with pure Blade & Footwork — beat Boss 1 for **Blink Execute**, Boss 2 for **Glide Harness**, Boss 3 for **Sky-Blink & Flyers**, Boss 4 for the **Wetware Card Deck**, and Boss 5 for the **Tech Tree & Forge**.
 - **Balanced Economy, Sky Courses & Blade Mastery:** Single-run **Sky Courses** (0G per coin, touching the ground resets coins, `+10G / +5 HP` clear reward), earned **Sword/Blade XP leveling** (`bladeLvl` 1–5), slower Blink ramp, trimmed Treasure rooms, and **Merchant Shop** Combat Tonics + Field Medkit (`+35 HP`).

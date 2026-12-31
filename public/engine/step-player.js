@@ -24,6 +24,10 @@
         paperMathMod.stepOvershootSpring(g.heroSpringX, 1 + (1 - (g.squashY || 1)) * 0.6, rawDt, 280, 15);
       }
       g.invuln = Math.max(0, g.invuln - rawDt); g.pFlash = Math.max(0, g.pFlash - rawDt);
+      if (g.bioFusion && g.bioFusion.active) {
+        g.bioFusion.timeLeft = Math.max(0, g.bioFusion.timeLeft - rawDt);
+        if (g.bioFusion.timeLeft <= 0 && ctx.unfuseBioForm) ctx.unfuseBioForm("⚡ FUSION EXPIRED [30:00]", g.px, g.py);
+      }
       g.execStumbleT = Math.max(0, g.execStumbleT - rawDt);
       g.flaskAdrenalineT = Math.max(0, (g.flaskAdrenalineT || 0) - rawDt);
       g.blinkFlashT = Math.max(0, g.blinkFlashT - rawDt); g.portalCd = Math.max(0, g.portalCd - rawDt);

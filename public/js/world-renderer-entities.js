@@ -185,7 +185,7 @@
                   : (foeSpeed > 16 ? (eSheet.meta.clips.run ? "run" : "walk") : "idle")));
               const isDeadSb = Boolean(e._sbPack && e._ecoDead);
               const eSampled = A.celPlayer.sampleCelClip(eSheet.meta, eClip, isDeadSb ? (e._ecoDeadT || 0) : (g.time + (e.uid || 0) * 0.17), isDeadSb ? { speedScale: 1, loop: false } : { speedScale: 1 });
-              const eDrawH = th * (sbFoe && sbFoe.scaleMult ? sbFoe.scaleMult : 1.15);
+              const eDrawH = sbFoe ? (92 * sc * (sbFoe.scaleMult || 1.0)) : (th * 1.15);
               const eAlpha = isDeadSb ? Math.max(0.12, 1 - Math.max(0, ((e._ecoDeadT || 0) - 0.85) / 0.65)) : 1;
               drewEnemyCel = A.celPlayer.drawCelFrame(A.ctx, eSheet, eSampled.frame, 0, ((e.isFlying || e.kind === 11) ? -th * 0.14 : th * 0.24) - (e.z || 0) * sc, eDrawH, {
                 facing: foeCard.scaleX < 0 ? -1 : 1,
@@ -199,7 +199,7 @@
           }
           if (!drewEnemyCel && sbFoe) {
             const seedImg = A.abSandbox && A.abSandbox.getSeedImage ? A.abSandbox.getSeedImage(enemyCelId) : null;
-            const eDrawH = th * (sbFoe.scaleMult || 1.15);
+            const eDrawH = 92 * sc * (sbFoe.scaleMult || 1.0);
             const footY = ((e.isFlying || e.kind === 11) ? -th * 0.14 : th * 0.24) - (e.z || 0) * sc;
             if (seedImg && seedImg.naturalHeight > 0) {
               const ar = seedImg.naturalWidth / Math.max(1, seedImg.naturalHeight);
@@ -406,6 +406,9 @@
 
     if (A.abSandbox && A.abSandbox.pushBiomeProps) {
       orderSeq = A.abSandbox.pushBiomeProps(rc, depthItems, orderSeq);
+    }
+    if (A.abRoomBuilder && A.abRoomBuilder.pushBookProps) {
+      orderSeq = A.abRoomBuilder.pushBookProps(rc, depthItems, orderSeq);
     }
 
     const sortedDepth = A.content.sortDepthItems ? A.content.sortDepthItems(depthItems) : depthItems;

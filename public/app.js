@@ -71,6 +71,7 @@
     }
   }
   if (BC.attachAbSatNoonRenderer) BC.attachAbSatNoonRenderer(A);
+  if (BC.attachAbRoomBuilder) BC.attachAbRoomBuilder(A);
   if (BC.attachAbSandboxController) BC.attachAbSandboxController(A);
   if (BC.attachAbAnimVault) BC.attachAbAnimVault(A);
   if (BC.attachAbTestCell) BC.attachAbTestCell(A);

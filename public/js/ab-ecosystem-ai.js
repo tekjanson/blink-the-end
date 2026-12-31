@@ -22,18 +22,18 @@
   };
 
   var DEFAULT_FAMILY_TRAITS = {
-    quadruped: { role: "grazer", maxHp: 125, damage: 22, speed: 156, sight: 400, attack: 85, flee: 280, territorial: false },
-    serpentine: { role: "ambush", maxHp: 95, damage: 26, speed: 138, sight: 390, attack: 95, flee: 260, territorial: false },
-    arachnid: { role: "ambush", maxHp: 85, damage: 24, speed: 136, sight: 370, attack: 90, flee: 250, territorial: false },
-    insect: { role: "small_prey", maxHp: 60, damage: 14, speed: 162, sight: 350, attack: 60, flee: 270, territorial: false },
-    crustacean: { role: "territorial", maxHp: 110, damage: 24, speed: 126, sight: 360, attack: 88, flee: 220, territorial: true },
-    cephalopod: { role: "ambush", maxHp: 115, damage: 24, speed: 148, sight: 390, attack: 90, flee: 260, territorial: false },
-    aquatic: { role: "marine_prey", maxHp: 80, damage: 16, speed: 140, sight: 370, attack: 70, flee: 260, territorial: false },
-    avian: { role: "companion", maxHp: 80, damage: 18, speed: 185, sight: 440, attack: 88, flee: 240, territorial: false },
-    hopper: { role: "small_prey", maxHp: 65, damage: 14, speed: 168, sight: 380, attack: 62, flee: 290, territorial: false },
-    mech: { role: "mech_guard", maxHp: 220, damage: 34, speed: 148, sight: 460, attack: 112, flee: 0, territorial: false },
-    biped: { role: "companion", maxHp: 145, damage: 26, speed: 158, sight: 420, attack: 96, flee: 220, territorial: false },
-    vfx: { role: "vfx", maxHp: 40, damage: 0, speed: 0, sight: 0, attack: 0, flee: 0, territorial: false },
+    quadruped: { role: "grazer", maxHp: 125, damage: 22, speed: 156, sight: 400, attack: 85, flee: 280, territorial: false, scaleMult: 1.12, hitRadius: 30 },
+    serpentine: { role: "ambush", maxHp: 95, damage: 26, speed: 138, sight: 390, attack: 95, flee: 260, territorial: false, scaleMult: 0.80, hitRadius: 25 },
+    arachnid: { role: "ambush", maxHp: 85, damage: 24, speed: 136, sight: 370, attack: 90, flee: 250, territorial: false, scaleMult: 0.56, hitRadius: 20 },
+    insect: { role: "small_prey", maxHp: 60, damage: 14, speed: 162, sight: 350, attack: 60, flee: 270, territorial: false, scaleMult: 0.46, hitRadius: 18 },
+    crustacean: { role: "territorial", maxHp: 110, damage: 24, speed: 126, sight: 360, attack: 88, flee: 220, territorial: true, scaleMult: 0.68, hitRadius: 22 },
+    cephalopod: { role: "ambush", maxHp: 115, damage: 24, speed: 148, sight: 390, attack: 90, flee: 260, territorial: false, scaleMult: 1.05, hitRadius: 29 },
+    aquatic: { role: "marine_prey", maxHp: 80, damage: 16, speed: 140, sight: 370, attack: 70, flee: 260, territorial: false, scaleMult: 0.62, hitRadius: 21 },
+    avian: { role: "companion", maxHp: 80, damage: 18, speed: 185, sight: 440, attack: 88, flee: 240, territorial: false, scaleMult: 0.52, hitRadius: 19 },
+    hopper: { role: "small_prey", maxHp: 65, damage: 14, speed: 168, sight: 380, attack: 62, flee: 290, territorial: false, scaleMult: 0.48, hitRadius: 18 },
+    mech: { role: "mech_guard", maxHp: 220, damage: 34, speed: 148, sight: 460, attack: 112, flee: 0, territorial: false, scaleMult: 1.55, hitRadius: 42 },
+    biped: { role: "companion", maxHp: 145, damage: 26, speed: 158, sight: 420, attack: 96, flee: 220, territorial: false, scaleMult: 1.00, hitRadius: 28 },
+    vfx: { role: "vfx", maxHp: 40, damage: 0, speed: 0, sight: 0, attack: 0, flee: 0, territorial: false, scaleMult: 1.00, hitRadius: 24 },
   };
 
   var DEFAULT_PRESETS = [
@@ -45,16 +45,17 @@
 
   // Minimal offline fallback used ONLY before live /video-studio/api/animation-graph loads
   var OFFLINE_SEED_TRAITS = {
-    "grasshopper-mouse": { role: "fearless_hunter", maxHp: 95, damage: 28, speed: 175, sight: 460, attack: 95, flee: 230, territorial: false },
-    "cat-milo": { role: "ambush", maxHp: 115, damage: 28, speed: 168, sight: 430, attack: 95, flee: 250, territorial: false },
-    "bark-scorpion": { role: "ambush", maxHp: 90, damage: 26, speed: 125, sight: 370, attack: 88, flee: 250, territorial: false },
-    "glb-wolf": { role: "pack_hunter", maxHp: 165, damage: 34, speed: 185, sight: 500, attack: 105, flee: 240, territorial: false },
-    "glb-deer": { role: "grazer", maxHp: 110, damage: 16, speed: 195, sight: 440, attack: 75, flee: 340, territorial: false },
-    "glb-trex": { role: "apex", maxHp: 380, damage: 58, speed: 155, sight: 560, attack: 130, flee: 0, territorial: false },
-    "glb-triceratops": { role: "territorial", maxHp: 310, damage: 44, speed: 138, sight: 420, attack: 120, flee: 240, territorial: true },
-    "glb-rat": { role: "small_prey", maxHp: 55, damage: 12, speed: 192, sight: 390, attack: 60, flee: 320, territorial: false },
-    "glb-great-shark": { role: "marine_apex", maxHp: 300, damage: 46, speed: 185, sight: 540, attack: 122, flee: 190, territorial: false },
-    "glb-clownfish": { role: "marine_prey", maxHp: 45, damage: 8, speed: 162, sight: 360, attack: 55, flee: 280, territorial: false },
+    "grasshopper-mouse": { role: "fearless_hunter", maxHp: 95, damage: 28, speed: 175, sight: 460, attack: 95, flee: 230, territorial: false, scaleMult: 0.54, hitRadius: 20 },
+    "cat-milo": { role: "ambush", maxHp: 115, damage: 28, speed: 168, sight: 430, attack: 95, flee: 250, territorial: false, scaleMult: 0.72, hitRadius: 23 },
+    "bark-scorpion": { role: "ambush", maxHp: 90, damage: 26, speed: 125, sight: 370, attack: 88, flee: 250, territorial: false, scaleMult: 0.52, hitRadius: 19 },
+    "glb-wolf": { role: "pack_hunter", maxHp: 165, damage: 34, speed: 185, sight: 500, attack: 105, flee: 240, territorial: false, scaleMult: 1.10, hitRadius: 30 },
+    "glb-deer": { role: "grazer", maxHp: 110, damage: 16, speed: 195, sight: 440, attack: 75, flee: 340, territorial: false, scaleMult: 1.20, hitRadius: 33 },
+    "glb-trex": { role: "apex", maxHp: 380, damage: 58, speed: 155, sight: 560, attack: 130, flee: 0, territorial: false, scaleMult: 2.32, hitRadius: 64 },
+    "glb-triceratops": { role: "territorial", maxHp: 310, damage: 44, speed: 138, sight: 420, attack: 120, flee: 240, territorial: true, scaleMult: 2.18, hitRadius: 60 },
+    "glb-whale": { role: "marine_gentle", maxHp: 460, damage: 42, speed: 94, sight: 460, attack: 130, flee: 0, territorial: false, scaleMult: 2.80, hitRadius: 78 },
+    "glb-rat": { role: "small_prey", maxHp: 55, damage: 12, speed: 192, sight: 390, attack: 60, flee: 320, territorial: false, scaleMult: 0.48, hitRadius: 18 },
+    "glb-great-shark": { role: "marine_apex", maxHp: 300, damage: 46, speed: 185, sight: 540, attack: 122, flee: 190, territorial: false, scaleMult: 1.96, hitRadius: 52 },
+    "glb-clownfish": { role: "marine_prey", maxHp: 45, damage: 8, speed: 162, sight: 360, attack: 55, flee: 280, territorial: false, scaleMult: 0.42, hitRadius: 16 },
   };
   var OFFLINE_SEED_EDGES = [
     ["cel:grasshopper-mouse", "HUNTS", "cel:bark-scorpion"],
@@ -320,7 +321,7 @@
           var isTerr = Boolean(resolveEdge(A.id, A.fam, B.id, B.fam, "TERRITORIAL_AGAINST"));
           var isFear = Boolean(resolveEdge(A.id, A.fam, B.id, B.fam, "FEARS"));
           var isHerd = Boolean(resolveEdge(A.id, A.fam, B.id, B.fam, "HERDS_WITH"));
-          var sepR = isHunted ? 98 : 175;
+          var sepR = Math.max(isHunted ? 75 : 110, ((e.radius || 28) + (o.radius || 28)) * (isHunted ? 1.35 : 2.2));
           if (d < sepR) {
             var push = (sepR - d) / sepR;
             sepX -= (dx / d) * push * 235;
@@ -506,7 +507,8 @@
         var label = shortName(e._sbPack.label, e._sbPack.id) + " · " + e._ecoMood;
         if (e._ecoLink && !e._ecoDead) label += " (" + e._ecoLink.replace(/^HUNTS |^FEARS /, "") + ")";
         var bx = rc.WX(e.x);
-        var by = rc.WY(e.y) - (92 + (e.z || 0)) * rc.sc;
+        var scM = (e._sbPack && e._sbPack.scaleMult) || 1.0;
+        var by = rc.WY(e.y) - Math.max(46, Math.round(92 * scM * 0.88)) * rc.sc;
         if (bx < -40 || bx > (rc.W || 1280) + 40 || by < 60 || by > (rc.H || 800) + 20) continue;
         by = Math.max(112, by);
         var tw = ctx.measureText(label).width + 10;

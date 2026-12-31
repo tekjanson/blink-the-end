@@ -216,8 +216,11 @@
       }).join("");
 
       const ecoStats = (ecoAi && ecoAi.getStats) ? ecoAi.getStats() : { kgLive: false, kgEdgeCount: 0, killCount: 0 };
+      const bf = A.engine && A.engine.state && A.engine.state.bioFusion && A.engine.state.bioFusion.active ? A.engine.state.bioFusion : null;
+      const fmtT = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
       const summaryParts = [];
-      if (hero) summaryParts.push(hero.label.replace(/\s*\(GLB[^)]*\)/i, ""));
+      if (bf) summaryParts.push("⚡ " + String(bf.label || bf.packId).replace(/\s*\(GLB[^)]*\)/i, "") + " " + fmtT(bf.timeLeft || 0));
+      else if (hero) summaryParts.push(hero.label.replace(/\s*\(GLB[^)]*\)/i, ""));
       if (cast.length > 0) summaryParts.push(cast.length + " NPCs");
       else if (foe) summaryParts.push("vs " + foe.label.replace(/\s*\(GLB[^)]*\)/i, ""));
       if (ecoStats.kgLive) summaryParts.push("KG " + ecoStats.kgEdgeCount);
@@ -235,36 +238,24 @@
         return '<button type="button" class="bb-sb-btn is-cast" data-sb-rm-npc="' + esc(c.uid) + '" aria-label="Remove ' + esc(nm) + '">× ' + esc(nm) + "</button>";
       }).join("");
 
-      bar.innerHTML =
-        '<div class="bb-sb-top">' +
-          '<span class="bb-sb-pill">' + esc(summaryParts.join(" · ") || "SANDBOX") + "</span>" +
-          '<button type="button" class="bb-sb-btn is-util" data-sb-action="vault" aria-label="Open Vault">VAULT</button>' +
-          '<button type="button" class="bb-sb-btn ' + (showAb ? "is-active" : "") + '" data-sb-action="toggle-ab" aria-label="Toggle A/B test controls">A/B</button>' +
-          '<button type="button" class="bb-sb-btn is-clear" data-sb-action="clear" aria-label="Exit Sandbox">✕</button>' +
-        "</div>" +
-        (ecoBtns ? '<div class="bb-sb-eco-row">' + ecoBtns + "</div>" : "") +
-        (castPills ? '<div class="bb-sb-cast-row">' + castPills + "</div>" : "") +
-        (moveBtns ? '<div class="bb-sb-dock">' + moveBtns + "</div>" : "");
-
-      bar.querySelectorAll("[data-sb-move]").forEach((btn) => {
-        btn.addEventListener("click", (ev) => { ev.stopPropagation(); triggerMove(btn.getAttribute("data-sb-move")); });
-      });
-      bar.querySelectorAll("[data-sb-preset]").forEach((btn) => {
-        btn.addEventListener("click", (ev) => { ev.stopPropagation(); spawnEcosystemPreset(btn.getAttribute("data-sb-preset")); });
-      });
-      bar.querySelectorAll("[data-sb-rm-npc]").forEach((btn) => {
-        btn.addEventListener("click", (ev) => { ev.stopPropagation(); removeSandboxNpc(Number(btn.getAttribute("data-sb-rm-npc"))); });
-      });
+      bar.innerHTML = '<div class="bb-sb-top">' + '<span class="bb-sb-pill">' + esc(summaryParts.join(" · ") || "SANDBOX") + "</span>" +
+        (bf ? '<button type="button" class="bb-sb-btn is-fusion" data-sb-action="unfuse" aria-label="Separate Wormhole Bio-Fusion">UN-FUSE</button>' : "") +
+        '<button type="button" class="bb-sb-btn is-util" data-sb-action="room" aria-label="Open Room Builder">ROOM</button>' +
+        '<button type="button" class="bb-sb-btn is-util" data-sb-action="vault" aria-label="Open Vault">VAULT</button>' +
+        '<button type="button" class="bb-sb-btn ' + (showAb ? "is-active" : "") + '" data-sb-action="toggle-ab" aria-label="Toggle A/B test controls">A/B</button>' +
+        '<button type="button" class="bb-sb-btn is-clear" data-sb-action="clear" aria-label="Exit Sandbox">✕</button></div>' +
+        (ecoBtns ? '<div class="bb-sb-eco-row">' + ecoBtns + "</div>" : "") + (castPills ? '<div class="bb-sb-cast-row">' + castPills + "</div>" : "") + (moveBtns ? '<div class="bb-sb-dock">' + moveBtns + "</div>" : "");
+      bar.querySelectorAll("[data-sb-move]").forEach((btn) => { btn.addEventListener("click", (ev) => { ev.stopPropagation(); triggerMove(btn.getAttribute("data-sb-move")); }); });
+      bar.querySelectorAll("[data-sb-preset]").forEach((btn) => { btn.addEventListener("click", (ev) => { ev.stopPropagation(); spawnEcosystemPreset(btn.getAttribute("data-sb-preset")); }); });
+      bar.querySelectorAll("[data-sb-rm-npc]").forEach((btn) => { btn.addEventListener("click", (ev) => { ev.stopPropagation(); removeSandboxNpc(Number(btn.getAttribute("data-sb-rm-npc"))); }); });
       bar.querySelectorAll("[data-sb-action]").forEach((btn) => {
         btn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          const act = btn.getAttribute("data-sb-action");
+          ev.stopPropagation(); const act = btn.getAttribute("data-sb-action");
           if (act === "vault" && A.abAnimVault) A.abAnimVault.open();
-          else if (act === "toggle-ab" && typeof document !== "undefined" && document.body && document.body.classList) {
-            document.body.classList.toggle("bb-sandbox-show-ab");
-            renderBar();
-          } else if (act === "clear-npcs") clearNpcs();
-          else if (act === "clear") clearAll();
+          else if (act === "room" && A.abRoomBuilder) A.abRoomBuilder.toggle();
+          else if (act === "unfuse" && A.engine && A.engine.unfuseBioForm) A.engine.unfuseBioForm("⚡ WORMHOLE SEPARATED!");
+          else if (act === "toggle-ab" && typeof document !== "undefined" && document.body && document.body.classList) { document.body.classList.toggle("bb-sandbox-show-ab"); renderBar(); }
+          else if (act === "clear-npcs") clearNpcs(); else if (act === "clear") clearAll();
         });
       });
     }
@@ -284,7 +275,8 @@
       const info = packInfo || {};
       const fam = info.family || "biped";
       const prof = getProfile(fam, packId);
-      A._abSandboxHero = { id: packId, label: info.label || packId, family: fam, sourceType: info.sourceType || "vault", scaleMult: prof.scaleMult, speedMult: prof.speedMult, jumpVz: prof.jumpVz, ringCol: prof.ringCol };
+      const trH = (ecoAi && ecoAi.getTraits) ? ecoAi.getTraits(packId, fam) : {};
+      A._abSandboxHero = { id: packId, label: info.label || packId, family: fam, sourceType: info.sourceType || "vault", scaleMult: trH.scaleMult || prof.scaleMult, speedMult: prof.speedMult, jumpVz: prof.jumpVz, ringCol: prof.ringCol };
       A._abSandboxManualMove = null;
       A._abSandboxStalk = false;
       if (meta && img) registerIfReady(packId, meta, img);
@@ -302,20 +294,19 @@
       const cast = A._abSandboxCast;
       if (cast.length >= 12) cast.shift();
       const uid = nextNpcUid++;
-      const packRec = { uid: uid, id: packId, label: info.label || packId, family: fam, scaleMult: prof.scaleMult, speedMult: prof.speedMult, jumpVz: prof.jumpVz };
+      const tr = (ecoAi && ecoAi.getTraits) ? ecoAi.getTraits(packId, fam) : { maxHp: 120, damage: 24, speed: 140 };
+      const packRec = { uid: uid, id: packId, label: info.label || packId, family: fam, scaleMult: tr.scaleMult || prof.scaleMult, speedMult: prof.speedMult, jumpVz: prof.jumpVz };
       cast.push(packRec);
       A._abSandboxFoe = packRec;
       if (meta && img) registerIfReady(packId, meta, img);
       else ensurePackLoaded(packId, info.celBaseUrl).then(() => renderBar());
       if (ecoAi && ecoAi.ensureKnowledgeGraphLoaded) ecoAi.ensureKnowledgeGraphLoaded(() => renderBar());
-      const tr = (ecoAi && ecoAi.getTraits) ? ecoAi.getTraits(packId, fam) : { maxHp: 120, damage: 24, speed: 140 };
       if (A.engine && A.engine.state) {
-        const g = A.engine.state;
-        const rw = (A.content && A.content.ROOM_W) || 1920, rh = (A.content && A.content.ROOM_H) || 1080;
+        const g = A.engine.state, rw = (A.content && A.content.ROOM_W) || 1920, rh = (A.content && A.content.ROOM_H) || 1080;
         const ang = (cast.length - 1) * 2.39996, rad = 220 + ((cast.length - 1) % 3) * 95;
         const sx = Math.max(430, Math.min(rw - 430, rw * 0.5 + Math.cos(ang) * rad)), sy = Math.max(320, Math.min(rh - 260, rh * 0.55 + Math.sin(ang) * (rad * 0.48)));
         g.enemies = (g.enemies || []).filter((e) => e && e._sbPack);
-        g.enemies.push({ uid: uid, kind: 1, x: sx, y: sy, z: 0, vx: 0, vy: 0, vz: 0, kbX: 0, kbY: 0, radius: 30, speed: tr.speed || 120 * prof.speedMult, dmg: tr.damage || 22, hp: tr.maxHp || 120, maxHp: tr.maxHp || 120, spawnT: 0, facingAng: Math.PI, hitFlash: 0, stunT: 0, _homeX: sx, _homeY: sy, _sbPack: packRec, _ecoMood: "PATROL", _ecoAnimState: "idle" });
+        g.enemies.push({ uid: uid, kind: 1, x: sx, y: sy, z: 0, vx: 0, vy: 0, vz: 0, kbX: 0, kbY: 0, radius: tr.hitRadius || 28, speed: tr.speed || 120 * prof.speedMult, dmg: tr.damage || 22, hp: tr.maxHp || 120, maxHp: tr.maxHp || 120, spawnT: 0, facingAng: Math.PI, hitFlash: 0, stunT: 0, _homeX: sx, _homeY: sy, _sbPack: packRec, _ecoMood: "PATROL", _ecoAnimState: "idle" });
       }
       renderBar();
       return true;
@@ -507,6 +498,7 @@
           A._abSandboxCast = A._abSandboxCast.filter((c) => aliveUids.has(c.uid));
           if (A._abSandboxCast.length !== prevLen) { A._abSandboxFoe = A._abSandboxCast[A._abSandboxCast.length - 1] || null; dirtyBar = true; }
         }
+        if (g && g.bioFusion && g.bioFusion.active) { const sec = Math.floor(g.bioFusion.timeLeft || 0); if (sec !== lastBfSec) { lastBfSec = sec; dirtyBar = true; } }
         if (dirtyBar) renderBar();
       }
     }
@@ -636,9 +628,21 @@
       });
     }
 
-    function setEcologyGraph(graphData) {
-      if (ecoAi && ecoAi.setKnowledgeGraph && ecoAi.setKnowledgeGraph(graphData)) renderBar();
+    let preFusionHero = null, lastBfSec = -1;
+    if (A.engine && typeof A.engine.setBioFusionListener === "function") {
+      A.engine.setBioFusionListener((bf, prev) => {
+        if (bf && bf.active) {
+          preFusionHero = A._abSandboxHero || null;
+          A._abSandboxHero = { id: bf.packId, label: bf.label, family: bf.family, sourceType: "fusion", scaleMult: bf.scaleMult || 1.0, speedMult: bf.speedMult || 1.0, jumpVz: bf.jumpVz || 480, ringCol: "#fde047" };
+          ensurePackLoaded(bf.packId, "/video-studio/api/cel-sheets").then(() => renderBar());
+        } else {
+          A._abSandboxHero = preFusionHero; preFusionHero = null;
+          if (prev && prev.sbPack) { A._abSandboxCast.push(prev.sbPack); A._abSandboxFoe = prev.sbPack; }
+        }
+        lastBfSec = -1; renderBar();
+      });
     }
+    function setEcologyGraph(graphData) { if (ecoAi && ecoAi.setKnowledgeGraph && ecoAi.setKnowledgeGraph(graphData)) renderBar(); }
     A.abSandbox = { resolveClipForState, getAvailableMoves, getProfile, getSeedImage, setEcologyGraph, setPlayableHero, setSandboxFoe, addSandboxNpc, removeSandboxNpc, spawnEcosystemPreset, enterEcosystemCell, clearNpcs, setSandboxBiome, triggerMove, step, drawBiomeBackdrop, pushBiomeProps, renderBar, clearHero, clearFoe, clearBiome, clearAll };
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

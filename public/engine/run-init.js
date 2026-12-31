@@ -19,6 +19,7 @@
       const instantBoss = Boolean(runOpts.instantBoss);
       const seed = Number(runOpts.seed) || opts.seed || (Date.now() >>> 0);
       g.runSeed = seed;
+      g.bioFusion = null;
       ctx.rng = makeRng(seed);
       ctx.vfxRng = makeRng((((seed || 1337) ^ 0x9e3779b9) >>> 0) || 1);
       const h = HEROES[g.heroIdx];

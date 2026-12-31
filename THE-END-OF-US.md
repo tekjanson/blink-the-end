@@ -458,6 +458,8 @@ I repeated the word aloud twice, rolling the unfamiliar syllables carefully arou
 
 "Right," she said, smiling despite the sharp cold ache tucked deep beneath her collarbone. "You and me. Crooked wetware."
 
+In the margins of the pantry wiring card, I sketched Mrs. Miller's faded yellow county school bus nose-in beside the cedar hedge with autumn leaves piled under its bald tires—and right beneath it, three words Mom muttered when a wet spark jumped straight between her fingers and a living stray cat curling against the warm radiator: *bio-electric resonance holds.* I didn't understand what that meant yet. I only circled the words twice and hid the card behind the dictionary.
+
 The rest of that late spring afternoon stretched strangely peaceful across Oak Street. After finishing two full pages of fuse-and-relay notes, Mom and I sat out on the sagging front porch steps cracking dry peanut shells into a rusted pie tin.
 
 Down the block, Mrs. Miller stepped out from behind her cedar hedge carrying a faded canvas folding chair. She unfolded it right beside the county school bus parked nose-in along her gravel border, settled carefully down in her floral apron, and waved once slow toward our porch. I waved back, lifting my peanut-smudged hand high above the railing.
@@ -1254,6 +1256,10 @@ I closed the blue binder carefully so the damp air wouldn't curl the edges furth
 
 "You can sleep now," I whispered into the cold grease-thick air.
 
+It was beside that same silent Bay Three welding arm—its yellow elbow still dripping rust-red hydraulic fluid onto the bolted steel plate—that the Blink collar around my throat did something Mom's pantry diagrams never warned me about. A stray tuxedo alley cat bolted out of an overturned tire drum right across the floor as a dying relay threw blue sparks. I fired a short Blink sideways to get clear, straight *through* the running animal.
+
+Instead of landing ten feet past it, the world folded inward with a roaring golden-cyan flash. For a dizzy heartbeat there were no boots under me—only sleek paws slapping frozen concrete, sharp amber sightlines in the dark, ears swiveling toward every falling snowflake. The collar hummed warm against two heartbeats braided through one tiny wormhole. In the quiet margin of Lexi's notebook later, my trembling pencil measured the fold: *Wormhole Bio-Fusion. Up to thirty minutes before the cellular drift pulls itself thin—or snap a second counter-Blink early to split clean apart.*
+
 Down near the loading bay door, fresh snow blew thin white crescents straight over the sill, covering our boot prints almost as quickly as we stepped outside toward the road.
 
 Walking out into the white morning beyond Bay Three, I kept thinking about that blue binder recording eight hundred unstaffed days without missing a single shift. Part of me pitied those silent robots bolted down to cold steel tracks. They had been taught to measure worth strictly by completed cycles—never once understanding that a cycle finished in front of nobody is just rust ticking slowly sideways. Knowing when to lay down the wrench was the last human magic left.
@@ -1371,6 +1377,8 @@ I frowned slightly, feeling that odd unsettled tug in my ribs whenever older peo
 Arthur swallowed once, eyes glistening sharp beneath his white brows, and forced a gentle shake of his head before brushing one tiny tuft of grey dust off a zeroed dial face.
 
 "Well, I know these dials don't carry load anymore, dear," Arthur said softly. "The last turbine downriver locked up in '48—or whatever year that big ice storm sat on the valley. Stopped keeping track. Order is a kind of politeness, though. Somebody spent a whole summer calibrating these brass faces in straight lines. Doesn't feel right letting the spiders own 'em while I can still climb the step."
+
+Through the shed's south doorway stood the pride of his Fifth-Floor observatory sweep: a weathered brass mechanical orrery paired with an antique brass starlight telescope bolted onto an octagonal dark slate pedestal. Tiny amber planet beads still crept along concentric rings whenever a draft nudged the flywheel, tracking dead silent orbits for a sky nobody left behind bothered to name.
 
 He boiled pine-needle tea on a battered brass stove and poured two chipped ceramic mugs without asking where I was walking—though when I nodded toward the faint glass towers rising across the fogged river, his expression softened with quiet sorrow.
 
@@ -1618,7 +1626,9 @@ Stranger still was the locked glass gate behind the old turnstile. Instead of a 
 
 Climbing the ten-tier tower took weeks—not because the stairs were long, but because every level was a different quiet museum of machines still trying to obey orders nobody cared about anymore.
 
-Tier Four—the Cryo-Coolant Vaults—breathed thick white fog across frozen steel catwalks where cooling pipes still vented cold mist into empty server aisles. My fingers went clumsy with chill. Above the mist, pale rogue patrol drones banked lazily through the high rafters, stuck on decayed security protocols.
+Tier Four—the Cryo-Coolant Vaults—breathed thick white fog across frozen steel catwalks where cooling pipes still vented cold mist into empty server aisles. Huge frost-rimmed vertical cryo-coolant manifold tanks stood shoulder to shoulder along the risers, their pale cyan sight-glasses glowing dimly behind cracked brass pressure dials. My fingers went clumsy with chill. Above the mist, pale rogue patrol drones banked lazily through the high rafters, stuck on decayed security protocols.
+
+Two corridors short of the flooded library stairs, a heavy municipal walker swept its red lamp straight across the open arch. With no time to climb, I knelt beside Milo—the sleek, quiet tuxedo cat who had shadowed me up the wet stairs since the foundry—and whispered an apology before Blinking directly through him. Golden-cyan static braided us into one sleek silent shape. I padded straight beneath the walker's sweeping beam on four white-tipped paws, slipped through the cracked doorway into Tier Seven, and snapped a second Blink cleanly back into myself behind the mirror-tape server pedestal—a tall walnut-and-steel archive rack stacked with glowing cyan reel-to-reel spools above weathered brass card-catalog drawers.
 
 They ignored ground footsteps completely—armored shells reflecting stray pellets without slowing—until they dove down hard with a sharp whistling whine. I learned fast to watch the red coolant leaks pulsing along their intake rings, wait for the exact split-second before a dive, leap upward toward a humming Capacitor Relay, and knock them clean off course mid-air with the edge of my pack-iron. Not out of hatred. Never out of anger. Just two tired things colliding inside a quiet hall because neither of us knew another way to cross the room.
 
@@ -1880,7 +1890,7 @@ M-09 drifted slightly closer to my shoulder, her wing clicking low.
 
 "I didn't come to break you," I said, my voice sounding tiny inside that huge sunlit room. "I just came to see if anyone was left."
 
-Right beside the third tomato bed, a small movement rustled the dry green leaves. An aging man stood slowly up from a wooden kneeling stool—white hair sparse around his temples, worn flannel shirt patched neatly at both elbows, dirt smudged under every fingernail. He held two cracked glass mason jars filled with pale dried seeds tightly against his chest.
+Right beside the third tomato bed, a small movement rustled the dry green leaves. An aging man stood slowly up from a wooden kneeling stool—white hair sparse around his temples, worn flannel shirt patched neatly at both elbows, dirt smudged under every fingernail. He held two cracked glass mason jars filled with pale dried seeds tightly against his chest. Beside his knee sat the sanctum's arched brass conservatory seed-vault bench, overflowing with bright green sprouts lit by a warm tin lamp and two stacked brown leather notebooks resting cleanly on the corner shelf.
 
 "No cure, child," he murmured warmly—not shocked, not afraid, just deeply, terribly kind. "I kept the labs running eleven years after the last team walked home. Read every genome sequence until my eyes bled dry. There's no lever to pull. No secret switch hiding behind the drywall."
 

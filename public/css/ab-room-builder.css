@@ -1,0 +1,74 @@
+/* Procedural Room Builder Drawer (Test Cell). WebView 74 safe: explicit offsets, no vw/vh. */
+.bb-rb-panel {
+  position: fixed;
+  top: 56px;
+  right: 8px;
+  bottom: 10px;
+  width: 316px;
+  max-width: 92%;
+  z-index: 48;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px;
+  border-radius: 14px;
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  background: rgba(8, 13, 26, 0.94);
+  color: #e2e8f0;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.bb-rb-panel.hidden { display: none; }
+.bb-rb-head { display: flex; align-items: center; gap: 5px; }
+.bb-rb-title { flex: 1 1 auto; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.04em; color: #fef08a; }
+.bb-rb-floors { display: flex; flex-wrap: wrap; gap: 4px; }
+.bb-rb-chip {
+  appearance: none;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.9);
+  color: #cbd5e1;
+  font-size: 0.62rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.bb-rb-chip.is-active { border-color: #fde047; background: rgba(113, 63, 18, 0.92); color: #fef9c3; }
+.bb-rb-sec { font-size: 0.58rem; font-weight: 900; letter-spacing: 0.06em; color: #94a3b8; margin-top: 2px; }
+.bb-rb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.bb-rb-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  padding: 4px 6px; border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(15, 23, 42, 0.85);
+}
+.bb-rb-lbl { font-size: 0.62rem; font-weight: 700; color: #e2e8f0; white-space: nowrap; }
+.bb-rb-step { display: flex; align-items: center; gap: 3px; }
+.bb-rb-num { min-width: 14px; text-align: center; font-size: 0.68rem; font-weight: 900; color: #f8fafc; }
+.bb-rb-btn {
+  appearance: none;
+  min-width: 24px; min-height: 24px; padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  background: rgba(30, 41, 59, 0.92); color: #f8fafc;
+  font-size: 0.64rem; font-weight: 900; cursor: pointer;
+}
+.bb-rb-btn.is-accent { border-color: #34d399; background: rgba(6, 78, 59, 0.92); color: #d1fae5; }
+.bb-rb-btn.is-close { border-color: #f43f5e; background: rgba(76, 5, 25, 0.9); color: #fecdd3; }
+.bb-rb-props { display: flex; flex-direction: column; gap: 4px; }
+.bb-rb-prop {
+  display: flex; align-items: center; gap: 6px; padding: 4px 6px;
+  border-radius: 9px; border: 1px solid rgba(148, 163, 184, 0.2); background: rgba(15, 23, 42, 0.84);
+}
+.bb-rb-prop.is-req { border-color: rgba(250, 204, 21, 0.65); background: rgba(66, 32, 6, 0.42); }
+.bb-rb-thumb { width: 34px; height: 34px; object-fit: contain; border-radius: 6px; background: rgba(30, 41, 59, 0.8); flex: 0 0 auto; }
+.bb-rb-pmeta { flex: 1 1 auto; min-width: 0; }
+.bb-rb-pname { font-size: 0.64rem; font-weight: 800; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-rb-pch { font-size: 0.54rem; color: #94a3b8; }
+.bb-rb-req { padding: 1px 4px; border-radius: 999px; background: #eab308; color: #080c16; font-size: 0.50rem; font-weight: 900; }
+.bb-rb-foot { display: flex; gap: 6px; margin-top: 2px; }
+.bb-rb-foot .bb-rb-btn { flex: 1 1 auto; min-height: 30px; }
+.bb-sb-btn.is-fusion { border-color: #fde047; background: rgba(113, 63, 18, 0.94); color: #fef9c3; }
+@media (max-width: 960px), (max-height: 540px) {
+  .bb-rb-panel { top: 44px; width: 278px; padding: 7px; }
+}
