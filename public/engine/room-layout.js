@@ -555,7 +555,7 @@
         for (let riB = 0; riB < reqs.length; riB += 1) {
           const rp = reqs[riB];
           const spot = findOpenFloorSpot(riB % 2 === 0 ? 370 : ROOM_W - 370, 310 + riB * 140, rp.radius || 44, true);
-          rm.bookProps.push({ id: rp.id, label: rp.label, x: spot.x, y: spot.y, scale: rp.scale || 1.2, radius: rp.radius || 44, localSrc: rp.localSrc, celSrc: rp.celSrc, chapterRef: rp.chapterRef || "", required: true });
+          rm.bookProps.push({ id: rp.id, label: rp.label, x: spot.x, y: spot.y, scale: rp.scale || 1.2, radius: rp.radius || 44, heightM: rp.heightM || 2.0, fillH: rp.fillH || 0.88, localSrc: rp.localSrc, celSrc: rp.celSrc, chapterRef: rp.chapterRef || "", required: true });
         }
       }
 
@@ -616,7 +616,7 @@
         const def = (bpMod && bpMod.getBookPropById && bpMod.getBookPropById(pid)) || { id: pid, label: pid, scale: 1.25, radius: 44, localSrc: "./assets/props/" + pid + ".png", celSrc: "/video-studio/api/cel-sheets/" + pid + "/seed.png" };
         for (let q = 0; q < qty; q += 1) {
           const sp = findSpot(def.radius || 44, 40);
-          rm.bookProps.push({ id: def.id, label: def.label, x: sp.x, y: sp.y, scale: def.scale || 1.25, radius: def.radius || 44, localSrc: def.localSrc, celSrc: def.celSrc, chapterRef: def.chapterRef || "", required: Boolean(def.requiredOnFloors && def.requiredOnFloors.indexOf(fl) >= 0) });
+          rm.bookProps.push({ id: def.id, label: def.label, x: sp.x, y: sp.y, scale: def.scale || 1.25, radius: def.radius || 44, heightM: def.heightM || 2.0, fillH: def.fillH || 0.88, localSrc: def.localSrc, celSrc: def.celSrc, chapterRef: def.chapterRef || "", required: Boolean(def.requiredOnFloors && def.requiredOnFloors.indexOf(fl) >= 0) });
         }
       }
       return { ok: true, seed, floorNum: fl, counts: { platforms: rm.plats.length, pillars: rm.pillars.length, skyAnchors: rm.skyAnchors.length, crates: nCrates, tntBarrels: nTnt, healPads: nHeal, bookProps: rm.bookProps.length } };

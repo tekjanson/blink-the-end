@@ -306,7 +306,9 @@
       }
       const sampled = A.celPlayer.sampleCelClip(celSheet.meta, clipName, clipTime, { speedScale: 1 });
       const bfActive = Boolean(g.bioFusion && g.bioFusion.active);
-      const celH = targetH * (sbHero && sbHero.scaleMult ? sbHero.scaleMult : 1.08);
+      const HS = root.BlinkHeightScale || null;
+      const heroHeightM = sbHero ? (sbHero.heightM || (HS ? HS.getSpriteHeightM(celId, sbHero.family) : 1.65)) : (HS ? HS.getSpriteHeightM(celId, "biped") : 1.65);
+      const celH = HS ? HS.heightMetersToPaintedPx(heroHeightM, sc) : (targetH * (sbHero && sbHero.scaleMult ? sbHero.scaleMult : 1.08));
       if (bfActive) {
         const pulse = 0.85 + Math.sin(t * 14) * 0.15;
         c.save();
@@ -318,7 +320,7 @@
         c.restore();
       }
       drewCel = A.celPlayer.drawCelFrame(c, celSheet, sampled.frame, 0, 30 * sc + glideFloatY, celH, {
-        facing: 1, flash: flash ? 0.8 : 0, normalizeHeight: true, clipName,
+        facing: 1, flash: flash ? 0.8 : 0, normalizeHeight: true, paintedHeight: Boolean(HS), clipName,
         rimColor: bfActive ? "#fde047" : (A.paperRimEnabled ? "#f8f4e8" : ""),
         rimAlpha: bfActive ? 0.96 : (A.paperRimEnabled ? 0.9 : 0),
         rimBlur: bfActive ? 14 : 6,

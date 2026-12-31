@@ -78,7 +78,7 @@
     var s = String(label || id || "").replace(/\s*\(GLB[^)]*\)/i, "").replace(/^CC0\s+/i, "");
     var parts = s.trim().split(/\s+/);
     var out = parts.length > 2 ? parts[parts.length - 1] : s;
-    return out.toUpperCase().slice(0, 12);
+    return out.toUpperCase().slice(0, 14);
   }
 
   function createAbEcosystemAi() {
@@ -193,10 +193,19 @@
     function getTraits(packId, family) {
       var id = String(packId || "");
       var fam = String(family || "quadruped").toLowerCase();
+      var HS = root.BlinkHeightScale || null;
       var sp = traitsById[id];
-      if (sp) return Object.assign({ id: id, family: fam }, sp);
-      var def = familyTraits[fam] || DEFAULT_FAMILY_TRAITS[fam] || DEFAULT_FAMILY_TRAITS.quadruped;
-      return Object.assign({ id: id, family: fam }, def);
+      var base = sp || familyTraits[fam] || DEFAULT_FAMILY_TRAITS[fam] || DEFAULT_FAMILY_TRAITS.quadruped;
+      var out = Object.assign({ id: id, family: fam }, base);
+      if (HS) {
+        var m = HS.getSpriteScaleMetrics(id, fam);
+        out.heightM = m.heightM;
+        out.relativeToMainChar = m.relativeToMainChar;
+        out.scaleMult = m.scaleMult;
+        out.hitRadius = m.hitRadius;
+        out.sizeTier = m.sizeTier;
+      }
+      return out;
     }
 
     function emitSpark(x, y, col, maxR) {
@@ -507,8 +516,10 @@
         var label = shortName(e._sbPack.label, e._sbPack.id) + " · " + e._ecoMood;
         if (e._ecoLink && !e._ecoDead) label += " (" + e._ecoLink.replace(/^HUNTS |^FEARS /, "") + ")";
         var bx = rc.WX(e.x);
+        var HS = root.BlinkHeightScale || null;
         var scM = (e._sbPack && e._sbPack.scaleMult) || 1.0;
-        var by = rc.WY(e.y) - Math.max(46, Math.round(92 * scM * 0.88)) * rc.sc;
+        var paintedH = HS ? HS.heightMetersToPaintedPx((e._sbPack && e._sbPack.heightM) || 1.65, 1) : (80 * scM);
+        var by = rc.WY(e.y) - Math.max(36, Math.round(paintedH + 18)) * rc.sc;
         if (bx < -40 || bx > (rc.W || 1280) + 40 || by < 60 || by > (rc.H || 800) + 20) continue;
         by = Math.max(112, by);
         var tw = ctx.measureText(label).width + 10;

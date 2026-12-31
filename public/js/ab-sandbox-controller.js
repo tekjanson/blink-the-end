@@ -276,7 +276,7 @@
       const fam = info.family || "biped";
       const prof = getProfile(fam, packId);
       const trH = (ecoAi && ecoAi.getTraits) ? ecoAi.getTraits(packId, fam) : {};
-      A._abSandboxHero = { id: packId, label: info.label || packId, family: fam, sourceType: info.sourceType || "vault", scaleMult: trH.scaleMult || prof.scaleMult, speedMult: prof.speedMult, jumpVz: prof.jumpVz, ringCol: prof.ringCol };
+      A._abSandboxHero = { id: packId, label: info.label || packId, family: fam, sourceType: info.sourceType || "vault", heightM: trH.heightM || 1.65, scaleMult: trH.scaleMult || prof.scaleMult, speedMult: prof.speedMult, jumpVz: prof.jumpVz, ringCol: prof.ringCol };
       A._abSandboxManualMove = null;
       A._abSandboxStalk = false;
       if (meta && img) registerIfReady(packId, meta, img);
@@ -295,7 +295,7 @@
       if (cast.length >= 12) cast.shift();
       const uid = nextNpcUid++;
       const tr = (ecoAi && ecoAi.getTraits) ? ecoAi.getTraits(packId, fam) : { maxHp: 120, damage: 24, speed: 140 };
-      const packRec = { uid: uid, id: packId, label: info.label || packId, family: fam, scaleMult: tr.scaleMult || prof.scaleMult, speedMult: prof.speedMult, jumpVz: prof.jumpVz };
+      const packRec = { uid: uid, id: packId, label: info.label || packId, family: fam, heightM: tr.heightM || 1.65, scaleMult: tr.scaleMult || prof.scaleMult, speedMult: prof.speedMult, jumpVz: prof.jumpVz };
       cast.push(packRec);
       A._abSandboxFoe = packRec;
       if (meta && img) registerIfReady(packId, meta, img);
@@ -380,20 +380,15 @@
       if (!biomeObj || !biomeObj.id) return false;
       const list = Array.isArray(propPacks) ? propPacks : [];
       const placements = [];
+      const HS = root.BlinkHeightScale || null;
       if (list.length > 0) {
         const count = Math.min(PROP_RING_SLOTS.length, Math.max(6, list.length * 2));
         for (let i = 0; i < count; i += 1) {
           const prop = list[i % list.length];
           const slot = PROP_RING_SLOTS[i];
           const asset = preloadPropImage(prop, celBaseUrl);
-          placements.push({
-            id: prop.id,
-            label: prop.label || prop.id,
-            x: slot.x,
-            y: slot.y,
-            scale: slot.s,
-            asset,
-          });
+          const pH = prop.heightM || (HS ? HS.getSpriteHeightM(prop.id, "prop") : 2.5);
+          placements.push({ id: prop.id, label: prop.label || prop.id, x: slot.x, y: slot.y, scale: slot.s, heightM: pH, asset });
         }
       }
       A._abSandboxBiome = {
@@ -535,12 +530,13 @@
       const ctx = A.ctx;
       let seq = orderSeq || 0;
       const b = A._abSandboxBiome;
+      const HS = root.BlinkHeightScale || null;
       if (b && Array.isArray(b.placements) && rc) {
         for (let i = 0; i < b.placements.length; i += 1) {
           const p = b.placements[i];
           const sx = rc.WX(p.x);
           const sy = rc.WY(p.y);
-          const dh = 152 * p.scale * rc.sc;
+          const dh = (HS ? HS.heightMetersToPaintedPx(p.heightM || 2.5, rc.sc) : 152 * p.scale * rc.sc) / 0.55;
           depthItems.push({
             kind: "entity", y: p.y, z: 0,
             sxMin: sx - dh * 0.6, sxMax: sx + dh * 0.6, syMin: sy - dh, syMax: sy + 20 * rc.sc, order: seq++,
@@ -633,7 +629,7 @@
       A.engine.setBioFusionListener((bf, prev) => {
         if (bf && bf.active) {
           preFusionHero = A._abSandboxHero || null;
-          A._abSandboxHero = { id: bf.packId, label: bf.label, family: bf.family, sourceType: "fusion", scaleMult: bf.scaleMult || 1.0, speedMult: bf.speedMult || 1.0, jumpVz: bf.jumpVz || 480, ringCol: "#fde047" };
+          A._abSandboxHero = { id: bf.packId, label: bf.label, family: bf.family, sourceType: "fusion", heightM: bf.heightM || 1.65, scaleMult: bf.scaleMult || 1.0, speedMult: bf.speedMult || 1.0, jumpVz: bf.jumpVz || 480, ringCol: "#fde047" };
           ensurePackLoaded(bf.packId, "/video-studio/api/cel-sheets").then(() => renderBar());
         } else {
           A._abSandboxHero = preFusionHero; preFusionHero = null;

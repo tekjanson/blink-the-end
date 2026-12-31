@@ -125,7 +125,7 @@
           '<img class="bb-rb-thumb" src="' + esc(p.localSrc || p.celSrc) + '" alt="' + esc(p.label) + '" />' +
           '<div class="bb-rb-pmeta">' +
             '<div class="bb-rb-pname">' + esc(p.label) + (isReq ? ' <span class="bb-rb-req">REQ</span>' : "") + "</div>" +
-            '<div class="bb-rb-pch">' + esc(p.chapterRef || "") + "</div>" +
+            '<div class="bb-rb-pch">' + esc(p.chapterRef || "") + " · " + Number(p.heightM || 2.0).toFixed(2) + "m</div>" +
           "</div>" +
           '<div class="bb-rb-step">' +
             '<button type="button" class="bb-rb-btn" data-rb-prop="' + esc(p.id) + '" data-rb-delta="-1" aria-label="Remove ' + esc(p.label) + '">-</button>' +
@@ -191,22 +191,25 @@
       var ctx = A.ctx;
       var rm = rc && rc.rm;
       if (!ctx || !rc || !rm || !Array.isArray(rm.bookProps) || !rm.bookProps.length) return seq;
+      var HS = root.BlinkHeightScale || null;
       for (var i = 0; i < rm.bookProps.length; i += 1) {
         var bp = rm.bookProps[i];
         var rec = getPropImage(bp);
         var sx = rc.WX(bp.x), sy = rc.WY(bp.y);
-        var dh = 132 * (bp.scale || 1.2) * rc.sc;
+        var paintedH = HS ? HS.heightMetersToPaintedPx(bp.heightM || 2.0, rc.sc) : (80 * (bp.scale || 1.0) * rc.sc);
+        var dh = paintedH / Math.max(0.25, bp.fillH || 0.88);
+        var footY = sy + 18 * rc.sc;
         (function (prop, px, py, drawH, imgRec) {
           depthItems.push({
             kind: "entity", y: prop.y, z: 0, order: seq++,
             draw: function () {
               ctx.save();
               ctx.fillStyle = "rgba(2,6,23,0.44)";
-              ctx.beginPath(); ctx.ellipse(px, py + 8 * rc.sc, drawH * 0.36, drawH * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.ellipse(px, py + 4 * rc.sc, Math.max(12 * rc.sc, drawH * 0.34), Math.max(4 * rc.sc, drawH * 0.09), 0, 0, Math.PI * 2); ctx.fill();
               if (imgRec && imgRec.ready && imgRec.img && imgRec.img.naturalHeight > 0) {
                 var ar = imgRec.img.naturalWidth / Math.max(1, imgRec.img.naturalHeight);
-                var dw = drawH * Math.max(0.55, Math.min(1.6, ar));
-                ctx.drawImage(imgRec.img, px - dw * 0.5, py - drawH * 0.88, dw, drawH);
+                var dw = drawH * Math.max(0.5, Math.min(1.65, ar));
+                ctx.drawImage(imgRec.img, px - dw * 0.5, py - drawH * 0.93, dw, drawH);
               } else {
                 ctx.fillStyle = "rgba(217,155,82,0.5)";
                 ctx.beginPath(); ctx.arc(px, py - drawH * 0.36, drawH * 0.22, 0, Math.PI * 2); ctx.fill();
@@ -214,7 +217,7 @@
               ctx.restore();
             },
           });
-        })(bp, sx, sy, dh, rec);
+        })(bp, sx, footY, dh, rec);
       }
       return seq;
     }

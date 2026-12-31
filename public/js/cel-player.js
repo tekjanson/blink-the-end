@@ -91,22 +91,58 @@
       if (!meta || !Array.isArray(meta.frames) || !meta.frames.length) {
         return Math.round((meta && meta.frameH ? meta.frameH : 224) * 0.82);
       }
-      const idleFrames = (meta.clips && meta.clips.idle && Array.isArray(meta.clips.idle.frames))
-        ? meta.clips.idle.frames
-        : [];
+      const clips = meta.clips || {};
+      let refFrames = [];
+      if (clips.idle && Array.isArray(clips.idle.frames) && clips.idle.frames.length) {
+        refFrames = clips.idle.frames;
+      } else {
+        const keys = Object.keys(clips);
+        for (let k = 0; k < keys.length; k += 1) {
+          if (/-idle$/i.test(keys[k]) && clips[keys[k]] && Array.isArray(clips[keys[k]].frames)) {
+            refFrames = clips[keys[k]].frames;
+            break;
+          }
+        }
+      }
+      if (!refFrames.length) {
+        const fallbacks = ["swim", "swimming-fast", "views", "walk", "play"];
+        for (let f = 0; f < fallbacks.length; f += 1) {
+          const cf = clips[fallbacks[f]];
+          if (cf && Array.isArray(cf.frames) && cf.frames.length) {
+            refFrames = cf.frames;
+            break;
+          }
+        }
+      }
       const heights = [];
-      for (let i = 0; i < idleFrames.length; i += 1) {
-        const fi = idleFrames[i];
-        const fr = meta.frames[fi];
-        if (fr && Number(fr.h) > 24) heights.push(Number(fr.h));
+      if (refFrames.length) {
+        for (let i = 0; i < refFrames.length; i += 1) {
+          const fr = meta.frames[refFrames[i]];
+          if (fr && Number(fr.h) > 16) heights.push(Number(fr.h));
+        }
       }
       if (!heights.length) {
-        const f0 = meta.frames[0];
-        if (f0 && Number(f0.h) > 24) return Number(f0.h);
+        for (let j = 0; j < meta.frames.length; j += 1) {
+          const fr2 = meta.frames[j];
+          if (fr2 && !fr2.empty && Number(fr2.h) > 16) heights.push(Number(fr2.h));
+        }
+      }
+      if (!heights.length) {
         return Math.round((meta.frameH || 224) * 0.82);
       }
       heights.sort(function (a, b) { return a - b; });
       return heights[Math.floor(heights.length * 0.5)];
+    }
+
+    function getFrameBottomRatio(meta, fi) {
+      const fh = (meta && meta.frameH) || 256;
+      const fr = meta && Array.isArray(meta.frames) ? meta.frames[fi] : null;
+      if (fr) {
+        if (Number(fr.by) > 0) return clamp(Number(fr.by) / fh, 0.72, 0.98);
+        if (Array.isArray(fr.bbox) && Number(fr.bbox[3]) > 0) return clamp(Number(fr.bbox[3]) / fh, 0.72, 0.98);
+        if (Array.isArray(fr.box) && Number(fr.box[3]) > 0) return clamp(Number(fr.box[3]) / fh, 0.72, 0.98);
+      }
+      return meta && meta.anchor ? meta.anchor.y : 0.92;
     }
 
     function getNormalizedScale(sheet, frameIndex, clipHint) {
@@ -188,11 +224,21 @@
       const sy = Math.floor(fi / cols) * fh;
       const o = optsDraw || {};
       const normFactor = o.normalizeHeight ? getNormalizedScale(sheet, fi, o.clipName || "") : 1;
-      const scale = ((Number(drawH) || fh) * normFactor) / fh;
+      let scale;
+      let anchorY;
+      if (o.paintedHeight) {
+        const refH = Number(sheet.refHeight) || computeRefHeight(meta);
+        const contentFill = clamp(refH / Math.max(1, fh), 0.16, 1.0);
+        const cellDrawH = (Number(drawH) || fh) / contentFill;
+        scale = (cellDrawH * normFactor) / fh;
+        anchorY = getFrameBottomRatio(meta, fi);
+      } else {
+        scale = ((Number(drawH) || fh) * normFactor) / fh;
+        anchorY = meta.anchor ? meta.anchor.y : 0.92;
+      }
       const drawW = fw * scale;
       const scaledDrawH = fh * scale;
       const anchorX = meta.anchor ? meta.anchor.x : 0.5;
-      const anchorY = meta.anchor ? meta.anchor.y : 0.92;
       const facing = Number(o.facing) < 0 ? -1 : 1;
       const alpha = o.alpha !== undefined ? clamp(Number(o.alpha), 0, 1) : 1;
       const rot = Number(o.rotation) || 0;
@@ -271,6 +317,8 @@
       requestSheet,
       sampleCelClip,
       getNormalizedScale,
+      getFrameBottomRatio,
+      computeRefHeight,
       drawCelFrame,
       drawCelEffect,
     };

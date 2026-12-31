@@ -105,7 +105,7 @@
       g.enemies = g.enemies.filter((x) => x !== e);
       g.bioFusion = {
         active: true, packId: pk.id, label: pk.label || pk.id, family: pk.family || "quadruped",
-        scaleMult: pk.scaleMult || 1.0, speedMult: pk.speedMult || 1.0, jumpVz: pk.jumpVz || 480,
+        scaleMult: pk.scaleMult || 1.0, heightM: pk.heightM || 1.65, speedMult: pk.speedMult || 1.0, jumpVz: pk.jumpVz || 480,
         hitRadius: e.radius || 28, hp: e.hp, maxHp: e.maxHp || 120, dmg: e.dmg || 26, speed: e.speed || 150,
         npcUid: e.uid, sbPack: pk, timeLeft: 1800, maxDur: 1800,
       };

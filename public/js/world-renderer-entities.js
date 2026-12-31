@@ -185,11 +185,16 @@
                   : (foeSpeed > 16 ? (eSheet.meta.clips.run ? "run" : "walk") : "idle")));
               const isDeadSb = Boolean(e._sbPack && e._ecoDead);
               const eSampled = A.celPlayer.sampleCelClip(eSheet.meta, eClip, isDeadSb ? (e._ecoDeadT || 0) : (g.time + (e.uid || 0) * 0.17), isDeadSb ? { speedScale: 1, loop: false } : { speedScale: 1 });
-              const eDrawH = sbFoe ? (92 * sc * (sbFoe.scaleMult || 1.0)) : (th * 1.15);
+              const HS = root.BlinkHeightScale || null;
+              const eHeightM = (sbFoe && sbFoe.heightM) || (HS ? HS.getSpriteHeightM(enemyCelId, (sbFoe && sbFoe.family) || "biped") : 1.65);
+              const eDrawH = HS ? HS.heightMetersToPaintedPx(eHeightM, sc) : (sbFoe ? (92 * sc * (sbFoe.scaleMult || 1.0)) : (th * 1.15));
               const eAlpha = isDeadSb ? Math.max(0.12, 1 - Math.max(0, ((e._ecoDeadT || 0) - 0.85) / 0.65)) : 1;
               drewEnemyCel = A.celPlayer.drawCelFrame(A.ctx, eSheet, eSampled.frame, 0, ((e.isFlying || e.kind === 11) ? -th * 0.14 : th * 0.24) - (e.z || 0) * sc, eDrawH, {
                 facing: foeCard.scaleX < 0 ? -1 : 1,
                 alpha: eAlpha,
+                paintedHeight: Boolean(HS),
+                normalizeHeight: true,
+                clipName: eClip,
                 flash: e.hitFlash > 0 ? 0.8 : 0,
                 rimColor: A.paperRimEnabled ? "#f8f4e8" : "",
                 rimAlpha: A.paperRimEnabled ? 0.9 : 0,
@@ -199,7 +204,9 @@
           }
           if (!drewEnemyCel && sbFoe) {
             const seedImg = A.abSandbox && A.abSandbox.getSeedImage ? A.abSandbox.getSeedImage(enemyCelId) : null;
-            const eDrawH = 92 * sc * (sbFoe.scaleMult || 1.0);
+            const HS = root.BlinkHeightScale || null;
+            const eHeightM = sbFoe.heightM || (HS ? HS.getSpriteHeightM(enemyCelId, sbFoe.family || "quadruped") : 1.65);
+            const eDrawH = HS ? HS.heightMetersToPaintedPx(eHeightM, sc) : (92 * sc * (sbFoe.scaleMult || 1.0));
             const footY = ((e.isFlying || e.kind === 11) ? -th * 0.14 : th * 0.24) - (e.z || 0) * sc;
             if (seedImg && seedImg.naturalHeight > 0) {
               const ar = seedImg.naturalWidth / Math.max(1, seedImg.naturalHeight);

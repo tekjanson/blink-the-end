@@ -22,7 +22,7 @@
 .bb-rb-panel.hidden { display: none; }
 .bb-rb-head { display: flex; align-items: center; gap: 5px; }
 .bb-rb-title { flex: 1 1 auto; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.04em; color: #fef08a; }
-.bb-rb-floors { display: flex; flex-wrap: wrap; gap: 4px; }
+.bb-rb-floors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .bb-rb-chip {
   appearance: none;
   padding: 3px 7px;

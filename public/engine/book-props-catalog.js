@@ -12,7 +12,11 @@
   // Canonical physical world-building props drawn from The End of Us.
   // Required props spawn automatically on their canonical floors inside decorateRoom3d
   // and appear in the Test Cell procedural Room Builder with `- / N / +` quantity controls.
-  const BOOK_WORLD_PROPS = [
+  // Every prop derives scale & hitRadius from BlinkHeightScale (anchored to hero-marcy = 1.65m).
+  const HS = (typeof globalThis !== "undefined" && globalThis.BlinkHeightScale)
+    || (typeof require === "function" ? (() => { try { return require("./height-scale"); } catch (e) { return null; } })() : null);
+
+  const RAW_BOOK_WORLD_PROPS = [
     {
       id: "prop-book-yellow-bus",
       label: "Mrs. Miller's Bus",
@@ -20,8 +24,8 @@
       requiredOnFloors: [1],
       chapterRef: "Ch. 4 · Wetware",
       biome: "boston-industrial",
-      scale: 1.55,
-      radius: 62,
+      heightM: 3.10,
+      fillH: 0.77,
       localSrc: "./assets/props/prop-book-yellow-bus.png",
       celSrc: "/video-studio/api/cel-sheets/prop-book-yellow-bus/seed.png",
     },
@@ -32,8 +36,8 @@
       requiredOnFloors: [],
       chapterRef: "Ch. 3 · Eighteen",
       biome: "boston-industrial",
-      scale: 0.72,
-      radius: 30,
+      heightM: 0.14,
+      fillH: 1.00,
       localSrc: "./assets/props/prop-cookie-tin-plinth.png",
       celSrc: "",
     },
@@ -44,8 +48,8 @@
       requiredOnFloors: [],
       chapterRef: "Ch. 14 · Chess by Candlelight",
       biome: "boston-industrial",
-      scale: 0.95,
-      radius: 38,
+      heightM: 0.95,
+      fillH: 1.00,
       localSrc: "./assets/props/prop-arthur-bench.png",
       celSrc: "",
     },
@@ -56,8 +60,8 @@
       requiredOnFloors: [3],
       chapterRef: "Ch. 15 · Foundry Detour",
       biome: "boston-industrial",
-      scale: 1.38,
-      radius: 48,
+      heightM: 3.20,
+      fillH: 0.88,
       localSrc: "./assets/props/prop-book-welding-arm.png",
       celSrc: "/video-studio/api/cel-sheets/prop-book-welding-arm/seed.png",
     },
@@ -68,8 +72,8 @@
       requiredOnFloors: [],
       chapterRef: "Ch. 15 · Foundry Detour",
       biome: "boston-industrial",
-      scale: 0.78,
-      radius: 28,
+      heightM: 0.90,
+      fillH: 1.00,
       localSrc: "./assets/props/prop-oil-drum.png",
       celSrc: "",
     },
@@ -80,8 +84,8 @@
       requiredOnFloors: [4],
       chapterRef: "Ch. 7 & 21 · Mercy Vault",
       biome: "cyber-server-vault",
-      scale: 1.32,
-      radius: 44,
+      heightM: 2.50,
+      fillH: 0.88,
       localSrc: "./assets/props/prop-book-cryo-tank.png",
       celSrc: "/video-studio/api/cel-sheets/prop-book-cryo-tank/seed.png",
     },
@@ -92,8 +96,8 @@
       requiredOnFloors: [],
       chapterRef: "Ch. 7 · What Machines Forgot",
       biome: "cyber-server-vault",
-      scale: 0.96,
-      radius: 36,
+      heightM: 1.85,
+      fillH: 1.00,
       localSrc: "./assets/props/prop-clinic-kiosk.png",
       celSrc: "",
     },
@@ -104,8 +108,8 @@
       requiredOnFloors: [5],
       chapterRef: "Ch. 17 · Caretaker of Circuits",
       biome: "cyber-server-vault",
-      scale: 1.24,
-      radius: 44,
+      heightM: 2.10,
+      fillH: 0.88,
       localSrc: "./assets/props/prop-book-brass-orrery.png",
       celSrc: "/video-studio/api/cel-sheets/prop-book-brass-orrery/seed.png",
     },
@@ -116,8 +120,8 @@
       requiredOnFloors: [7],
       chapterRef: "Ch. 21 · Mirror Archive",
       biome: "cyber-server-vault",
-      scale: 1.34,
-      radius: 44,
+      heightM: 2.30,
+      fillH: 0.88,
       localSrc: "./assets/props/prop-book-mirror-rack.png",
       celSrc: "/video-studio/api/cel-sheets/prop-book-mirror-rack/seed.png",
     },
@@ -128,8 +132,8 @@
       requiredOnFloors: [],
       chapterRef: "Ch. 18 · Tin and Twine",
       biome: "boston-industrial",
-      scale: 1.15,
-      radius: 46,
+      heightM: 2.20,
+      fillH: 1.00,
       localSrc: "./assets/props/prop-salvage-stall.png",
       celSrc: "",
     },
@@ -140,12 +144,21 @@
       requiredOnFloors: [10],
       chapterRef: "Ch. 25 & Epilogue",
       biome: "new-england-forest",
-      scale: 1.34,
-      radius: 48,
+      heightM: 1.25,
+      fillH: 0.88,
       localSrc: "./assets/props/prop-book-seed-vault.png",
       celSrc: "/video-studio/api/cel-sheets/prop-book-seed-vault/seed.png",
     },
   ];
+
+  const BOOK_WORLD_PROPS = RAW_BOOK_WORLD_PROPS.map(function (p) {
+    const h = HS ? HS.getSpriteHeightM(p.id, "prop") : p.heightM;
+    return Object.assign({}, p, {
+      heightM: h,
+      scale: HS ? HS.heightMetersToScale(h) : Number((h / 1.65).toFixed(3)),
+      radius: HS ? HS.heightMetersToHitRadius(h) : 44,
+    });
+  });
 
   function getBookPropById(id) {
     for (let i = 0; i < BOOK_WORLD_PROPS.length; i += 1) {
