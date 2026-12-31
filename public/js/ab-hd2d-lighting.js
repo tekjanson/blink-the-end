@@ -111,6 +111,9 @@
     var texCache = new Map();
     var glFailed = false;
     var enabled = true;
+    var isSoftGl = false;
+    var lastRoomRenderMs = 0;
+    var lastRoomKey = "";
     var OUT_W = 1280;
     var OUT_H = 720;
 
@@ -156,6 +159,11 @@
         for (var i = 0; i < names.length; i += 1) {
           uniforms[names[i]] = gl.getUniformLocation(prog, names[i]);
         }
+        try {
+          var dbg = gl.getExtension("WEBGL_debug_renderer_info");
+          var rend = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : String(gl.getParameter(gl.RENDERER) || "");
+          isSoftGl = /swiftshader|llvmpipe|software|subzero/i.test(rend);
+        } catch (e2) { isSoftGl = false; }
         return true;
       } catch (e) {
         glFailed = true;
@@ -221,6 +229,14 @@
       var bgImg = roomEntry && roomEntry.bgImg;
       if (!bgImg) return null;
       if (!enabled || !ensureGl()) return bgImg;
+      var nowMs = Date.now();
+      var rk = String(roomEntry.id || "");
+      // Avoid saturating main thread on software WebGL2 (SwiftShader/llvmpipe) while keeping hardware GPUs crisp
+      if (lastRoomKey === rk && (nowMs - lastRoomRenderMs) < (isSoftGl ? 1000 : 16)) {
+        return glCanvas;
+      }
+      lastRoomKey = rk;
+      lastRoomRenderMs = nowMs;
       var rm = roomEntry.map || {};
       var rw = rm.roomW || 1920;
       var rh = rm.roomH || 1080;

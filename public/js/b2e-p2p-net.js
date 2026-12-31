@@ -169,7 +169,7 @@
     var onHost = typeof o.onHost === "function" ? o.onHost : function () {};
     var onPacket = typeof o.onPacket === "function" ? o.onPacket : function () {};
 
-    var active = false, mySlot = -1, lastHeartbeat = 0;
+    var active = false, mySlot = -1, lastHeartbeat = 0, polling = false;
     var pollTimer = null, pingTimer = null, hndKey = null, bc = null;
     var statusText = "READY", lastError = "", isHost = true, hostId = peerId;
     var connectionType = mode === "local" ? "local" : "direct";
@@ -403,7 +403,8 @@
         .catch(function (err) { emitStatus("SIGNAL ERR", err && err.message ? err.message : String(err)); });
     }
     function pollSignal() {
-      if (!active || mode === "local" || !signal) return Promise.resolve();
+      if (!active || mode === "local" || !signal || polling) return Promise.resolve();
+      polling = true;
       return signal.readRange(roomId, SIG_RANGE).then(function (rows) {
         var col = [];
         for (var i = 0; i < MAX_SLOTS * BLOCK_SIZE; i += 1) col.push(rows && rows[i] && rows[i][0] ? String(rows[i][0]) : "");
@@ -448,7 +449,8 @@
         return work.then(function () {
           if (connectedPeerIds().length === 0 && statusText !== "RETRYING RELAY...") emitStatus("WAITING FOR FRIENDS");
         });
-      }).catch(function (err) { emitStatus("SIGNAL ERR", err && err.message ? err.message : String(err)); });
+      }).catch(function (err) { emitStatus("SIGNAL ERR", err && err.message ? err.message : String(err)); })
+        .then(function () { polling = false; });
     }
     function start() {
       if (active) return Promise.resolve(getSnapshot());

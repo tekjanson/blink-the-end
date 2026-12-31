@@ -140,6 +140,7 @@
     var u = {};
     var texCache = new Map();
     var failed = false;
+    var isSoftGl = false;
     var OUT_SZ = 256;
 
     function compile(type, src) {
@@ -182,6 +183,11 @@
         gl.bindVertexArray(null);
         var names = ["uAlbedo", "uNormal", "uFrameUv", "uNormUv", "uHasNormal", "uFlipX", "uActorPos", "uAmbient", "uLightCount", "uLightPos", "uLightCol", "uRimStrength"];
         for (var i = 0; i < names.length; i += 1) u[names[i]] = gl.getUniformLocation(prog, names[i]);
+        try {
+          var dbg = gl.getExtension("WEBGL_debug_renderer_info");
+          var rend = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : String(gl.getParameter(gl.RENDERER) || "");
+          isSoftGl = /swiftshader|llvmpipe|software|subzero/i.test(rend);
+        } catch (e2) { isSoftGl = false; }
         return true;
       } catch (e) {
         failed = true;
@@ -226,7 +232,7 @@
     }
 
     function relightSpriteFrame(sheetId, sheetImg, normalImg, sx, sy, sw, sh, opts) {
-      if (!sheetImg || !ensureGl()) return null;
+      if (!sheetImg || !ensureGl() || isSoftGl) return null;
       var iw = sheetImg.naturalWidth || sheetImg.width || sw;
       var ih = sheetImg.naturalHeight || sheetImg.height || sh;
       if (iw < 1 || ih < 1 || sw < 1 || sh < 1) return null;

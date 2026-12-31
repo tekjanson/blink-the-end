@@ -548,6 +548,7 @@
       openPartyDrawer: openPartyDrawer, buildInviteUrl: buildInviteUrl,
       parseCoopQuery: parseCoopQuery, parseJoinInput: parseJoinInput,
       getStatus: function () { return Object.assign({}, lastStatus); },
+      getPeerList: function () { return peerList.slice(); },
       getPeerCount: function () { return remoteStates.size; },
     };
   };
