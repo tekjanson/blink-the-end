@@ -194,6 +194,23 @@
               });
             }
           }
+          if (!drewEnemyCel && sbFoe) {
+            const seedImg = A.abSandbox && A.abSandbox.getSeedImage ? A.abSandbox.getSeedImage(enemyCelId) : null;
+            const eDrawH = th * (sbFoe.scaleMult || 1.15);
+            const footY = ((e.isFlying || e.kind === 11) ? -th * 0.14 : th * 0.24) - (e.z || 0) * sc;
+            if (seedImg && seedImg.naturalHeight > 0) {
+              const ar = seedImg.naturalWidth / Math.max(1, seedImg.naturalHeight);
+              const dw = eDrawH * Math.max(0.45, Math.min(1.85, ar));
+              A.ctx.save();
+              A.ctx.translate(0, footY);
+              if (foeCard.scaleX < 0) A.ctx.scale(-1, 1);
+              A.ctx.drawImage(seedImg, -dw * 0.5, -eDrawH * 0.92, dw, eDrawH);
+              A.ctx.restore();
+            } else {
+              A.drawRingOn(A.ctx, 0, footY - eDrawH * 0.12, e.radius * 0.95 * sc, "#38bdf8", 0.55, 2 * sc);
+            }
+            drewEnemyCel = true;
+          }
           if (!drewEnemyCel) {
             const enemyPaperOpts = A.paperSpriteRenderer ? { renderer: A.paperSpriteRenderer, paperRim: A.paperRimEnabled, rimPx: e.kind >= 7 ? 4 : 3, rimColor: "#f8f4e8", edgeDarken: foeCard.edgeDarken } : null;
             if (!A.sprites.drawAnimFrame(A.ctx, spKey, stateFi, th, e.hitFlash > 0, foeCard.scaleX < 0, 4, null, enemyPaperOpts)) {

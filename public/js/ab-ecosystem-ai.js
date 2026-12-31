@@ -179,10 +179,11 @@
           var dx = o.x - e.x;
           var dy = o.y - e.y;
           var d = Math.hypot(dx, dy) || 0.01;
-          if (d < 86) {
-            var push = (86 - d) / 86;
-            sepX -= (dx / d) * push * 185;
-            sepY -= (dy / d) * push * 185;
+          var sepR = listMatches(eco.hunts, B.id, B.fam) ? 105 : 175;
+          if (d < sepR) {
+            var push = (sepR - d) / sepR;
+            sepX -= (dx / d) * push * 235;
+            sepY -= (dy / d) * push * 235;
           }
           if (d <= eco.sight) {
             if (listMatches(eco.fears, B.id, B.fam) && d < threatD) { threatD = d; threat = { x: o.x, y: o.y, ent: o, id: B.id, d: d }; }
@@ -195,9 +196,9 @@
         var pdx = g.px - e.x;
         var pdy = g.py - e.y;
         var pd = Math.hypot(pdx, pdy) || 0.01;
-        if (pd < 80) {
-          sepX -= (pdx / pd) * ((80 - pd) / 80) * 120;
-          sepY -= (pdy / pd) * ((80 - pd) / 80) * 120;
+        if (pd < 125) {
+          sepX -= (pdx / pd) * ((125 - pd) / 125) * 160;
+          sepY -= (pdy / pd) * ((125 - pd) / 125) * 160;
         }
         if (pd <= eco.sight) {
           if (listMatches(eco.fears, playerId, playerFam) && pd < threatD) { threatD = pd; threat = { x: g.px, y: g.py, ent: null, id: playerId, d: pd }; }
@@ -335,6 +336,7 @@
       ctx.font = "800 " + Math.max(9, Math.round(10 * rc.sc)) + "px ui-monospace, monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      var placed = [];
       for (i = 0; i < enemies.length; i += 1) {
         e = enemies[i];
         if (!e || !e._sbPack || !e._ecoMood) continue;
@@ -343,6 +345,19 @@
         var by = rc.WY(e.y) - (92 + (e.z || 0)) * rc.sc;
         var tw = ctx.measureText(label).width + 10;
         var th = Math.max(15, Math.round(16 * rc.sc));
+        for (var bump = 0; bump < 4; bump += 1) {
+          var hit = false;
+          for (var pk = 0; pk < placed.length; pk += 1) {
+            var p = placed[pk];
+            if (Math.abs(bx - p.x) < (tw + p.w) * 0.52 && Math.abs(by - p.y) < th + 4) {
+              hit = true;
+              break;
+            }
+          }
+          if (!hit) break;
+          by -= (th + 5);
+        }
+        placed.push({ x: bx, y: by, w: tw, h: th });
         ctx.fillStyle = "rgba(6, 10, 20, 0.80)";
         ctx.fillRect(bx - tw * 0.5, by - th * 0.5, tw, th);
         ctx.strokeStyle = e._ecoMoodCol || "#94a3b8";

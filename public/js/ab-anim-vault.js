@@ -103,25 +103,44 @@
       if (!state.selectedOmniId && omnis.length) state.selectedOmniId = omnis[0].id;
       state.loaded = true;
       state.loading = false;
-      ensureSheet(state.sideAId);
-      ensureSheet(state.sideBId);
+      if (state.inspecting) {
+        ensureSheet(state.sideAId);
+        ensureSheet(state.sideBId);
+      }
       if (state.selectedOmniId) ensureOmniProfile(state.selectedOmniId);
       render();
     }
 
-    async function ensureSheet(packId) {
-      if (!packId || state.sheetCache.has(packId)) return state.sheetCache.get(packId) || null;
-      state.sheetCache.set(packId, { loading: true });
-      const meta = await fetchJson(state.celBaseUrl + "/" + encodeURIComponent(packId) + "/" + encodeURIComponent(packId) + "-cel12.json");
-      if (!meta || !meta.image) { state.sheetCache.set(packId, { error: true }); return null; }
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      const rec = { meta, img, ready: false };
-      img.onload = () => { rec.ready = true; if (state.open && state.tab === "cel" && state.inspecting) renderStageCards(); };
-      img.onerror = () => { rec.error = true; };
-      img.src = state.celBaseUrl + "/" + encodeURIComponent(packId) + "/" + encodeURIComponent(meta.image);
+    function ensureSheet(packId) {
+      if (!packId) return Promise.resolve(null);
+      const existing = state.sheetCache.get(packId);
+      if (existing) return existing.promise || Promise.resolve(existing);
+      const rec = { loading: true, ready: false, meta: null, img: null, error: false, promise: null };
+      rec.promise = fetchJson(state.celBaseUrl + "/" + encodeURIComponent(packId) + "/" + encodeURIComponent(packId) + "-cel12.json")
+        .then((meta) => {
+          if (!meta || !meta.image) { rec.loading = false; rec.error = true; return null; }
+          rec.meta = meta;
+          return new Promise((resolve) => {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            rec.img = img;
+            img.onload = () => {
+              rec.loading = false;
+              rec.ready = true;
+              if (!A.celPlayer && root.PocketCelPlayer && root.PocketCelPlayer.createCelPlayer) {
+                A.celPlayer = root.PocketCelPlayer.createCelPlayer({ baseUrl: "./assets/cel-sheets" });
+              }
+              if (A.celPlayer && A.celPlayer.registerSheet) A.celPlayer.registerSheet(packId, meta, img);
+              if (state.open && state.tab === "cel" && state.inspecting) renderStageCards();
+              resolve(rec);
+            };
+            img.onerror = () => { rec.loading = false; rec.error = true; resolve(null); };
+            img.src = state.celBaseUrl + "/" + encodeURIComponent(packId) + "/" + encodeURIComponent(meta.image);
+          });
+        })
+        .catch(() => { rec.loading = false; rec.error = true; return null; });
       state.sheetCache.set(packId, rec);
-      return rec;
+      return rec.promise;
     }
 
     async function ensureOmniProfile(omniId) {
@@ -568,7 +587,8 @@
       state.compareMode = !isCompactViewport();
       const btn = getEl("btnAbVault"); if (btn) btn.classList.add("bb-ab-on");
       render();
-      if (!state.loaded) loadData(); else { ensureSheet(state.sideAId); ensureSheet(state.sideBId); }
+      if (!state.loaded) loadData();
+      else if (state.inspecting) { ensureSheet(state.sideAId); ensureSheet(state.sideBId); }
       return true;
     }
 
@@ -584,6 +604,7 @@
       get active() { return state.open; },
       open, close, toggle: () => (state.open ? close() : open()),
       reload: () => { state.loaded = false; return loadData(); },
+      getSheet: (id) => state.sheetCache.get(id) || null,
       getAllPacks,
       getState: () => ({ open: state.open, tab: state.tab, inspecting: state.inspecting, thumbMode: state.thumbMode, liveConnected: state.liveConnected, sideAId: state.sideAId, sideBId: state.sideBId, packCount: getAllPacks().length, creatureCount: getCreaturePacks().length, omniCount: getOmniEntries().length, movesetCount: ((state.graph && state.graph.movesets) || []).length }),
     };

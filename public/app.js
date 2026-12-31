@@ -97,7 +97,7 @@
   if (A.devMode && A.devMode.isEnabled && A.devMode.isEnabled() && window.location && window.location.search) {
     const qs = String(window.location.search);
     if (/[?&]vault=1\b/i.test(qs) && A.abTestCell && A.abAnimVault) {
-      A.abTestCell.open();
+      A.abTestCell.open({ deferPreload: true });
       A.abAnimVault.open();
     } else if (/[?&]ab=1\b/i.test(qs) && A.abTestCell) {
       A.abTestCell.open();

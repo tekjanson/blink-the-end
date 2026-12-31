@@ -188,10 +188,8 @@
       if (!A.celPlayer && root.PocketCelPlayer && root.PocketCelPlayer.createCelPlayer) {
         A.celPlayer = root.PocketCelPlayer.createCelPlayer({ baseUrl: "./assets/cel-sheets" });
       }
-      if (A.celPlayer && A.celPlayer.requestSheet) {
-        ["hero-marcy", "hero-arthur", "hero-lexi", "hero-miller", "fx-slash-arc", "fx-blink-burst",
-          "enemy-swarmer", "enemy-brute", "enemy-charger", "enemy-sniper",
-          "enemy-sky-striker", "enemy-dive-hawk", "enemy-elite", "enemy-orbiter"].forEach((id) => A.celPlayer.requestSheet(id));
+      if (A.celPlayer && A.celPlayer.requestSheet && !o.deferPreload) {
+        ["hero-marcy", "fx-slash-arc", "fx-blink-burst"].forEach((id) => A.celPlayer.requestSheet(id));
       }
       if (A.abSatNoon && A.abSatNoon.preload) A.abSatNoon.preload();
       P.spawnFoePreset(A, curFoe().id);
@@ -330,7 +328,7 @@
       A.ctx.save();
       A.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (isFull) {
-        if (!A._abSandboxHero && !A._abSandboxBiome) {
+        if (!A._abSandboxHero && !A._abSandboxBiome && !(A._abSandboxCast && A._abSandboxCast.length)) {
           const pillParts = ["FULL VIEW", "PLAYABLE"];
           if (state.paused) pillParts.unshift("PAUSED");
           else if (Math.abs(state.zoom - 1) > 0.04) pillParts.push(fmtZoom(state.zoom) + " ZOOM");

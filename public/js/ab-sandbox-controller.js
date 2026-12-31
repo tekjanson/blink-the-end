@@ -80,14 +80,9 @@
 
   root.BlinkClient.attachAbSandboxController = function attachAbSandboxController(A) {
     const getEl = (id) => (typeof document !== "undefined" ? document.getElementById(id) : null);
-    const ringPulses = [];
-    const propImgCache = new Map();
-    const ecoAi = (root.BlinkClient.EcosystemAi && root.BlinkClient.EcosystemAi.createAbEcosystemAi)
-      ? root.BlinkClient.EcosystemAi.createAbEcosystemAi()
-      : null;
-    let moveBanner = "";
-    let moveBannerT = 0;
-    let nextNpcUid = 9200;
+    const ringPulses = [], propImgCache = new Map(), seedImgCache = new Map(), loadingPacks = new Map();
+    const ecoAi = (root.BlinkClient.EcosystemAi && root.BlinkClient.EcosystemAi.createAbEcosystemAi) ? root.BlinkClient.EcosystemAi.createAbEcosystemAi() : null;
+    let moveBanner = "", moveBannerT = 0, nextNpcUid = 9200;
     A._abSandboxCast = Array.isArray(A._abSandboxCast) ? A._abSandboxCast : [];
 
     function ensureCelPlayer() {
@@ -107,18 +102,37 @@
       return cp.isSheetReady(packId);
     }
 
+    function preloadSeedImage(packId, celBaseUrl) {
+      if (!packId || seedImgCache.has(packId)) return seedImgCache.get(packId) || null;
+      if (typeof Image !== "function") return null;
+      const base = String(celBaseUrl || "/video-studio/api/cel-sheets").replace(/\/+$/, "");
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      const rec = { img, ready: false };
+      img.onload = () => { rec.ready = true; };
+      img.src = base + "/" + encodeURIComponent(packId) + "/seed.png";
+      seedImgCache.set(packId, rec);
+      return rec;
+    }
+
+    function getSeedImage(packId) {
+      const rec = packId && seedImgCache.get(packId);
+      return rec && rec.ready && rec.img && rec.img.naturalHeight > 0 ? rec.img : null;
+    }
+
     function ensurePackLoaded(packId, celBaseUrl, meta, img) {
       const cp = ensureCelPlayer();
       if (!cp || !packId) return Promise.resolve(false);
-      if (meta && img) {
-        cp.registerSheet(packId, meta, img);
-        return Promise.resolve(true);
-      }
+      preloadSeedImage(packId, celBaseUrl);
+      if (meta && img) { cp.registerSheet(packId, meta, img); return Promise.resolve(true); }
       if (cp.isSheetReady(packId)) return Promise.resolve(true);
+      const v = A.abAnimVault && A.abAnimVault.getSheet ? A.abAnimVault.getSheet(packId) : null;
+      if (v && v.ready && v.meta && v.img) { cp.registerSheet(packId, v.meta, v.img); return Promise.resolve(true); }
+      if (loadingPacks.has(packId)) return loadingPacks.get(packId);
       const base = String(celBaseUrl || "/video-studio/api/cel-sheets").replace(/\/+$/, "");
       if (typeof fetch !== "function" || typeof Image !== "function") return Promise.resolve(false);
       const jsonUrl = base + "/" + encodeURIComponent(packId) + "/" + encodeURIComponent(packId) + "-cel12.json";
-      return fetch(jsonUrl, { cache: "no-cache" })
+      const p = fetch(jsonUrl, { cache: "no-cache" })
         .then((r) => (r && r.ok ? r.json() : null))
         .then((m) => {
           if (!m || !m.image) return false;
@@ -130,7 +144,10 @@
             im.src = base + "/" + encodeURIComponent(packId) + "/" + encodeURIComponent(m.image);
           });
         })
-        .catch(() => false);
+        .catch(() => false)
+        .then((ok) => { loadingPacks.delete(packId); return ok; });
+      loadingPacks.set(packId, p);
+      return p;
     }
 
     function getAvailableMoves(packId) {
@@ -294,10 +311,10 @@
         const g = A.engine.state;
         const rw = (A.content && A.content.ROOM_W) || 1920;
         const rh = (A.content && A.content.ROOM_H) || 1080;
-        const ang = (cast.length - 1) * 1.15;
-        const rad = 220 + (cast.length % 3) * 95;
-        const sx = Math.max(240, Math.min(rw - 240, rw * 0.5 + Math.cos(ang) * rad));
-        const sy = Math.max(280, Math.min(rh - 260, rh * 0.55 + Math.sin(ang) * (rad * 0.58)));
+        const ang = (cast.length - 1) * 2.39996;
+        const rad = 320 + ((cast.length - 1) % 3) * 130;
+        const sx = Math.max(220, Math.min(rw - 220, rw * 0.5 + Math.cos(ang) * rad));
+        const sy = Math.max(260, Math.min(rh - 240, rh * 0.54 + Math.sin(ang) * (rad * 0.52)));
         const existing = (g.enemies || []).filter((e) => e && e._sbPack);
         g.enemies = existing;
         g.enemies.push({
@@ -623,6 +640,6 @@
       });
     }
 
-    A.abSandbox = { resolveClipForState, getAvailableMoves, getProfile, setPlayableHero, setSandboxFoe, addSandboxNpc, removeSandboxNpc, spawnEcosystemPreset, enterEcosystemCell, clearNpcs, setSandboxBiome, triggerMove, step, drawBiomeBackdrop, pushBiomeProps, renderBar, clearHero, clearFoe, clearBiome, clearAll };
+    A.abSandbox = { resolveClipForState, getAvailableMoves, getProfile, getSeedImage, setPlayableHero, setSandboxFoe, addSandboxNpc, removeSandboxNpc, spawnEcosystemPreset, enterEcosystemCell, clearNpcs, setSandboxBiome, triggerMove, step, drawBiomeBackdrop, pushBiomeProps, renderBar, clearHero, clearFoe, clearBiome, clearAll };
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

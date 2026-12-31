@@ -41,16 +41,50 @@
 
   function createAbVaultThumbs(opts) {
     var cfg = opts || {};
+    var MAX_CONCURRENT = 2;
     var visibleIds = new Set();
     var canvasesByPack = new Map();
+    var loadQueue = [];
+    var queued = new Set();
+    var inFlight = new Set();
     var observer = null;
     var lastDrawMs = 0;
+
+    function isReady(pid) {
+      var rec = cfg.getSheet ? cfg.getSheet(pid) : null;
+      return Boolean(rec && rec.ready);
+    }
+
+    function pumpQueue() {
+      while (inFlight.size < MAX_CONCURRENT && loadQueue.length > 0) {
+        var pid = loadQueue.shift();
+        queued.delete(pid);
+        if (!visibleIds.has(pid) || isReady(pid) || inFlight.has(pid)) continue;
+        inFlight.add(pid);
+        (function (id) {
+          var done = function () {
+            inFlight.delete(id);
+            pumpQueue();
+          };
+          Promise.resolve(cfg.ensureSheet ? cfg.ensureSheet(id) : null).then(done, done);
+        })(pid);
+      }
+    }
+
+    function enqueue(pid) {
+      if (!pid || isReady(pid) || inFlight.has(pid) || queued.has(pid)) return;
+      queued.add(pid);
+      loadQueue.push(pid);
+      pumpQueue();
+    }
 
     function disconnect() {
       if (observer && typeof observer.disconnect === "function") {
         observer.disconnect();
       }
       observer = null;
+      loadQueue.length = 0;
+      queued.clear();
       visibleIds.clear();
       canvasesByPack.clear();
     }
@@ -75,21 +109,21 @@
             if (!tid) continue;
             if (ent.isIntersecting) {
               visibleIds.add(tid);
-              if (cfg.ensureSheet) cfg.ensureSheet(tid);
+              enqueue(tid);
             } else {
               visibleIds.delete(tid);
             }
           }
-        }, { root: cfg.getScrollRoot ? cfg.getScrollRoot() : null, rootMargin: "160px 0px" });
+        }, { root: cfg.getScrollRoot ? cfg.getScrollRoot() : null, rootMargin: "24px 0px" });
         canvasesByPack.forEach(function (canvasEl) {
           observer.observe(canvasEl);
         });
       } else {
         var count = 0;
         canvasesByPack.forEach(function (_, pid) {
-          if (count < 24) {
+          if (count < 12) {
             visibleIds.add(pid);
-            if (cfg.ensureSheet) cfg.ensureSheet(pid);
+            enqueue(pid);
           }
           count += 1;
         });
