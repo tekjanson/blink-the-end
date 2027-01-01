@@ -87,8 +87,8 @@
     };
   }
 
-  // Row 33: Screen orientation lock ("landscape" default, "portrait", or "auto")
-  A.orientationPref = "landscape";
+  // Native OS Portrait / Landscape rotation (v3.0.69 — zero fake CSS stage spinning)
+  A.orientationPref = "auto";
   A.stageRotated = "";
   A.rawViewW = 0;
   A.rawViewH = 0;
@@ -111,7 +111,7 @@
   }
 
   function applyOrientationPref() {
-    const mode = (A.orientationPref === "portrait" || A.orientationPref === "auto") ? A.orientationPref : "landscape";
+    const mode = (A.orientationPref === "portrait" || A.orientationPref === "landscape") ? A.orientationPref : "auto";
     if (window.PocketDisplay && typeof window.PocketDisplay.setOrientation === "function") {
       try { window.PocketDisplay.setOrientation(mode); } catch (e) {}
     } else if (window.screen && window.screen.orientation) {
@@ -135,8 +135,6 @@
   }
 
   function toStagePoint(clientX, clientY) {
-    if (A.stageRotated === "landscape") return { x: clientY, y: A.rawViewW - clientX };
-    if (A.stageRotated === "portrait") return { x: A.rawViewH - clientY, y: clientX };
     const rect = A.canvas.getBoundingClientRect();
     return { x: clientX - rect.left, y: clientY - rect.top };
   }
@@ -147,40 +145,20 @@
     const rawH = Math.max(240, Math.floor((vv && vv.height) ? vv.height : (window.innerHeight || document.documentElement.clientHeight || 480)));
     A.rawViewW = rawW;
     A.rawViewH = rawH;
-    const isCoarsePhone = ((window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || Boolean(A.touchSeen)) && Math.min(rawW, rawH) <= 520;
+    // Always respect native viewport geometry — never fake-rotate DOM/canvas with CSS!
     let rot = "";
-    if (!window.PocketDisplay && isCoarsePhone) {
-      if (A.orientationPref === "landscape" && rawH > rawW * 1.15) rot = "landscape";
-      else if (A.orientationPref === "portrait" && rawW > rawH * 1.15) rot = "portrait";
-    }
     A.stageRotated = rot;
-    if (rot) {
-      A.viewW = rawH;
-      A.viewH = rawW;
-    } else {
-      A.viewW = rawW;
-      A.viewH = rawH;
-    }
+    A.viewW = rawW;
+    A.viewH = rawH;
     const stageEl = A.canvas ? A.canvas.closest(".bb-stage") : null;
-    document.documentElement.classList.toggle("bb-rot-landscape", rot === "landscape");
-    document.documentElement.classList.toggle("bb-rot-portrait", rot === "portrait");
-    if (stageEl) {
-      stageEl.classList.toggle("bb-rot-landscape", rot === "landscape");
-      stageEl.classList.toggle("bb-rot-portrait", rot === "portrait");
-    }
+    document.documentElement.classList.remove("bb-rot-landscape", "bb-rot-portrait");
+    if (stageEl) stageEl.classList.remove("bb-rot-landscape", "bb-rot-portrait");
     try {
       const rs = document.documentElement.style;
       rs.setProperty("--bb-stage-w", A.viewW + "px");
       rs.setProperty("--bb-stage-h", A.viewH + "px");
     } catch (e) {}
-    const rawSa = readSafeInsets();
-    if (rot === "landscape") {
-      A.safeInsets = { top: rawSa.right, right: rawSa.bottom, bottom: rawSa.left, left: rawSa.top };
-    } else if (rot === "portrait") {
-      A.safeInsets = { top: rawSa.left, right: rawSa.top, bottom: rawSa.right, left: rawSa.bottom };
-    } else {
-      A.safeInsets = rawSa;
-    }
+    A.safeInsets = readSafeInsets();
     // Smart DPR cap: 1x only on low-res handheld apps (e.g. Retroid 640x480), crisp Retina <=2x elsewhere
     const isLowResHandheld = A.isStandaloneApp && A.viewW <= 680 && A.viewH <= 500;
     A.dpr = isLowResHandheld ? 1 : Math.min(2, window.devicePixelRatio || 1);

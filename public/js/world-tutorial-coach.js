@@ -61,9 +61,11 @@
 
       var WX = rc.WX;
       var WY = rc.WY;
+      var P3 = rc.P3 || function (vx, vy) { return [WX(vx), WY(vy)]; };
       var sc = rc.sc || 1;
       var t = g.time || 0;
       var bob = Math.sin(t * 4.2) * 5;
+      var pt = function (wx, wy, wz) { return P3(wx, wy, wz || 0); };
 
       // Track first real movement / slash organically (zero persistent boxes once learned)
       if (startX === null) { startX = g.px; startY = g.py; }
@@ -98,43 +100,43 @@
       if (rm.isPrologue) {
         if (rm.archetype === "oak_home") {
           if (!movedDone) {
-            drawKeyPill(
-              ctx,
-              WX(g.px),
-              WY(g.py - 84) + bob,
-              isTouch() ? "DRAG TO MOVE" : "WASD / ARROWS",
-              "Walk east to Steward Tower",
-              "#38bdf8",
-              0.92
-            );
+            var mp = pt(g.px, g.py, 108);
+            drawKeyPill(ctx, mp[0], mp[1] + bob, isTouch() ? "DRAG TO MOVE" : "WASD / ARROWS", "Walk east to Steward Tower", "#38bdf8", 0.92);
           } else {
-            // Subtle street arrow pulling player east along Oak Street
-            drawKeyPill(ctx, WX(Math.min(1760, g.px + 185)), WY(540) + bob * 0.4, "OAK ST →", "", "#fbbf24", 0.76);
+            var ea = pt(Math.min(1760, g.px + 185), 540, 40);
+            drawKeyPill(ctx, ea[0], ea[1] + bob * 0.4, "OAK ST →", "", "#fbbf24", 0.76);
           }
           var hasPrompt = Boolean(A.engine && A.engine.interactPrompt && A.engine.interactPrompt());
           if (!g.prologueTinTaken && !hasPrompt) {
-            drawKeyPill(ctx, WX(490), WY(295) + bob, isTouch() ? "TAP [A]" : "[A / E]", "Mom's Letter", "#7dd3fc", 0.90);
+            var tp = pt(497, 361, 68);
+            drawKeyPill(ctx, tp[0], tp[1] + bob, isTouch() ? "TAP [A]" : "[A / E]", "Mom's Letter", "#7dd3fc", 0.90);
           }
         } else if (rm.archetype === "oak_avenue") {
           if (!slashDone && g.crates && g.crates.length > 0) {
             var c0 = g.crates[0];
-            drawKeyPill(ctx, WX(c0.x), WY(c0.y - 62) + bob, isTouch() ? "TAP HIT" : "[F] SMASH", "3-Hit Combo", "#fbbf24", 0.92);
+            var cp = pt(c0.x, c0.y, 72);
+            drawKeyPill(ctx, cp[0], cp[1] + bob, isTouch() ? "TAP HIT" : "[F] SMASH", "3-Hit Combo", "#fbbf24", 0.92);
           } else if (g.enemies && g.enemies.length > 0) {
             var en = g.enemies[0];
-            drawKeyPill(ctx, WX(en.x), WY(en.y - 78) + bob, isTouch() ? "TAP HIT ×3" : "[F] ×3", "Clear Sweeper", "#f97316", 0.88);
+            var ep = pt(en.x, en.y, 88);
+            drawKeyPill(ctx, ep[0], ep[1] + bob, isTouch() ? "TAP HIT ×3" : "[F] ×3", "Clear Sweeper", "#f97316", 0.88);
           } else {
-            drawKeyPill(ctx, WX(1720), WY(540) + bob * 0.4, "BRIDGE →", "", "#fbbf24", 0.82);
+            var bp = pt(1720, 540, 40);
+            drawKeyPill(ctx, bp[0], bp[1] + bob * 0.4, "BRIDGE →", "", "#fbbf24", 0.82);
           }
         } else if (rm.archetype === "charles_bridge") {
           if (!g.prologueArthurMet) {
-            drawKeyPill(ctx, WX(690), WY(345) + bob, "ARTHUR", "Bridge Keeper", "#fde68a", 0.92);
+            var ap = pt(690, 509, 128);
+            drawKeyPill(ctx, ap[0], ap[1] + bob, "ARTHUR", "Bridge Keeper", "#fde68a", 0.92);
           } else {
-            drawKeyPill(ctx, WX(1720), WY(540) + bob * 0.4, "TOWER GATE →", "", "#fbbf24", 0.82);
+            var gp = pt(1720, 540, 40);
+            drawKeyPill(ctx, gp[0], gp[1] + bob * 0.4, "TOWER GATE →", "", "#fbbf24", 0.82);
           }
         } else if (rm.archetype === "tower_gate") {
           var hasGatePrompt = Boolean(A.engine && A.engine.interactPrompt && A.engine.interactPrompt());
           if (!hasGatePrompt) {
-            drawKeyPill(ctx, WX(1320), WY(335) + bob, isTouch() ? "TAP [A]" : "[A / E]", "Enter Steward Tower", "#fde047", 0.94);
+            var gtp = pt(1337, 540, 215);
+            drawKeyPill(ctx, gtp[0], gtp[1] + bob, isTouch() ? "TAP [A]" : "[A / E]", "Enter Steward Tower", "#fde047", 0.94);
           }
         }
         return;

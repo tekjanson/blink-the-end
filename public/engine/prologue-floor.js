@@ -70,8 +70,8 @@
 
       g.roomX = 1;
       g.roomY = 2;
-      g.px = 520;
-      g.py = 560;
+      g.px = 640;
+      g.py = 465;
       g.pz = 0; g.pvz = 0; g.pvx = 0; g.pvy = 0; g.camZ = 0;
       g.lastSafeX = g.px; g.lastSafeY = g.py;
       g.enemies = []; g.projs = []; g.eprojs = []; g.shocks = []; g.pickups = []; g.cores = []; g.crates = [];
@@ -107,14 +107,14 @@
 
     function getPrologueInteractPrompt(rm) {
       if (!rm || !rm.isPrologue) return null;
-      if (rm.archetype === "oak_home" && !g.prologueTinTaken && Math.hypot(g.px - 490, g.py - 410) < 175) {
-        return { text: "[A] READ MOM'S COOKIE TIN", x: 490, y: 360, z: 24, kind: "prologueTin" };
+      if (rm.archetype === "oak_home" && !g.prologueTinTaken && Math.hypot(g.px - 497, g.py - 361) < 175) {
+        return { text: "[A] READ MOM'S COOKIE TIN", x: 497, y: 361, z: 24, kind: "prologueTin" };
       }
       if (rm.archetype === "charles_bridge" && !g.prologueArthurMet && Math.hypot(g.px - 690, g.py - 510) < 185) {
         return { text: "[A] TALK TO ARTHUR", x: 690, y: 430, z: 30, kind: "prologueArthur" };
       }
-      if (rm.archetype === "tower_gate" && Math.hypot(g.px - 1320, g.py - 540) < 230) {
-        return { text: "[A] ENTER STEWARD TOWER", x: 1320, y: 480, z: 34, kind: "prologueGate" };
+      if (rm.archetype === "tower_gate" && Math.hypot(g.px - 1230, g.py - 460) < 250) {
+        return { text: "[A] ENTER STEWARD TOWER", x: 1230, y: 425, z: 48, kind: "prologueGate" };
       }
       return null;
     }
@@ -152,7 +152,7 @@
 
     function interactPrologue(rm) {
       if (!rm || !rm.isPrologue) return false;
-      if (rm.archetype === "oak_home" && !g.prologueTinTaken && Math.hypot(g.px - 490, g.py - 410) < 175) {
+      if (rm.archetype === "oak_home" && !g.prologueTinTaken && Math.hypot(g.px - 497, g.py - 361) < 175) {
         g.prologueTinTaken = true;
         triggerPrologueBark(
           "LEXI'S LETTER",
@@ -176,7 +176,7 @@
         if (onSfx) onSfx("levelUp");
         return true;
       }
-      if (rm.archetype === "tower_gate" && Math.hypot(g.px - 1320, g.py - 540) < 230) {
+      if (rm.archetype === "tower_gate" && Math.hypot(g.px - 1230, g.py - 460) < 250) {
         return enterStewardTower();
       }
       return false;

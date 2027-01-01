@@ -13,6 +13,12 @@
     const heroAirH = Math.max(0, rpz - heroGz);
     const [shxP, shyP] = P3(rpx, rpy, heroGz);
     let orderSeq = rc.orderSeq;
+    if (rc.isScene3dActive) {
+      rc.bossRef = null;
+      rc.pex = typeof rc.pex === "number" ? rc.pex : pex;
+      rc.pey = typeof rc.pey === "number" ? rc.pey : pey;
+      return;
+    }
     // Enemies + Flying Creatures (3D altitude, shadows, dive-bomb/dash telegraphs) + Status badges
     let bossRef = null;
     for (const e of g.enemies) {

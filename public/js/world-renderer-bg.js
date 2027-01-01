@@ -271,13 +271,19 @@
     rc.renderPx = renderPx; rc.renderPy = renderPy; rc.renderPz = renderPz;
     rc.rigAtlas = rigAtlas; rc.cardAtlas = cardAtlas;
     const isModularActive = Boolean(A._b2eModularRoomActive && root.B2eModularRoom);
+    const isScene3dActive = Boolean(A._b2eScene3dActive && root.B2eScene3d && root.B2eSceneSpec);
     rc.ROOM_W = activeRoomW; rc.ROOM_H = activeRoomH;
-    rc.isVisionActive = isVisionActive || isModularActive;
+    rc.isVisionActive = isVisionActive || isModularActive || isScene3dActive;
+    rc.isScene3dActive = isScene3dActive;
     rc.A = A;
 
     // World-space viewport clip
     A.ctx.save();
     A.ctx.beginPath(); A.ctx.rect(0, wy0, W, vh); A.ctx.clip();
+
+    if (isScene3dActive && A.renderScene3dFrame && A.renderScene3dFrame(A.ctx, rc, shx, shy)) {
+      return;
+    }
 
     const drawRoomCenterpiecesAndShadow = () => {
       const drawCenterpiece = (key, wx, wy, drawW, glowCol, labelTxt, labelYOff) => {

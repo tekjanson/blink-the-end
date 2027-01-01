@@ -223,6 +223,7 @@
     var trickleStarted = false;
     var trickleIdx = 0;
     var tricklePromise = null;
+    var f0SceneCache = {};
 
     function savePref() {
       try { if (storage) storage.setItem(STORAGE_KEY, A.visionLightingPref); } catch (e) {}
@@ -298,24 +299,51 @@
       if (A.abTestCell && A.abTestCell.active) {
         A._b2eVisionPending = false;
         A._b2eModularRoomActive = null;
+        A._b2eScene3dActive = null;
         return false;
       }
       if (!A.abVisionRoom || A.visionLightingPref !== "on") {
         A._b2eVisionPending = false;
         A._b2eModularRoomActive = null;
-        if (A._abVisionRoomMode === "vision-hd2d") A._abVisionRoomMode = "";
+        A._b2eScene3dActive = null;
+        if (A._abVisionRoomMode === "vision-hd2d" || A._abVisionRoomMode === "scene-3d") A._abVisionRoomMode = "";
         return false;
       }
       var phase = gs && gs.phase;
       if (phase !== "playing" && phase !== "pause" && phase !== "victory" && phase !== "gameover") {
         A._b2eVisionPending = false;
         A._b2eModularRoomActive = null;
+        A._b2eScene3dActive = null;
         return false;
       }
       var rm = (A.engine && typeof A.engine.curRoom === "function") ? A.engine.curRoom() : null;
       var floorNum = (gs && typeof gs.floorNum === "number") ? gs.floorNum : 1;
 
-      // FLOOR 0 OPEN-WORLD BOSTON PROLOGUE -> f0-boston modular open-street kit
+      // FLOOR 0 OPEN-WORLD BOSTON PROLOGUE -> True 3D Metric HD-2D Scene (B2eSceneSpec + B2eScene3d)
+      if (floorNum === 0 && rm && root.B2eSceneSpec && root.B2eScene3d) {
+        var arch0 = rm.archetype || "oak_home";
+        var sc0 = f0SceneCache[arch0];
+        if (!sc0) {
+          sc0 = root.B2eSceneSpec.buildFloor0BostonSpec(arch0);
+          f0SceneCache[arch0] = sc0;
+        }
+        if (sc0) {
+          A._b2eVisionPending = false;
+          A._b2eModularRoomActive = null;
+          A._b2eScene3dActive = sc0;
+          A._abVisionRoomMode = "scene-3d";
+          rm.plats = []; rm.ramps = []; rm.gaps = []; rm.pads = []; rm.skyAnchors = [];
+          rm.pillars = sc0.pillars;
+          rm.visionGrid = sc0.grid;
+          rm.visionDoorBounds = true;
+          rm.visionMap = { roomW: 1920, roomH: 1080, walkBounds: sc0.walkBounds, pillars: sc0.pillars, plats: [], ramps: [], lights: sc0.lights };
+          rm._visionAppliedId = "scene3d:" + sc0.id;
+          return true;
+        }
+      }
+      A._b2eScene3dActive = null;
+
+      // FLOOR 0 FALLBACK -> f0-boston modular open-street kit
       if (floorNum === 0 && rm && root.B2eModularRoom && root.B2eModularRoom.isReady("f0-boston")) {
         rm.x = gs.roomX; rm.y = gs.roomY;
         var baked0 = root.B2eModularRoom.getOrBakeRoom("f0-boston", rm, gs, { doorsOpen: true });
@@ -422,6 +450,108 @@
 
     A.setVisionLightingPref = setPref;
     A.cycleVisionLightingPref = cyclePref;
+    A.setGreyboxMode = function setGreyboxMode(on) {
+      if (root.B2eScene3d && typeof root.B2eScene3d.setGreybox === "function") {
+        root.B2eScene3d.setGreybox(Boolean(on));
+      }
+      return Boolean(on);
+    };
+    A.renderScene3dFrame = function renderScene3dFrame(ctx2d, rc, shx, shy) {
+      var compiled3d = A._b2eScene3dActive;
+      var specApi = root.B2eSceneSpec;
+      var scene3d = root.B2eScene3d;
+      if (!compiled3d || !specApi || !scene3d) return false;
+      var g = rc.g, L = rc.L, W = rc.W, H = rc.H, wy0 = rc.wy0, vh = rc.vh;
+      var HEROES = (A.content && A.content.HEROES) || [];
+      var CRATE_GOLD = (A.content && A.content.CRATE_GOLD) || 0;
+      var getF0Img = function (key) {
+        return (root.B2eModularRoom && root.B2eModularRoom.getKitImage && root.B2eModularRoom.getKitImage("f0-boston", key)) || A.sprites.get(key) || null;
+      };
+      var dynStandees = [];
+      var hm = specApi.worldToMeters(rc.renderPx, rc.renderPy, rc.renderPz);
+      var hGy = compiled3d.groundYAt(hm.x, hm.z);
+      var hImg = null, hTag = ":spr";
+      var hMap = { "hero-glass-phantom": "hero-marcy", "hero-bonk-knight": "hero-arthur", "hero-auto-striker": "hero-lexi", "hero-data-breaker": "hero-miller" };
+      var hCelId = (HEROES[g.heroIdx] && hMap[HEROES[g.heroIdx].spriteKey]) || "hero-marcy";
+      if (!A.celPlayer && root.PocketCelPlayer && root.PocketCelPlayer.createCelPlayer) {
+        A.celPlayer = root.PocketCelPlayer.createCelPlayer({ baseUrl: "./assets/cel-sheets" });
+      }
+      if (A.celPlayer) {
+        if (A.celPlayer.requestSheet) A.celPlayer.requestSheet(hCelId);
+        if (A.celPlayer.isSheetReady && A.celPlayer.isSheetReady(hCelId)) {
+          var hs = A.celPlayer.getSheet(hCelId);
+          var hSpd = Math.hypot(g.pvx || 0, g.pvy || 0);
+          var hClip = g.slashT > 0 ? "attack" : (g.blinkFlashT > 0 ? "blink" : (hSpd > 22 ? "run" : "idle"));
+          var hSamp = A.celPlayer.sampleCelClip(hs.meta, hs.meta.clips[hClip] ? hClip : "idle", g.time, { speedScale: 1 });
+          if (!A._s3dHeroCv) { A._s3dHeroCv = document.createElement("canvas"); A._s3dHeroCv.width = 220; A._s3dHeroCv.height = 240; }
+          var hcv = A._s3dHeroCv, hcx = hcv.getContext("2d");
+          hcx.clearRect(0, 0, hcv.width, hcv.height);
+          if (A.celPlayer.drawCelFrame(hcx, hs, hSamp.frame, 110, 238, 236, { facing: 1, normalizeHeight: true, clipName: hClip })) { hImg = hcv; hTag = ":cel"; }
+        }
+      }
+      if (!hImg) hImg = A.sprites.get((HEROES[g.heroIdx] && HEROES[g.heroIdx].spriteKey) || "hero-glass-phantom");
+      dynStandees.push({
+        id: "hero-player", key: "dyn-hero", cacheTag: hTag, dynamic: hTag === ":cel",
+        image: hImg, kind: "hero", label: "Marcy 1.65m",
+        x: hm.x, y: hGy + Math.max(0, hm.y), z: hm.z, groundY: hGy,
+        height_m: specApi.MARCY_HEIGHT_M * 1.12, width_m: 1.62, aspect: 0.90,
+        flipX: g.pFacing < 0, flash: g.pFlash > 0 ? 0.65 : 0,
+      });
+      var crates = g.crates || [];
+      for (var ci = 0; ci < crates.length; ci += 1) {
+        var cr = crates[ci];
+        if (!cr) continue;
+        var cm = specApi.worldToMeters(cr.x, cr.y, 0), cGy = compiled3d.groundYAt(cm.x, cm.z), isGold = cr.kind === CRATE_GOLD;
+        dynStandees.push({
+          id: "crate-" + ci, key: isGold ? "prop-salvage-crate" : "prop-fuel-drum",
+          kind: "prop", label: isGold ? "Crate 0.85m" : "Drum 0.95m",
+          x: cm.x, y: cGy, z: cm.z, groundY: cGy,
+          height_m: isGold ? 0.85 : 0.95, width_m: isGold ? 0.95 : 0.68, flash: cr.hitFlash > 0 ? 0.75 : 0,
+        });
+      }
+      var enemies = g.enemies || [];
+      for (var ei = 0; ei < enemies.length; ei += 1) {
+        var en = enemies[ei];
+        if (!en || en.hp <= 0) continue;
+        var em = specApi.worldToMeters(en.x, en.y, en.z || 0), eGy = compiled3d.groundYAt(em.x, em.z), eImg = null;
+        if (A.celPlayer && A.celPlayer.isSheetReady && A.celPlayer.isSheetReady("enemy-swarmer")) {
+          var es = A.celPlayer.getSheet("enemy-swarmer");
+          var eSamp = A.celPlayer.sampleCelClip(es.meta, "idle", g.time + ei * 0.2, { speedScale: 1 });
+          if (!A._s3dFoeCv) { A._s3dFoeCv = document.createElement("canvas"); A._s3dFoeCv.width = 200; A._s3dFoeCv.height = 200; }
+          var ecv = A._s3dFoeCv, ecx = ecv.getContext("2d");
+          ecx.clearRect(0, 0, ecv.width, ecv.height);
+          if (A.celPlayer.drawCelFrame(ecx, es, eSamp.frame, 100, 194, 174, { facing: 1, normalizeHeight: true })) eImg = ecv;
+        }
+        if (!eImg) eImg = A.sprites.get("enemy-swarmer");
+        dynStandees.push({
+          id: "foe-" + ei, key: "dyn-swarmer-" + ei, dynamic: true, image: eImg, kind: "enemy", label: "Sweeper 1.15m",
+          x: em.x, y: eGy + Math.max(0, em.y), z: em.z, groundY: eGy,
+          height_m: specApi.SWEEPER_HEIGHT_M, width_m: 1.15, flipX: (en.vx || 0) < -5, flash: en.hitFlash > 0 ? 0.8 : 0,
+        });
+      }
+      var ok = scene3d.renderFrame(ctx2d, compiled3d, {
+        W: W, H: H, wy0: wy0, vh: vh, dpr: A.dpr, focusWx: rc.renderPx, focusWy: rc.renderPy,
+        timeSec: g.time, getImage: getF0Img, dynamicStandees: dynStandees,
+      });
+      if (!ok) return false;
+      var lv = scene3d.getLastView();
+      rc.WX = function (vx) { return scene3d.projectWorld(vx, rc.renderPy, 0).sx + shx; };
+      rc.WY = function (vy) { return scene3d.projectWorld(rc.renderPx, vy, 0).sy + shy; };
+      rc.P3 = function (vx, vy, vz) { var p = scene3d.projectWorld(vx, vy, vz); return [p.sx + shx, p.sy + shy]; };
+      var ph = scene3d.projectWorld(rc.renderPx, rc.renderPy, rc.renderPz);
+      rc.pex = ph.sx; rc.pey = ph.sy;
+      rc.sc = Math.max(0.55, Math.min(1.45, lv.pxPerM / 52));
+      A.lastWorldProj = {
+        worldScale: lv.pxPerM / 52, rCamX: 0, rCamY: 0, wy0: wy0, vh: vh,
+        effViewW: lv.effWidthM * 52, effViewH: vh, effWidthM: lv.effWidthM,
+        camLiftPx: 0, isPortraitFramed: Boolean(L.isPortraitPhone), mode: "scene-3d",
+      };
+      for (var si = 0; si < (g.shocks || []).length; si += 1) {
+        var sw = g.shocks[si], ps = rc.P3(sw.x, sw.y, 0);
+        A.drawRingOn(ctx2d, ps[0], ps[1], sw.r * rc.sc, sw.color, 0.9, 10 * rc.sc);
+      }
+      return true;
+    };
     A.b2eCampaignVision = {
       FLOOR_ROOM_MAP: FLOOR_ROOM_MAP,
       getRoomForFloor: getRoomForFloor,

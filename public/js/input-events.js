@@ -41,7 +41,12 @@
     }
   });
   if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
-    window.visualViewport.addEventListener("resize", A.resize);
+    let vvTimer = 0;
+    window.visualViewport.addEventListener("resize", () => {
+      A.resize();
+      if (vvTimer) clearTimeout(vvTimer);
+      vvTimer = setTimeout(() => { vvTimer = 0; A.resize(); }, 120);
+    });
   }
   window.addEventListener("pointerdown", (e) => {
     if (e && e.pointerType === "touch") {

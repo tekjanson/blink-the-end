@@ -1,8 +1,9 @@
 {
   "id": "f0-boston",
-  "name": "Streets of Boston (Floor 0 Prologue)",
+  "name": "Streets of Boston (Floor 0 Prologue \u2014 3D HD-2D)",
   "floor": 0,
   "layoutMode": "open-street",
+  "sceneMode": "metric-3d-hd2d",
   "files": {
     "floor-brick": "floor-brick.webp",
     "floor-asphalt": "floor-asphalt.webp",
@@ -23,6 +24,48 @@
     "prop-oak-porch": "prop-oak-porch.png",
     "prop-arthur-npc": "prop-arthur-npc.png",
     "prop-tower-gate": "prop-tower-gate.png",
-    "prop-street-bench": "prop-street-bench.png"
+    "prop-street-bench": "prop-street-bench.png",
+    "front-oak-door": "front-oak-door.png",
+    "front-cookie-tin": "front-cookie-tin.png",
+    "front-park-bench": "front-park-bench.png",
+    "front-tower-gate": "front-tower-gate.png"
+  },
+  "meta": {
+    "front-oak-door": {
+      "projection": "front_0deg",
+      "height_m": 3.55
+    },
+    "front-cookie-tin": {
+      "projection": "front_0deg",
+      "height_m": 0.42
+    },
+    "front-park-bench": {
+      "projection": "front_0deg",
+      "height_m": 0.95
+    },
+    "front-tower-gate": {
+      "projection": "front_0deg",
+      "height_m": 3.85
+    },
+    "prop-arthur-npc": {
+      "projection": "front_0deg",
+      "height_m": 1.8
+    },
+    "prop-lamp-post": {
+      "projection": "front_0deg",
+      "height_m": 3.4
+    },
+    "prop-salvage-crate": {
+      "projection": "front_0deg",
+      "height_m": 0.85
+    },
+    "prop-fuel-drum": {
+      "projection": "front_0deg",
+      "height_m": 0.95
+    },
+    "prop-jersey-barrier": {
+      "projection": "front_0deg",
+      "height_m": 1.0
+    }
   }
 }
