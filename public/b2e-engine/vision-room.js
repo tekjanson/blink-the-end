@@ -411,31 +411,37 @@
         ctx.fillRect(sx - dw * 0.5, sy - dh * 0.5, dw, dh);
         ctx.fillStyle = open ? "rgba(186, 230, 253, " + (0.55 + pulse * 0.35).toFixed(2) + ")" : "rgba(254, 202, 202, 0.72)";
         ctx.fillRect(sx - dw * (d.horiz ? 0.42 : 0.25), sy - dh * (d.horiz ? 0.25 : 0.42), dw * (d.horiz ? 0.84 : 0.5), dh * (d.horiz ? 0.5 : 0.84));
+        var lpy = d.bit === 1 ? sy + 20 * sc : (d.bit === 4 ? sy - 20 * sc : sy);
+        var lpx = d.bit === 2 ? sx - 42 * sc : (d.bit === 8 ? sx + 42 * sc : sx);
+        var mm = A.lastMinimapRect;
+        if (mm && mm.w > 20 && lpx + 40 * sc > mm.x - 6 && lpx - 40 * sc < mm.x + mm.w + 6 && lpy + 12 * sc > mm.y - 6 && lpy - 12 * sc < mm.y + mm.h + 6) {
+          var dropY = mm.y + mm.h + 18 * sc;
+          if (dropY + 12 * sc < (rc.H || 720) - 12) lpy = dropY;
+          else lpx = Math.max(48 * sc, mm.x - 46 * sc);
+        }
         if (open) {
-          var py = d.bit === 1 ? sy + 20 * sc : (d.bit === 4 ? sy - 20 * sc : sy);
-          var px = d.bit === 2 ? sx - 42 * sc : (d.bit === 8 ? sx + 42 * sc : sx);
           var pg = rc.g || {}, pScrX = rc.WX(pg.px || 0), pScrY = rc.WY(pg.py || 0);
-          var nearPlayer = Math.abs(pScrX - px) < 52 * sc && Math.abs(pScrY - py) < 42 * sc;
+          var nearPlayer = Math.abs(pScrX - lpx) < 52 * sc && Math.abs(pScrY - lpy) < 42 * sc;
           var dArrow = d.bit === 1 ? "↑" : (d.bit === 2 ? "→" : (d.bit === 4 ? "↓" : "←"));
           ctx.save(); if (nearPlayer) ctx.globalAlpha = 0.25;
           ctx.font = "800 " + Math.max(10, Math.round(11 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillStyle = "rgba(8, 12, 22, 0.86)";
-          ctx.fillRect(px - 38 * sc, py - 10 * sc, 76 * sc, 20 * sc);
+          ctx.fillRect(lpx - 38 * sc, lpy - 10 * sc, 76 * sc, 20 * sc);
           ctx.strokeStyle = "rgba(56, 189, 248, 0.55)"; ctx.lineWidth = Math.max(1, 1.2 * sc);
-          ctx.strokeRect(px - 38 * sc, py - 10 * sc, 76 * sc, 20 * sc);
+          ctx.strokeRect(lpx - 38 * sc, lpy - 10 * sc, 76 * sc, 20 * sc);
           ctx.fillStyle = "#e0f2fe";
-          ctx.fillText(d.label + " " + dArrow, px, py + 0.5);
+          ctx.fillText(d.label + " " + dArrow, lpx, lpy + 0.5);
           ctx.restore();
+          if (A.recordHudRect) A.recordHudRect("doorPill_" + d.label, lpx - 38 * sc, lpy - 10 * sc, 76 * sc, 20 * sc);
         } else {
           ctx.font = "800 " + Math.max(9, Math.round(10 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillStyle = "rgba(28, 10, 14, 0.88)";
-          var lpy = d.bit === 1 ? sy + 20 * sc : (d.bit === 4 ? sy - 20 * sc : sy);
-          var lpx = d.bit === 2 ? sx - 42 * sc : (d.bit === 8 ? sx + 42 * sc : sx);
           ctx.fillRect(lpx - 36 * sc, lpy - 9 * sc, 72 * sc, 18 * sc);
           ctx.fillStyle = "#fecaca";
           ctx.fillText("SEALED", lpx, lpy + 0.5);
+          if (A.recordHudRect) A.recordHudRect("doorPill_" + d.label, lpx - 36 * sc, lpy - 9 * sc, 72 * sc, 18 * sc);
         }
       }
       if (roomFadeT > 0) {
@@ -522,22 +528,24 @@
         }
       }
 
-      // 2. Foreground occluder pillar tops (so characters visibly pass BEHIND painted architecture!)
+      // 2. Actor-gated foreground occluders (0 unlit pixels drawn when no actor is behind!)
       if (rec.occImg && Array.isArray(m.occluderBoxes)) {
+        var pg = rc.g || {}, ens = pg.enemies || [];
+        var acts = typeof pg.px === "number" ? [{ x: pg.px, y: pg.py }] : [];
+        for (var ei = 0; ei < ens.length; ei += 1) { if (ens[ei] && ens[ei].hp > 0) acts.push(ens[ei]); }
         for (var oi = 0; oi < m.occluderBoxes.length; oi += 1) {
-          (function (ob) {
+          var ob = m.occluderBoxes[oi], syO = ob.sortY || (ob.y + ob.h), hit = false;
+          for (var ai = 0; ai < acts.length; ai += 1) {
+            var a = acts[ai];
+            if (a.x >= ob.x - 48 && a.x <= ob.x + ob.w + 48 && a.y <= syO + 12 && a.y >= ob.y - 36) { hit = true; break; }
+          }
+          if (!hit) continue;
+          (function (b, sY) {
             depthItems.push({
-              kind: "entity", y: ob.sortY || (ob.y + ob.h), z: 40,
-              sxMin: rc.WX(ob.x), sxMax: rc.WX(ob.x + ob.w),
-              syMin: rc.WY(ob.y), syMax: rc.WY(ob.y + ob.h), order: seq++,
-              draw: function () {
-                A.ctx.drawImage(
-                  rec.occImg, ob.x, ob.y, ob.w, ob.h,
-                  rc.WX(ob.x), rc.WY(ob.y), ob.w * rc.sxScale, ob.h * rc.syScale
-                );
-              },
+              kind: "entity", y: sY, z: 40, sxMin: rc.WX(b.x), sxMax: rc.WX(b.x + b.w), syMin: rc.WY(b.y), syMax: rc.WY(b.y + b.h), order: seq++,
+              draw: function () { A.ctx.drawImage(rec.occImg, b.x, b.y, b.w, b.h, rc.WX(b.x), rc.WY(b.y), b.w * rc.sxScale, b.h * rc.syScale); },
             });
-          })(m.occluderBoxes[oi]);
+          })(ob, syO);
         }
       }
 

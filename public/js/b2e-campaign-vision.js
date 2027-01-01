@@ -90,6 +90,37 @@
     }
   }
 
+  function placeEntitySafely(A, rm, obj, wb, radius, opts, occupied) {
+    if (!obj || !wb) return;
+    var sp = root.B2eSafePlacement;
+    var r = Math.max(18, Number(radius) || 24);
+    var pad = Math.max(56, r + 14);
+    obj.x = clampVal(Number(obj.x), wb.minX + pad, wb.maxX - pad);
+    obj.y = clampVal(Number(obj.y), wb.minY + pad, wb.maxY - pad);
+    if (sp && rm.visionGrid && typeof sp.placeSafely === "function") {
+      var o = opts || {};
+      var res = sp.placeSafely(rm.visionGrid, obj.x, obj.y, r, {
+        marginPx: typeof o.marginPx === "number" ? o.marginPx : 14,
+        groundOnly: o.groundOnly !== false,
+        avoidDoors: o.avoidDoors !== false,
+        doorClearPx: typeof o.doorClearPx === "number" ? o.doorClearPx : 140,
+        spacingPx: typeof o.spacingPx === "number" ? o.spacingPx : 16,
+        walkBounds: wb,
+        occupied: occupied || null,
+      });
+      if (res && isFinite(res.x) && isFinite(res.y)) {
+        obj.x = res.x;
+        obj.y = res.y;
+      }
+    } else {
+      if (!opts || opts.groundOnly !== false) nudgeOntoGroundFloor(rm, obj);
+      if (A.engine && typeof A.engine.resolveVisionGridPush === "function") {
+        A.engine.resolveVisionGridPush(rm, obj, obj.z || 0, r);
+      }
+    }
+    if (occupied) occupied.push({ x: obj.x, y: obj.y, r: r });
+  }
+
   function sanitizeCampaignEntities(A, rm, gs, targetId) {
     if (!rm || !gs || !rm.visionMap || !rm.visionMap.walkBounds) return;
     var enemiesLen = Array.isArray(gs.enemies) ? gs.enemies.length : 0;
@@ -99,33 +130,40 @@
     rm._visionSanitizedKey = key;
 
     var wb = rm.visionMap.walkBounds;
-    if (rm.stairUp) clampAndPushPt(A, rm, rm.stairUp, wb, 36, rm.stairUp.z || 0);
-    if (rm.stairDown) clampAndPushPt(A, rm, rm.stairDown, wb, 36, 0);
+    var occupied = [];
+    if (typeof gs.px === "number" && typeof gs.py === "number" && isFinite(gs.px) && isFinite(gs.py)) {
+      occupied.push({ x: gs.px, y: gs.py, r: 34 });
+    }
+    if (rm.stairUp) placeEntitySafely(A, rm, rm.stairUp, wb, 36, { marginPx: 14, groundOnly: true, avoidDoors: true }, occupied);
+    if (rm.stairDown) placeEntitySafely(A, rm, rm.stairDown, wb, 36, { marginPx: 14, groundOnly: true, avoidDoors: true }, occupied);
     if (Array.isArray(rm.beacons)) {
       for (var bi = 0; bi < rm.beacons.length; bi += 1) {
-        clampAndPushPt(A, rm, rm.beacons[bi], wb, 28, 0);
+        placeEntitySafely(A, rm, rm.beacons[bi], wb, 36, { marginPx: 14, groundOnly: true, avoidDoors: true }, occupied);
       }
     }
-    if (rm.lorePuzzle && rm.lorePuzzle.active) clampAndPushPt(A, rm, rm.lorePuzzle, wb, 28, rm.lorePuzzle.z || 0);
+    if (rm.lorePuzzle && rm.lorePuzzle.active) placeEntitySafely(A, rm, rm.lorePuzzle, wb, 36, { marginPx: 14, groundOnly: true, avoidDoors: true }, occupied);
     if (typeof rm.kothX === "number" && typeof rm.kothY === "number") {
       var kp = { x: rm.kothX, y: rm.kothY };
-      clampAndPushPt(A, rm, kp, wb, 42, 0);
+      placeEntitySafely(A, rm, kp, wb, 42, { marginPx: 14, groundOnly: true, avoidDoors: true }, occupied);
       rm.kothX = kp.x;
       rm.kothY = kp.y;
     }
-    if (rm.bossDrop && rm.bossDrop.active) clampAndPushPt(A, rm, rm.bossDrop, wb, 32, 0);
-    if (rm.portal && rm.portal.active) clampAndPushPt(A, rm, rm.portal, wb, 48, 0);
+    if (rm.bossDrop && rm.bossDrop.active) placeEntitySafely(A, rm, rm.bossDrop, wb, 36, { marginPx: 14, groundOnly: true, avoidDoors: true }, occupied);
+    if (rm.portal && rm.portal.active) placeEntitySafely(A, rm, rm.portal, wb, 48, { marginPx: 14, groundOnly: true, avoidDoors: true }, occupied);
     if (Array.isArray(gs.crates)) {
       for (var ci = 0; ci < gs.crates.length; ci += 1) {
-        nudgeOntoGroundFloor(rm, gs.crates[ci]);
-        clampAndPushPt(A, rm, gs.crates[ci], wb, gs.crates[ci].r || 26, 0);
+        var cr = gs.crates[ci];
+        if (!cr) continue;
+        var crRad = Math.max(32, Number(cr.r) || 28);
+        placeEntitySafely(A, rm, cr, wb, crRad, { marginPx: 16, groundOnly: true, avoidDoors: true, spacingPx: 22 }, occupied);
       }
     }
     if (Array.isArray(gs.enemies)) {
       for (var ei = 0; ei < gs.enemies.length; ei += 1) {
         var en = gs.enemies[ei];
         if (!en || en.isFlying) continue;
-        clampAndPushPt(A, rm, en, wb, en.radius || 22, en.z || 0);
+        var enRad = (Number(en.radius) || 22) + 6;
+        placeEntitySafely(A, rm, en, wb, enRad, { marginPx: 8, groundOnly: false, avoidDoors: false, spacingPx: 8 }, occupied);
       }
     }
   }

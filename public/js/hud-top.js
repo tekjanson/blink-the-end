@@ -432,6 +432,11 @@
       } else {
         bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, pex - bW * 0.5));
         bY = Math.max(bMinY + (bossRef ? 62 : 0), Math.min(H - pb - bH - 18, pey - (bH + 64) * hudSc));
+        const mmV = A.lastMinimapRect;
+        if (mmV && mmV.w > 20 && bX + bW > mmV.x - 8 && bX < mmV.x + mmV.w + 8 && bY + bH > mmV.y - 8 && bY < mmV.y + mmV.h + 8) {
+          if (mmV.x - bW - 12 >= padL + 10) bX = mmV.x - bW - 12;
+          else bY = Math.min(H - pb - bH - 18, mmV.y + mmV.h + 12);
+        }
         if (bossRef) A._lastBanterBottom = Math.max(A._lastBanterBottom || 0, bY + bH);
         A.recordHudRect(g.bossBanter ? "bossBanter" : "vignetteBark", bX, bY, bW, bH);
       }
