@@ -108,6 +108,8 @@
     ctx.curRoom = init.curRoom;
     ctx.setPhase = (next) => {
       if (ctx.g.phase !== next) {
+        if (["controls", "lore", "deck", "graph"].includes(next) && ctx.g.phase !== "cutscene") ctx.g.overlayOrigin = ctx.g.phase;
+        if (next === "title" || next === "victory") ctx.g.runActive = false;
         ctx.g.phase = next;
         ctx.g.phaseLockMs = 220;
       }
@@ -148,7 +150,7 @@
         if (g.swingKillResetT <= 0) g.swingKillCount = 0;
       }
       if (g.bossIntroPending) {
-        const liveBoss = g.enemies.find((en) => en && en.hp > 0 && (en.kind >= 7 || en.isBoss));
+        const liveBoss = g.enemies.find((en) => en && en.hp > 0 && (ctx.isBossKind(en.kind) || en.isBoss));
         if (liveBoss) {
           g.bossIntroPending = false;
           ctx.director.triggerBossIntro(liveBoss, {
@@ -176,7 +178,7 @@
       }
       if (g.bossBanter && Array.isArray(g.bossBanter.beats)) {
         const rmNowB = ctx.curRoom ? ctx.curRoom() : null;
-        const bossAlive = g.enemies.some((en) => en && en.hp > 0 && en.kind >= 7);
+        const bossAlive = g.enemies.some((en) => en && en.hp > 0 && ctx.isBossKind(en.kind));
         if (!bossAlive || (rmNowB && rmNowB.cleared)) {
           g.bossBanter = null;
         } else {
@@ -229,7 +231,7 @@
 
     ctx.captureFloorEntrySnapshot = () => {
       const gs = ctx.g;
-      if (!gs || gs.demoMode || !gs.roomCount) return null;
+      if (!gs || gs.runActive === false || gs.demoMode || !gs.roomCount) return null;
       gs.floorEntrySnapshot = JSON.parse(JSON.stringify({
         floorNum: gs.floorNum, runSeed: gs.runSeed, heroIdx: gs.heroIdx, danger: gs.danger,
         gold: gs.gold, totalGoldEarned: gs.totalGoldEarned, score: gs.score, kills: gs.kills,
@@ -252,7 +254,16 @@
 
     const g = ctx.g;
     return {
-      state: g, director: ctx.director, curRoom: ctx.curRoom, setPhase: ctx.setPhase, setBanner: ctx.setBanner,
+      state: g, isBossKind: ctx.isBossKind, director: ctx.director, curRoom: ctx.curRoom, setPhase: ctx.setPhase, setBanner: ctx.setBanner,
+      // Verify a new host grid off-screen before replacing any guest state.
+      validateHostRoom(p) {
+        const candidate = createEngine({ content, seed: p.runSeed, skipCutscenes: true });
+        candidate.startRun({ seed: p.runSeed, danger: p.danger, startFloor: p.floorNum, exploreBoston: p.exploreBoston });
+        if (p.floorNum !== candidate.state.floorNum || p.floorSeed !== candidate.state.floorSeed) candidate.generateFloor(p.floorNum, p.floorSeed);
+        const layer = candidate.state.rooms3d[p.roomZ];
+        const room = layer && layer[p.roomY] && layer[p.roomY][p.roomX];
+        return Boolean(room && room.exists && room.doors === p.doors && room.type === p.type);
+      },
       startRun: ctx.startRun, startDemo: ctx.startDemo, stopDemo: ctx.stopDemo, stepDemoAi: ctx.stepDemoAi,
       step: ctx.step, generateFloor: ctx.generateFloor, enterRoom: ctx.enterRoom,
       spawnWaveEnemies: ctx.spawnWaveEnemies, waveCountFor: ctx.waveCountFor, shopPriceFor: ctx.shopPriceFor,
@@ -358,7 +369,7 @@
       serializeRunState() {
         const gs = ctx.g;
         const canSaveRetryGameover = Boolean(gs && gs.phase === "gameover" && gs.runRule === "retry-floor" && gs.floorEntrySnapshot);
-        if (!gs || gs.demoMode || !gs.roomCount || gs.phase === "title" || gs.phase === "victory" || (gs.phase === "gameover" && !canSaveRetryGameover)) return null;
+        if (!gs || gs.runActive === false || gs.demoMode || !gs.roomCount || gs.phase === "title" || gs.phase === "victory" || (gs.phase === "gameover" && !canSaveRetryGameover)) return null;
         const cleanRooms3d = Array.isArray(gs.rooms3d) ? gs.rooms3d.map((layer) => (
           Array.isArray(layer) ? layer.map((row) => (
             Array.isArray(row) ? row.map((rm) => {
@@ -387,7 +398,18 @@
           )) : layer
         )) : gs.rooms3d;
         return JSON.parse(JSON.stringify({
-          v: 1, savedAt: Date.now(),
+          v: 2, savedAt: Date.now(),
+          streetState: gs.floorNum === 0 ? { enemies: gs.enemies, crates: gs.crates } : null,
+          floorSeed: gs.floorSeed,
+          exploreBoston: gs.exploreBoston,
+          merchantOnly: gs.merchantOnly,
+          earnedBlink: gs.earnedBlink,
+          prologueTinTaken: gs.prologueTinTaken,
+          prologueArthurMet: gs.prologueArthurMet,
+          prologueSlowMoDone: gs.prologueSlowMoDone,
+          prologueDiscovery: gs.prologueDiscovery,
+          cutscenesSeen: gs.cutscenesSeen,
+          blinkRechargeT: gs.blinkRechargeT,
           resumeAsFloorRetry: canSaveRetryGameover,
           runRule: gs.runRule || "roguelite",
           floorRetries: gs.floorRetries || 0,
@@ -421,7 +443,14 @@
       restoreRunState(snap) {
         if (!snap || typeof snap !== "object" || !Array.isArray(snap.rooms3d) || !snap.rooms3d.length) return false;
         const gs = ctx.g;
+        const savedRoom = snap.rooms3d[snap.roomZ || 0] && snap.rooms3d[snap.roomZ || 0][snap.roomY] && snap.rooms3d[snap.roomZ || 0][snap.roomY][snap.roomX];
+        if (!savedRoom || !savedRoom.exists) return false;
+        gs.runActive = true;
+        gs.coachSlowMo = null;
+        gs.exploreBoston = gs.merchantOnly = gs.earnedBlink = false;
+        gs.prologueTinTaken = gs.prologueArthurMet = gs.prologueSlowMoDone = gs.prologueDiscovery = false;
         const keys = [
+          "floorSeed", "exploreBoston", "merchantOnly", "earnedBlink", "prologueTinTaken", "prologueArthurMet", "prologueSlowMoDone", "prologueDiscovery", "cutscenesSeen", "blinkRechargeT",
           "runRule", "floorRetries", "floorEntrySnapshot", "runSeenVignettes",
           "heroIdx", "danger", "runSeed", "deckMode", "presetIdUsed", "activeDeck",
           "floorNum", "roomZ", "roomX", "roomY", "roomCount", "rooms3d",
@@ -468,7 +497,11 @@
         ctx.syncComplexityTier();
         ctx.recomputeStats(false);
         ctx.syncBlinkCaps();
-        ctx.enterRoom(gs.roomX, gs.roomY, 0, gs.roomZ);
+        if (gs.floorNum === 0) {
+          gs.roomCount = gs.rooms.flat().filter(rm => rm.exists).length;
+          ctx.curRoom().streetState = snap.streetState || { enemies: [], crates: [] };
+        }
+        ctx.enterRoom(gs.roomX, gs.roomY, gs.floorNum === 0 ? -1 : 0, gs.roomZ);
         ctx.setPhase("playing");
         ctx.setBanner("RESUMED — FLOOR " + gs.floorNum, 2.0);
         return true;

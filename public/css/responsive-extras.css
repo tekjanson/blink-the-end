@@ -1,8 +1,12 @@
-@media (max-width: 900px) {
+@media (max-width: 1180px) {
   .bb-toast-stack {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
     bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) + 8px));
-    width: min(260px, calc(100vw - 420px));
+    width: min(280px, calc(100vw - 440px));
     min-width: 190px;
+    align-items: center;
   }
   .bb-toast {
     padding: 6px 8px;

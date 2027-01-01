@@ -14,11 +14,16 @@
       RAR_EPIC, BIOMES, FLOOR_STORY_CUTSCENES, GRID_SZ, GRID_LAYERS, ROOM_BOSS, STARTER_DECKS,
     } = content;
     function startRun(runOpts = {}) {
+      runOpts = Object.assign({}, runOpts.demoLaunch || runOpts.instantBoss ? {} : g.nextRun, runOpts);
       if (typeof runOpts.heroIdx === "number") g.heroIdx = clamp(runOpts.heroIdx, 0, HEROES.length - 1);
       if (typeof runOpts.danger === "number") g.danger = clamp(runOpts.danger, 0, 5);
       const instantBoss = Boolean(runOpts.instantBoss);
       const seed = Number(runOpts.seed) || opts.seed || (Date.now() >>> 0);
       g.runSeed = seed;
+      g.runActive = !runOpts.demoLaunch;
+      g.exploreBoston = Boolean(runOpts.exploreBoston);
+      g.merchantOnly = Boolean(runOpts.merchantOnly);
+      g.earnedBlink = Boolean(runOpts.earnedBlink);
       g.bioFusion = null;
       ctx.rng = makeRng(seed);
       ctx.vfxRng = makeRng((((seed || 1337) ^ 0x9e3779b9) >>> 0) || 1);
@@ -147,7 +152,7 @@
           }
         }
       }
-      const wantPrologue = runOpts.startFloor === 0 || (!runOpts.skipPrologue && !runOpts.skipCutscene && !opts.skipCutscenes && !runOpts.demoLaunch && !(g.progression && g.progression.prologueDone));
+      const wantPrologue = runOpts.startFloor === 0 || (!runOpts.skipPrologue && !runOpts.skipCutscene && !opts.skipCutscenes && !runOpts.demoLaunch && (g.exploreBoston || !(g.progression && g.progression.prologueDone)));
       if (wantPrologue && typeof ctx.generatePrologueFloor === "function") {
         ctx.generatePrologueFloor((seed + 17) >>> 0);
         ctx.setPhase("playing");

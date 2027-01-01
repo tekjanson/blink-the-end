@@ -202,7 +202,7 @@
         var flk = l.flicker ? (0.86 + 0.14 * Math.sin(timeSec * 6.8 + i * 2.1) + 0.06 * Math.sin(timeSec * 14.3 + i)) : 1.0;
         list.push({
           x: l.x, y: l.y, z: l.z || 72,
-          radius: (l.radius || 440) * (l.flicker ? (0.94 + 0.06 * flk) : 1.0),
+          radius: (l.radius || l.r || 440) * (l.flicker ? (0.94 + 0.06 * flk) : 1.0),
           color: l.color || "#f59e0b",
           intensity: (l.intensity || 1.1) * flk,
         });

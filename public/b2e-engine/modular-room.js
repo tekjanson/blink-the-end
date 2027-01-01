@@ -143,7 +143,7 @@
         markRect(data, px0, py0, px0 + solidW, py0 + solidH, 0);
         pillars.push({ x: px0, y: py0, w: solidW, h: solidH, height: 120, kind: key });
       }
-      if (lightCol && lightR > 0) lights.push({ x: x, y: y - drawH * 0.55, r: lightR, color: lightCol });
+      if (lightCol && lightR > 0) lights.push({ x: x, y: y - drawH * 0.55, z: 72, r: lightR, radius: lightR, intensity: 1.0, color: lightCol });
     }
 
     // Subtle ground drainage grate & puddle placement
@@ -234,10 +234,10 @@
     }
 
     // Active door lantern light pools
-    if (doors & 1) lights.push({ x: 960, y: 175, r: 210, color: "#fbbf24" });
-    if (doors & 2) lights.push({ x: 1785, y: 540, r: 195, color: "#fbbf24" });
-    if (doors & 8) lights.push({ x: 135, y: 540, r: 195, color: "#fbbf24" });
-    if (doors & 4) lights.push({ x: 960, y: 955, r: 185, color: "#fbbf24" });
+    if (doors & 1) lights.push({ x: 960, y: 175, z: 72, r: 210, radius: 210, intensity: 1.0, color: "#fbbf24" });
+    if (doors & 2) lights.push({ x: 1785, y: 540, z: 72, r: 195, radius: 195, intensity: 1.0, color: "#fbbf24" });
+    if (doors & 8) lights.push({ x: 135, y: 540, z: 72, r: 195, radius: 195, intensity: 1.0, color: "#fbbf24" });
+    if (doors & 4) lights.push({ x: 960, y: 955, z: 72, r: 185, radius: 185, intensity: 1.0, color: "#fbbf24" });
 
     return {
       archetype: arch,
@@ -432,12 +432,18 @@
     var rec = kits[id];
     if (!rec || !rec.ready) return null;
     var isOpen = opts && opts.doorsOpen !== undefined ? Boolean(opts.doorsOpen) : Boolean(rm.cleared);
-    var seed = (g && g.seed) || 1337;
-    var key = id + ":" + ((g && typeof g.floorNum === "number") ? g.floorNum : 1) + ":" + ((g && g.roomZ) || 0) + ":" + (rm.x || 0) + ":" + (rm.y || 0) + ":" + (rm.type || 0) + ":" + (rm.archetype || "") + ":" + (rm.doors || 0) + ":" + (isOpen ? 1 : 0);
+    var seed = (g && (g.floorSeed || g.runSeed || g.seed)) || 1337;
+    var locked = opts && opts.lockedMask || 0;
+    var key = id + ":" + seed + ":" + locked + ":" + ((g && typeof g.floorNum === "number") ? g.floorNum : 1) + ":" + ((g && g.roomZ) || 0) + ":" + (rm.x || 0) + ":" + (rm.y || 0) + ":" + (rm.type || 0) + ":" + (rm.archetype || "") + ":" + (rm.doors || 0) + ":" + (isOpen ? 1 : 0);
     if (roomCache[key]) return roomCache[key];
 
     var layout = buildRoomLayout(rm, seed);
-    var bgCanvas = bakeFloorAndWalls(rec, layout, seed, isOpen);
+    layout.lights = layout.lights.filter(function (l) {
+      l.radius = l.r;
+      var edge = l.x === 960 && l.y === 175 ? 1 : l.x === 1785 ? 2 : l.x === 960 && l.y === 955 ? 4 : l.x === 135 ? 8 : 0;
+      return !edge || (isOpen && !(locked & edge));
+    });
+    var bgCanvas = bakeFloorAndWalls(rec, layout, seed, isOpen && !(locked & 1));
     var baked = {
       kitId: id,
       key: key,
@@ -448,7 +454,7 @@
       pillars: layout.pillars,
       lights: layout.lights,
       southDoors: layout.southDoors,
-      isOpen: isOpen,
+      isOpen: isOpen && !(locked & 4),
       archetype: layout.archetype,
     };
     roomCache[key] = baked;

@@ -564,11 +564,21 @@ html, body {
 @media (orientation: portrait) and (max-width: 760px) {
   .bb-touch-pad {
     bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important;
-    max-height: var(--bb-bottom-tray-h, 190px);
+    /* Intrinsic grid height keeps the bottom row above the home indicator. */
+    grid-template-rows: max-content max-content;
+    row-gap: 8px;
     align-items: center !important;
   }
 }
 
+@media (orientation: portrait) and (max-width: 760px) {
+  #inventoryOverlay .bb-inv-left { overflow-y: auto; }
+  #inventoryOverlay .bb-inv-top, #inventoryOverlay .bb-trait-bar { flex: none; }
+  #inventoryOverlay .bb-inv-top .bb-preview-canvas { width: 112px; height: 92px; }
+  #inventoryOverlay .bb-equipped-list { flex: none; min-height: auto; }
+  #inventoryOverlay .bb-eq-card { flex: none; min-height: 54px; height: auto; }
+  .bb-touch-pad.bb-touch-no-blink { row-gap: 0; }
+}
 /* Hide legacy B2E DOM tutorial card/pill during live gameplay — replaced by diegetic world-tutorial-coach.js */
 .b2e-tut-root {
   display: none !important;

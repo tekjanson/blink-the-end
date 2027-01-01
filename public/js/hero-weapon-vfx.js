@@ -226,7 +226,8 @@
     const progress = Math.max(0, Math.min(1, (dur - g.slashT) / dur));
     const ease = 1 - Math.pow(1 - progress, 3);
     const dir = (g.slashDir || 1) >= 0 ? 1 : -1;
-    const baseAng = typeof g.slashAng === "number" ? g.slashAng : (g.pAngle || 0);
+    const swing = g.swing || {};
+    const baseAng = typeof swing.angle === "number" ? swing.angle : typeof g.slashAng === "number" ? g.slashAng : (g.pAngle || 0);
     const hk = HEROES[g.heroIdx] || HEROES[0];
     const vg = getHeroVisualGrowth(g);
     const style = g.slashStyle || (hk.attackKit && hk.attackKit.style) || "twin-crescent";
@@ -241,12 +242,23 @@
     const oy = pey - 8 * sc + Math.sin(baseAng) * 6 * vsc;
 
     c.save();
+    // Contact is instantaneous. Leave a fading imprint of the actual hit surface.
+    if (swing.reach) {
+      c.save(); c.translate(pex, pey); c.rotate(baseAng);
+      c.strokeStyle = vg.edgeColor; c.lineWidth = Math.max(1, sc * 2);
+      c.globalAlpha = (1 - progress) * 0.65;
+      c.beginPath();
+      if (swing.beam) c.rect(-10 * sc, -swing.beamHalfW * sc, (10 + swing.reach) * sc, 2 * swing.beamHalfW * sc);
+      else c.arc(0, 0, swing.reach * sc, -swing.halfAngle, swing.halfAngle);
+      c.stroke(); c.restore();
+      if (A.reducedEffects) { c.restore(); return; }
+    }
     if (style === "volt-lance") {
       // Piercing Volt-Lance: razor-sharp forward plasma spear + concentric sonic rings (no circle!)
       const cosA = Math.cos(baseAng), sinA = Math.sin(baseAng);
       const perpX = -sinA, perpY = cosA;
-      const maxLen = (isFin ? 186 : 158) * vsc;
-      const len = maxLen * (0.35 + 0.65 * ease);
+      const maxLen = Math.max(1, (swing.reach || A.engine.getSlashReach()) - 14) * sc;
+      const len = maxLen;
       const baseLen = len / reachScale;
       const baseX = pex + cosA * 14 * sc;
       const baseY = pey - 8 * sc + sinA * 14 * sc;
@@ -331,10 +343,10 @@
 
     if (style === "seismic-cleave") {
       // Heavy Cleave & Earthbreaker: thick molten-amber smash arc + radial ground fissures
-      const halfSpan = isFin ? 1.56 : 1.48;
+      const halfSpan = swing.halfAngle || 1.48;
       const startA = baseAng - dir * halfSpan + dir * (ease - 0.5) * 0.18;
       const endA = baseAng + dir * (halfSpan * (0.28 + 0.80 * ease));
-      const outerR = (isFin ? 136 : 128) * vsc;
+      const outerR = (swing.reach || A.engine.getSlashReach()) * sc;
       const baseOuterR = outerR / reachScale;
       const innerR = (isFin ? 72 : 76) * vsc;
       const ccw = dir < 0;
@@ -500,10 +512,10 @@
 
     // Default: "twin-crescent" (Marcy) — crisp tapered crescent, double X-cross on 3rd finisher + growth boundary!
     const drawSingleCrescent = (cDir, radBoost, col, lineCol) => {
-      const halfSpan = 1.14;
+      const halfSpan = swing.halfAngle || 1.14;
       const startA = baseAng - cDir * halfSpan + cDir * (ease - 0.5) * 0.24;
       const endA = baseAng + cDir * (halfSpan * (0.25 + 0.82 * ease));
-      const outerR = (104 + radBoost) * vsc;
+      const outerR = (swing.reach || A.engine.getSlashReach()) * sc;
       const baseOuterR = outerR / reachScale;
       const innerR = (74 + radBoost * 0.6) * vsc;
       const inOffX = ox + Math.cos(baseAng) * (-16 * sc);

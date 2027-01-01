@@ -329,7 +329,7 @@
             e.exposedT = 4.0;
             ctx.damageEnemy(e, bDmg * mult, safeBounce ? 240 : 40, Math.atan2(segDy, segDx), "EXPOSED!", true, ox, oy, wasPlunge);
           }
-          if (e.hp > 0 && e.kind >= 7 && Math.hypot(g.px - e.x, g.py - e.y) < e.radius + 44) {
+          if (e.hp > 0 && ctx.isBossKind(e.kind) && Math.hypot(g.px - e.x, g.py - e.y) < e.radius + 44) {
             const sa = Math.atan2(oy - e.y, ox - e.x);
             g.px = clamp(e.x + Math.cos(sa) * (e.radius + 52), WALL_T + 34, ROOM_W - WALL_T - 34);
             g.py = clamp(e.y + Math.sin(sa) * (e.radius + 52), WALL_T + 34, ROOM_H - WALL_T - 34);

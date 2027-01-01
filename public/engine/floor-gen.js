@@ -36,6 +36,7 @@
         ctx.generatePrologueFloor(seed);
         return;
       }
+      g.floorSeed = seed >>> 0;
       ctx.rng = makeRng(seed);
       ctx.vfxRng = makeRng((((seed || 1337) ^ 0x9e3779b9) >>> 0) || 1);
       g.rooms3d = ctx.createEmptyGrid3d();
@@ -302,7 +303,7 @@
         orbitDir: (g.uidSeq % 2 === 0 ? 1 : -1),
         vx: 0, vy: 0, kbX: 0, kbY: 0, radius: 22, speed: 118,
         hp: eb.swarmer.hp * dm, maxHp: eb.swarmer.hp * dm, dmg: Math.floor(eb.swarmer.dmg * ddmg), gold: goldOf("swarmer", 1),
-        spawnT: kind >= 7 ? 0 : 0.42, facingAng: PI * 0.5,
+        spawnT: ctx.isBossKind(kind) ? 0 : 0.42, facingAng: PI * 0.5,
         hasShield: false, shieldBrokenT: 0, exposedT: 0, slowT: 0, isVip: false, bossPhase: 0,
         shockStacks: 0, burnStacks: 0, burnT: 0,
         attackT: 0, shockT: 0, tntDropT: 0, windupT: 0, chargeT: 0, cdx: 0, cdy: 0,
@@ -403,6 +404,7 @@
 
     function enterRoom(nx, ny, fromDir, nz) {
       const prevRm = ctx.curRoom();
+      if (prevRm && prevRm.isPrologue && !prevRm.streetState) prevRm.streetState = { enemies: g.enemies, crates: g.crates };
       if (prevRm && !prevRm.cleared && prevRm.spawned) { prevRm.spawned = false; prevRm.objProg = 0; if (Array.isArray(prevRm.beacons)) prevRm.beacons.forEach((b) => { b.active = false; }); }
       g.roomX = nx; g.roomY = ny;
       if (typeof nz === "number" && nz >= 0 && nz < GRID_LAYERS) {
@@ -522,10 +524,10 @@
         }
         onSfx("bossAlert");
       } else if (rm.type === ROOM_TREASURE && !rm.rewardTaken) ctx.setBanner("TREASURE [A]  |  SKY-COURSE LORE RELIC ABOVE!", 2.6);
-      else if (rm.type === ROOM_SHOP) ctx.setBanner("MERCHANT - PRESS [A] TO SHOP", 2.2);
+      else if (rm.type === ROOM_SHOP) ctx.setBanner("SUPPLY STALL — PRESS [A] TO SHOP", 2.2);
       else if (rm.type === ROOM_FORGE) ctx.setBanner("FORGE ANVIL - PRESS [A] TO UPGRADE GEAR", 2.2);
       else if (rm.type === ROOM_SHRINE && !rm.rewardTaken) ctx.setBanner("CHALLENGE SHRINE - STEP TO START AMBUSH!", 2.2);
-      else if (rm.type === ROOM_HEAL) ctx.setBanner(!rm.rewardTaken ? "SANCTUARY ALTAR - STAND BY PILLAR OR PRESS [A] TO HEAL" : "SANCTUARY ALTAR - DEPLETED", 2.4);
+      else if (rm.type === ROOM_HEAL) ctx.setBanner(!rm.rewardTaken ? "FIRST-AID KIOSK — PRESS [A] TO HEAL" : "FIRST-AID KIOSK — USED", 2.4);
       if (rm.visionMap && rm.visionMap.walkBounds) {
         const wb = rm.visionMap.walkBounds;
         g.px = clamp(g.px, wb.minX + 56, wb.maxX - 56);
@@ -609,7 +611,7 @@
           g.equipped[it.slot] = it;
           if (cur && cur.valid) {
             if (g.bag.length < BAG_SIZE) g.bag.push(cur);
-            else { g.gold += cur.salvageVal; g.totalGoldEarned += cur.salvageVal; }
+            else ctx.spawnGroundLoot(cur, g.px + 65, g.py);
           }
           ctx.recomputeStats(false);
           ctx.setBanner(`EQUIPPED ${it.name}! (${delta >= 0 ? "+" : ""}${delta} PWR)`, 2.2);

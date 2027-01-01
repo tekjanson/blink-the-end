@@ -254,7 +254,7 @@
     if (!_canvas && typeof document !== "undefined") _canvas = document.createElement("canvas");
     if (!_canvas) return null;
     if (!_gl) {
-      var opts = { alpha: false, depth: true, antialias: true, preserveDrawingBuffer: false };
+      var opts = { alpha: true, depth: true, antialias: true, premultipliedAlpha: false, preserveDrawingBuffer: false };
       _gl = _canvas.getContext("webgl2", opts) || _canvas.getContext("webgl", opts) || _canvas.getContext("experimental-webgl", opts);
       if (!_gl) return null;
       _meshProg = createProgram(_gl, MESH_VS, MESH_FS);
@@ -309,14 +309,17 @@
     var focusZ = (Number(opts.focusWy) - worldH * 0.5) / pxPerM;
 
     var aspect = W / vh, camCfg = compiled.camera || {};
-    var pitchRad = ((camCfg.pitchDeg || 36) * Math.PI) / 180;
-    var baseFov = camCfg.vFovDeg || 36;
+    var pitchRad = (((typeof opts.pitchDeg === "number" ? opts.pitchDeg : (camCfg.pitchDeg || 36))) * Math.PI) / 180;
+    var baseFov = typeof opts.vFovDeg === "number" ? opts.vFovDeg : (camCfg.vFovDeg || 36);
     var vFovRad = ((aspect < 0.85 ? Math.max(baseFov, 44) : baseFov) * Math.PI) / 180;
-    var targetWidthM = aspect < 0.85 ? (camCfg.portraitWidthM || 13.5) : (camCfg.landscapeWidthM || 19.5);
+    var targetWidthM = aspect < 0.85
+      ? (typeof opts.portraitWidthM === "number" ? opts.portraitWidthM : (camCfg.portraitWidthM || 13.5))
+      : (typeof opts.landscapeWidthM === "number" ? opts.landscapeWidthM : (camCfg.landscapeWidthM || 19.5));
     var halfW = targetWidthM * 0.5, tanHalfH = Math.tan(vFovRad * 0.5);
-    var dist = Math.max(10.5, Math.min(44, halfW / Math.max(0.20, tanHalfH * aspect)));
+    var dist = Math.max(6.5, Math.min(44, halfW / Math.max(0.20, tanHalfH * aspect)));
     var clampedX = halfW * 0.9 >= 17 ? 0 : Math.max(-18 + halfW * 0.65, Math.min(18 - halfW * 0.65, focusX));
-    var targetY = 0.65, targetZ = Math.max(-1.6, Math.min(2.6, focusZ * 0.55 + 0.55));
+    var targetY = typeof opts.targetY === "number" ? opts.targetY : 0.65;
+    var targetZ = Math.max(-1.6, Math.min(2.6, focusZ * 0.55 + 0.55));
     var camX = clampedX, camY = targetY + Math.sin(pitchRad) * dist, camZ = targetZ + Math.cos(pitchRad) * dist;
 
     var proj = new Float32Array(16), view = new Float32Array(16);
@@ -329,7 +332,8 @@
     var th = compiled.theme || {};
     var sky = _greybox ? [0.16, 0.20, 0.27] : (th.skyHorizon || [0.56, 0.39, 0.27]);
     gl.viewport(0, 0, _canvas.width, _canvas.height);
-    gl.clearColor(sky[0], sky[1], sky[2], 1.0);
+    if (opts.transparentSky && !_greybox) gl.clearColor(0, 0, 0, 0);
+    else gl.clearColor(sky[0], sky[1], sky[2], 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);

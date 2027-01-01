@@ -32,6 +32,9 @@
       g.roomZ = 0;
       g.rooms = g.rooms3d[0];
       g.floorNum = 0;
+      g.floorSeed = seed >>> 0;
+      g.floorEntrySnapshot = null;
+      g.prologueDiscovery = false;
       g.floorActiveLayers = 1;
       g.floorShopRolled = false;
       g.bossDefeatedFloor = false;
@@ -51,9 +54,18 @@
         { x: 3, arch: "charles_bridge", doors: 10, type: ROOM_COMBAT, label: "CHARLES RIVER FOOTBRIDGE" },
         { x: 4, arch: "tower_gate", doors: 8, type: ROOM_START, label: "STEWARD TOWER GATE" },
       ];
+      if (g.exploreBoston) {
+        // Two adjoining blocks make a loop off the direct route, never a dead end.
+        var west = 1 + ((seed >>> 0) % 2);
+        defs[west - 1].doors |= 1;
+        defs[west].doors |= 1;
+        defs.push({ x: west, y: 1, arch: "beacon_hill", doors: 6, type: ROOM_START, label: "BEACON HILL" },
+          { x: west + 1, y: 1, arch: "state_house", doors: 12, type: ROOM_START, label: "MASSACHUSETTS STATE HOUSE" });
+      }
+      g.roomCount = defs.length;
       for (var i = 0; i < defs.length; i += 1) {
         var d = defs[i];
-        var rm = g.rooms3d[0][2][d.x];
+        var rm = g.rooms3d[0][d.y || 2][d.x];
         rm.exists = true;
         rm.layer = 0;
         rm.type = d.type;
@@ -84,7 +96,21 @@
       if (!rm || !rm.isPrologue) return;
       g.enemies = [];
       g.crates = [];
-      if (rm.archetype === "oak_home") {
+      g.coachSlowMo = null;
+      if (rm.streetState) {
+        g.enemies = rm.streetState.enemies;
+        g.crates = rm.streetState.crates;
+        delete rm.streetState;
+        ctx.setBanner(rm.prologueLabel, 1.6);
+        return;
+      }
+      if (rm.archetype === "state_house" || rm.archetype === "beacon_hill") {
+        ctx.setBanner(rm.prologueLabel, 2.2);
+        if (!g.prologueDiscovery && rm.archetype === "state_house") {
+          g.prologueDiscovery = true;
+          triggerPrologueBark("MARCY", "Under the gold dome", "Someone planted a maple in the State House steps. Fresh soil. I’m not the only one looking for survivors.", "#fde68a", 6);
+        }
+      } else if (rm.archetype === "oak_home") {
         g.px = clamp(g.px || 520, 220, 1700);
         g.py = clamp(g.py || 560, 280, 790);
         ctx.setBanner("OAK STREET — HOME", 2.2);
@@ -135,7 +161,10 @@
     }
 
     function enterStewardTower() {
-      if (g.progression) g.progression.prologueDone = true;
+      if (g.progression && !g.progression.prologueDone) {
+        g.progression.prologueDone = true;
+        ctx.notifyProgression();
+      }
       g.coachSlowMo = null;
       g.activeVignetteBark = null;
       ctx.generateFloor(1, (g.runSeed + 101) >>> 0);
@@ -213,7 +242,7 @@
           g.coachSlowMo = {
             id: "bridge-strike",
             text: "STRIKE!",
-            sub: "Press [F] / Tap HIT to clear the path",
+            sub: "Strike or keep moving east",
             targetX: bot.x,
             targetY: bot.y,
             active: true,
@@ -221,7 +250,7 @@
         }
       }
       if (g.coachSlowMo && g.coachSlowMo.active) {
-        if (g.coachSlowMo.id === "bridge-strike" && (g.slashT > 0 || g.enemies.length === 0)) {
+        if (g.coachSlowMo.id === "bridge-strike" && (g.slashT > 0 || !g.enemies.length || g.px > g.coachSlowMo.targetX + 80 || (g.coachSlowMo.elapsed = (g.coachSlowMo.elapsed || 0) + rawDt) > 2.5)) {
           g.coachSlowMo = null;
         }
         if (g.coachSlowMo && g.coachSlowMo.id === "blink-first" && (g.blinkFlashT > 0 || g.blinkKills > 0)) {

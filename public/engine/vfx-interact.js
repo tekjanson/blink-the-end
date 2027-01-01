@@ -34,7 +34,7 @@
     }
     function spawnShockwave(x, y, maxR, speed, dmg, color) {
       if (g.shocks.length >= 12) g.shocks.shift();
-      g.shocks.push({ x, y, r: 28, maxR, speed, thickness: 24, dmg, jumpedOver: false, hitPlayer: false, color: color || "#facc15" });
+      g.shocks.push({ x, y, windup: 0.23, r: 28, maxR, speed, thickness: 24, dmg, jumpedOver: false, hitPlayer: false, color: color || "#facc15" });
       onSfx("wallSlam");
     }
     function spawnParts(x, y, color, n, spd, z) {

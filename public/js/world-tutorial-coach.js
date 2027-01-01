@@ -98,18 +98,18 @@
 
       // Layer 1: Diegetic World-Space Micro-Prompts (Floor 0 Streets of Boston + F1 Start Courtyard)
       if (rm.isPrologue) {
-        if (rm.archetype === "oak_home") {
+        if (rm.doors & 1 && Math.abs(g.px - 960) < 180) {
+          drawKeyPill(ctx, WX(960), WY(320), "↑ BEACON HILL", "Optional · Tower east →", "#fde68a", 0.94);
+        } else if (rm.doors & 4) {
+          drawKeyPill(ctx, WX(960), WY(790), "↓ RETURN TO OAK STREET", rm.prologueLabel, "#fde68a", 0.94);
+        } else if (rm.archetype === "oak_home") {
+          if (A.engine.interactPrompt()) return;
           if (!movedDone) {
-            var mp = pt(g.px, g.py, 108);
+            var mp = pt(g.px, g.py, 160);
             drawKeyPill(ctx, mp[0], mp[1] + bob, isTouch() ? "DRAG TO MOVE" : "WASD / ARROWS", "Walk east to Steward Tower", "#38bdf8", 0.92);
           } else {
             var ea = pt(Math.min(1760, g.px + 185), 540, 40);
             drawKeyPill(ctx, ea[0], ea[1] + bob * 0.4, "OAK ST →", "", "#fbbf24", 0.76);
-          }
-          var hasPrompt = Boolean(A.engine && A.engine.interactPrompt && A.engine.interactPrompt());
-          if (!g.prologueTinTaken && !hasPrompt) {
-            var tp = pt(497, 361, 68);
-            drawKeyPill(ctx, tp[0], tp[1] + bob, isTouch() ? "TAP [A]" : "[A / E]", "Mom's Letter", "#7dd3fc", 0.90);
           }
         } else if (rm.archetype === "oak_avenue") {
           if (!slashDone && g.crates && g.crates.length > 0) {
@@ -136,7 +136,7 @@
           var hasGatePrompt = Boolean(A.engine && A.engine.interactPrompt && A.engine.interactPrompt());
           if (!hasGatePrompt) {
             var gtp = pt(1337, 540, 215);
-            drawKeyPill(ctx, gtp[0], gtp[1] + bob, isTouch() ? "TAP [A]" : "[A / E]", "Enter Steward Tower", "#fde047", 0.94);
+            drawKeyPill(ctx, gtp[0], gtp[1] + bob, "FRONT GATE", "Approach to enter", "#fde047", 0.94);
           }
         }
         return;

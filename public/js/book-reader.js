@@ -128,7 +128,7 @@
           className: `bb-book-ch-btn${isActive ? " bb-book-active" : ""}${isSel ? " bb-sel" : ""}`,
         }, [
           A.el("span", { className: "bb-book-ch-title", textContent: ch.title }),
-          A.el("span", { className: "bb-book-ch-meta", textContent: `Part ${ch.partRoman} · ${ch.words.toLocaleString()}w · ~${ch.readMin} min${isActive ? " · BOOKMARK" : ""}` }),
+          A.el("span", { className: "bb-book-ch-meta", textContent: `Part ${ch.partRoman} · ${(ch.words != null ? ch.words : (ch.wordCount || 0)).toLocaleString()}w · ~${ch.readMin || 1} min${isActive ? " · BOOKMARK" : ""}` }),
         ]);
         btn.addEventListener("click", () => {
           A.bookState.chapterIdx = ch.index;
@@ -146,10 +146,12 @@
 
     const ch = A.bookState.data.chapters[A.bookState.chapterIdx];
     if (ch) {
-      if (A.bookChapterKicker) A.bookChapterKicker.textContent = `${ch.partTitle.toUpperCase()}  ·  SECTION ${ch.index + 1} OF ${total}`;
+      const chNum = (ch.index != null ? ch.index : A.bookState.chapterIdx) + 1;
+      const chWords = ch.words != null ? ch.words : (ch.wordCount || 0);
+      if (A.bookChapterKicker) A.bookChapterKicker.textContent = `${ch.partTitle.toUpperCase()}  ·  SECTION ${chNum} OF ${total}`;
       if (A.bookChapterTitle) A.bookChapterTitle.textContent = ch.title;
       if (A.bookChapterByline) A.bookChapterByline.textContent = ch.byline || "";
-      if (A.bookChapterMeta) A.bookChapterMeta.textContent = `${ch.index + 1}/${total}  ·  ${ch.words.toLocaleString()} words  ·  ~${ch.readMin} min read`;
+      if (A.bookChapterMeta) A.bookChapterMeta.textContent = `${chNum}/${total}  ·  ${chWords.toLocaleString()} words  ·  ~${ch.readMin || 1} min read`;
       if (A.bookChapterBody) {
         A.clearEl(A.bookChapterBody);
         for (let i = 0; i < ch.paragraphs.length; i += 1) {
@@ -185,6 +187,7 @@
 
   function openBookOverlay() {
     if (!A.bookOverlay) return;
+    if (A.closeB2eMenu) A.closeB2eMenu();
     A.audio.unlock();
     A.bookState.open = true;
     A.engine.state.titleIdleT = 0;
@@ -199,6 +202,12 @@
           return r.json();
         })
         .then((data) => {
+          if (data && Array.isArray(data.chapters)) {
+            data.chapters.forEach((c, idx) => {
+              if (c.index == null) c.index = idx;
+              if (c.words == null) c.words = c.wordCount || 0;
+            });
+          }
           A.bookState.data = data;
           A.bookState.loaded = true;
           A.bookState.loading = false;

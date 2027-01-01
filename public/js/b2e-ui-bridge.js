@@ -83,7 +83,7 @@
         try { fullRun = A.engine.serializeRunState(); } catch (e) { fullRun = null; }
       }
       return {
-        floorNum: Number(gs.floorNum) || 1,
+        floorNum: Number.isInteger(gs.floorNum) ? gs.floorNum : 1,
         roomX: Number(gs.roomX) || 0,
         roomY: Number(gs.roomY) || 0,
         roomZ: Number(gs.roomZ) || 0,
@@ -101,7 +101,7 @@
 
     function collectDirtyChunks() {
       var snap = buildRoomSnapshot();
-      if (!snap) return {};
+      if (!snap || !snap.runState || !isCoopHost()) return {};
       return { "room-state": snap };
     }
 
@@ -133,9 +133,7 @@
       var store = bindWorld(currentWorldId);
       if (!store) return Promise.resolve({ ok: false, reason: "store-unavailable" });
       var snap = buildRoomSnapshot();
-      if (!snap) {
-        snap = { floorNum: 1, roomX: 0, roomY: 0, roomZ: 0, visionRoomId: "", heroIdx: 0, score: 0, hp: 0, maxHp: 0, gold: 0, coopRoomId: "", runState: null, savedAt: new Date().toISOString() };
-      }
+      if (!snap || !snap.runState) return Promise.resolve({ ok: false, skipped: true, reason: "no-host-run" });
       return store.saveChunk("room-state", snap, { reason: String(reason || "checkpoint") }).then(function (res) {
         if (res && res.skipped) lastSnapshotNote = "Guest skipped write (" + String(res.reason || "not-host") + ")";
         else if (res && res.ok) lastSnapshotNote = "Saved r" + String(res.revision || 1) + " (" + String(res.source || "local") + ")";
@@ -162,7 +160,7 @@
               A.syncPhaseOverlays();
             }
           }
-          if (res.state.visionRoomId && A.abVisionRoom && A.abVisionRoom.setRoom) {
+          if ((!res.state.runState || !res.state.runState.rooms3d.length) && res.state.visionRoomId && A.abVisionRoom && A.abVisionRoom.setRoom) {
             A.abVisionRoom.setRoom(res.state.visionRoomId, true);
           }
           if (A.b2eCampaignVision && A.b2eCampaignVision.sync && A.engine && A.engine.state) {
@@ -339,7 +337,7 @@
       if (A.closeTitleSubmenu) A.closeTitleSubmenu();
       if (b2eMenu && b2eMenu.getState().open) closeMenuForAction();
       if (A.engine && A.engine.state && A.engine.state.phase !== "playing") {
-        if (A.engine.state.roomCount > 0) A.engine.setPhase("playing");
+        if (A.engine.state.runActive) A.engine.setPhase("playing");
         else if (A.engine.startRun) A.engine.startRun({ instantBoss: false });
         if (A.syncPhaseOverlays) A.syncPhaseOverlays();
       }
@@ -357,9 +355,17 @@
       return "v" + String(v).replace(/^v/i, "");
     }
 
+    try { A.reducedEffects = storage && storage.getItem("bb.reduceFx") === "1"; } catch (err) {}
+    var trials = ["exploreBoston", "merchantOnly", "earnedBlink"];
+    var nextRun = A.engine.state.nextRun = {};
+    trials.forEach(function (key) {
+      try { nextRun[key] = !!storage && storage.getItem("bb.trial." + key) === "1"; } catch (err) { nextRun[key] = false; }
+    });
     function snapshotCurrentPrefs() {
       var musicLv = (A.audio && A.audio.getMusicLevel) ? A.audio.getMusicLevel() : "on";
       return {
+        reducedEffects: !!A.reducedEffects,
+        exploreBoston: nextRun.exploreBoston, merchantOnly: nextRun.merchantOnly, earnedBlink: nextRun.earnedBlink,
         visionLighting: A.visionLightingPref !== "off",
         musicLevel: musicLv,
         tipsMode: mapCoachToDisplay(A.coachTipsMode || "on"),
@@ -375,6 +381,16 @@
 
     function applyMenuPrefChange(key, val) {
       if (syncingMenuPrefs) return;
+      if (key === "reducedEffects") {
+        A.reducedEffects = Boolean(val);
+        try { if (storage) storage.setItem("bb.reduceFx", val ? "1" : "0"); } catch (err) {}
+        return;
+      }
+      if (trials.indexOf(key) >= 0) {
+        nextRun[key] = Boolean(val);
+        try { if (storage) storage.setItem("bb.trial." + key, val ? "1" : "0"); } catch (err) {}
+        return;
+      }
       if (key === "visionLighting" && A.setVisionLightingPref) {
         A.setVisionLightingPref(val ? "on" : "off");
       } else if (key === "musicLevel" && A.audio && A.audio.cycleMusicLevel) {
@@ -390,8 +406,18 @@
         syncCoachMode(mapDisplayToCoach(val));
       } else if (key === "touchMode" && A.cycleTouchModePref) {
         if (val === "auto" || val === "on" || val === "off") {
-          A.touchModePref = val;
-          try { if (storage) storage.setItem("bb.touchPref.v1", val); } catch (e) {}
+          var nextTouch = val;
+          var hasExt = A.hasExternalControls ? A.hasExternalControls() : Boolean(A.padInputSeen || A.keyboardSeen || (!A.touchSeen && !root.PocketPad));
+          if (val === "off" && !hasExt) {
+            nextTouch = "auto";
+            if (A.engine && A.engine.setBanner) A.engine.setBanner("CONNECT CONTROLLER TO TURN TOUCH OFF", 2.4);
+          }
+          A.touchModePref = nextTouch;
+          try { if (storage) storage.setItem("bb.touchPref.v1", nextTouch); } catch (e) {}
+          if (b2eMenu && nextTouch !== val) {
+            syncingMenuPrefs = true;
+            try { b2eMenu.setValue("touchMode", nextTouch); } finally { syncingMenuPrefs = false; }
+          }
           if (A.syncPauseTouchLabel) A.syncPauseTouchLabel();
           if (A.syncTouchHudAndCoach) A.syncTouchHudAndCoach();
         }
@@ -425,7 +451,8 @@
           hasSavedRun: function () { return Boolean(A.loadSavedRun && A.loadSavedRun()); },
           hasDeck: function () { return Boolean(A.engine && A.engine.hasMechanic && A.engine.hasMechanic("deck")); },
           hasTech: function () { return Boolean(A.engine && A.engine.hasMechanic && A.engine.hasMechanic("techForge")); },
-          isPlaying: function () { return Boolean(A.engine && A.engine.state && A.engine.state.roomCount > 0); },
+          isPlaying: function () { return Boolean(A.engine && A.engine.state && A.engine.state.runActive); },
+          isDevMode: function () { return Boolean(A.devMode && A.devMode.isEnabled && A.devMode.isEnabled()); },
           isCoopActive: isCoopActive,
           isCoopHost: isCoopHost,
         },
@@ -454,6 +481,7 @@
           onOpenInv: function () { closeMenuForAction(); if (A.engine) { A.engine.state.invSel = 0; A.engine.setPhase("inventory"); } if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
           onOpenCodex: function () { closeMenuForAction(); if (A.engine) A.engine.setPhase("codex"); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
           onOpenLore: function () { closeMenuForAction(); if (A.engine) A.engine.setPhase("lore"); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
+          onOpenGraph: function () { closeMenuForAction(); if (A.engine) A.engine.setPhase("graph"); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
           onOpenBook: function () { closeMenuForAction(); if (A.openBookOverlay) A.openBookOverlay(); },
           onOpenControls: function () { closeMenuForAction(); if (A.engine) A.engine.setPhase("controls"); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
           onBossDuel: function () { closeMenuForAction(); if (A.engine && A.engine.startRun) A.engine.startRun({ instantBoss: true }); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
@@ -464,7 +492,7 @@
             if (cr && cr.click) cr.click();
           },
           onResetWeek: function () {
-            if (A.engine && A.engine.resetWeeklySeason) A.engine.resetWeeklySeason();
+            if (A.engine && A.engine.resetSeasonLoopNow) A.engine.resetSeasonLoopNow();
             if (A.clearSavedRun) A.clearSavedRun();
             closeMenuForAction();
             if (A.syncTitleDom) A.syncTitleDom();

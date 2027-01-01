@@ -129,6 +129,11 @@
     const g = A.engine.state;
     const st = A.engine.getDerivedStats();
     const hero = HEROES[g.heroIdx] || HEROES[0];
+    const selling = g.merchantOnly && A.engine.curRoom().type === ROOM_SHOP;
+    const confirmDrop = g.bag[g.invSel] && g.bag[g.invSel].uid === g.discardPending && g.discardUntil > Date.now();
+    const action = !g.merchantOnly ? "SALVAGE" : selling ? "SELL" : confirmDrop ? "CONFIRM" : "DISCARD";
+    A.btnInvSalvage.textContent = action + " [X]";
+    A.btnInvSalvage.setAttribute("aria-label", action + " selected item");
     A.invTitle.textContent = `GEAR & STATS  |  ${g.gold}G  |  ${hero.name}`;
     A.clearEl(A.invStatsGrid);
     const slashDmgVal = Math.round(A.engine.getSlashDmg());
@@ -614,33 +619,16 @@
 
     const actions = A.getDeckActions();
     if (A.uiFocus.deckActionSel >= actions.length) A.uiFocus.deckActionSel = Math.max(0, actions.length - 1);
-    const allActionBtns = [A.btnDeckModeSeason, A.btnDeckModeEternal, A.btnDeckPromote, A.btnDeckSave].filter(Boolean);
-    for (let i = 0; i < allActionBtns.length; i += 1) allActionBtns[i].classList.remove("bb-sel");
-    if (A.deckPresetTabs) {
-      const tabs = A.deckPresetTabs.querySelectorAll("button.bb-preset-tab");
-      for (let i = 0; i < tabs.length; i += 1) tabs[i].classList.remove("bb-sel");
-    }
-    if (A.btnDeckClose) {
-      A.btnDeckClose.classList.remove("bb-shop-sel");
-      A.btnDeckClose.textContent = "CLOSE [B] | LB/RB: MODE | X: E1-E4/PROMOTE | Y: SAVE";
-    }
+    [A.btnDeckModeSeason, A.btnDeckModeEternal, A.btnDeckPromote, A.btnDeckSave].filter(Boolean).forEach((b) => b.classList.remove("bb-sel"));
+    if (A.deckPresetTabs) A.deckPresetTabs.querySelectorAll("button.bb-preset-tab").forEach((b) => b.classList.remove("bb-sel"));
+    if (A.btnDeckClose) { A.btnDeckClose.classList.remove("bb-shop-sel"); A.btnDeckClose.textContent = "CLOSE [B] | LB/RB: MODE | X: E1-E4/PROMOTE | Y: SAVE"; }
     if (A.uiFocus.deckZone === "actions" && actions.length > 0) {
       const act = actions[A.uiFocus.deckActionSel];
-      if (act.id === "close") act.el.classList.add("bb-shop-sel");
-      else act.el.classList.add("bb-sel");
+      act.el.classList.add(act.id === "close" ? "bb-shop-sel" : "bb-sel");
       focusTargetEl = act.el;
     }
     if (focusTargetEl) A.ensureVisible(focusTargetEl);
   }
-
-    A.syncTitleDom = syncTitleDom;
-    A.syncInventoryDom = syncInventoryDom;
-    A.syncForgeDom = syncForgeDom;
-    A.syncShopDom = syncShopDom;
-    A.closeTechTree = closeTechTree;
-    A.syncTechDom = syncTechDom;
-    A.loadSavedDecks = loadSavedDecks;
-    A.saveCurrentDeckToServer = saveCurrentDeckToServer;
-    A.syncDeckDom = syncDeckDom;
+    Object.assign(A, { syncTitleDom, syncInventoryDom, syncForgeDom, syncShopDom, closeTechTree, syncTechDom, loadSavedDecks, saveCurrentDeckToServer, syncDeckDom });
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

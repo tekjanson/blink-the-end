@@ -458,7 +458,7 @@
       const raw = window.localStorage.getItem(savedRunStorageKey());
       if (!raw) return null;
       const snap = JSON.parse(raw);
-      return (snap && snap.v === 1 && Array.isArray(snap.rooms3d)) ? snap : null;
+      return (snap && (snap.v === 1 || snap.v === 2) && Array.isArray(snap.rooms3d)) ? snap : null;
     } catch (e) { return null; }
   }
 

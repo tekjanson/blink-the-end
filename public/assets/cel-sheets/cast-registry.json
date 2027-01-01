@@ -1,10 +1,9 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29T22:20:00Z",
+  "updatedAt": "2027-01-01T20:44:50.829Z",
   "entries": {
     "hero-marcy": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -32,7 +31,6 @@
     },
     "hero-arthur": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -60,7 +58,6 @@
     },
     "hero-lexi": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -88,7 +85,6 @@
     },
     "hero-miller": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -116,7 +112,6 @@
     },
     "enemy-swarmer": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -143,7 +138,6 @@
     },
     "enemy-brute": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -173,7 +167,6 @@
     },
     "enemy-charger": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -200,7 +193,6 @@
     },
     "enemy-sniper": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -227,7 +219,6 @@
     },
     "enemy-sky-striker": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -254,7 +245,6 @@
     },
     "enemy-dive-hawk": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -281,7 +271,6 @@
     },
     "enemy-elite": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -308,7 +297,6 @@
     },
     "enemy-orbiter": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -335,7 +323,6 @@
     },
     "fx-slash-arc": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -361,7 +348,6 @@
     },
     "fx-blink-burst": {
       "targets": [
-        "blink-the-end",
         "blink-breaker",
         "video-studio",
         "game-studio"
@@ -382,6 +368,74 @@
         "traits": [
           "vfx",
           "teleport"
+        ]
+      }
+    },
+    "cat-milo": {
+      "targets": [
+        "video-studio"
+      ],
+      "gameBinding": {
+        "role": "hero",
+        "scaleMult": 1,
+        "yOffsetPx": 0
+      },
+      "shortsBinding": {
+        "displayName": "Milo the Theater Cat",
+        "voiceId": "default",
+        "voiceMode": "baseline",
+        "speed": 0.96,
+        "defaultEmotion": "playful",
+        "rimColor": "#f8f4e8",
+        "speechAccent": "#38bdf8",
+        "traits": []
+      }
+    },
+    "sparrow-pip": {
+      "targets": [
+        "video-studio"
+      ],
+      "gameBinding": {
+        "role": "hero",
+        "scaleMult": 1,
+        "yOffsetPx": 0
+      },
+      "shortsBinding": {
+        "displayName": "Pip the Theater Sparrow",
+        "voiceId": "default",
+        "voiceMode": "baseline",
+        "speed": 0.96,
+        "defaultEmotion": "playful",
+        "rimColor": "#f8f4e8",
+        "speechAccent": "#38bdf8",
+        "traits": []
+      }
+    },
+    "enemy-transit-flanker": {
+      "targets": [
+        "blink-the-end",
+        "blink-breaker",
+        "video-studio",
+        "game-studio"
+      ],
+      "gameBinding": {
+        "role": "enemy",
+        "enemyKind": 6,
+        "scaleMult": 1.0,
+        "yOffsetPx": 0
+      },
+      "shortsBinding": {
+        "displayName": "Transit Flanker",
+        "voiceId": "default",
+        "voiceMode": "baseline",
+        "speed": 1.08,
+        "defaultEmotion": "alert",
+        "rimColor": "#78efff",
+        "speechAccent": "#facc15",
+        "traits": [
+          "agile",
+          "mechanical",
+          "transit"
         ]
       }
     }

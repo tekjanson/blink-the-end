@@ -68,7 +68,7 @@
       const maxC = ((A.content.ENEMY_CODEX || []).length) || 10;
       if (lrDir || lbEdge || rbEdge) { A.uiFocus.codexMobileTab = A.uiFocus.codexMobileTab === "detail" ? "list" : "detail"; if (A.syncCodexDom) A.syncCodexDom(); }
       else if (navDir) { A.uiFocus.codexSel = (A.uiFocus.codexSel + navDir + maxC) % maxC; if (A.syncCodexDom) A.syncCodexDom(); }
-      else if (backEdge || pauseEdge) { A.engine.setPhase(g.roomCount > 0 ? "playing" : "title"); A.syncPhaseOverlays(); }
+      else if (backEdge || pauseEdge) { A.engine.setPhase(g.overlayOrigin || (g.runActive ? "playing" : "title")); A.syncPhaseOverlays(); }
       return;
     }
     if (g.phase === "journalNote") {
@@ -139,16 +139,16 @@
       } else {
         if (navDir < 0) { A.uiFocus.loreZone = "cutscenes"; A.syncLoreDom(); }
         else if (navDir > 0) { A.uiFocus.loreZone = "playall"; A.syncLoreDom(); }
-        if (acceptEdge) A.engine.setPhase(g.roomCount > 0 ? "playing" : "title");
+        if (acceptEdge) A.engine.setPhase(g.overlayOrigin || (g.runActive ? "playing" : "title"));
       }
-      if (loreEdge || pauseEdge) A.engine.setPhase(g.roomCount > 0 ? "playing" : "title");
+      if (loreEdge || pauseEdge) A.engine.setPhase(g.overlayOrigin || (g.runActive ? "playing" : "title"));
       else if (backEdge) {
         if (A.isCompactViewport() && A.uiFocus.loreMobileTab === "details") {
           A.uiFocus.loreZone = "relics";
           A.uiFocus.loreMobileTab = "relics";
           A.syncLoreDom();
         } else {
-          A.engine.setPhase(g.roomCount > 0 ? "playing" : "title");
+          A.engine.setPhase(g.overlayOrigin || (g.runActive ? "playing" : "title"));
         }
       }
       if (A.engine.state.phase !== A.lastPhase) A.syncPhaseOverlays();
@@ -332,11 +332,11 @@
               A.saveCurrentDeckToServer();
             }
           } else if (act.id === "close") {
-            A.engine.setPhase(g.roomCount > 0 ? "playing" : "title");
+            A.engine.setPhase(g.overlayOrigin || (g.runActive ? "playing" : "title"));
           }
         }
       }
-      if (deckEdge || backEdge || pauseEdge) A.engine.setPhase(g.roomCount > 0 ? "playing" : "title");
+      if (deckEdge || backEdge || pauseEdge) A.engine.setPhase(g.overlayOrigin || (g.runActive ? "playing" : "title"));
     } else if (g.phase === "graph") {
       if (lbEdge || rbEdge) {
         const order = ["loops", "canvas", "scores"];
@@ -359,7 +359,7 @@
         const outs = ((A.lastGraphData && A.lastGraphData.edges) || []).filter((e) => e.from === A.selectedGraphNodeId);
         if (outs.length > 0) A.selectGraphNode(outs[0].to);
       }
-      if (graphEdge || backEdge || pauseEdge) A.engine.setPhase(g.roomCount > 0 ? "playing" : "title");
+      if (graphEdge || backEdge || pauseEdge) A.engine.setPhase(g.overlayOrigin || (g.runActive ? "playing" : "title"));
     } else if (g.phase === "controls") {
       if (A.rebindState.active) {
         if (backEdge || ctrlEdge || pauseEdge) {
@@ -410,7 +410,7 @@
       if (acceptEdge && items[A.uiFocus.ctrlSel]) {
         const target = items[A.uiFocus.ctrlSel];
         if (target === A.btnControlsClose) {
-          A.engine.setPhase(g.roomCount > 0 ? "playing" : "title");
+          A.engine.setPhase(g.overlayOrigin || (g.runActive ? "playing" : "title"));
         } else if (target === A.btnControlsBlinkBriefing) {
           target.click();
         } else {
@@ -420,7 +420,7 @@
         }
         return;
       }
-      if (ctrlEdge || backEdge || pauseEdge) A.engine.setPhase(g.roomCount > 0 ? "playing" : "title");
+      if (ctrlEdge || backEdge || pauseEdge) A.engine.setPhase(g.overlayOrigin || (g.runActive ? "playing" : "title"));
     } else if (g.phase === "inventory") {
       if (lrDir || lbEdge || rbEdge) {
         A.uiFocus.invMobileTab = A.uiFocus.invMobileTab === "bag" ? "hero" : "bag";

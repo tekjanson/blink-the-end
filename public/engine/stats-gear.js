@@ -447,13 +447,17 @@
       if (idx < 0) return false;
       const drop = rm.groundLoot[idx];
       const it = drop.item;
+      if (!equipNow && g.bag.length >= BAG_SIZE) {
+        ctx.setBanner("BAG FULL · EQUIP OR MAKE SPACE", 1.6);
+        return false;
+      }
       rm.groundLoot.splice(idx, 1);
       if (equipNow) {
         const prev = g.equipped[it.slot];
         g.equipped[it.slot] = it;
         if (prev && prev.valid) {
           if (g.bag.length < BAG_SIZE) g.bag.push(prev);
-          else { g.gold += prev.salvageVal; g.totalGoldEarned += prev.salvageVal; }
+          else spawnGroundLoot(prev, drop.x, drop.y);
         }
         g.gearEquipped += 1;
         recomputeStats(false);
@@ -463,11 +467,7 @@
         g.bag.push(it);
         ctx.spawnText(g.px, g.py - 46, "BAGGED " + it.name.toUpperCase(), RARITY_COLORS[it.rarity] || "#cbd5e1");
         onSfx("scrap");
-      } else {
-        g.gold += it.salvageVal;
-        g.totalGoldEarned += it.salvageVal;
-        ctx.spawnText(g.px, g.py - 46, "SALVAGED +" + it.salvageVal + "G", "#facc15");
-        onSfx("scrap");
+
       }
       return true;
     }
@@ -496,18 +496,10 @@
           });
         }
       } else {
-        g.gold += it.salvageVal;
-        g.totalGoldEarned += it.salvageVal;
-        if (!silent) {
-          pushRewardToast({
-            kind: "salvage",
-            title: "AUTO-SALVAGED +" + it.salvageVal + "G",
-            subtitle: "BAG FULL (" + it.name + ")",
-            stats: ["+" + it.salvageVal + " GOLD"],
-            rarity: it.rarity,
-            color: "#facc15",
-            life: 3.4,
-          });
+        if (ctx.curRoom()) {
+          g.gearDropped -= 1;
+          spawnGroundLoot(it, g.px + 65, g.py);
+          if (!silent) ctx.setBanner("BAG FULL · ITEM ON GROUND", 1.6);
         }
       }
     }
@@ -547,7 +539,15 @@
 
     function salvageBagItem(bagIdx) {
       if (bagIdx < 0 || bagIdx >= g.bag.length) return 0;
-      const val = g.bag[bagIdx].salvageVal;
+      const atMerchant = ctx.curRoom() && ctx.curRoom().type === content.ROOM_SHOP;
+      const val = !g.merchantOnly || atMerchant ? g.bag[bagIdx].salvageVal : 0;
+      if (!val && g.merchantOnly) {
+        if (g.discardPending !== g.bag[bagIdx].uid || !(g.discardUntil > Date.now())) {
+          g.discardPending = g.bag[bagIdx].uid; g.discardUntil = Date.now() + 3000;
+          return 0;
+        }
+        g.discardPending = null;
+      }
       g.gold += val;
       g.totalGoldEarned += val;
       g.gearSalvaged += 1;

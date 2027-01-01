@@ -3,10 +3,45 @@
   root.BlinkClient = root.BlinkClient || {};
   root.BlinkClient.attachHeroRigRenderer = function attachHeroRigRenderer(A) {
     const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
+    // Shared gear appearance resolver (W96): keeps inventory preview, gameplay & co-op remote rendering consistent
+    function resolveHeroGearAppearance(heroIdx, equipped, fallbackColor) {
+      const heroObj = HEROES[heroIdx] || HEROES[0] || {};
+      const baseCol = fallbackColor || heroObj.color || "#38bdf8";
+      const eq = Array.isArray(equipped) ? equipped : [];
+      const wpn = eq[SLOT_SIDEARM] || null;
+      const arm = eq[SLOT_ARMOR] || null;
+      const boots = eq[SLOT_BOOTS] || null;
+      const charm = eq[SLOT_CHARM] || null;
+      const wpnRar = (wpn && wpn.rarity) || 0;
+      const wpnUpg = (wpn && wpn.upg) || 0;
+      const armRar = (arm && arm.rarity) || 0;
+      const armUpg = (arm && arm.upg) || 0;
+      const bootsRar = (boots && boots.rarity) || 0;
+      const bootsUpg = (boots && boots.upg) || 0;
+      const charmRar = (charm && charm.rarity) || 0;
+      const charmUpg = (charm && charm.upg) || 0;
+      const armorCol = armRar > 0 ? (RARITY_COLORS[armRar] || baseCol) : baseCol;
+      const weaponCol = wpnRar > 0 ? (RARITY_COLORS[wpnRar] || baseCol) : baseCol;
+      return {
+        armorColor: armorCol,
+        armorAccent: armUpg >= 3 ? "#fef08a" : armorCol,
+        armorAlpha: 0.58 + Math.min(0.32, armUpg * 0.06),
+        armorWidth: 2.0 + Math.min(1.4, armUpg * 0.25),
+        weaponRimColor: weaponCol,
+        hasUpgradedArmor: armRar >= 1 || armUpg >= 1,
+        hasUpgradedWeapon: wpnRar >= 1 || wpnUpg >= 1,
+        hasUpgradedBoots: bootsRar >= 1 || bootsUpg >= 1,
+        hasUpgradedCharm: charmRar >= 1 || charmUpg >= 1,
+        sig: [heroIdx || 0, wpnRar, wpnUpg, armRar, armUpg, bootsRar, bootsUpg, charmRar, charmUpg].join(":"),
+      };
+    }
+    root.BlinkClient.resolveHeroGearAppearance = resolveHeroGearAppearance;
+
   function renderHeroRig(c, g, pex, pey, sc, facing, aimAng, gliding, moving, drawGroundShadow = true, shadowY = null, airHeight = null, faceBlendOverride = null) {
     const hero = HEROES[g.heroIdx] || HEROES[0];
     const heroColor = hero.color || "#38bdf8";
     const vg = A.getHeroVisualGrowth(g);
+    const gearLook = resolveHeroGearAppearance(g.heroIdx, g.equipped, heroColor);
     const rigImg = A.sprites.get("hero-rig-atlas");
     const arm = g.equipped[SLOT_ARMOR];
     const armRar = vg.armorRar;
@@ -62,8 +97,8 @@
     const syGround = shadowY != null ? shadowY : pey + 40 * sc;
     const altScale = Math.max(0.42, 1 - airH / 220);
 
-    const vRm = (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.getActiveRoom) ? A.abVisionRoom.getActiveRoom() : null;
-    const vMap = (vRm && vRm.ready && vRm.map) ? vRm.map : null;
+    const activeRoom = A.engine.curRoom();
+    const vMap = activeRoom && activeRoom.visionMap;
     const vLightOn = Boolean(vMap && A.abHd2dLighting && A.abHd2dLighting.isEnabled && A.abHd2dLighting.isEnabled());
     const vDepthSc = (vMap && A.abSpriteLighting && A.abSpriteLighting.computeDepthScale) ? A.abSpriteLighting.computeDepthScale(g.py, vMap) : 1.0;
     const vLightInfo = (vLightOn && A.abHd2dLighting.getDominantLightVec) ? A.abHd2dLighting.getDominantLightVec(vMap, g.px, g.py, g.pz || 0, g.time || 0) : null;
@@ -285,7 +320,8 @@
       } else if (slashing) {
         const sDur = Math.max(0.08, g.slashDur || 0.42);
         clipName = sbHero ? sbPick("attack") : "slash";
-        clipTime = Math.max(0, sDur - g.slashT);
+        const swingClip = celSheet.meta.clips[clipName];
+        clipTime = Math.max(0, 1 - g.slashT / sDur) * (swingClip ? swingClip.frames.length / swingClip.fps : sDur);
       } else if (gliding) {
         clipName = sbHero ? sbPick("jump") : "glide";
         clipTime = t;
@@ -334,11 +370,11 @@
       drewCel = A.celPlayer.drawCelFrame(c, celSheet, sampled.frame, 0, 30 * sc + glideFloatY, celH, {
         facing: 1, flash: flash ? 0.8 : 0, normalizeHeight: true, paintedHeight: Boolean(HS), clipName,
         lighting: celLighting, depthExtrude: Boolean(vMap),
-        rimColor: bfActive ? "#fde047" : (A.paperRimEnabled ? "#f8f4e8" : ""),
-        rimAlpha: bfActive ? 0.96 : (A.paperRimEnabled ? 0.9 : 0),
-        rimBlur: bfActive ? 14 : 6,
+        rimColor: bfActive ? "#fde047" : (gearLook.hasUpgradedArmor ? gearLook.armorColor : (A.paperRimEnabled ? "#f8f4e8" : "")),
+        rimAlpha: bfActive ? 0.96 : (gearLook.hasUpgradedArmor ? 0.92 : (A.paperRimEnabled ? 0.9 : 0)),
+        rimBlur: bfActive ? 14 : (gearLook.hasUpgradedArmor ? 8 : 6),
       });
-      if (slashing && (!sbHero || (sbManual && sbManual.category === "attack")) && A.celPlayer.isSheetReady("fx-slash-arc")) {
+      if (slashing && sbHero && sbManual && sbManual.category === "attack" && A.celPlayer.isSheetReady("fx-slash-arc")) {
         const sDur = Math.max(0.08, g.slashDur || 0.42);
         const fxAge = Math.max(0, sDur - g.slashT);
         const isCyanHero = hero.spriteKey === "hero-glass-phantom";
@@ -367,22 +403,20 @@
     }
 
     // 3b. Subtle Armor shoulder-mantle & contour rim (hugs the painted sprite — never covers the chest!)
-    if (!sbHero && (vg.armorRar >= 1 || vg.armorUpg >= 1)) {
-      const aCol = RARITY_COLORS[vg.armorRar] || heroColor;
+    if (!sbHero && gearLook.hasUpgradedArmor) {
+      const aCol = gearLook.armorColor;
       c.save();
-      // Crisp trailing back-shoulder mantle arc (subtle rarity silhouette accent)
       c.strokeStyle = aCol;
-      c.globalAlpha = 0.62 + Math.min(0.32, vg.armorUpg * 0.06);
-      c.lineWidth = Math.max(1.6, (2.2 + Math.min(1.4, vg.armorUpg * 0.28)) * sc);
+      c.globalAlpha = gearLook.armorAlpha;
+      c.lineWidth = Math.max(1.6, gearLook.armorWidth * sc);
       c.lineCap = "round";
       c.beginPath();
       c.moveTo(-16 * sc, -8 * sc);
       c.quadraticCurveTo(-20 * sc, -21 * sc, -11 * sc, -28 * sc);
       c.stroke();
-      // Subtle front shoulder cap glint
-      c.strokeStyle = vg.armorUpg >= 3 ? "#fef08a" : aCol;
-      c.globalAlpha = 0.58 + Math.min(0.3, vg.armorUpg * 0.05);
-      c.lineWidth = Math.max(1.2, (1.7 + Math.min(1.0, vg.armorUpg * 0.2)) * sc);
+      c.strokeStyle = gearLook.armorAccent;
+      c.globalAlpha = Math.max(0.55, gearLook.armorAlpha - 0.04);
+      c.lineWidth = Math.max(1.2, (gearLook.armorWidth - 0.5) * sc);
       c.beginPath();
       c.moveTo(8 * sc, -24 * sc);
       c.quadraticCurveTo(15 * sc, -19 * sc, 14 * sc, -12 * sc);
@@ -390,24 +424,7 @@
       c.restore();
     }
 
-    // 3c. Attached Boot ankle stabilizer fins & Blink phase glint near feet
-    if (!sbHero && (vg.bootsRar >= 1 || vg.bootsUpg >= 1 || vg.hasBlink)) {
-      const bCol = vg.bootsRar >= 1 ? RARITY_COLORS[vg.bootsRar] : "#38bdf8";
-      c.save();
-      c.fillStyle = bCol;
-      c.strokeStyle = "#0b111c";
-      c.lineWidth = Math.max(0.9, 1.2 * sc);
-      for (const bxOff of [-10, 5]) {
-        c.beginPath();
-        c.moveTo(bxOff * sc, 22 * sc);
-        c.lineTo((bxOff - 5.5) * sc, 18 * sc);
-        c.lineTo((bxOff - 1) * sc, 27 * sc);
-        c.closePath();
-        c.fill();
-        c.stroke();
-      }
-      c.restore();
-    }
+    // 3c. Removed stray cyan boot triangles (tiny_cyan_triangles_on_boots) — upgraded boots emit subtle stride sparks below.
 
     // 3d. Subtle belt-tucked talisman keepsake (attached to waist, zero floating orb!)
     if (!sbHero && (vg.charmRar >= 1 || vg.charmUpg >= 1)) {
@@ -526,6 +543,7 @@
     renderHeroRig(A.pCtx, A.engine.state, PW * 0.5, PH * 0.52, 1.82, 1, 0, false, false, true, PH * 0.85, 0, 1);
   }
 
+    A.resolveHeroGearAppearance = resolveHeroGearAppearance;
     A.renderHeroRig = renderHeroRig;
     A.renderInvPreview = renderInvPreview;
   };

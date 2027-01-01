@@ -322,10 +322,11 @@
       // FLOOR 0 OPEN-WORLD BOSTON PROLOGUE -> True 3D Metric HD-2D Scene (B2eSceneSpec + B2eScene3d)
       if (floorNum === 0 && rm && root.B2eSceneSpec && root.B2eScene3d) {
         var arch0 = rm.archetype || "oak_home";
-        var sc0 = f0SceneCache[arch0];
+        var sceneKey = arch0 + ":" + rm.doors;
+        var sc0 = f0SceneCache[sceneKey];
         if (!sc0) {
-          sc0 = root.B2eSceneSpec.buildFloor0BostonSpec(arch0);
-          f0SceneCache[arch0] = sc0;
+          sc0 = root.B2eSceneSpec.buildFloor0BostonSpec(arch0, rm.doors);
+          f0SceneCache[sceneKey] = sc0;
         }
         if (sc0) {
           A._b2eVisionPending = false;
@@ -336,7 +337,7 @@
           rm.pillars = sc0.pillars;
           rm.visionGrid = sc0.grid;
           rm.visionDoorBounds = true;
-          rm.visionMap = { roomW: 1920, roomH: 1080, walkBounds: sc0.walkBounds, pillars: sc0.pillars, plats: [], ramps: [], lights: sc0.lights };
+          if (!rm.visionMap || rm._visionAppliedId !== "scene3d:" + sc0.id) rm.visionMap = { id: "scene3d:" + sc0.id, roomW: 1920, roomH: 1080, walkBounds: sc0.walkBounds, pillars: sc0.pillars, plats: [], ramps: [], lights: sc0.worldLights };
           rm._visionAppliedId = "scene3d:" + sc0.id;
           return true;
         }
@@ -355,7 +356,7 @@
           rm.pillars = baked0.pillars;
           rm.visionGrid = baked0.grid;
           rm.visionDoorBounds = true;
-          rm.visionMap = { roomW: 1920, roomH: 1080, walkBounds: baked0.walkBounds, pillars: baked0.pillars, plats: [], ramps: [], lights: baked0.lights };
+          if (!rm.visionMap || rm._visionAppliedId !== "modular:" + baked0.key) rm.visionMap = { id: "modular:" + baked0.key, roomW: 1920, roomH: 1080, walkBounds: baked0.walkBounds, pillars: baked0.pillars, plats: [], ramps: [], lights: baked0.lights };
           rm._visionAppliedId = "modular:" + baked0.key;
           if (A.abHd2dLighting && typeof A.abHd2dLighting.setEnabled === "function") A.abHd2dLighting.setEnabled(true);
           return true;
@@ -366,7 +367,14 @@
       if (floorNum === 1 && rm && rm.type !== 7 && root.B2eModularRoom && root.B2eModularRoom.isReady("f1-courtyard")) {
         var doorsOpen = (A.engine && A.engine.areDoorsOpen) ? Boolean(A.engine.areDoorsOpen(rm)) : Boolean(rm.cleared);
         rm.x = gs.roomX; rm.y = gs.roomY;
-        var baked = root.B2eModularRoom.getOrBakeRoom("f1-courtyard", rm, gs, { doorsOpen: doorsOpen });
+        var locked = 0;
+        if (gs.floorSealsBroken < gs.floorSealsRequired) {
+          [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(function (delta, i) {
+            var row = gs.rooms[gs.roomY + delta[1]], adjacent = row && row[gs.roomX + delta[0]];
+            if (adjacent && adjacent.type === A.content.ROOM_BOSS) locked |= 1 << i;
+          });
+        }
+        var baked = root.B2eModularRoom.getOrBakeRoom("f1-courtyard", rm, gs, { doorsOpen: doorsOpen, lockedMask: locked });
         if (baked) {
           A._b2eVisionPending = false;
           A._b2eModularRoomActive = baked;
@@ -378,7 +386,7 @@
           rm.pillars = baked.pillars;
           rm.visionGrid = baked.grid;
           rm.visionDoorBounds = true;
-          rm.visionMap = { roomW: 1920, roomH: 1080, walkBounds: baked.walkBounds, pillars: baked.pillars, plats: [], ramps: [], lights: baked.lights };
+          if (!rm.visionMap || rm._visionAppliedId !== "modular:" + baked.key) rm.visionMap = { id: "modular:" + baked.key, roomW: 1920, roomH: 1080, walkBounds: baked.walkBounds, pillars: baked.pillars, plats: [], ramps: [], lights: baked.lights };
           rm._visionAppliedId = "modular:" + baked.key;
           if (A.abHd2dLighting && typeof A.abHd2dLighting.setEnabled === "function") A.abHd2dLighting.setEnabled(true);
           sanitizeCampaignEntities(A, rm, gs, "modular:" + baked.key);
@@ -529,8 +537,18 @@
           height_m: specApi.SWEEPER_HEIGHT_M, width_m: 1.15, flipX: (en.vx || 0) < -5, flash: en.hitFlash > 0 ? 0.8 : 0,
         });
       }
+      // Limit backing pixels on slow GPUs. Projection and the HUD stay at logical resolution.
+      var now = performance.now();
+      var elapsed = now - (A._lastSceneMs || now);
+      A._lastSceneMs = now;
+      var quality = A._sceneQuality || 1;
+      if (elapsed > 48 && elapsed < 1500) quality = Math.max(0.5, quality - 0.125);
+      if (elapsed > 0 && elapsed < 22) A._fastSceneFrames = (A._fastSceneFrames || 0) + 1;
+      else A._fastSceneFrames = 0;
+      if (A._fastSceneFrames >= 90) { quality = Math.min(1, quality + 0.125); A._fastSceneFrames = 0; }
+      A._sceneQuality = quality;
       var ok = scene3d.renderFrame(ctx2d, compiled3d, {
-        W: W, H: H, wy0: wy0, vh: vh, dpr: A.dpr, focusWx: rc.renderPx, focusWy: rc.renderPy,
+        W: W, H: H, wy0: wy0, vh: vh, dpr: Math.min(A.dpr || 1, 1.5) * quality, focusWx: rc.renderPx, focusWy: rc.renderPy,
         timeSec: g.time, getImage: getF0Img, dynamicStandees: dynStandees,
       });
       if (!ok) return false;

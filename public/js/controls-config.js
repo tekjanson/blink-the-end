@@ -229,6 +229,7 @@
 
     A.formatInteractText = function formatInteractText(str) {
       if (!str) return "";
+      if (A.isTouchUiActive && A.isTouchUiActive()) return String(str).replace(/\[A\] /g, "Tap ");
       const tag = A.formatActionPromptTag("interact", A.padDirectConnected);
       return String(str).replace(/\[A\]/g, "[" + tag + "]");
     };

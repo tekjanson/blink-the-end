@@ -10,7 +10,7 @@
 
   // Row 74B & 83: Floor-varied enemy roster introducing 4 book-canonical machine archetypes across F2–F5+
   // Uses high-res 12-frame hand-painted cel sheets in assets/cel-sheets/:
-  //   6  = Transit Flanker    (enemy-charger cel)     — Floor 2+ (Ch. 7 & Ch. 11)
+  //   6  = Transit Flanker    (enemy-transit-flanker cel) — Floor 2+ (Ch. 7 & Ch. 11)
   //   11 = Compliance Drone   (enemy-sky-striker cel) — Floor 3+ (Ch. 6 Riots on Channel Four)
   //   12 = Substation Orbiter (enemy-orbiter cel)     — Floor 4+ (Ch. 31 The Last Hum Goes Out)
   //   13 = Tandem Loader      (enemy-elite cel)       — Floor 5+ (Ch. 15 The Foundry Detour; splits unless Blink-Executed!)
@@ -18,6 +18,7 @@
   return function attach_enemyRoster(ctx) {
     const { g, content, clamp, onSfx } = ctx;
     const { DANGER_DMG } = content;
+    ctx.isBossKind = kind => kind >= 7 && kind <= 10;
 
     function configureVariantEnemy(e, kind, dm, ddmg, goldOf) {
       const eb = ctx.BAL.enemyBase;
@@ -154,7 +155,7 @@
     function stepVariantEnemy(e, dt, d, enx, eny) {
       const k = e.kind;
       if (k === 6) {
-        // Scrap Runner: darting zig-zag flanker with quick side-weave
+        // Transit Flanker: darting zig-zag flanker with quick side-weave
         const weave = Math.sin((g.time || 0) * 6.5 + (e.weavePhase || 0));
         const perpX = -eny, perpY = enx;
         e.vx = (enx * 0.92 + perpX * weave * 0.72) * e.speed;

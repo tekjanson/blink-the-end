@@ -349,7 +349,7 @@
     void lights;
   }
 
-  function buildFloor0BostonSpec(archetype) {
+  function buildFloor0BostonSpec(archetype, doorMask) {
     var arch = archetype || "oak_home";
     var meshes = [];
     var decals = [];
@@ -543,6 +543,25 @@
       lights.push({ x: 9.8, y: 3.1, z: -0.55, color: [1.0, 0.76, 0.38], radius: 10.0, intensity: 1.1 });
     }
 
+    if (arch === "beacon_hill" || arch === "state_house") {
+      var dome = arch === "state_house";
+      title = dome ? "MASSACHUSETTS STATE HOUSE" : "BEACON HILL";
+      doors = dome ? 12 : 6;
+      addStreetBase(meshes, decals, lights);
+      groundZones = [{ x0: -25, x1: 25, z0: -10, z1: 0.2, y: 0.18 }];
+      if (dome) {
+        var stone = { color: [0.85, 0.79, 0.65] };
+        for (var n = -5; n <= 5; n += 2) meshes.push(makeBox("column" + n, "column", n - 0.23, 0, -4.9, n + 0.23, 4.6, -4.3, stone));
+        meshes.push(makeBox("entablature", "facade", -6, 4.5, -5.5, 6, 5.2, -4.1, stone));
+        for (var tier = 0; tier < 8; tier++) {
+          var rad = 3.1 * Math.sqrt(1 - tier * tier / 64);
+          meshes.push(makeBox("dome" + tier, "roof", -rad, 5.2 + tier * 0.33, -6 - rad * 0.56, rad, 5.53 + tier * 0.33, -6 + rad * 0.56, { color: [0.94, 0.67, 0.21] }));
+        }
+      }
+      standees.push({ id: "hill-bench", key: "front-park-bench", kind: "prop", x: -5, z: -2, height_m: 0.95, aspect: 1.719, solidW_m: 1.75, solidD_m: 0.65 });
+      lights.push({ x: 0, y: 4, z: -3, color: [1, 0.82, 0.52], radius: 12, intensity: 1.25 });
+    }
+    if (typeof doorMask === "number") doors = doorMask & 15;
     var compiled = compileMetricScene({
       id: "f0-" + arch,
       archetype: arch,
@@ -567,6 +586,11 @@
       },
     });
     compiled.audit = auditMetricScene(compiled);
+    compiled.worldLights = lights.map(function (l) {
+      var pt = metersToWorld(l.x, l.y, l.z);
+      var hex = l.color.map(function (c) { return ("0" + Math.round(c * 255).toString(16)).slice(-2); }).join("");
+      return { x: pt.wx, y: pt.wy, z: pt.wz, radius: l.radius * PX_PER_M, intensity: l.intensity, color: "#" + hex };
+    });
     return compiled;
   }
 

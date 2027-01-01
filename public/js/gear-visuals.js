@@ -38,23 +38,16 @@
       };
       const col = accentCol || "#38bdf8";
       const rim = rar >= 3 ? "#fef08a" : (rar === 2 ? "#e9d5ff" : "#e2e8f0");
-      if (iconKind === "lance") {
-        // Lexi: Spear-Sword / Volt-Lance
-        add("line", { x1: 10, y1: 54, x2: 40, y2: 24, stroke: "#cbd5e1", "stroke-width": 4.5, "stroke-linecap": "round" });
-        add("ellipse", { cx: 29, cy: 35, rx: 6, ry: 9, transform: "rotate(-45 29 35)", fill: "#1e293b", stroke: col, "stroke-width": 2.4 });
-        add("polygon", { points: "56,8 37,20 43,25 49,31", fill: col, stroke: rim, "stroke-width": 1.8 });
-        add("line", { x1: 31, y1: 33, x2: 53, y2: 11, stroke: "#fef9c3", "stroke-width": 1.8, "stroke-linecap": "round" });
-      } else if (iconKind === "cleaver") {
-        // Arthur: Heavy Cleaver / Maul
-        add("line", { x1: 14, y1: 52, x2: 40, y2: 26, stroke: "#78350f", "stroke-width": 5.5, "stroke-linecap": "round" });
-        add("path", { d: "M31,14 L49,10 L56,28 L39,35 Z", fill: "#475569", stroke: rim, "stroke-width": 2 });
-        add("line", { x1: 49, y1: 10, x2: 56, y2: 28, stroke: col, "stroke-width": 4, "stroke-linecap": "round" });
-        add("circle", { cx: 40, cy: 23, r: 2.5, fill: col });
-      } else if (iconKind === "staff") {
-        // Dr. Miller: Arc Conduit Staff
-        add("line", { x1: 13, y1: 52, x2: 43, y2: 22, stroke: "#b45309", "stroke-width": 4.5, "stroke-linecap": "round" });
-        add("circle", { cx: 46, cy: 18, r: 10, fill: "none", stroke: col, "stroke-width": 3 });
-        add("circle", { cx: 46, cy: 18, r: 4.5, fill: "#fef08a", stroke: rim, "stroke-width": 1.4 });
+      if (["rail-wrench", "pipe-wrench", "lance", "cleaver"].includes(iconKind)) {
+        const heavy = iconKind === "pipe-wrench" || iconKind === "cleaver";
+        add("path", { d: heavy ? "M9 50 L32 23 L29 13 L52 5 L57 13 L40 20 L44 26 L57 21 L54 31 L40 34 L18 58 Z"
+          : "M7 52 L34 24 Q30 8 47 6 L41 17 L48 23 L59 15 Q59 33 41 32 L14 59 Z", fill: heavy ? "#785645" : "#52647c", stroke: rim, "stroke-width": 2 });
+        add("path", { d: "M13 52 L34 30 M36 27 L43 31", stroke: col, "stroke-width": heavy ? 5 : 3, fill: "none" });
+        add("circle", { cx: 14, cy: 52, r: 2.5, fill: "#101825" });
+      } else if (iconKind === "gauntlets" || iconKind === "staff") {
+        add("path", { d: "M16 55 L12 35 L5 24 L9 19 L20 26 L20 9 L27 7 L30 18 L32 5 L39 6 L40 18 L44 10 L51 12 L50 24 L55 20 L59 25 L49 43 L46 56 Z", fill: "#37465d", stroke: rim, "stroke-width": 2 });
+        add("path", { d: "M15 47 L48 46 M23 34 L32 23 L42 33 L33 41 Z", fill: "#0f172a", stroke: col, "stroke-width": 3 });
+        add("circle", { cx: 33, cy: 33, r: 4, fill: col });
       } else {
         // Marcy: Combat Knife / Twin Blade
         add("line", { x1: 12, y1: 50, x2: 25, y2: 37, stroke: "#475569", "stroke-width": 5.5, "stroke-linecap": "round" });

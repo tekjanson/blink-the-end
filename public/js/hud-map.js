@@ -27,7 +27,6 @@
       c.quadraticCurveTo(x, y, x + rr, y);
       c.closePath();
     }
-
     function drawFloorMapGrid(c, st, rectX, rectY, rectW, rectH, hdrH, isExpanded) {
       const grid3d = st.rooms3d && st.rooms3d.length === GRID_LAYERS ? st.rooms3d : [st.rooms];
       const fog = (root.B2eWorldGrammar && root.B2eWorldGrammar.computeFogOfWar)
@@ -54,7 +53,6 @@
         startX = Math.max(0, Math.min(GRID_SZ - spanX, minX - Math.floor((spanX - (maxX - minX + 1)) * 0.5)));
         startY = Math.max(0, Math.min(GRID_SZ - spanY, minY - Math.floor((spanY - (maxY - minY + 1)) * 0.5)));
       } else { startX = st.roomX - 1; startY = st.roomY - 1; spanX = 3; spanY = 3; }
-
       const legendH = isExpanded ? 42 : 0;
       const towerPanelW = isExpanded && rectW >= 360 ? 112 : 0;
       const gridRectW = rectW - towerPanelW;
@@ -68,7 +66,6 @@
       // Hard clip inside rounded frame so local minimap cells can NEVER overrun borders
       drawRoundTile(c, rectX + 1, rectY + 1, rectW - 2, rectH - 2, isExpanded ? 9 : 6);
       c.clip();
-
       // Header bar
       const activeL = st.floorActiveLayers || 1;
       c.fillStyle = "rgba(15,23,42,0.94)";
@@ -80,12 +77,10 @@
         ? (`FLOOR ${st.floorNum}  •  ${activeL > 1 ? (LAYER_NAMES[st.roomZ] || ("L" + (st.roomZ + 1))) : ((fog ? fog.visitedCount + "/" + fog.totalCount : st.roomCount) + " EXPLORED")}`)
         : (`F${st.floorNum} · ${fog ? fog.visitedCount + "/" + fog.totalCount + "R" : (activeL > 1 ? ("L" + (st.roomZ + 1)) : (st.roomCount + "R"))}`);
       c.fillText(hdrLabel, rectX + (isExpanded ? 12 : 7), rectY + hdrH * 0.58);
-
       c.textAlign = "right";
       c.font = `800 ${Math.max(9, Math.round(hdrH * 0.48))}px ui-sans-serif, system-ui, sans-serif`;
       c.fillStyle = isExpanded ? "#fca5a5" : "#bae6fd";
       c.fillText(isExpanded ? "[×] TAP TO CLOSE" : "[+]", rectX + rectW - (isExpanded ? 12 : 7), rectY + hdrH * 0.58);
-
       if (activeL > 1) {
         const dotBaseX = rectX + gridRectW - (isExpanded ? 92 : 28);
         for (let lz = 0; lz < activeL; lz += 1) {
@@ -451,14 +446,16 @@
     }
     if (g.bannerT > 0 && g.phase === "playing" && !(g.bossBanter && bossRef)) {
       const bFontPx = Math.min(L.fMd, Math.max(12, Math.round(W * 0.022)));
-      const dispBanner = A.formatInteractText(g.bannerText), bY = topStackY + Math.round(bFontPx * 0.9);
-      const maxBanW = Math.max(200, W - padL - padR - (A.lastMinimapRect ? A.lastMinimapRect.w + 24 : 200));
+      const dispBanner = A.formatInteractText(g.bannerText), bY = topStackY + (A.isTouchUiActive() ? 42 : 0) + Math.round(bFontPx * 0.9);
       A.ctx.font = `700 ${bFontPx}px ui-sans-serif, system-ui, sans-serif`;
+      const rightLimit = A.lastMinimapRect ? A.lastMinimapRect.x - 10 : W - padR;
+      const maxBanW = Math.max(90, Math.min(W - padL - padR, rightLimit - padL));
       const bm = Math.min(maxBanW, A.ctx.measureText(dispBanner).width + 24), bH = Math.round(bFontPx * 1.65);
-      A.ctx.fillStyle = "rgba(8,12,22,0.82)"; A.ctx.fillRect(W * 0.5 - bm * 0.5, bY - bH * 0.52, bm, bH);
-      A.ctx.strokeStyle = "rgba(250,204,21,0.45)"; A.ctx.lineWidth = 1.2; A.ctx.strokeRect(W * 0.5 - bm * 0.5, bY - bH * 0.52, bm, bH);
-      A.ctx.textAlign = "center"; A.ctx.fillStyle = "#facc15"; A.ctx.fillText(dispBanner, W * 0.5, bY, maxBanW - 16);
-      if (A.recordHudRect) A.recordHudRect("centerBanner", W * 0.5 - bm * 0.5, bY - bH * 0.52, bm, bH);
+      const center = Math.max(padL + bm * 0.5, Math.min(W * 0.5, rightLimit - bm * 0.5));
+      A.ctx.fillStyle = "rgba(8,12,22,0.82)"; A.ctx.fillRect(center - bm * 0.5, bY - bH * 0.52, bm, bH);
+      A.ctx.strokeStyle = "rgba(250,204,21,0.45)"; A.ctx.lineWidth = 1.2; A.ctx.strokeRect(center - bm * 0.5, bY - bH * 0.52, bm, bH);
+      A.ctx.textAlign = "center"; A.ctx.fillStyle = "#facc15"; A.ctx.fillText(dispBanner, center, bY, maxBanW - 16);
+      if (A.recordHudRect) A.recordHudRect("centerBanner", center - bm * 0.5, bY - bH * 0.52, bm, bH);
       if (dispBanner !== A.lastBanner) { A.lastBanner = dispBanner; A.srBanner.textContent = dispBanner; }
       topStackY = bY + Math.round(bH * 0.7);
     }

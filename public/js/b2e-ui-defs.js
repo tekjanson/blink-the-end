@@ -165,8 +165,8 @@
             items: [
               { id: "nav-loadouts", kind: "submenu", label: "Loadouts & Archives", description: "Deck, Tech, Gear & Lore", target: "loadouts" },
               { id: "nav-settings", kind: "submenu", label: "Settings", description: "Audio, lighting & controls", target: "settings" },
-              { id: "nav-world", kind: "submenu", label: "Co-op & Cloud Saves", description: "Waymark party & Drive", target: "world" },
-              { id: "replay-tut", label: "How to Play", description: "Interactive Field Briefing", onSelect: h.onReplayTutorial },
+              { id: "nav-world", kind: "submenu", label: "Co-op & Cloud Saves", description: "Online party & cloud saves", target: "world" },
+              { id: "replay-tut", label: "How to Play", description: "Controls, icons & field briefing", onSelect: h.onReplayTutorial },
             ],
           },
           {
@@ -204,7 +204,8 @@
             id: "display-audio",
             label: "Audio & Display",
             items: [
-              { id: "s-vision", kind: "toggle", label: "2.75D Vision Lighting", key: "visionLighting", value: true },
+              { id: "s-vision", kind: "toggle", label: "Dynamic lighting & shadows", key: "visionLighting", value: true },
+              { id: "s-effects", kind: "toggle", label: "Reduce combat effects", key: "reducedEffects", value: false },
               { id: "s-music", kind: "cycle", label: "Music", key: "musicLevel", options: [{ value: "on", label: "ON" }, { value: "soft", label: "Soft" }, { value: "off", label: "OFF" }], value: "on" },
               { id: "s-tips", kind: "cycle", label: "Tutorial Tips", key: "tipsMode", options: [{ value: "compact", label: "Compact" }, { value: "card", label: "Card" }, { value: "off", label: "OFF" }], value: "compact" },
               { id: "s-touch", kind: "cycle", label: "Touch Controls", key: "touchMode", options: ["auto", "on", "off"], value: "auto" },
@@ -212,6 +213,14 @@
               { id: "s-rule", kind: "cycle", label: "Run Rules", key: "runRule", options: [{ value: "roguelite", label: "Roguelite" }, { value: "retry-floor", label: "Retry Floor" }], value: "roguelite" },
               { id: "s-voices", kind: "toggle", label: "Character Voices", key: "voices", value: false },
               { id: "s-cutscenes", kind: "toggle", label: "Story Cutscenes", key: "cutscenes", value: true },
+            ],
+          },
+          {
+            id: "experiments", label: "Optional rules · next run",
+            items: [
+              { id: "s-explore", kind: "toggle", key: "exploreBoston", label: "Boston side streets", description: "Replay Boston with a Beacon Hill detour", value: false },
+              { id: "s-sell", kind: "toggle", key: "merchantOnly", label: "Sell only at merchants", description: "Discard gives no gold elsewhere", value: false },
+              { id: "s-earn", kind: "toggle", key: "earnedBlink", label: "Earn Blink charges", description: "Kills refund a charge. Empty charges recover automatically.", value: false },
             ],
           },
           {
@@ -279,6 +288,7 @@
               { id: "l-codex", label: "Machine Codex", onSelect: h.onOpenCodex },
               { id: "l-lore", label: "Story & Lore", onSelect: h.onOpenLore },
               { id: "l-book", label: "Read Novel", onSelect: h.onOpenBook },
+              { id: "l-graph", label: "Loop Graph", hidden: function (c) { return !c.context.isDevMode(); }, onSelect: h.onOpenGraph },
             ],
           },
         ],

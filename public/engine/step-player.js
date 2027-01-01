@@ -46,7 +46,8 @@
       compactInPlace(g.ghosts, (gh) => gh.life > 0);
 
       if (g.blinkCharges < g.blinkMaxCharges) {
-        g.blinkRechargeT -= rawDt;
+        if (!g.earnedBlink || g.blinkCharges === 0) g.blinkRechargeT -= rawDt;
+        else g.blinkRechargeT = ctx.getBlinkRechargeDur();
         if (g.blinkRechargeT <= 0) { g.blinkCharges += 1; g.blinkRechargeT = g.blinkCharges < g.blinkMaxCharges ? ctx.getBlinkRechargeDur() : 0; }
       }
       if (g.qte.active) { g.qte.timer -= rawDt; if (g.qte.timer <= 0) g.qte.active = false; }
@@ -142,6 +143,7 @@
           coneDot = Math.min(coneDot, -0.35);
         }
         if (wMod === "halberd-sweep") beamHalfW += 22;
+        g.swing = { angle: g.slashAng, reach, closeR, halfAngle: Math.acos(coneDot), beamHalfW, beam: Boolean(ak.pierceBeam), duration: g.slashDur };
         const hitEnemies = [];
         let slashHits = 0;
         let slashKills = 0;

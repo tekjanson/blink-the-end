@@ -132,7 +132,9 @@
     ctx.restore();
   }
 
-  function createSpriteRelighter() {
+  function createSpriteRelighter(opts) {
+    var relightOpts = opts || {};
+    var allowSoftGl = Boolean(relightOpts.allowSoftwareGl);
     var canvas = null;
     var gl = null;
     var prog = null;
@@ -141,7 +143,7 @@
     var texCache = new Map();
     var failed = false;
     var isSoftGl = false;
-    var OUT_SZ = 256;
+    var OUT_SZ = Number(relightOpts.size) === 512 ? 512 : 256;
     var posArr = new Float32Array(16);
     var colArr = new Float32Array(16);
     var MAX_CACHE = 48;
@@ -265,7 +267,7 @@
     }
 
     function relightSpriteFrame(sheetId, sheetImg, normalImg, sx, sy, sw, sh, opts) {
-      if (!sheetImg || !ensureGl() || isSoftGl) return null;
+      if (!sheetImg || !ensureGl() || (isSoftGl && !allowSoftGl)) return null;
       var iw = sheetImg.naturalWidth || sheetImg.width || sw;
       var ih = sheetImg.naturalHeight || sheetImg.height || sh;
       if (iw < 1 || ih < 1 || sw < 1 || sh < 1) return null;

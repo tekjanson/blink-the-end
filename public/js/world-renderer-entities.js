@@ -22,7 +22,7 @@
     // Enemies + Flying Creatures (3D altitude, shadows, dive-bomb/dash telegraphs) + Status badges
     let bossRef = null;
     for (const e of g.enemies) {
-      if (e.kind >= 7) bossRef = e;
+      if (A.engine.isBossKind(e.kind)) bossRef = e;
       const ez = e.isFlying ? (e.z || 0) : 0;
       const [ex, ey] = P3(e.x, e.y, ez);
       const [egx, egy] = P3(e.x, e.y, 0);
@@ -77,10 +77,10 @@
           if (e.kind === 3 && e.windupT > 0) { A.ctx.strokeStyle = "#f43f5e"; A.ctx.lineWidth = 2.5; A.ctx.beginPath(); A.ctx.moveTo(ex, ey); A.ctx.lineTo(WX(e.x + e.cdx * 560), WY(e.y + e.cdy * 560)); A.ctx.stroke(); }
           else if ((e.kind === 2 || (e.kind >= 7 && e.kind <= 9)) && e.windupT > 0) {
             A.ctx.save();
-            A.ctx.strokeStyle = e.kind >= 7 ? "#ef4444" : "#f97316";
-            A.ctx.lineWidth = e.kind >= 7 ? 4.5 : 3;
-            A.ctx.setLineDash(e.kind >= 7 ? [10 * sc, 6 * sc] : []);
-            A.ctx.beginPath(); A.ctx.moveTo(ex, ey); A.ctx.lineTo(WX(e.x + (e.cdx || 0) * (e.kind >= 7 ? 380 : 290)), WY(e.y + (e.cdy || 0) * (e.kind >= 7 ? 380 : 290))); A.ctx.stroke();
+            A.ctx.strokeStyle = A.engine.isBossKind(e.kind) ? "#ef4444" : "#f97316";
+            A.ctx.lineWidth = A.engine.isBossKind(e.kind) ? 4.5 : 3;
+            A.ctx.setLineDash(A.engine.isBossKind(e.kind) ? [10 * sc, 6 * sc] : []);
+            A.ctx.beginPath(); A.ctx.moveTo(ex, ey); A.ctx.lineTo(WX(e.x + (e.cdx || 0) * (A.engine.isBossKind(e.kind) ? 380 : 290)), WY(e.y + (e.cdy || 0) * (A.engine.isBossKind(e.kind) ? 380 : 290))); A.ctx.stroke();
             A.ctx.restore();
           }
           const spKey = e.kind === 10 && e.bossPhase === 3 ? "boss-mr-data-overclock" : (ENEMY_SPRITES[e.kind] || "enemy-swarmer");
@@ -106,7 +106,7 @@
                 windup: foeWindup, charging: foeCharging, stun: foeStun,
                 hitFlash: e.hitFlash > 0, execReady: execReady, bossPhase: e.bossPhase || 1,
               })
-            : (A.paperMath ? A.paperMath.computeLivingIdle(g.time, e.uid || 0, { rate: e.isFlying ? 3.2 : 2.6, breatheAmp: e.kind >= 7 ? 0.032 : 0.048, bobAmp: e.isFlying ? 4.5 : 1.6, tiltAmp: e.isFlying ? 0.04 : 0.025 }) : { scaleX: 1, scaleY: 1, bobY: 0, tiltRad: 0 });
+            : (A.paperMath ? A.paperMath.computeLivingIdle(g.time, e.uid || 0, { rate: e.isFlying ? 3.2 : 2.6, breatheAmp: A.engine.isBossKind(e.kind) ? 0.032 : 0.048, bobAmp: e.isFlying ? 4.5 : 1.6, tiltAmp: e.isFlying ? 0.04 : 0.025 }) : { scaleX: 1, scaleY: 1, bobY: 0, tiltRad: 0 });
           const foeWantFlip = (typeof e.facingAng === "number" ? Math.cos(e.facingAng) : (e.vx || 0)) < 0 ? -1 : 1;
           e._faceBlend = typeof e._faceBlend === "number" ? e._faceBlend + (foeWantFlip - e._faceBlend) * 0.22 : foeWantFlip;
           const foeCard = A.paperMath ? A.paperMath.computeCardFlip(e._faceBlend) : { scaleX: foeWantFlip, edgeDarken: 0 };
@@ -133,7 +133,7 @@
           const stateFi = e.isFlying
             ? animFi
             : ((e.windupT > 0 || e.bossBlinkWindup > 0) ? 2 : ((e.chargeT > 0 || e.hitFlash > 0 || execReady) ? 3 : ((foeSpeed > 16) ? (1 + (Math.floor(g.time * 5.2 + (e.uid || 0)) % 2)) : 0)));
-          if (g.floorNum >= 2 && !e.isFlying && e.kind < 7 && biome && biome.wallTrim) {
+          if (g.floorNum >= 2 && !e.isFlying && !A.engine.isBossKind(e.kind) && biome && biome.wallTrim) {
             A.ctx.save();
             A.ctx.strokeStyle = biome.wallTrim;
             A.ctx.globalAlpha = 0.28;
@@ -141,7 +141,7 @@
             A.ctx.beginPath(); A.ctx.ellipse(ex, ey + th * 0.24, e.radius * 0.92 * sc, e.radius * 0.34 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
             A.ctx.restore();
           }
-          const enemyCelMap = { 0: "enemy-swarmer", 1: "enemy-brute", 2: "enemy-charger", 3: "enemy-sniper", 4: "enemy-sky-striker", 5: "enemy-dive-hawk", 6: "enemy-charger", 7: "enemy-elite", 8: "enemy-orbiter", 9: "enemy-brute", 11: "enemy-sky-striker", 12: "enemy-orbiter", 13: "enemy-elite" };
+          const enemyCelMap = { 0: "enemy-swarmer", 1: "enemy-brute", 2: "enemy-charger", 3: "enemy-sniper", 4: "enemy-sky-striker", 5: "enemy-dive-hawk", 6: "enemy-transit-flanker", 7: "enemy-elite", 8: "enemy-orbiter", 9: "enemy-brute", 11: "enemy-sky-striker", 12: "enemy-orbiter", 13: "enemy-elite" };
           if (e.kind === 6) {
             A.ctx.save();
             A.ctx.strokeStyle = "rgba(245,158,11,0.52)";
@@ -192,8 +192,8 @@
               const isDeadSb = Boolean(e._sbPack && e._ecoDead);
               const eSampled = A.celPlayer.sampleCelClip(eSheet.meta, eClip, isDeadSb ? (e._ecoDeadT || 0) : (g.time + (e.uid || 0) * 0.17), isDeadSb ? { speedScale: 1, loop: false } : { speedScale: 1 });
               const HS = root.BlinkHeightScale || null;
-              const vERm = (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.getActiveRoom) ? A.abVisionRoom.getActiveRoom() : null;
-              const vEMap = (vERm && vERm.ready && vERm.map) ? vERm.map : null;
+              const activeRoom = A.engine.curRoom();
+              const vEMap = activeRoom && activeRoom.visionMap;
               const vELightOn = Boolean(vEMap && A.abHd2dLighting && A.abHd2dLighting.isEnabled && A.abHd2dLighting.isEnabled());
               const vEDepthSc = (vEMap && A.abSpriteLighting && A.abSpriteLighting.computeDepthScale) ? A.abSpriteLighting.computeDepthScale(e.y, vEMap) : 1.0;
               const vELightInfo = (vELightOn && A.abHd2dLighting.getDominantLightVec) ? A.abHd2dLighting.getDominantLightVec(vEMap, e.x, e.y, ez, g.time) : null;
@@ -243,7 +243,7 @@
             drewEnemyCel = true;
           }
           if (!drewEnemyCel) {
-            const enemyPaperOpts = A.paperSpriteRenderer ? { renderer: A.paperSpriteRenderer, paperRim: A.paperRimEnabled, rimPx: e.kind >= 7 ? 4 : 3, rimColor: "#f8f4e8", edgeDarken: foeCard.edgeDarken } : null;
+            const enemyPaperOpts = A.paperSpriteRenderer ? { renderer: A.paperSpriteRenderer, paperRim: A.paperRimEnabled, rimPx: A.engine.isBossKind(e.kind) ? 4 : 3, rimColor: "#f8f4e8", edgeDarken: foeCard.edgeDarken } : null;
             if (!A.sprites.drawAnimFrame(A.ctx, spKey, stateFi, th, e.hitFlash > 0, foeCard.scaleX < 0, 4, null, enemyPaperOpts)) {
               const img = A.sprites.get(spKey); if (img) { const s = th / Math.max(1, img.naturalHeight || 1); A.ctx.drawImage(img, -(img.naturalWidth * s) * 0.5, -th * 0.62, img.naturalWidth * s, th); }
             }
@@ -322,7 +322,7 @@
             A.drawGlowOn(A.ctx, sxp, syp, 24 * sc, "#38bdf8", 0.58);
             A.drawDiscOn(A.ctx, sxp, syp, 9 * sc, "#67e8f9", 0.94);
           }
-          if (e.kind < 7 && e.hp < e.maxHp) { const bw = 44 * sc; A.ctx.fillStyle = "#0f172a"; A.ctx.fillRect(ex - bw * 0.5, ey - th * 0.56, bw, 6 * sc); A.ctx.fillStyle = "#f43f5e"; A.ctx.fillRect(ex - bw * 0.5, ey - th * 0.56, bw * (e.hp / e.maxHp), 6 * sc); }
+          if (!A.engine.isBossKind(e.kind) && e.hp < e.maxHp) { const bw = 44 * sc; A.ctx.fillStyle = "#0f172a"; A.ctx.fillRect(ex - bw * 0.5, ey - th * 0.56, bw, 6 * sc); A.ctx.fillStyle = "#f43f5e"; A.ctx.fillRect(ex - bw * 0.5, ey - th * 0.56, bw * (e.hp / e.maxHp), 6 * sc); }
         },
       });
     }

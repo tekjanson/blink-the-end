@@ -137,6 +137,7 @@
       for (let si = g.shocks.length - 1; si >= 0; si -= 1) {
         const sw = g.shocks[si];
         if (!sw) continue;
+        if (sw.windup > 0) { sw.windup = Math.max(0, sw.windup - dt); continue; }
         sw.r += sw.speed * dt;
         if (sw.r >= sw.maxR) {
           g.shocks.splice(si, 1);
@@ -146,6 +147,7 @@
           if (g.pz >= 18) { if (!sw.jumpedOver) { sw.jumpedOver = true; g.shockwavesJumped += 1; ctx.gainBlinkXp(1); ctx.spawnText(g.px, g.py - g.pz - 46, "JUMP DODGE!", EVO_COLORS[0]); onSfx("xp"); } }
           else if (!sw.hitPlayer) {
             sw.hitPlayer = true;
+            ctx.spawnRing(g.px, g.py, 55, sw.color, 0.18, g.pz);
             ctx.hurtPlayer(sw.dmg);
             if (g.phase !== "playing") return;
           }
@@ -159,7 +161,7 @@
         e.hitFlash = Math.max(0, e.hitFlash - rawDt);
         const prevStunT = e.stunT || 0;
         e.stunT = Math.max(0, prevStunT - dt);
-        if (e.kind >= 7) {
+        if (ctx.isBossKind(e.kind)) {
           if (e.bossPoiseT > 0) e.bossPoiseT = Math.max(0, e.bossPoiseT - dt);
           if (e.poiseTxtCd > 0) e.poiseTxtCd = Math.max(0, e.poiseTxtCd - dt);
           if (prevStunT > 0 && e.stunT <= 0) e.bossPoiseT = Math.max(e.bossPoiseT || 0, 2.2);
@@ -196,7 +198,7 @@
           let diff = Math.atan2(dy, dx) - e.facingAng;
           while (diff > PI) diff -= 2 * PI;
           while (diff < -PI) diff += 2 * PI;
-          const turn = (e.kind >= 7 ? 1.55 : 1.9) * dt;
+          const turn = (ctx.isBossKind(e.kind) ? 1.55 : 1.9) * dt;
           e.facingAng += clamp(diff, -turn, turn);
         }
 

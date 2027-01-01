@@ -73,7 +73,7 @@
       const d = Number(rawDur) || 0;
       if (d <= 0) return 0;
       const o = optsStun || {};
-      if (e.kind >= 7) {
+      if (ctx.isBossKind(e.kind)) {
         if ((e.bossPoiseT || 0) > 0) {
           if ((e.poiseTxtCd || 0) <= 0 && !o.silent) {
             e.poiseTxtCd = 0.7;
@@ -168,10 +168,10 @@
         opts.onEnemyHit({ enemyUid: e.uid, enemyIdx: g.enemies.indexOf(e), dmg: d, fromBlink: Boolean(fromBlink), px: g.px, py: g.py });
       }
       if (kb > 0 && !guarded) {
-        const res = e.kind >= 7 ? 0.15 : (e.kind === 1 ? 0.42 : 1);
+        const res = ctx.isBossKind(e.kind) ? 0.15 : (e.kind === 1 ? 0.42 : 1);
         e.kbX += Math.cos(kbAng) * kb * res; e.kbY += Math.sin(kbAng) * kb * res;
       }
-      const txt = tag || (isCrit ? `${Math.round(d)}!` : `${Math.round(d)}`);
+      const txt = tag ? ((tag === "TNT!" || tag === "ARMOR RESIST!" || tag === "SHIELD CRACKED!") ? `${tag} ${Math.round(d)}` : tag) : (isCrit ? `${Math.round(d)}!` : `${Math.round(d)}`);
       ctx.spawnText(e.x, e.y - e.radius - 14, txt, backstab ? "#facc15" : (guarded ? "#94a3b8" : ((tag || isCrit) ? "#38bdf8" : "#f8fafc")));
 
           if (e.kind === 10 && e.hp > 0 && e.bossPhase === 1 && e.hp / e.maxHp <= 0.65) {
@@ -189,9 +189,13 @@
       if (e.hp <= 0) {
         e.hp = 0; g.kills += 1; g.combo = Math.min(5, g.combo + 1);
         if (ctx.recordEnemyKill) ctx.recordEnemyKill(e.kind);
+        if (g.earnedBlink && ctx.hasMechanic("blink") && g.blinkCharges < g.blinkMaxCharges) {
+          g.blinkCharges += 1; g.blinkRechargeT = ctx.getBlinkRechargeDur();
+          ctx.spawnText(g.px, g.py - 68, "+1 BLINK", "#67e8f9");
+        }
         if (g.combo > g.maxCombo) g.maxCombo = g.combo;
         g.comboT = 3.5;
-        g.score += (e.kind === 10 ? 8000 : (e.kind >= 7 ? 1800 : 120)) * g.combo;
+        g.score += (e.kind === 10 ? 8000 : (ctx.isBossKind(e.kind) ? 1800 : 120)) * g.combo;
         // Row 51: Active sustain — stylish kills drop Momentum Med-Cells (cap 2/room) & charge Salvage Thermos
         const isStylishKill = Boolean(backstab || isPlunge || (g.slashFinisher && g.slashT > 0) || label === "WALL SLAM!" || label === "DOMINO SLAM!" || label === "AERIAL CLASH!" || (g.swingKillCount || 0) >= 1);
         const rmKill = ctx.curRoom();
@@ -207,7 +211,7 @@
         }
         // Fractional scrap accumulator: trash mobs drip partial gold so dense rooms never flood the purse
         const ECd = ctx.BAL.economy || {};
-        const goldFloorMult = e.kind >= 7 ? 1 : Math.pow(ECd.enemyGoldFloorMult || 1, Math.max(0, g.floorNum - 1));
+        const goldFloorMult = ctx.isBossKind(e.kind) ? 1 : Math.pow(ECd.enemyGoldFloorMult || 1, Math.max(0, g.floorNum - 1));
         g.goldFrac = (g.goldFrac || 0) + (e.gold || 0) * goldFloorMult * (1 + ctx.getGoldFindPct() / 100);
         const gdrop = Math.floor(g.goldFrac + 1e-6);
         g.goldFrac = Math.max(0, g.goldFrac - gdrop);
@@ -221,7 +225,7 @@
         if (g.swingKillCount === 2) {
           g.hitStopT = Math.max(g.hitStopT || 0, 0.048);
           director.triggerKillCam(e.x, e.y, { label: "MULTI-KILL!", accent: "#fde047", dur: 0.34 });
-        } else if (e.kind >= 7) {
+        } else if (ctx.isBossKind(e.kind)) {
           g.hitStopT = Math.max(g.hitStopT || 0, 0.075);
           director.triggerKillCam(e.x, e.y, { label: "WARDEN DOWN!", accent: "#38bdf8", dur: 0.48 });
         } else if (fromBlink) {
@@ -357,9 +361,9 @@
       const R = 210;
       g.crates.splice(idx, 1); g.tntDetonations += 1; g.cratesSmashed += 1; g.shake = 18; g.hitstop = 0.055;
       ctx.spawnRing(c.x, c.y, R, "#f97316", 0.45); ctx.spawnParts(c.x, c.y, "#fb923c", 28, 320);
-      ctx.spawnText(c.x, c.y - 28, "BOOM! 260", "#facc15"); onSfx("explosion");
+      ctx.spawnText(c.x, c.y - 28, "BOOM!", "#facc15"); onSfx("explosion");
       for (const e of [...g.enemies]) if (e.hp > 0 && e.spawnT <= 0 && Math.hypot(e.x - c.x, e.y - c.y) < R + e.radius) {
-        const isBoss = e.kind >= 7;
+        const isBoss = ctx.isBossKind(e.kind);
         const tntDmg = isBoss ? Math.min(125, Math.round(e.maxHp * 0.22)) : 260;
         let tntTag = "TNT!";
         if (isBoss) {

@@ -177,7 +177,7 @@
   if (A.btnInvTabHero) A.btnInvTabHero.addEventListener("click", () => { A.uiFocus.invMobileTab = "hero"; A.syncInventoryDom(); });
   if (A.btnInvTabBag) A.btnInvTabBag.addEventListener("click", () => { A.uiFocus.invMobileTab = "bag"; A.syncInventoryDom(); });
   A.btnForgeClose.addEventListener("click", () => { A.engine.setPhase("playing"); A.syncPhaseOverlays(); });
-  A.btnControlsClose.addEventListener("click", () => { A.rebindState = { active: false, mode: null, action: null }; A.engine.setPhase(A.engine.state.roomCount > 0 ? "playing" : "title"); A.syncPhaseOverlays(); });
+  A.btnControlsClose.addEventListener("click", () => { A.rebindState = { active: false, mode: null, action: null }; A.engine.setPhase(A.engine.state.overlayOrigin || (A.engine.state.runActive ? "playing" : "title")); A.syncPhaseOverlays(); });
   if (A.btnControlsBlinkBriefing) A.btnControlsBlinkBriefing.addEventListener("click", () => {
     A.audio.unlock();
     A.rebindState = { active: false, mode: null, action: null };
@@ -233,9 +233,9 @@
       A.saveCurrentDeckToServer();
     }
   });
-  A.btnDeckClose.addEventListener("click", () => { A.engine.setPhase(A.engine.state.roomCount > 0 ? "playing" : "title"); A.syncPhaseOverlays(); });
+  A.btnDeckClose.addEventListener("click", () => { A.engine.setPhase(A.engine.state.overlayOrigin || (A.engine.state.runActive ? "playing" : "title")); A.syncPhaseOverlays(); });
   A.btnGraphRefresh.addEventListener("click", () => { A.syncGraphDom(); });
-  A.btnGraphClose.addEventListener("click", () => { A.engine.setPhase(A.engine.state.roomCount > 0 ? "playing" : "title"); A.syncPhaseOverlays(); });
+  A.btnGraphClose.addEventListener("click", () => { A.engine.setPhase(A.engine.state.overlayOrigin || (A.engine.state.runActive ? "playing" : "title")); A.syncPhaseOverlays(); });
   if (A.btnGraphTabLoops) A.btnGraphTabLoops.addEventListener("click", () => { A.uiFocus.graphMobileTab = "loops"; A.syncGraphFocus(); });
   if (A.btnGraphTabCanvas) A.btnGraphTabCanvas.addEventListener("click", () => { A.uiFocus.graphMobileTab = "canvas"; A.syncGraphFocus(); if (A.lastGraphData) A.drawLoopGraphCanvas(A.lastGraphData); });
   if (A.btnGraphTabScores) A.btnGraphTabScores.addEventListener("click", () => { A.uiFocus.graphMobileTab = "scores"; A.syncGraphFocus(); });
@@ -294,7 +294,7 @@
   A.btnCsSkip.addEventListener("click", () => { A.audio.unlock(); A.engine.skipCutscene(); A.syncPhaseOverlays(); });
   if (A.btnLorePlayAll) A.btnLorePlayAll.addEventListener("click", () => { A.audio.unlock(); A.engine.startCutsceneReel(0, true); A.syncPhaseOverlays(); });
   if (A.btnJournalClose) A.btnJournalClose.addEventListener("click", () => { A.audio.unlock(); A.engine.closeJournalNote(); A.syncPhaseOverlays(); });
-  A.btnLoreClose.addEventListener("click", () => { A.engine.setPhase(A.engine.state.roomCount > 0 ? "playing" : "title"); A.syncPhaseOverlays(); });
+  A.btnLoreClose.addEventListener("click", () => { A.engine.setPhase(A.engine.state.overlayOrigin || (A.engine.state.runActive ? "playing" : "title")); A.syncPhaseOverlays(); });
   if (A.btnLoreTabRelics) A.btnLoreTabRelics.addEventListener("click", () => { A.uiFocus.loreMobileTab = "relics"; A.uiFocus.loreZone = "relics"; A.syncLoreDom(); });
   if (A.btnLoreTabDetails) A.btnLoreTabDetails.addEventListener("click", () => { A.uiFocus.loreMobileTab = "details"; A.uiFocus.loreZone = "cutscenes"; A.syncLoreDom(); });
   A.btnPauseTech.addEventListener("click", () => { A.tryOpenTech(); });
@@ -381,7 +381,8 @@
         const prompt = A.engine.interactPrompt();
         const effectivePrompt = (prompt && prompt.kind === "barrel" && A.touchHitHeld) ? null : prompt;
         const isParry = g.qte.active && g.qte.btn === 0;
-        const hitKey = isParry ? "PARRY!" : (effectivePrompt ? (effectivePrompt.kind === "barrel" ? "ARM" : (effectivePrompt.kind === "heal" ? "HEAL" : (effectivePrompt.kind === "lore" ? "NOTE" : (effectivePrompt.text.indexOf("SHOP") >= 0 ? "SHOP" : (effectivePrompt.text.indexOf("FORGE") >= 0 ? "FORGE" : (effectivePrompt.text.indexOf("FLOOR") >= 0 ? "ENTER" : "LOOT")))))) : "HIT");
+        const storyAction = effectivePrompt && ({ prologueTin: "READ", prologueArthur: "TALK", prologueGate: "ENTER" })[effectivePrompt.kind];
+        const hitKey = isParry ? "PARRY!" : storyAction || (effectivePrompt ? (effectivePrompt.kind === "barrel" ? "ARM" : (effectivePrompt.kind === "heal" ? "HEAL" : (effectivePrompt.kind === "lore" ? "NOTE" : (effectivePrompt.text.indexOf("SHOP") >= 0 ? "SHOP" : (effectivePrompt.text.indexOf("FORGE") >= 0 ? "FORGE" : (effectivePrompt.text.indexOf("FLOOR") >= 0 ? "ENTER" : "LOOT")))))) : "HIT");
         if (hitKey !== A.lastHitBtnKey) {
           A.lastHitBtnKey = hitKey;
           A.btnTouchHit.classList.toggle("bb-tbtn-interact", hitKey !== "HIT");

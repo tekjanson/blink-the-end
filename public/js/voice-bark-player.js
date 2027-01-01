@@ -15,6 +15,26 @@
     let activeHtmlAudio = null;
     let activeDuckTimer = null;
     let playGen = 0;
+    const voiceHistory = [];
+    let lastVoiceLog = null;
+
+    function recordVoiceEvent(entry) {
+      const musicLv = (A.audio && A.audio.getMusicLevel) ? A.audio.getMusicLevel() : "unknown";
+      const rec = {
+        at: Date.now(),
+        clipId: entry.clipId || "",
+        speaker: entry.speaker || "",
+        trigger: entry.trigger || "bark",
+        muted: Boolean(A.audio && A.audio.isMuted && A.audio.isMuted()),
+        voicePref: String(A.voicePref || "off"),
+        musicLevel: musicLv,
+        played: Boolean(entry.played),
+      };
+      lastVoiceLog = rec;
+      voiceHistory.push(rec);
+      if (voiceHistory.length > 32) voiceHistory.shift();
+      return rec;
+    }
 
     function loadManifest() {
       if (manifestRequested || typeof fetch !== "function") return;
@@ -137,14 +157,22 @@
       return 0;
     }
 
-    function playBark(heroId, vignetteKey) {
-      if (A.voicePref !== "on") return 0;
+    function playBark(heroId, vignetteKey, trigger) {
+      const clipKey = String(heroId || "") + "/" + String(vignetteKey || "");
+      if (A.voicePref !== "on") {
+        recordVoiceEvent({ clipId: clipKey, speaker: heroId, trigger: trigger || "bark", played: false });
+        return 0;
+      }
       if (!heroId || !vignetteKey) return 0;
       loadManifest();
-      const clipKey = String(heroId) + "/" + String(vignetteKey);
       const entry = manifest && manifest.clips ? manifest.clips[clipKey] : null;
-      if (!entry || !entry.file) return 0;
-      return playClipUrl(clipKey, BASE_URL + "/" + entry.file, Number(entry.dur) || 4.0);
+      if (!entry || !entry.file) {
+        recordVoiceEvent({ clipId: clipKey, speaker: heroId, trigger: trigger || "bark", played: false });
+        return 0;
+      }
+      const dur = playClipUrl(clipKey, BASE_URL + "/" + entry.file, Number(entry.dur) || 4.0);
+      recordVoiceEvent({ clipId: clipKey, speaker: heroId, trigger: trigger || "bark", played: dur > 0 });
+      return dur;
     }
 
     loadManifest();
@@ -152,6 +180,8 @@
       playBark: playBark,
       stop: stopCurrent,
       isReady: function () { return Boolean(manifest && manifest.clips); },
+      getLastLog: function () { return lastVoiceLog; },
+      getHistory: function () { return voiceHistory.slice(); },
     };
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

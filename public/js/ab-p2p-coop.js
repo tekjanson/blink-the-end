@@ -155,7 +155,7 @@
         return;
       }
       if (A.engine && A.engine.state && A.engine.state.phase !== "playing") {
-        if (A.engine.state.roomCount > 0 && A.engine.setPhase) A.engine.setPhase("playing");
+        if (A.engine.state.runActive && A.engine.setPhase) A.engine.setPhase("playing");
         else if (A.engine.startRun) A.engine.startRun({ skipCutscene: true, instantBoss: false });
         if (A.b2eCampaignVision && A.b2eCampaignVision.sync) A.b2eCampaignVision.sync(A.engine.state);
         if (A.syncPhaseOverlays) A.syncPhaseOverlays();
@@ -187,7 +187,12 @@
         }
         return;
       }
+      if (session && (type === netMod.MSG.WORLD_SNAP || type === netMod.MSG.RUN_SYNC || type === netMod.MSG.ROOM_SYNC)) {
+        var elected = session.getSnapshot().hostId;
+        if (fromPeerId !== elected || session.isHost()) return;
+      }
       if (type === netMod.MSG.ROOM_SYNC) {
+        if (!(A.abTestCell && A.abTestCell.active)) return;
         if (payload.visionRoomId && A.abVisionRoom && A.abVisionRoom.getActiveRoomId() !== payload.visionRoomId) A.abVisionRoom.setRoom(payload.visionRoomId, true);
         return;
       }
@@ -207,6 +212,7 @@
     function connect(opts) {
       if (!netMod) return Promise.resolve(lastStatus);
       disconnect();
+      A._lastWorldSequence = 0;
       var o = opts || {};
       if (o.mode === "sheet" || o.mode === "local" || o.mode === "room") { mode = o.mode; modeExplicit = true; }
       if (o.roomId) roomInput = String(o.roomId).trim();
@@ -230,6 +236,7 @@
             syncButton(); renderDrawer();
           },
           onHost: function (isHostNow) {
+            A._lastWorldSequence = 0;
             if (A.b2eWorldStore && A.b2eWorldStore.bindWorld && session && session.getSnapshot) {
               var hs = session.getSnapshot();
               if (hs && hs.roomId) A.b2eWorldStore.bindWorld("coop-" + hs.roomId);
@@ -356,8 +363,8 @@
       if (remoteStates.size === 0 || !rc) return seq;
       var HEROES = (A.content && A.content.HEROES) || [{ spriteKey: "hero-glass-phantom" }];
       var heroCels = ["hero-marcy", "hero-arthur", "hero-lexi", "hero-miller"];
-      var vRm = (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.getActiveRoom) ? A.abVisionRoom.getActiveRoom() : null;
-      var vMap = (vRm && vRm.ready && vRm.map) ? vRm.map : null;
+      var activeRoom = A.engine.curRoom();
+      var vMap = activeRoom && activeRoom.visionMap;
       var vLightOn = Boolean(vMap && A.abHd2dLighting && A.abHd2dLighting.isEnabled && A.abHd2dLighting.isEnabled());
       var idx = 2;
       remoteStates.forEach(function (rp) {

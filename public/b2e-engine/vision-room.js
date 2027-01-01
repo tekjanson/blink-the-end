@@ -220,7 +220,12 @@
       rm.gaps = cloneJson(m.gaps || []);
       rm.pads = cloneJson(m.pads || []);
       rm.skyAnchors = cloneJson(m.skyAnchors || []);
-      rm.visionMap = m;
+      // Keep the source art immutable. Different rooms reuse it with different exits.
+      rm.visionMap = Object.assign({}, m, { lights: (m.lights || []).filter(function (l) {
+        var bit = Math.abs(l.x - 960) < 145 ? (l.y < 210 ? 1 : l.y > 870 ? 4 : 0)
+          : Math.abs(l.y - 540) < 160 ? (l.x < 190 ? 8 : l.x > 1730 ? 2 : 0) : 0;
+        return !bit || Boolean(rm.doors & bit);
+      }) });
       rm.visionGrid = (A.engine.decodeVisionGrid ? A.engine.decodeVisionGrid(m) : decodeLocalGrid(m));
       rm.visionDoorBounds = true;
       rm._visionAppliedId = activeRoomId;
@@ -371,15 +376,30 @@
     function drawVisionRoomBg(rc) {
       var rec = getActiveRoom();
       if (!rec || !rec.ready || !rec.bgImg) return false;
-      var m = rec.map || {};
+      var room = rc.rm || (A.engine && A.engine.curRoom && A.engine.curRoom());
+      var m = (room && room.visionMap) || rec.map || {};
       var rw = rc.ROOM_W || m.roomW || 1920;
       var rh = rc.ROOM_H || m.roomH || 1080;
       var camInfo = { cx: (rc.rCamX || 0) + (rc.effViewW || rw) * 0.5, cy: (rc.rCamY || 0) + (rc.effViewH || rh) * 0.5 };
       var src = (A.abHd2dLighting && A.abHd2dLighting.isEnabled())
-        ? A.abHd2dLighting.renderLitRoomToCanvas(rec, rc.g, (rc.g && rc.g.time) || 0, camInfo)
+        ? A.abHd2dLighting.renderLitRoomToCanvas(Object.assign({}, rec, { map: m }), rc.g, (rc.g && rc.g.time) || 0, camInfo)
         : rec.bgImg;
       if (!src) src = rec.bgImg;
       A.ctx.drawImage(src, rc.WX(0), rc.WY(0), rw * rc.sxScale, rh * rc.syScale);
+      // The painted four-way background includes lintels and spill. Continue the
+      // adjacent wall across unused thresholds before rendering actors/occluders.
+      if (room && typeof room.doors === "number") {
+        var kx = src.width / rw, ky = src.height / rh;
+        function patch(bit, x, y, w, h, sx, sy, sw, sh) {
+          if (room.doors & bit) return;
+          A.ctx.drawImage(src, sx * kx, sy * ky, sw * kx, sh * ky,
+            rc.WX(x), rc.WY(y), w * rc.sxScale, h * rc.syScale);
+        }
+        patch(1, 834, 0, 252, 155, 566, 0, 252, 155);
+        patch(4, 834, 860, 252, 220, 566, 860, 252, 220);
+        patch(8, 0, 355, 109, 340, 0, 205, 109, 140);
+        patch(2, 1811, 355, 109, 340, 1811, 205, 109, 140);
+      }
       if (A.abHd2dLighting && A.abHd2dLighting.isEnabled()) {
         A.abHd2dLighting.drawAtmosphericLightBlooms(A.ctx, m, rc.WX, rc.WY, rc.sc, (rc.g && rc.g.time) || 0);
       }

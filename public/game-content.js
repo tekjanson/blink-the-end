@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const GAME_VERSION = "3.0.69";
+  const GAME_VERSION = "3.0.70";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;
@@ -437,7 +437,7 @@
       title: "CHAPTER 1: STEWARD TOWER",
       subtitle: "FLOOR 1 — BOSTON'S EMPTY COURTYARDS",
       beats: [
-        { speaker: "MARCY", text: "Thirty-six winters ago, people stopped having babies. Eighteen years later, my mom Lexi somehow had me. Now I'm eighteen, she's gone, and her blue cookie tin held a letter pointing straight to Steward Tower." },
+        { speaker: "MARCY", text: "Boston recorded its last birth thirty-six winters ago. My mother Lexi had me eighteen winters later. My name never made the registry. Now I'm eighteen, she's gone, and her blue cookie tin held a letter pointing straight to Steward Tower." },
         { speaker: "LEXI", text: "Marcy — a doctor named Miller may still be alive on Floor Ten. Cross the city, keep my old iron blade close, and watch for rogue machines. Nobody updates their rules anymore, so they treat strangers like threats." },
         { speaker: "MARCY", text: "Old Arthur back at the river bridge handed me maple seeds for the roof. Ahead lies the first courtyard, patrolled by stray transit bots — and wait, I can see a small glowing maintenance drone flickering near the station gate." },
       ],
@@ -523,7 +523,7 @@
       title: "CHAPTER 2: THE EMPTY CRIBS",
       subtitle: "FLOOR 2 — MERCY GENERAL MEMORIAL",
       beats: [
-        { speaker: "ARCHIVE LOG", text: "Preserved Boston archive — Floor Two houses Mercy General's old memorial wing, closed thirty-six winters ago after a full year with zero births. White sheets were folded over empty cribs while hallways kept running on timers." },
+        { speaker: "ARCHIVE LOG", text: "Preserved Boston archive — Floor Two houses Mercy General's old memorial wing, closed thirty-six winters ago after a full year with no births on record. White sheets were folded over empty cribs while hallways kept running on timers." },
         { speaker: "MARCY", text: "Mom kept an old compass and cassette from those last months inside her cookie tin. People didn't die in a big war — after years with no children, most simply lost hope and gave up." },
         { speaker: "LEXI'S RECORDING", text: "Don't give up like they did, Marcy. Watch every upper walkway for old security bots, and keep climbing until you find out whether Doctor Miller still answers." },
       ],
@@ -993,6 +993,7 @@
       totalRuns: 0,
       unlockedHeroes: HERO_UNLOCK_DEFAULTS.slice(),
       enemyCodex: {},
+      prologueDone: false,
       vignettesInspected: [],
       eternalUnlocked: [0, 1, 6, 7, 12, 13],
       eternalDecks: [
@@ -1106,6 +1107,7 @@
       totalRuns: Math.max(0, Math.round(Number(raw.totalRuns || 0)) || 0),
       unlockedHeroes: Object.keys(unlockedSet),
       enemyCodex,
+      prologueDone: raw.prologueDone === true,
       vignettesInspected,
       eternalUnlocked,
       eternalDecks,
@@ -1388,22 +1390,22 @@
       { name: "Thermal Phase Knife",   shortTag: "LONG EMBER",    mod: "ember-edge",    iconKind: "knife",   color: "#f472b6", cdMult: 0.95, reachBonus: 22, desc: "Extended arc · Ignites Burn + Crit" },
     ],
     "auto-striker": [
-      { name: "Cryo-Tipped Wrench",    shortTag: "FROST ARC",     mod: "cryo-skewer",   iconKind: "lance",   color: "#67e8f9", cdMult: 0.96, reachBonus: 34, desc: "Long freezing wrench lunge thrust" },
-      { name: "Heavy Clinic Wrench",   shortTag: "WIDE SWEEP",    mod: "halberd-sweep", iconKind: "lance",   color: "#fb923c", cdMult: 1.00, reachBonus: 14, desc: "Wide wrench sweep + heavy knockback" },
-      { name: "Capacitor Arc-Wrench",  shortTag: "RAIL BOLT",     mod: "overload-bolt", iconKind: "lance",   color: "#38bdf8", cdMult: 0.94, reachBonus: 12, desc: "3rd swing fires piercing rail bolt" },
-      { name: "Thermal Rail-Wrench",   shortTag: "SOLAR PIERCE",  mod: "solar-glaive",  iconKind: "lance",   color: "#c084fc", cdMult: 0.95, reachBonus: 24, desc: "Blazing wrench lunge ignites Burn" },
+      { name: "Cryo-Tipped Wrench",    shortTag: "FROST ARC",     mod: "cryo-skewer",   iconKind: "rail-wrench",   color: "#67e8f9", cdMult: 0.96, reachBonus: 34, desc: "Long freezing wrench lunge thrust" },
+      { name: "Heavy Clinic Wrench",   shortTag: "WIDE SWEEP",    mod: "halberd-sweep", iconKind: "rail-wrench",   color: "#fb923c", cdMult: 1.00, reachBonus: 14, desc: "Wide wrench sweep + heavy knockback" },
+      { name: "Capacitor Arc-Wrench",  shortTag: "RAIL BOLT",     mod: "overload-bolt", iconKind: "rail-wrench",   color: "#38bdf8", cdMult: 0.94, reachBonus: 12, desc: "3rd swing fires piercing rail bolt" },
+      { name: "Thermal Rail-Wrench",   shortTag: "SOLAR PIERCE",  mod: "solar-glaive",  iconKind: "rail-wrench",   color: "#c084fc", cdMult: 0.95, reachBonus: 24, desc: "Blazing wrench lunge ignites Burn" },
     ],
     "bonk-knight": [
-      { name: "Cryo-Weighted Wrench",  shortTag: "FROST SLAM",    mod: "frost-cleave",  iconKind: "cleaver", color: "#67e8f9", cdMult: 0.96, reachBonus: 8,  desc: "Heavy pipe-wrench chills & slows crowds" },
-      { name: "Seismic Breaker Wrench",shortTag: "SHOCKWAVE",     mod: "earthshaker",   iconKind: "cleaver", color: "#fb923c", cdMult: 1.00, reachBonus: 14, desc: "Finisher unleashes 190px shockwave" },
-      { name: "Arc-Welded Pipe Wrench",shortTag: "SHIELD BREAK",  mod: "arc-cleave",    iconKind: "cleaver", color: "#38bdf8", cdMult: 0.94, reachBonus: 10, desc: "Shatters shields + arcs Static" },
-      { name: "Furnace Breaker Wrench",shortTag: "SLAG WAVE",     mod: "slag-burst",    iconKind: "cleaver", color: "#f97316", cdMult: 0.98, reachBonus: 18, desc: "Finisher blasts molten Burn wave" },
+      { name: "Cryo-Weighted Wrench",  shortTag: "FROST SLAM",    mod: "frost-cleave",  iconKind: "pipe-wrench", color: "#67e8f9", cdMult: 0.96, reachBonus: 8,  desc: "Heavy pipe-wrench chills & slows crowds" },
+      { name: "Seismic Breaker Wrench",shortTag: "SHOCKWAVE",     mod: "earthshaker",   iconKind: "pipe-wrench", color: "#fb923c", cdMult: 1.00, reachBonus: 14, desc: "Finisher unleashes 190px shockwave" },
+      { name: "Arc-Welded Pipe Wrench",shortTag: "SHIELD BREAK",  mod: "arc-cleave",    iconKind: "pipe-wrench", color: "#38bdf8", cdMult: 0.94, reachBonus: 10, desc: "Shatters shields + arcs Static" },
+      { name: "Furnace Breaker Wrench",shortTag: "SLAG WAVE",     mod: "slag-burst",    iconKind: "pipe-wrench", color: "#f97316", cdMult: 0.98, reachBonus: 18, desc: "Finisher blasts molten Burn wave" },
     ],
     "data-breaker": [
-      { name: "Cryo-Conduit Gauntlets",   shortTag: "FROST CHAIN",  mod: "frost-chain",   iconKind: "staff",   color: "#67e8f9", cdMult: 0.95, reachBonus: 10, desc: "+1 Chain hop · Chills linked foes" },
-      { name: "Kinetic Relay Gauntlets",  shortTag: "REPULSOR",     mod: "repulsor-lash", iconKind: "staff",   color: "#fb923c", cdMult: 0.96, reachBonus: 16, desc: "Wide repulsor pulse blasts foes back" },
-      { name: "Tesla Coil Gauntlets",     shortTag: "TRIPLE CHAIN", mod: "tesla-chain",   iconKind: "staff",   color: "#38bdf8", cdMult: 0.94, reachBonus: 12, desc: "+2 Chain hops at +45px range" },
-      { name: "Solar Arc Gauntlets",      shortTag: "CONDUIT ORB",  mod: "prismatic-orb", iconKind: "staff",   color: "#facc15", cdMult: 0.95, reachBonus: 14, desc: "Finisher fires piercing conduit orb" },
+      { name: "Cryo-Conduit Gauntlets",   shortTag: "FROST CHAIN",  mod: "frost-chain",   iconKind: "gauntlets",   color: "#67e8f9", cdMult: 0.95, reachBonus: 10, desc: "+1 Chain hop · Chills linked foes" },
+      { name: "Kinetic Relay Gauntlets",  shortTag: "REPULSOR",     mod: "repulsor-lash", iconKind: "gauntlets",   color: "#fb923c", cdMult: 0.96, reachBonus: 16, desc: "Wide repulsor pulse blasts foes back" },
+      { name: "Tesla Coil Gauntlets",     shortTag: "TRIPLE CHAIN", mod: "tesla-chain",   iconKind: "gauntlets",   color: "#38bdf8", cdMult: 0.94, reachBonus: 12, desc: "+2 Chain hops at +45px range" },
+      { name: "Solar Arc Gauntlets",      shortTag: "CONDUIT ORB",  mod: "prismatic-orb", iconKind: "gauntlets",   color: "#facc15", cdMult: 0.95, reachBonus: 14, desc: "Finisher fires piercing conduit orb" },
     ],
   };
 

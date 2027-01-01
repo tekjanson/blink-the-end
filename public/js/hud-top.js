@@ -51,7 +51,7 @@
       for (const e of g.enemies) {
         if (e.uid !== g.blinkSnapUid) continue;
         const ex = WX(e.x), ey = WY(e.y);
-        const th = (e.kind === 10 ? 185 : (e.kind >= 7 ? 132 : (e.kind === 1 ? 96 : 64))) * sc;
+        const th = (e.kind === 10 ? 185 : (A.engine.isBossKind(e.kind) ? 132 : (e.kind === 1 ? 96 : 64))) * sc;
         const expD = A.engine.getExpectedBlinkDmg(e);
         const isKill = e.hp <= expD;
         const isExp = e.exposedT > 0;
@@ -143,7 +143,7 @@
     sc = hudSc;
 
     // Edge Waypoint Compass when room is cleared
-    if (rm.cleared && g.phase === "playing") {
+    if (!rm.isPrologue && rm.cleared && g.phase === "playing") {
       let wx = 0, wy = 0, wLabel = "";
       if (rm.type === ROOM_BOSS && g.floorNum < MAX_FLOORS) {
         const pxT = (rm.portal && rm.portal.active) ? rm.portal.x : ROOM_W * 0.5;
@@ -250,7 +250,7 @@
     A.ctx.font = rightFont;
     const rTxt = hasPts
       ? `${g.gold}G  +${g.skillPts} PT`
-      : (showDesktopKeys ? (techUnlocked ? `${g.gold}G  [Y] [T]` : `${g.gold}G  [Y]`) : `${g.gold}G`);
+      : (showDesktopKeys ? (techUnlocked ? `${g.gold}G  [I] [T]` : `${g.gold}G  [I]`) : `${g.gold}G`);
     const rightW = Math.max(58, Math.round(tw(rTxt) + 28));
     const rightH = Math.max(26, Math.round(leftH * 0.72));
     const rightX = padL + hudW - rightW;
@@ -289,7 +289,7 @@
     // Center Pill: compact Floor · Room (+ Seals only when active)
     const rmTag = rm.type === ROOM_BOSS ? (rm.cleared ? "PORTAL" : "BOSS") : (rm.isEliteRoom && !rm.cleared ? "ELITE" : (rm.hasSeal && !rm.sealBroken ? "SEAL" : (rm.type === ROOM_HEAL ? "HEAL" : (rm.type === ROOM_SHRINE ? "SHRINE" : (rm.type === ROOM_FORGE ? "FORGE" : (rm.type === ROOM_SHOP ? "SHOP" : (rm.type === ROOM_TREASURE ? "RELIC" : (rm.type === ROOM_START ? "START" : "FIGHT"))))))));
     const sealTxt = ((g.floorSealsRequired || 0) > 0 && (g.floorSealsBroken || 0) < g.floorSealsRequired) ? ` ♦${g.floorSealsBroken}/${g.floorSealsRequired}` : "";
-    const cTxt = `F${g.floorNum} · ${rmTag}${sealTxt}`;
+    const cTxt = rm.isPrologue ? "BOSTON" : `F${g.floorNum} · ${rmTag}${sealTxt}`;
     const cFont = `800 ${Math.max(10, Math.min(13, Math.round(leftH * 0.30)))}px ui-sans-serif, system-ui, sans-serif`;
     A.ctx.font = cFont;
     const availCenterW = rightX - centerStart - gap * 2;

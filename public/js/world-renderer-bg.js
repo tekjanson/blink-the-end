@@ -3,6 +3,28 @@
   root.BlinkClient = root.BlinkClient || {};
   root.BlinkClient.attachWorldRendererBg = function attachWorldRendererBg(A) {
     const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
+  function drawShockwaves(A, rc) {
+    const { g, WX, WY, sxScale, syScale } = rc, c = A.ctx;
+    for (const wave of g.shocks) {
+      const charge = wave.windup > 0;
+      const radius = charge ? 28 + 120 * wave.windup : wave.r;
+      c.save(); c.translate(WX(wave.x), WY(wave.y)); c.scale(sxScale, syScale);
+      c.strokeStyle = wave.color; c.globalAlpha = charge ? 0.75 : 0.92;
+      c.lineWidth = charge ? 5 : 8;
+      if (charge) c.setLineDash([12, 8]);
+      c.beginPath(); c.arc(0, 0, radius, 0, 2 * Math.PI); c.stroke();
+      if (!A.reducedEffects && !charge) {
+        c.globalAlpha = 0.16 * (1 - radius / wave.maxR); c.lineWidth = 22;
+        c.beginPath(); c.arc(0, 0, radius - 12, 0, 2 * Math.PI); c.stroke();
+        c.globalAlpha = 0.85; c.strokeStyle = "#fff"; c.lineWidth = 3;
+        for (let i = 0; i < 4; i++) {
+          const angle = radius * 0.013 + i * Math.PI / 2;
+          c.beginPath(); c.arc(0, 0, radius, angle, angle + 0.64); c.stroke();
+        }
+      }
+      c.restore();
+    }
+  }
   function getSafeBiome(A, floorNum) {
     if (A.content && typeof A.content.getBiomeForFloor === "function") return A.content.getBiomeForFloor(floorNum);
     const list = (A.content && A.content.BIOMES) || [];
@@ -354,10 +376,11 @@
       A.ctx.fillStyle = "#080c16";
       A.ctx.fillRect(0, wy0, W, vh);
       root.B2eModularRoom.drawModularBg(A.ctx, rc, A._b2eModularRoomActive);
+      if (A.drawBlendedVisionDoorways) A.drawBlendedVisionDoorways(rc, { map: rm.visionMap });
       drawLivingBg(L, g, wy0, sxScale, syScale);
       if (g.blinkAiming) { A.ctx.fillStyle = "rgba(8,24,44,0.42)"; A.ctx.fillRect(0, wy0, W, vh); }
       drawRoomCenterpiecesAndShadow();
-      for (const sw of g.shocks) { A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), sw.r * sxScale, sw.color, 0.9, 14 * sc); A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), (sw.r - 4) * sxScale, "#fff", 0.72, 4 * sc); }
+      drawShockwaves(A, rc);
       return;
     }
 
@@ -394,7 +417,7 @@
         A.drawRingOn(A.ctx, kx, ky, kr, kCol, 0.92, 5 * sc);
       }
       drawRoomCenterpiecesAndShadow();
-      for (const sw of g.shocks) { A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), sw.r * sxScale, sw.color, 0.9, 14 * sc); A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), (sw.r - 4) * sxScale, "#fff", 0.72, 4 * sc); }
+      drawShockwaves(A, rc);
       return;
     }
 
@@ -529,7 +552,7 @@
       A.ctx.fillText(contested ? "CONTESTED!" : (pIn ? `CAPTURING ${Math.round(rm.objProg)}%` : "HOLD HILL"), kx, ky - kr - 18 * sc);
     }
     drawRoomCenterpiecesAndShadow();
-    for (const sw of g.shocks) { A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), sw.r * sxScale, sw.color, 0.9, 14 * sc); A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), (sw.r - 4) * sxScale, "#fff", 0.72, 4 * sc); }
+    drawShockwaves(A, rc);
 
     // === z=0 FLOOR SHADOW PASS (never overwrites platforms or pillars; skip generic boxes in Vision HD-2D!) ===
     const inVisionRoom = A._abVisionRoomMode === "vision-hd2d";
