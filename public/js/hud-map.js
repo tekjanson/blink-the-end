@@ -30,32 +30,30 @@
 
     function drawFloorMapGrid(c, st, rectX, rectY, rectW, rectH, hdrH, isExpanded) {
       const grid3d = st.rooms3d && st.rooms3d.length === GRID_LAYERS ? st.rooms3d : [st.rooms];
-      // Row 17: Punched-in 3x3 local neighborhood on compact minimap; full grid + 10-Tier Tower when expanded
+      const fog = (root.B2eWorldGrammar && root.B2eWorldGrammar.computeFogOfWar)
+        ? root.B2eWorldGrammar.computeFogOfWar(grid3d, st.roomZ, GRID_SZ, A.content.DX, A.content.DY)
+        : null;
+      const cellVis = (rx, ry) => {
+        if (fog && fog.vis[ry]) return fog.vis[ry][rx] || 0;
+        const r0 = st.rooms[ry] && st.rooms[ry][rx];
+        return (r0 && r0.exists) ? (r0.visited ? 2 : 0) : 0;
+      };
       let startX = 0, startY = 0, spanX = 3, spanY = 3;
       if (isExpanded) {
         let minX = GRID_SZ, maxX = -1, minY = GRID_SZ, maxY = -1;
         for (let ry = 0; ry < GRID_SZ; ry += 1) {
           for (let rx = 0; rx < GRID_SZ; rx += 1) {
-            if (st.rooms[ry] && st.rooms[ry][rx] && st.rooms[ry][rx].exists) {
-              if (rx < minX) minX = rx;
-              if (rx > maxX) maxX = rx;
-              if (ry < minY) minY = ry;
-              if (ry > maxY) maxY = ry;
+            if (cellVis(rx, ry) >= 1) {
+              if (rx < minX) minX = rx; if (rx > maxX) maxX = rx;
+              if (ry < minY) minY = ry; if (ry > maxY) maxY = ry;
             }
           }
         }
-        if (maxX < minX || maxY < minY) { minX = 0; maxX = GRID_SZ - 1; minY = 0; maxY = GRID_SZ - 1; }
-        spanX = Math.max(3, maxX - minX + 1);
-        spanY = Math.max(3, maxY - minY + 1);
-        const bboxW = maxX - minX + 1, bboxH = maxY - minY + 1;
-        startX = Math.max(0, Math.min(GRID_SZ - spanX, minX - Math.floor((spanX - bboxW) * 0.5)));
-        startY = Math.max(0, Math.min(GRID_SZ - spanY, minY - Math.floor((spanY - bboxH) * 0.5)));
-      } else {
-        startX = st.roomX - 1;
-        startY = st.roomY - 1;
-        spanX = 3;
-        spanY = 3;
-      }
+        if (maxX < minX || maxY < minY) { minX = st.roomX; maxX = st.roomX; minY = st.roomY; maxY = st.roomY; }
+        spanX = Math.max(3, maxX - minX + 1); spanY = Math.max(3, maxY - minY + 1);
+        startX = Math.max(0, Math.min(GRID_SZ - spanX, minX - Math.floor((spanX - (maxX - minX + 1)) * 0.5)));
+        startY = Math.max(0, Math.min(GRID_SZ - spanY, minY - Math.floor((spanY - (maxY - minY + 1)) * 0.5)));
+      } else { startX = st.roomX - 1; startY = st.roomY - 1; spanX = 3; spanY = 3; }
 
       const legendH = isExpanded ? 42 : 0;
       const towerPanelW = isExpanded && rectW >= 360 ? 112 : 0;
@@ -79,8 +77,8 @@
       c.font = `800 ${Math.max(isExpanded ? 12 : 9, Math.round(hdrH * 0.54))}px ui-sans-serif, system-ui, sans-serif`;
       c.fillStyle = st.roomZ >= 2 ? "#fde047" : (st.roomZ === 1 ? "#67e8f9" : "#a7f3d0");
       const hdrLabel = isExpanded
-        ? (`FLOOR ${st.floorNum}  •  ${activeL > 1 ? (LAYER_NAMES[st.roomZ] || ("L" + (st.roomZ + 1))) : (st.roomCount + " ROOMS")}`)
-        : (`F${st.floorNum} LOCAL · ${activeL > 1 ? ("L" + (st.roomZ + 1)) : (st.roomCount + "R")}`);
+        ? (`FLOOR ${st.floorNum}  •  ${activeL > 1 ? (LAYER_NAMES[st.roomZ] || ("L" + (st.roomZ + 1))) : ((fog ? fog.visitedCount + "/" + fog.totalCount : st.roomCount) + " EXPLORED")}`)
+        : (`F${st.floorNum} · ${fog ? fog.visitedCount + "/" + fog.totalCount + "R" : (activeL > 1 ? ("L" + (st.roomZ + 1)) : (st.roomCount + "R"))}`);
       c.fillText(hdrLabel, rectX + (isExpanded ? 12 : 7), rectY + hdrH * 0.58);
 
       c.textAlign = "right";
@@ -122,7 +120,7 @@
           c.fillStyle = gz > st.roomZ ? "rgba(56,189,248,0.22)" : "rgba(148,163,184,0.16)";
           for (let ry = Math.max(0, startY); ry < Math.min(GRID_SZ, startY + spanY); ry += 1) {
             for (let rx = Math.max(0, startX); rx < Math.min(GRID_SZ, startX + spanX); rx += 1) {
-              if (grid3d[gz][ry] && grid3d[gz][ry][rx] && grid3d[gz][ry][rx].exists) {
+              if (grid3d[gz][ry] && grid3d[gz][ry][rx] && grid3d[gz][ry][rx].exists && grid3d[gz][ry][rx].visited) {
                 c.fillRect(mox + (rx - startX) * (cell + gap) + off, moy + (ry - startY) * (cell + gap) - off, cell, cell);
               }
             }
@@ -134,19 +132,16 @@
       const connW = Math.max(3, Math.round(cell * 0.28));
       for (let ry = Math.max(0, startY); ry < Math.min(GRID_SZ, startY + spanY); ry += 1) {
         for (let rx = Math.max(0, startX); rx < Math.min(GRID_SZ, startX + spanX); rx += 1) {
-          const mr = st.rooms[ry] && st.rooms[ry][rx];
-          if (!mr || !mr.exists) continue;
-          const cx = mox + (rx - startX) * (cell + gap);
-          const cy = moy + (ry - startY) * (cell + gap);
+          const mr = st.rooms[ry] && st.rooms[ry][rx], vA = cellVis(rx, ry);
+          if (!mr || !mr.exists || vA === 0) continue;
+          const cx = mox + (rx - startX) * (cell + gap), cy = moy + (ry - startY) * (cell + gap);
           if ((mr.doors & 2) && rx + 1 < Math.min(GRID_SZ, startX + spanX)) {
-            const nr = st.rooms[ry][rx + 1];
-            c.fillStyle = (mr.visited || (nr && nr.visited)) ? "#cbd5e1" : "#64748b";
-            c.fillRect(cx + cell - 1, cy + (cell - connW) * 0.5, gap + 2, connW);
+            const vB = cellVis(rx + 1, ry);
+            if (vA === 2 || vB === 2) { c.fillStyle = (vA === 2 && vB === 2) ? "#cbd5e1" : "rgba(148,163,184,0.48)"; c.fillRect(cx + cell - 1, cy + (cell - connW) * 0.5, gap + 2, connW); }
           }
           if ((mr.doors & 4) && ry + 1 < Math.min(GRID_SZ, startY + spanY)) {
-            const nr = st.rooms[ry + 1] && st.rooms[ry + 1][rx];
-            c.fillStyle = (mr.visited || (nr && nr.visited)) ? "#cbd5e1" : "#64748b";
-            c.fillRect(cx + (cell - connW) * 0.5, cy + cell - 1, connW, gap + 2);
+            const vB = cellVis(rx, ry + 1);
+            if (vA === 2 || vB === 2) { c.fillStyle = (vA === 2 && vB === 2) ? "#cbd5e1" : "rgba(148,163,184,0.48)"; c.fillRect(cx + (cell - connW) * 0.5, cy + cell - 1, connW, gap + 2); }
           }
         }
       }
@@ -158,11 +153,18 @@
       const curPulse = 0.5 + 0.5 * Math.sin(st.time * 10);
       for (let ry = Math.max(0, startY); ry < Math.min(GRID_SZ, startY + spanY); ry += 1) {
         for (let rx = Math.max(0, startX); rx < Math.min(GRID_SZ, startX + spanX); rx += 1) {
-          const mr = st.rooms[ry] && st.rooms[ry][rx];
-          if (!mr || !mr.exists) continue;
-          const cx = mox + (rx - startX) * (cell + gap);
-          const cy = moy + (ry - startY) * (cell + gap);
+          const mr = st.rooms[ry] && st.rooms[ry][rx], rv = cellVis(rx, ry);
+          if (!mr || !mr.exists || rv === 0) continue;
+          const cx = mox + (rx - startX) * (cell + gap), cy = moy + (ry - startY) * (cell + gap);
           const isCur = rx === st.roomX && ry === st.roomY;
+          if (rv === 1 && !isCur) {
+            drawRoundTile(c, cx, cy, cell, cell, Math.max(3, Math.round(cell * 0.22)));
+            c.fillStyle = "rgba(30,41,59,0.68)"; c.fill();
+            c.strokeStyle = "rgba(100,116,139,0.58)"; c.lineWidth = 1.2; c.stroke();
+            c.font = iconFont; c.fillStyle = "rgba(148,163,184,0.72)";
+            c.fillText("?", cx + cell * 0.5, cy + cell * 0.53);
+            continue;
+          }
           const isPortal = mr.type === ROOM_BOSS && mr.cleared && st.floorNum < MAX_FLOORS;
           const isBossSealed = mr.type === ROOM_BOSS && !mr.cleared && (st.floorSealsBroken || 0) < (st.floorSealsRequired || 0);
           const isUnbrokenSeal = mr.hasSeal && !mr.sealBroken;
@@ -290,6 +292,7 @@
             const mr = st.rooms[ry] && st.rooms[ry][rx];
             if (!mr || !mr.exists) continue;
             if (rx >= startX && rx < startX + 3 && ry >= startY && ry < startY + 3) continue;
+            if (cellVis(rx, ry) < 2) continue;
             if (mr.hasSeal && !mr.sealBroken) dirTargets.push({ rx, ry, col: "#22d3ee", glyph: "♦" });
             else if (mr.type === ROOM_BOSS && !mr.cleared) dirTargets.push({ rx, ry, col: "#ef4444", glyph: "B" });
           }

@@ -130,6 +130,29 @@
     rm._visionSanitizedKey = key;
 
     var wb = rm.visionMap.walkBounds;
+    var wg = root.B2eWorldGrammar;
+    if (wg && typeof wg.dressRoomWithOntology === "function" && rm.visionGrid && root.B2eSafePlacement) {
+      var objs = [];
+      if (rm.stairUp) objs.push({ ref: rm.stairUp, r: 36 });
+      if (rm.stairDown) objs.push({ ref: rm.stairDown, r: 36 });
+      if (Array.isArray(rm.beacons)) {
+        for (var oi0 = 0; oi0 < rm.beacons.length; oi0 += 1) objs.push({ ref: rm.beacons[oi0], r: 36 });
+      }
+      if (rm.lorePuzzle && rm.lorePuzzle.active) objs.push({ ref: rm.lorePuzzle, r: 36 });
+      if (typeof rm.kothX === "number" && typeof rm.kothY === "number") {
+        objs.push({ ref: { x: rm.kothX, y: rm.kothY }, r: 42, sync: function (nx, ny) { rm.kothX = nx; rm.kothY = ny; } });
+      }
+      if (rm.bossDrop && rm.bossDrop.active) objs.push({ ref: rm.bossDrop, r: 36 });
+      if (rm.portal && rm.portal.active) objs.push({ ref: rm.portal, r: 48 });
+      wg.dressRoomWithOntology(rm, rm.visionGrid, wb, {
+        px: gs.px, py: gs.py,
+        objectives: objs,
+        crates: Array.isArray(gs.crates) ? gs.crates : [],
+        enemies: Array.isArray(gs.enemies) ? gs.enemies : [],
+      }, { safePlacement: root.B2eSafePlacement });
+      return;
+    }
+
     var occupied = [];
     if (typeof gs.px === "number" && typeof gs.py === "number" && isFinite(gs.px) && isFinite(gs.py)) {
       occupied.push({ x: gs.px, y: gs.py, r: 34 });

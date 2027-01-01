@@ -226,11 +226,136 @@
         ctx.restore();
 
         if (!pal.locked && nrm) {
-          drawThresholdPill(ctx, pal.label, lx, ly, pal.accent, sc, L ? L.fXs : 11);
+          // Diegetic subtle label only on hovered/distant visited doors — blend without UI box
+          var dist = Math.hypot((g.px || 0) - (d === 1 ? ROOM_W : (d === 3 ? 0 : ROOM_W * 0.5)), (g.py || 0) - (d === 2 ? ROOM_H : (d === 0 ? 0 : ROOM_H * 0.5)));
+          if (nrm.visited && dist > 90) {
+            ctx.save();
+            ctx.globalAlpha = 0.52;
+            ctx.font = "700 " + String(Math.max(9, (L ? L.fXs : 10) - 1)) + "px ui-sans-serif, system-ui, sans-serif";
+            ctx.fillStyle = pal.accent;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(pal.label, lx, ly);
+            ctx.restore();
+          }
         }
       }
     }
 
-    A.worldDoorways = { drawRoomDoors: drawRoomDoors };
+    function getBlendedNeighborTint(biome, rm, nrm, g) {
+      var open = (A.engine && A.engine.areDoorsOpen) ? Boolean(A.engine.areDoorsOpen(rm)) : Boolean(rm.cleared);
+      var bossSealed = Boolean(nrm && nrm.type === ROOM_BOSS && (g.floorSealsBroken || 0) < (g.floorSealsRequired || 0));
+      if (!open) return { open: false, col: "#dc2626", glow: "rgba(220,38,38,0.34)" };
+      if (bossSealed) return { open: false, col: "#f59e0b", glow: "rgba(245,158,11,0.36)" };
+      // Respect Fog of War: unvisited non-boss neighbors cast neutral warm lantern spill (zero spoiler!)
+      if (nrm && !nrm.visited && nrm.type !== ROOM_BOSS && !(nrm.hasSeal && !nrm.sealBroken)) {
+        return { open: true, col: (biome && biome.wallTrim) || "#d9b98b", glow: "rgba(232,199,138,0.28)" };
+      }
+      if (nrm && nrm.hasSeal && !nrm.sealBroken) return { open: true, col: "#67e8f9", glow: "rgba(103,232,249,0.28)" };
+      if (nrm && nrm.type === ROOM_BOSS) return { open: true, col: "#f87171", glow: "rgba(248,113,113,0.32)" };
+      if (nrm && nrm.type === ROOM_HEAL) return { open: true, col: "#6ee7b7", glow: "rgba(110,231,183,0.28)" };
+      if (nrm && nrm.type === ROOM_SHOP) return { open: true, col: "#7dd3fc", glow: "rgba(125,211,252,0.28)" };
+      if (nrm && nrm.type === ROOM_TREASURE) return { open: true, col: "#fcd34d", glow: "rgba(252,211,77,0.30)" };
+      if (nrm && nrm.type === ROOM_FORGE) return { open: true, col: "#fdba74", glow: "rgba(253,186,116,0.30)" };
+      if (nrm && nrm.type === ROOM_SHRINE) return { open: true, col: "#d8b4fe", glow: "rgba(216,180,254,0.28)" };
+      return { open: true, col: (biome && biome.wallTrim) || "#d9b98b", glow: "rgba(232,199,138,0.26)" };
+    }
+
+    function drawWornChevron(ctx, x, y, bit, sc, alpha, col) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = Math.max(1.6, 2.2 * sc);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      var w = 10 * sc, h = 6 * sc;
+      for (var k = 0; k < 2; k += 1) {
+        var o = (k - 0.5) * 8 * sc;
+        ctx.beginPath();
+        if (bit === 1) { ctx.moveTo(x - w, y + h - o); ctx.lineTo(x, y - h - o); ctx.lineTo(x + w, y + h - o); }
+        else if (bit === 4) { ctx.moveTo(x - w, y - h + o); ctx.lineTo(x, y + h + o); ctx.lineTo(x + w, y - h + o); }
+        else if (bit === 2) { ctx.moveTo(x - h + o, y - w); ctx.lineTo(x + h + o, y); ctx.lineTo(x - h + o, y + w); }
+        else { ctx.moveTo(x + h - o, y - w); ctx.lineTo(x - h - o, y); ctx.lineTo(x + h - o, y + w); }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawBlendedVisionDoorways(rc, rec) {
+      if (!rec || !rec.ready || !rec.map || !rc.rm) return;
+      var m = rec.map, rm = rc.rm, g = rc.g || {}, biome = rc.biome || null;
+      var wb = m.walkBounds || { minX: 92, maxX: 1828, minY: 112, maxY: 988 };
+      var vCx = (m.roomW || 1920) * 0.5, vCy = (m.roomH || 1080) * 0.5;
+      var ctx = A.ctx, sc = rc.sc || 1, t = g.time || 0;
+      var pulse = 0.5 + 0.5 * Math.sin(t * 2.8);
+      var dirs = [
+        { bit: 1, x: vCx, y: wb.minY, horiz: true, nx: 0, ny: -1 },
+        { bit: 2, x: wb.maxX, y: vCy, horiz: false, nx: 1, ny: 0 },
+        { bit: 4, x: vCx, y: wb.maxY, horiz: true, nx: 0, ny: 1 },
+        { bit: 8, x: wb.minX, y: vCy, horiz: false, nx: -1, ny: 0 },
+      ];
+      ctx.save();
+      for (var i = 0; i < dirs.length; i += 1) {
+        var d = dirs[i];
+        if (!(rm.doors & d.bit)) continue;
+        var nrm = g.rooms && g.rooms[g.roomY + d.ny] && g.rooms[g.roomY + d.ny][g.roomX + d.nx];
+        var tint = getBlendedNeighborTint(biome, rm, nrm, g);
+        var sx = rc.WX(d.x), sy = rc.WY(d.y);
+        var span = (d.horiz ? 152 : 148) * (d.horiz ? rc.sxScale : rc.syScale);
+        var spill = (d.horiz ? 72 : 76) * sc;
+
+        // 1. Feathered inward light spill seamlessly blended into the painted floor (zero boxy bars!)
+        var rx = d.horiz ? span * 0.52 : spill;
+        var ry = d.horiz ? spill : span * 0.52;
+        var ox = d.bit === 2 ? -spill * 0.42 : (d.bit === 8 ? spill * 0.42 : 0);
+        var oy = d.bit === 1 ? spill * 0.42 : (d.bit === 4 ? -spill * 0.42 : 0);
+        ctx.save();
+        ctx.translate(sx + ox, sy + oy);
+        ctx.scale(Math.max(1, rx), Math.max(1, ry));
+        var rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        rg.addColorStop(0, tint.glow);
+        rg.addColorStop(0.55, tint.glow.replace(/0\.\d+\)/, "0.10)"));
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // 2. Subtle dark weathered stone/iron threshold sill tucked into doorway seam
+        var sillW = d.horiz ? span * 0.88 : Math.max(4, 6 * sc);
+        var sillH = d.horiz ? Math.max(4, 6 * sc) : span * 0.88;
+        ctx.fillStyle = "rgba(18,22,28,0.48)";
+        ctx.fillRect(sx - sillW * 0.5, sy - sillH * 0.5, sillW, sillH);
+
+        // 3. Twin subtle recessed jamb sconces (tiny architectural warm ember)
+        var sOff = span * 0.44;
+        var sx1 = d.horiz ? sx - sOff : sx, sy1 = d.horiz ? sy : sy - sOff;
+        var sx2 = d.horiz ? sx + sOff : sx, sy2 = d.horiz ? sy : sy + sOff;
+        drawLanternSconce(ctx, sx1, sy1, tint.col, Math.max(2.6, 3.6 * sc), pulse);
+        drawLanternSconce(ctx, sx2, sy2, tint.col, Math.max(2.6, 3.6 * sc), pulse);
+
+        if (tint.open) {
+          // 4. Diegetic worn floor chevron (fades cleanly as hero approaches — zero UI box!)
+          var dist = Math.hypot((g.px || 0) - d.x, (g.py || 0) - d.y);
+          var fade = dist < 85 ? 0 : Math.min(1, (dist - 85) / 110);
+          if (fade > 0.04) {
+            var chX = d.bit === 2 ? sx - 32 * sc : (d.bit === 8 ? sx + 32 * sc : sx);
+            var chY = d.bit === 1 ? sy + 28 * sc : (d.bit === 4 ? sy - 28 * sc : sy);
+            drawWornChevron(ctx, chX, chY, d.bit, sc, (0.28 + pulse * 0.14) * fade, tint.col);
+          }
+        } else {
+          // 5. Slim iron grate bars across aperture when locked/boss-sealed (no floating pill!)
+          ctx.fillStyle = "rgba(22,26,32,0.82)";
+          for (var b = -2; b <= 2; b += 1) {
+            var bo = b * (span * 0.16);
+            if (d.horiz) ctx.fillRect(sx + bo - 2 * sc, sy - 8 * sc, 4 * sc, 16 * sc);
+            else ctx.fillRect(sx - 8 * sc, sy + bo - 2 * sc, 16 * sc, 4 * sc);
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    A.drawBlendedVisionDoorways = drawBlendedVisionDoorways;
+    A.worldDoorways = { drawRoomDoors: drawRoomDoors, drawBlendedVisionDoorways: drawBlendedVisionDoorways };
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

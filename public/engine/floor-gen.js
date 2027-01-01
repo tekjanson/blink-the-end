@@ -167,85 +167,57 @@
           bq.push({ x: cur.x, y: cur.y, z: cur.z - 1, depth: cur.depth + 1 });
         }
       }
-      g.maxFloorDepth = maxD;
-
-      // Place Boss on the farthest room on the highest populated layer
-      let bossCell = cells[cells.length - 1];
-      let maxScore = -1;
-      for (let i = 1; i < cells.length; i += 1) {
-        const c = cells[i];
-        const rmC = g.rooms3d[c.z][c.y][c.x];
-        const dist = Math.abs(c.x - sx) + Math.abs(c.y - sy);
-        const score = c.z * 100 + rmC.depth * 10 + dist;
-        if (score > maxScore) { maxScore = score; bossCell = c; }
-      }
-      g.rooms3d[bossCell.z][bossCell.y][bossCell.x].type = ROOM_BOSS;
-
-      const specialRooms = [ROOM_TREASURE, ROOM_SHOP];
-      if (ctx.hasMechanic("techForge")) specialRooms.push(ROOM_FORGE);
-      if (ctx.hasMechanic("shrineDuel")) specialRooms.push(ROOM_SHRINE);
-      for (const rt of specialRooms) {
-        for (let i = cells.length - 1; i >= 1; i -= 1) {
-          const c = cells[i];
-          const rm = g.rooms3d[c.z][c.y][c.x];
-          if (rm.type === ROOM_COMBAT && !(c.x === sx && c.y === sy && c.z === 1)) {
-            rm.type = rt;
-            rm.cleared = true;
-            break;
+      // Minecraft-style multi-noise district sculpting, natural cross-link loops & WFC special-room placement
+      const WG = (typeof globalThis !== "undefined" && globalThis.B2eWorldGrammar)
+        || (typeof require === "function" ? (() => {
+          for (const p of ["../b2e-engine/world-grammar.js", "../../../../shared/b2e-engine/runtime/world-grammar.js"]) {
+            try { return require(p); } catch {}
+          }
+          return null;
+        })() : null);
+      if (WG && typeof WG.refineFloorTopology === "function") {
+        const topo = WG.refineFloorTopology(g.rooms3d, cells, {
+          seed: seed || 0, floorNum, gridSz: GRID_SZ, activeLayers, sx, sy,
+          types: { START: ROOM_START, COMBAT: ROOM_COMBAT, TREASURE: ROOM_TREASURE, SHOP: ROOM_SHOP, FORGE: ROOM_FORGE, SHRINE: ROOM_SHRINE, BOSS: ROOM_BOSS, HEAL: ROOM_HEAL },
+          doors: { UP: DOOR_UP, DOWN: DOOR_DOWN },
+          hasTechForge: ctx.hasMechanic("techForge"),
+          hasShrineDuel: ctx.hasMechanic("shrineDuel"),
+          instantBossMode: Boolean(g.instantBossMode),
+          danger: g.danger || 0, dx: DX, dy: DY,
+        });
+        g.maxFloorDepth = topo.maxFloorDepth;
+        g.floorSealsRequired = topo.sealsRequired;
+        g.floorSealsBroken = 0;
+      } else {
+        g.maxFloorDepth = maxD;
+        let bossCell = cells[cells.length - 1], maxScore = -1;
+        for (let i = 1; i < cells.length; i += 1) {
+          const c = cells[i], rmC = g.rooms3d[c.z][c.y][c.x];
+          const score = c.z * 100 + rmC.depth * 10 + Math.abs(c.x - sx) + Math.abs(c.y - sy);
+          if (score > maxScore) { maxScore = score; bossCell = c; }
+        }
+        g.rooms3d[bossCell.z][bossCell.y][bossCell.x].type = ROOM_BOSS;
+        const spec = [ROOM_TREASURE, ROOM_SHOP];
+        if (ctx.hasMechanic("techForge")) spec.push(ROOM_FORGE);
+        if (ctx.hasMechanic("shrineDuel")) spec.push(ROOM_SHRINE);
+        for (const rt of spec) {
+          for (let i = cells.length - 1; i >= 1; i -= 1) {
+            const c = cells[i], rm = g.rooms3d[c.z][c.y][c.x];
+            if (rm.type === ROOM_COMBAT && !(c.x === sx && c.y === sy && c.z === 1)) { rm.type = rt; rm.cleared = true; break; }
           }
         }
-      }
-
-      // Place Relay Seals in distinct deep combat rooms to gate the Boss chamber
-      const sealsTarget = g.instantBossMode ? 0 : (floorNum <= 2 ? 2 : (activeLayers >= 3 ? 3 : 2));
-      const combatCands = cells
-        .filter((c) => {
-          const rmC = g.rooms3d[c.z][c.y][c.x];
-          return rmC.type === ROOM_COMBAT && !(c.x === sx && c.y === sy && c.z === 1);
-        })
-        .sort((a, b) => {
-          const ra = g.rooms3d[a.z][a.y][a.x], rb = g.rooms3d[b.z][b.y][b.x];
-          return rb.depth - ra.depth;
-        });
-      const sealPicked = [];
-      for (let i = 0; i < combatCands.length && sealPicked.length < sealsTarget; i += 1) {
-        const cand = combatCands[i];
-        const farEnough = sealPicked.every((sp) => (sp.z !== cand.z) || (Math.abs(sp.x - cand.x) + Math.abs(sp.y - cand.y) >= 2));
-        if (farEnough || i >= combatCands.length - (sealsTarget - sealPicked.length)) {
+        const sealsTarget = g.instantBossMode ? 0 : (floorNum <= 2 ? 2 : (activeLayers >= 3 ? 3 : 2));
+        const combatCands = cells.filter((c) => g.rooms3d[c.z][c.y][c.x].type === ROOM_COMBAT && !(c.x === sx && c.y === sy && c.z === 1));
+        for (let i = 0; i < Math.min(sealsTarget, combatCands.length); i += 1) {
+          const cand = combatCands[combatCands.length - 1 - i];
           g.rooms3d[cand.z][cand.y][cand.x].hasSeal = true;
           g.rooms3d[cand.z][cand.y][cand.x].sealBroken = false;
-          sealPicked.push(cand);
         }
-      }
-      g.floorSealsRequired = sealPicked.length;
-      g.floorSealsBroken = 0;
-
-      // Guarantee 1 Mid-Floor Elite Guardian room in the Inner/Apex sector
-      const eliteCand = combatCands.find((c) => {
-        const rmC = g.rooms3d[c.z][c.y][c.x];
-        return !rmC.hasSeal && rmC.depth >= 3;
-      }) || combatCands.find((c) => !g.rooms3d[c.z][c.y][c.x].hasSeal) || combatCands[0];
-      if (eliteCand) {
-        g.rooms3d[eliteCand.z][eliteCand.y][eliteCand.x].isEliteRoom = true;
-      }
-
-      // Guaranteed Clinic Kiosk (ROOM_HEAL) on D0/D1, 65% on D2+ (standalone hash so combat RNG never shifts)
-      const healHash = ((Math.imul((seed || 0) ^ (floorNum * 0x9e3779b1), 0x45d9f3b)) >>> 0) % 100;
-      if (!g.instantBossMode && healHash < (g.danger <= 1 ? 100 : 65)) {
-        const healCands = cells.filter((c) => {
-          const rmH = g.rooms3d[c.z][c.y][c.x];
-          return rmH.type === ROOM_COMBAT && !rmH.hasSeal && !rmH.isEliteRoom && !(c.x === sx && c.y === sy && c.z === 1);
-        });
-        const preferred = healCands.filter((c) => g.rooms3d[c.z][c.y][c.x].depth >= 2);
-        const pool = preferred.length > 0 ? preferred : healCands;
-        if (pool.length > 0) {
-          const pickIdx = ((Math.imul((seed || 0) ^ (floorNum * 0x85ebca6b), 0xc2b2ae35)) >>> 0) % pool.length;
-          const hc = pool[pickIdx];
-          const hrm = g.rooms3d[hc.z][hc.y][hc.x];
-          hrm.type = ROOM_HEAL;
-          hrm.cleared = true;
-          hrm.rewardTaken = false;
-          hrm.healStandT = 0;
+        g.floorSealsRequired = Math.min(sealsTarget, combatCands.length);
+        g.floorSealsBroken = 0;
+        if (!g.instantBossMode && g.danger <= 1 && combatCands[0]) {
+          const hrm = g.rooms3d[combatCands[0].z][combatCands[0].y][combatCands[0].x];
+          hrm.type = ROOM_HEAL; hrm.cleared = true; hrm.rewardTaken = false; hrm.healStandT = 0;
         }
       }
 

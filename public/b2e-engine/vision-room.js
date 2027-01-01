@@ -389,59 +389,20 @@
     function drawVisionDoorways(rc) {
       var rec = getActiveRoom();
       if (!rec || !rec.ready || !rec.map || !rc.rm) return;
-      var m = rec.map, rm = rc.rm, wb = m.walkBounds || { minX: 92, maxX: 1828, minY: 112, maxY: 988 };
-      var vCx = (m.roomW || 1920) * 0.5, vCy = (m.roomH || 1080) * 0.5;
-      var ctx = A.ctx, sc = rc.sc || 1, t = (rc.g && rc.g.time) || 0;
-      var pulse = 0.5 + 0.5 * Math.sin(t * 4.2);
-      var open = (A.engine && A.engine.areDoorsOpen) ? Boolean(A.engine.areDoorsOpen(rm)) : Boolean(rm.cleared);
-      var col = open ? "#38bdf8" : "#ef4444";
-      var dirs = [
-        { bit: 1, x: vCx, y: wb.minY, horiz: true, label: "NORTH" },
-        { bit: 2, x: wb.maxX, y: vCy, horiz: false, label: "EAST" },
-        { bit: 4, x: vCx, y: wb.maxY, horiz: true, label: "SOUTH" },
-        { bit: 8, x: wb.minX, y: vCy, horiz: false, label: "WEST" },
-      ];
-      ctx.save();
-      for (var i = 0; i < dirs.length; i += 1) {
-        var d = dirs[i];
-        if (!(rm.doors & d.bit)) continue;
-        var sx = rc.WX(d.x), sy = rc.WY(d.y);
-        var dw = (d.horiz ? 148 : 8) * rc.sxScale, dh = (d.horiz ? 8 : 148) * rc.syScale;
-        ctx.fillStyle = open ? "rgba(56, 189, 248, " + (0.42 + pulse * 0.28).toFixed(2) + ")" : "rgba(239, 68, 68, 0.55)";
-        ctx.fillRect(sx - dw * 0.5, sy - dh * 0.5, dw, dh);
-        ctx.fillStyle = open ? "rgba(186, 230, 253, " + (0.55 + pulse * 0.35).toFixed(2) + ")" : "rgba(254, 202, 202, 0.72)";
-        ctx.fillRect(sx - dw * (d.horiz ? 0.42 : 0.25), sy - dh * (d.horiz ? 0.25 : 0.42), dw * (d.horiz ? 0.84 : 0.5), dh * (d.horiz ? 0.5 : 0.84));
-        var lpy = d.bit === 1 ? sy + 20 * sc : (d.bit === 4 ? sy - 20 * sc : sy);
-        var lpx = d.bit === 2 ? sx - 42 * sc : (d.bit === 8 ? sx + 42 * sc : sx);
-        var mm = A.lastMinimapRect;
-        if (mm && mm.w > 20 && lpx + 40 * sc > mm.x - 6 && lpx - 40 * sc < mm.x + mm.w + 6 && lpy + 12 * sc > mm.y - 6 && lpy - 12 * sc < mm.y + mm.h + 6) {
-          var dropY = mm.y + mm.h + 18 * sc;
-          if (dropY + 12 * sc < (rc.H || 720) - 12) lpy = dropY;
-          else lpx = Math.max(48 * sc, mm.x - 46 * sc);
-        }
-        if (open) {
-          var pg = rc.g || {}, pScrX = rc.WX(pg.px || 0), pScrY = rc.WY(pg.py || 0);
-          var nearPlayer = Math.abs(pScrX - lpx) < 52 * sc && Math.abs(pScrY - lpy) < 42 * sc;
-          var dArrow = d.bit === 1 ? "↑" : (d.bit === 2 ? "→" : (d.bit === 4 ? "↓" : "←"));
-          ctx.save(); if (nearPlayer) ctx.globalAlpha = 0.25;
-          ctx.font = "800 " + Math.max(10, Math.round(11 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
-          ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.fillStyle = "rgba(8, 12, 22, 0.86)";
-          ctx.fillRect(lpx - 38 * sc, lpy - 10 * sc, 76 * sc, 20 * sc);
-          ctx.strokeStyle = "rgba(56, 189, 248, 0.55)"; ctx.lineWidth = Math.max(1, 1.2 * sc);
-          ctx.strokeRect(lpx - 38 * sc, lpy - 10 * sc, 76 * sc, 20 * sc);
-          ctx.fillStyle = "#e0f2fe";
-          ctx.fillText(d.label + " " + dArrow, lpx, lpy + 0.5);
-          ctx.restore();
-          if (A.recordHudRect) A.recordHudRect("doorPill_" + d.label, lpx - 38 * sc, lpy - 10 * sc, 76 * sc, 20 * sc);
-        } else {
-          ctx.font = "800 " + Math.max(9, Math.round(10 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
-          ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.fillStyle = "rgba(28, 10, 14, 0.88)";
-          ctx.fillRect(lpx - 36 * sc, lpy - 9 * sc, 72 * sc, 18 * sc);
-          ctx.fillStyle = "#fecaca";
-          ctx.fillText("SEALED", lpx, lpy + 0.5);
-          if (A.recordHudRect) A.recordHudRect("doorPill_" + d.label, lpx - 36 * sc, lpy - 9 * sc, 72 * sc, 18 * sc);
+      var ctx = A.ctx;
+      if (typeof A.drawBlendedVisionDoorways === "function") {
+        A.drawBlendedVisionDoorways(rc, rec);
+      } else {
+        // Minimal standalone blended light-spill fallback (no neon bar / UI box)
+        var m = rec.map, rm = rc.rm, wb = m.walkBounds || { minX: 92, maxX: 1828, minY: 112, maxY: 988 };
+        var vCx = (m.roomW || 1920) * 0.5, vCy = (m.roomH || 1080) * 0.5, sc = rc.sc || 1;
+        var dirs = [{ bit: 1, x: vCx, y: wb.minY }, { bit: 2, x: wb.maxX, y: vCy }, { bit: 4, x: vCx, y: wb.maxY }, { bit: 8, x: wb.minX, y: vCy }];
+        for (var i = 0; i < dirs.length; i += 1) {
+          if (!(rm.doors & dirs[i].bit)) continue;
+          var sx = rc.WX(dirs[i].x), sy = rc.WY(dirs[i].y);
+          var rg = ctx.createRadialGradient(sx, sy, 2, sx, sy, 46 * sc);
+          rg.addColorStop(0, "rgba(232,199,138,0.28)"); rg.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(sx, sy, 46 * sc, 0, Math.PI * 2); ctx.fill();
         }
       }
       if (roomFadeT > 0) {
@@ -451,7 +412,6 @@
         ctx.fillStyle = "rgba(6, 10, 18, " + (roomFadeT / 0.28 * 0.72).toFixed(2) + ")";
         ctx.fillRect(0, 0, rc.W || 1920, rc.H || 1080);
       }
-      ctx.restore();
     }
 
     function drawVisionPlatforms(rc) {
