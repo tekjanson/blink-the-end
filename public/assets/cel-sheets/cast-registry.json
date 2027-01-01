@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2027-01-01T20:44:50.829Z",
+  "updatedAt": "2027-01-01T23:37:13.617Z",
   "entries": {
     "hero-marcy": {
       "targets": [
@@ -413,30 +413,22 @@
     },
     "enemy-transit-flanker": {
       "targets": [
-        "blink-the-end",
-        "blink-breaker",
-        "video-studio",
-        "game-studio"
+        "blink-breaker"
       ],
       "gameBinding": {
         "role": "enemy",
-        "enemyKind": 6,
-        "scaleMult": 1.0,
+        "scaleMult": 1,
         "yOffsetPx": 0
       },
       "shortsBinding": {
         "displayName": "Transit Flanker",
         "voiceId": "default",
         "voiceMode": "baseline",
-        "speed": 1.08,
-        "defaultEmotion": "alert",
-        "rimColor": "#78efff",
-        "speechAccent": "#facc15",
-        "traits": [
-          "agile",
-          "mechanical",
-          "transit"
-        ]
+        "speed": 0.96,
+        "defaultEmotion": "playful",
+        "rimColor": "#f8f4e8",
+        "speechAccent": "#38bdf8",
+        "traits": []
       }
     }
   }

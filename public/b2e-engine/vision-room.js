@@ -618,6 +618,13 @@
       pushVisionWorldItems: pushVisionWorldItems,
       getSpriteNormal: function (celId) { return spriteNormals[celId] || null; },
       getProp: function (propId) { return props[propId] || null; },
+      getNormalizedScene: function (rm) {
+        var r = getActiveRoom();
+        if (!r || !r.map) return null;
+        var bss = root && root.B2eSceneSpec;
+        var src = { id: r.id || activeRoomId, mode: "vision275d", doors: (rm && typeof rm.doors === "number") ? rm.doors : (typeof r.map.doors === "number" ? r.map.doors : 15), walkBounds: r.map.walkBounds, grid: r.collisionGrid || r.map.grid, map: r.map, props: r.map.props || [] };
+        return (bss && typeof bss.normalizeRoomScene === "function") ? bss.normalizeRoomScene(src) : src;
+      },
       isQaEnabled: function () { return qaOverlay; },
       syncVisionHud: syncVisionHud,
     };

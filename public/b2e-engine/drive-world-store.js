@@ -298,17 +298,36 @@
 
       var tok = (auth && typeof auth.getCachedToken === "function") ? auth.getCachedToken() : null;
       var f = getFetch(), fid = rec.fileId || fileIdByChunk[cid] || "", keepaliveSent = false;
+      var bodyStr = JSON.stringify(envelope);
+      var payloadBytes = utf8ByteLength(bodyStr);
+      var keepaliveSkippedReason = null;
       if (tok && f && fid) {
-        try {
-          f(driveUploadBase + "/files/" + encodeURIComponent(fid) + "?uploadType=media", {
-            method: "PATCH", keepalive: true,
-            headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json; charset=UTF-8" },
-            body: JSON.stringify(envelope),
-          }).catch(function () {});
-          keepaliveSent = true;
-        } catch (e) {}
+        if (payloadBytes > KEEPALIVE_MAX_BYTES) {
+          keepaliveSkippedReason = "payload-too-large";
+        } else {
+          try {
+            f(driveUploadBase + "/files/" + encodeURIComponent(fid) + "?uploadType=media", {
+              method: "PATCH", keepalive: true,
+              headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json; charset=UTF-8" },
+              body: bodyStr,
+            }).catch(function () {});
+            keepaliveSent = true;
+          } catch (e) {}
+        }
       }
-      return { ok: true, source: keepaliveSent ? "local+keepalive" : "local-fallback", keepaliveSent: keepaliveSent, chunkId: cid, revision: envelope.revision, checksum: checksum, envelope: envelope };
+      var res = {
+        ok: true,
+        source: keepaliveSent ? "local+keepalive" : "local-fallback",
+        keepaliveSent: keepaliveSent,
+        payloadBytes: payloadBytes,
+        maxKeepaliveBytes: KEEPALIVE_MAX_BYTES,
+        chunkId: cid,
+        revision: envelope.revision,
+        checksum: checksum,
+        envelope: envelope,
+      };
+      if (keepaliveSkippedReason) res.keepaliveSkippedReason = keepaliveSkippedReason;
+      return res;
     }
 
     function attachLifecycleHooks(hookOpts) {
@@ -393,9 +412,20 @@
     };
   }
 
+  var KEEPALIVE_MAX_BYTES = 57344; // 56 KiB guard below browser 64 KiB keepalive cap
+
+  function utf8ByteLength(str) {
+    var s = String(str || "");
+    if (typeof TextEncoder === "function") {
+      try { return new TextEncoder().encode(s).length; } catch (e) {}
+    }
+    try { return unescape(encodeURIComponent(s)).length; } catch (e2) { return s.length; }
+  }
+
   return {
     SCHEMA_VERSION: SCHEMA_VERSION, DEFAULT_FOLDER_NAME: DEFAULT_FOLDER_NAME,
     DEFAULT_MAX_REVISIONS: DEFAULT_MAX_REVISIONS, DEFAULT_MAX_PAYLOAD_BYTES: DEFAULT_MAX_PAYLOAD_BYTES,
+    KEEPALIVE_MAX_BYTES: KEEPALIVE_MAX_BYTES, utf8ByteLength: utf8ByteLength,
     sanitizeId: sanitizeId, canonicalStringify: canonicalStringify, computeChecksum: computeChecksum,
     buildChunkFileName: buildChunkFileName, createWorldStore: createWorldStore,
   };

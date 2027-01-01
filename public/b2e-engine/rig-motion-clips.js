@@ -2,11 +2,11 @@
   "use strict";
   root.BlinkClient = root.BlinkClient || {};
   root.BlinkClient.createRigMotionClips = function createRigMotionClips() {
-    const clipCache = {};
-    const DEG2RAD = Math.PI / 180;
-    let preloaded = false;
+    var clipCache = {};
+    var DEG2RAD = Math.PI / 180;
+    var preloaded = false;
 
-    const ALL_CLIP_IDS = [
+    var ALL_CLIP_IDS = [
       "human-idle",
       "human-walk",
       "human-sprint",
@@ -36,7 +36,7 @@
     function requestMotionClip(clipId) {
       if (!clipId) return null;
       if (clipCache[clipId]) return clipCache[clipId];
-      const entry = { id: clipId, clip: null, loading: true, failed: false };
+      var entry = { id: clipId, clip: null, loading: true, failed: false };
       clipCache[clipId] = entry;
       if (typeof fetch !== "function") {
         entry.failed = true;
@@ -64,7 +64,7 @@
     function preloadMotionClips() {
       if (preloaded || typeof fetch !== "function") return ALL_CLIP_IDS.length;
       preloaded = true;
-      for (let i = 0; i < ALL_CLIP_IDS.length; i += 1) {
+      for (var i = 0; i < ALL_CLIP_IDS.length; i += 1) {
         requestMotionClip(ALL_CLIP_IDS[i]);
       }
       return ALL_CLIP_IDS.length;
@@ -73,19 +73,19 @@
     function _interpTrack(arr, fIdx, loop) {
       if (!Array.isArray(arr) || !arr.length) return 0;
       if (arr.length === 1) return Number(arr[0]) || 0;
-      const n = arr.length;
-      let i0 = Math.floor(fIdx);
-      const frac = fIdx - i0;
+      var n = arr.length;
+      var i0 = Math.floor(fIdx);
+      var frac = fIdx - i0;
       if (loop) i0 = ((i0 % n) + n) % n;
       else i0 = Math.max(0, Math.min(n - 1, i0));
-      const i1 = loop ? (i0 + 1) % n : Math.min(n - 1, i0 + 1);
+      var i1 = loop ? (i0 + 1) % n : Math.min(n - 1, i0 + 1);
       return (Number(arr[i0]) || 0) + ((Number(arr[i1]) || 0) - (Number(arr[i0]) || 0)) * frac;
     }
 
     function _sampleContact(arr, fIdx, loop) {
       if (!Array.isArray(arr) || !arr.length) return false;
-      const n = arr.length;
-      let idx = Math.round(fIdx);
+      var n = arr.length;
+      var idx = Math.round(fIdx);
       if (loop) idx = ((idx % n) + n) % n;
       else idx = Math.max(0, Math.min(n - 1, idx));
       return Boolean(arr[idx]);
@@ -93,32 +93,34 @@
 
     function sampleClipPose(clip, tSec) {
       if (!clip || !clip.bones) return null;
-      const dur = Math.max(0.05, Number(clip.durationSec) || 1);
-      const loop = clip.loop !== false;
-      let t = Number(tSec) || 0;
+      var dur = Math.max(0.05, Number(clip.durationSec) || 1);
+      var loop = clip.loop !== false;
+      var t = Number(tSec) || 0;
       t = loop ? ((t % dur) + dur) % dur : Math.max(0, Math.min(dur, t));
-      const u = t / dur;
-      const tr = clip.torso || {};
-      const lenT = Math.max((tr.pitchDeg && tr.pitchDeg.length) || 0, (tr.bobNorm && tr.bobNorm.length) || 0, 2);
-      const fT = u * (lenT - (loop ? 0 : 1));
-      const bones = {};
-      const contacts = {};
-      let anyContact = false;
-      const contactMap = clip.contacts && typeof clip.contacts === "object" ? clip.contacts : {};
-      for (const id of Object.keys(clip.bones)) {
-        const b = clip.bones[id];
+      var u = t / dur;
+      var tr = clip.torso || {};
+      var lenT = Math.max((tr.pitchDeg && tr.pitchDeg.length) || 0, (tr.bobNorm && tr.bobNorm.length) || 0, 2);
+      var fT = u * (lenT - (loop ? 0 : 1));
+      var bones = {};
+      var contacts = {};
+      var anyContact = false;
+      var contactMap = clip.contacts && typeof clip.contacts === "object" ? clip.contacts : {};
+      var boneKeys = Object.keys(clip.bones);
+      for (var bi = 0; bi < boneKeys.length; bi += 1) {
+        var id = boneKeys[bi];
+        var b = clip.bones[id];
         if (!b || !Array.isArray(b.upperDeg)) continue;
-        const fB = u * (b.upperDeg.length - (loop ? 0 : 1));
+        var fB = u * (b.upperDeg.length - (loop ? 0 : 1));
         bones[id] = {
           upperDeg: _interpTrack(b.upperDeg, fB, loop),
           lowerDeg: _interpTrack(b.lowerDeg, fB, loop),
         };
-        const ca = contactMap[id];
-        const inContact = _sampleContact(ca, u * ((Array.isArray(ca) ? ca.length : 1) - (loop ? 0 : 1)), loop);
+        var ca = contactMap[id];
+        var inContact = _sampleContact(ca, u * ((Array.isArray(ca) ? ca.length : 1) - (loop ? 0 : 1)), loop);
         contacts[id] = inContact;
         if (inContact) anyContact = true;
       }
-      const hasContactData = Object.keys(contactMap).length > 0;
+      var hasContactData = Object.keys(contactMap).length > 0;
       return {
         phase: u,
         pitchDeg: _interpTrack(tr.pitchDeg, fT, loop),
@@ -134,9 +136,9 @@
     }
 
     function selectEnemyClipId(kind, opts) {
-      const o = opts || {};
-      const active = Boolean(o.windup || o.charging);
-      const moving = (Number(o.speed) || 0) > 16;
+      var o = opts || {};
+      var active = Boolean(o.windup || o.charging);
+      var moving = (Number(o.speed) || 0) > 16;
       if (kind === 0) {
         return active ? "bug-alert-rear" : (moving ? "bug-tripod-scurry" : "bug-cautious-creep");
       }
@@ -156,21 +158,21 @@
     }
 
     function sampleEnemyMotionPose(kind, opts) {
-      const o = opts || {};
-      const t = Number(o.time) || 0;
-      const uid = Number(o.uid) || 0;
-      const th = Number(o.targetH) || 72;
-      const speed = Number(o.speed) || 0;
-      const clipId = selectEnemyClipId(kind, o);
-      const clipEntry = requestMotionClip(clipId);
-      const clipObj = clipEntry && clipEntry.clip ? clipEntry.clip : null;
-      const phaseRate = speed > 16 ? clamp(speed / 120, 0.75, 1.85) : 1.0;
-      const pose = clipObj ? sampleClipPose(clipObj, (t + uid * 0.37) * phaseRate) : null;
+      var o = opts || {};
+      var t = Number(o.time) || 0;
+      var uid = Number(o.uid) || 0;
+      var th = Number(o.targetH) || 72;
+      var speed = Number(o.speed) || 0;
+      var clipId = selectEnemyClipId(kind, o);
+      var clipEntry = requestMotionClip(clipId);
+      var clipObj = clipEntry && clipEntry.clip ? clipEntry.clip : null;
+      var phaseRate = speed > 16 ? clamp(speed / 120, 0.75, 1.85) : 1.0;
+      var pose = clipObj ? sampleClipPose(clipObj, (t + uid * 0.37) * phaseRate) : null;
 
-      let bobY = pose ? pose.bobNorm * (th * 0.35) : Math.sin(t * (o.isFlying ? 3.2 : 2.6) + uid) * (o.isFlying ? 4.2 : 1.6);
-      let tiltRad = pose ? pose.pitchDeg * DEG2RAD * 0.6 : Math.sin(t * 2.4 + uid) * 0.03;
-      let scaleX = pose ? pose.squashX : 1.0;
-      let scaleY = pose ? pose.squashY : 1.0;
+      var bobY = pose ? pose.bobNorm * (th * 0.35) : Math.sin(t * (o.isFlying ? 3.2 : 2.6) + uid) * (o.isFlying ? 4.2 : 1.6);
+      var tiltRad = pose ? pose.pitchDeg * DEG2RAD * 0.6 : Math.sin(t * 2.4 + uid) * 0.03;
+      var scaleX = pose ? pose.squashX : 1.0;
+      var scaleY = pose ? pose.squashY : 1.0;
 
       // Layer state-driven enemy-patrol-strike beats on top of species clip kinematics
       if (o.windup) {
@@ -188,12 +190,12 @@
         scaleY *= 1.05;
       }
       if (o.execReady) {
-        const pulse = Math.sin(t * 16 + uid);
+        var pulse = Math.sin(t * 16 + uid);
         tiltRad += pulse * 0.05;
         scaleX *= 1 + pulse * 0.025;
       }
       if (o.bossPhase === 3 && kind >= 7) {
-        const oc = Math.sin(t * 10.5);
+        var oc = Math.sin(t * 10.5);
         bobY += oc * 2.8;
         scaleX *= 1 + oc * 0.03;
         scaleY *= 1 - oc * 0.025;

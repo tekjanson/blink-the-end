@@ -90,10 +90,13 @@
             const filter = ctx.createBiquadFilter ? ctx.createBiquadFilter() : null;
             const g = ctx.createGain();
             if (g.gain && g.gain.setValueAtTime && g.gain.linearRampToValueAtTime) {
+              const bd = Math.max(0.2, buf.duration || durSec || 4);
               g.gain.setValueAtTime(0.001, ctx.currentTime);
-              g.gain.linearRampToValueAtTime(0.52, ctx.currentTime + 0.035);
+              g.gain.linearRampToValueAtTime(0.50, ctx.currentTime + 0.04);
+              g.gain.setValueAtTime(0.50, ctx.currentTime + Math.max(0.05, bd - 0.08));
+              g.gain.linearRampToValueAtTime(0.001, ctx.currentTime + bd);
             } else {
-              g.gain.value = 0.52;
+              g.gain.value = 0.50;
             }
             if (filter) {
               filter.type = "lowpass";

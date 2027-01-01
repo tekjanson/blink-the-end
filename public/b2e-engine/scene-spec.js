@@ -594,24 +594,43 @@
     compiled.worldLights = lights.map(function (l) {
       var pt = metersToWorld(l.x, l.y, l.z);
       var hex = l.color.map(function (c) { return ("0" + Math.round(c * 255).toString(16)).slice(-2); }).join("");
-      return { x: pt.wx, y: pt.wy, z: pt.wz, radius: l.radius * PX_PER_M, intensity: l.intensity, color: "#" + hex };
+      var radPx = l.radius * PX_PER_M;
+      return { x: pt.wx, y: pt.wy, z: pt.wz, radius: radPx, r: radPx, intensity: l.intensity, color: "#" + hex };
     });
     return compiled;
   }
 
+  function normalizeLight(l) {
+    var src = l || {};
+    var rad = Number(src.radius) || Number(src.r) || 460;
+    return {
+      x: Number(src.x) || 0, y: Number(src.y) || 0, z: Number(src.z) || 72,
+      radius: rad, r: rad, intensity: Number(src.intensity) || 1.0,
+      color: src.color || "#fbbf24", flicker: Boolean(src.flicker),
+    };
+  }
+
+  function normalizeRoomScene(input) {
+    var s = input || {}, map = s.map || s;
+    var rawLights = Array.isArray(map.lights) ? map.lights : (Array.isArray(s.worldLights) ? s.worldLights : []);
+    var lights = [];
+    for (var i = 0; i < rawLights.length; i += 1) lights.push(normalizeLight(rawLights[i]));
+    var doors = typeof s.doors === "number" ? (s.doors & 15) : (typeof map.doors === "number" ? (map.doors & 15) : 15);
+    var mode = s.mode || (Array.isArray(s.meshes) ? "metric3d" : (s.bgImg || s.bgUrl ? "vision275d" : "modular25d"));
+    return {
+      id: s.id || map.id || "room", mode: mode, doors: doors,
+      walkBounds: s.walkBounds || map.walkBounds || { minX: 120, maxX: 1800, minY: 160, maxY: 960, roomW: WORLD_W, roomH: WORLD_H },
+      grid: s.grid || map.grid || null, lights: lights,
+      standees: Array.isArray(s.standees) ? s.standees : (Array.isArray(s.props) ? s.props : []),
+      source: s.source || mode,
+    };
+  }
+
   return {
-    WORLD_W: WORLD_W,
-    WORLD_H: WORLD_H,
-    PX_PER_M: PX_PER_M,
-    SCENE_W_M: SCENE_W_M,
-    SCENE_D_M: SCENE_D_M,
-    MARCY_HEIGHT_M: MARCY_HEIGHT_M,
-    ARTHUR_HEIGHT_M: ARTHUR_HEIGHT_M,
-    SWEEPER_HEIGHT_M: SWEEPER_HEIGHT_M,
-    worldToMeters: worldToMeters,
-    metersToWorld: metersToWorld,
-    compileMetricScene: compileMetricScene,
-    auditMetricScene: auditMetricScene,
-    buildFloor0BostonSpec: buildFloor0BostonSpec,
+    WORLD_W: WORLD_W, WORLD_H: WORLD_H, PX_PER_M: PX_PER_M, SCENE_W_M: SCENE_W_M, SCENE_D_M: SCENE_D_M,
+    MARCY_HEIGHT_M: MARCY_HEIGHT_M, ARTHUR_HEIGHT_M: ARTHUR_HEIGHT_M, SWEEPER_HEIGHT_M: SWEEPER_HEIGHT_M,
+    worldToMeters: worldToMeters, metersToWorld: metersToWorld, normalizeLight: normalizeLight,
+    normalizeRoomScene: normalizeRoomScene, compileMetricScene: compileMetricScene,
+    auditMetricScene: auditMetricScene, buildFloor0BostonSpec: buildFloor0BostonSpec,
   };
 });

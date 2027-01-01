@@ -2,6 +2,29 @@
 
 All notable **Build-in-Public** releases for *Blink the End*.
 
+## v3.0.72 — Gate Hardening, 512px HD-2D Cast & Normals, B2E ES5/Batching & Audio Polish (2027-01-01)
+- **Deploy & Watcher Gate Hardening:** `deploy-blink-everywhere.sh` now blocks deploys unless `verify.test.js`, `b2e-engine.test.js`, and `blink-negative-gate.js` pass. `watch-blink-drive.mjs` and `blink-drive-lib.mjs` surface failing test/assertion headlines at the top of Build & Test Status before tail truncation.
+- **Canonical B2E Engine v1.3.0 Runtime Order & Hygiene:** Reordered all 19 `./b2e-engine/*.js` `<script>` tags in `public/index.html` to exact canonical `RUNTIME_FILES` order and annotated `./js/waymark-auth.js` as Blink's voice bug-report queue wrapper over `B2eWaymarkAuth`. Converted `cel-player.js`, `rig-25d.js`, and `rig-motion-clips.js` to strict ES5 (19/19 runtime modules WebView 74 safe and `<= 650` LOC). Added `.r` fallback in `sprite-lighting.js` and 56 KiB `keepalive` payload guard in `drive-world-store.js`.
+- **Scene Consolidation & WebGL Batching:** Added `B2eSceneSpec.normalizeLight` / `normalizeRoomScene`, `modular-room.js` `toSceneSpec`, `vision-room.js` `getNormalizedScene`, and material-grouped mesh batching + 1-draw-call contact-shadow batching (`getLastRenderStats()`) in `B2eScene3d`.
+- **512×512 HD-2D Cast, Ground Foes & VFX Upgrade:** Upgraded `hero-marcy`, `hero-lexi`, `hero-arthur`, `hero-miller`, `enemy-swarmer`, `enemy-brute`, `enemy-charger`, `enemy-sniper`, `enemy-elite`, `fx-blink-burst`, and `fx-slash-arc` to `512×512` `<= 4096px` WebGL-safe grids with `FASTOCTREE` export quantization, added dedicated `idle-4` & `walk-6` clips for Swarmer/Brute/Elite, and re-baked aligned tangent-space normal maps.
+- **Audio & Docs Polish:** Lowered default BGM gain (`0.30 → 0.24`, `soft: 0.15 → 0.12`), deepened speech/bark ducking (`0.52 → 0.38`), added gentle voice-bark fade-out envelopes, and updated `README.md` (`MAX_BLADE_LVL = 10`, `execBaseMult = 2.15`, B2E v1.3.0 architecture).
+- **Video Studio Test Parity:** Resolved all 6 stale legacy-module test failures (`275/275` passing).
+
+## v3.0.70–v3.0.71 — Mobile Toast Alignment & Stabilization (2027-01-01)
+- Centered mobile/tablet toast stack to clear the touch pad and finished E2E S1–S9 checks.
+- Fixed Floor 2 exit mask parity and B2E modular-room light radius consistency.
+
+## v3.0.64–v3.0.69 — Metric 3D Boston Streets, Modular Rooms, World Grammar & 3-Tier GWT Suite (2026-12-31)
+- **v3.0.69:** True 3D metric world (`B2eSceneSpec` + `B2eScene3d`), Floor 0 HD-2D Boston streets, and native OS rotation.
+- **v3.0.68:** Option A FOV scaling, Floor 0 Streets of Boston, diegetic coach, and blind-audited re-voiced cutscenes.
+- **v3.0.67:** Option C hybrid Floor 1 modular kit, bespoke Boss Arena, and `B2eModularRoom`.
+- **v3.0.66:** `B2eWorldGrammar` districts & ontology, blended diegetic doorways, and 3-state map Fog of War.
+- **v3.0.65:** `B2eSafePlacement` distance-transform placement, segmented occluders, asset auditor, and visual sweep.
+- **v3.0.64:** 3-tier GWT suite (`test:gwt`), quality oracles, blind-review HUD fixes, and KG negative collector.
+
+## v3.0.22–v3.0.63 — Vision HD-2D Rooms, Cel Sheet Factory, Co-op P2P & Stability (2026-12-28 to 2026-12-31)
+- Added 2.75D Vision Rooms, normal-mapped sprite lighting, mobile co-op QR/WebRTC P2P (`B2eP2pNet`), Drive cold-storage chunk store (`B2eDriveWorldStore`), 12-frame Cel Sheet Factory, and `QuotaExceededError` Door-2 fix.
+
 ## v3.0.21 — Native iOS App, PWA Support & Automated TestFlight Pipeline (2026-12-27)
 - **Native Swift iOS App (`ios/`):** Universal iPhone/iPad `WKWebView` wrapper (`com.swiftirons.blinktheend`, iOS 16+) with XcodeGen `project.yml`, custom `OfflineSchemeHandler` (`blinktheend://`) with full HTTP `206` byte-range streaming for offline MP4/MP3 cutscenes, native `GCController` gamepad bridge (inverted Y-axis normalized to engine coordinates), UIKit haptics, default-OFF ad hook, `AVAudioSession` playback, opaque 1024×1024 AppIcon, and `PrivacyInfo.xcprivacy`.
 - **Zero-Mac CI Builds & TestFlight Ready:** Added `ios-build` (`macos-latest`) producing verified `BlinkTheEnd-v*-unsigned.ipa` artifacts on every push, plus opt-in `ios-testflight` automated App Store Connect API (`.p8`) upload job.

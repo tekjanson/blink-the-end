@@ -8,16 +8,16 @@
   "qaImage": "fx-slash-arc-cel12-qa.png",
   "previewWebp": "fx-slash-arc-cel12-preview.webp",
   "frameCount": 12,
-  "cols": 12,
-  "rows": 1,
-  "frameW": 256,
-  "frameH": 256,
+  "cols": 4,
+  "rows": 3,
+  "frameW": 512,
+  "frameH": 512,
   "anchorMode": "center",
   "anchor": {
     "x": 0.5,
     "y": 0.5
   },
-  "baseScale": 0.63957,
+  "baseScale": 1.33333,
   "sourceSeedHash": "",
   "luminanceFactor": 1.0,
   "clips": {
@@ -61,205 +61,553 @@
   "frames": [
     {
       "empty": false,
-      "scale": 0.6396,
+      "scale": 1.3333,
       "box": [
-        103,
-        101,
-        152,
-        154
+        204,
+        200,
+        307,
+        311
       ],
-      "w": 50,
-      "h": 54,
-      "comX": 128.71,
-      "comY": 128.1,
-      "opaque": 1027,
+      "w": 104,
+      "h": 112,
+      "comX": 258.01,
+      "comY": 256.71,
+      "opaque": 4220,
+      "landmarks": {
+        "bodyLengthNorm": 0.2031,
+        "bodyHeightNorm": 0.2188,
+        "frontTip": [
+          0.5951,
+          0.3969
+        ],
+        "rearTip": [
+          0.4222,
+          0.4979
+        ],
+        "topTip": [
+          0.593,
+          0.3977
+        ],
+        "headCenter": [
+          0.5582,
+          0.4674
+        ],
+        "footLeft": [
+          0.3984,
+          0.5989
+        ],
+        "footRight": [
+          0.5098,
+          0.5854
+        ],
+        "footSpanNorm": 0.1114
+      },
       "idx": 0,
       "slot": "fx_00"
     },
     {
       "empty": false,
-      "scale": 0.6396,
+      "scale": 1.3333,
       "box": [
-        66,
-        62,
-        190,
-        194
+        126,
+        118,
+        385,
+        394
       ],
-      "w": 125,
-      "h": 133,
-      "comX": 143.4,
-      "comY": 140.31,
-      "opaque": 3476,
+      "w": 260,
+      "h": 277,
+      "comX": 287.53,
+      "comY": 281.6,
+      "opaque": 14657,
+      "landmarks": {
+        "bodyLengthNorm": 0.5078,
+        "bodyHeightNorm": 0.541,
+        "frontTip": [
+          0.7425,
+          0.4559
+        ],
+        "rearTip": [
+          0.4352,
+          0.6318
+        ],
+        "topTip": [
+          0.6922,
+          0.2496
+        ],
+        "headCenter": [
+          0.665,
+          0.4418
+        ],
+        "footLeft": [
+          0.2461,
+          0.7671
+        ],
+        "footRight": [
+          0.4512,
+          0.7072
+        ],
+        "footSpanNorm": 0.2051
+      },
       "idx": 1,
       "slot": "fx_01"
     },
     {
       "empty": false,
-      "scale": 0.6396,
+      "scale": 1.3333,
       "box": [
-        42,
-        44,
-        214,
-        212
+        76,
+        80,
+        436,
+        432
       ],
-      "w": 173,
-      "h": 169,
-      "comX": 152.84,
-      "comY": 133.54,
-      "opaque": 7629,
+      "w": 361,
+      "h": 353,
+      "comX": 307.88,
+      "comY": 267.54,
+      "opaque": 32602,
+      "landmarks": {
+        "bodyLengthNorm": 0.7051,
+        "bodyHeightNorm": 0.6895,
+        "frontTip": [
+          0.8348,
+          0.4381
+        ],
+        "rearTip": [
+          0.4154,
+          0.6671
+        ],
+        "topTip": [
+          0.6837,
+          0.1809
+        ],
+        "headCenter": [
+          0.7244,
+          0.3772
+        ],
+        "footLeft": [
+          0.1484,
+          0.8408
+        ],
+        "footRight": [
+          0.5723,
+          0.7657
+        ],
+        "footSpanNorm": 0.4239
+      },
       "idx": 2,
       "slot": "fx_02"
     },
     {
       "empty": false,
-      "scale": 0.6396,
+      "scale": 1.3333,
       "box": [
-        29,
-        37,
-        226,
-        218
+        50,
+        66,
+        461,
+        445
       ],
-      "w": 198,
-      "h": 182,
-      "comX": 152.84,
-      "comY": 135.37,
-      "opaque": 9870,
+      "w": 412,
+      "h": 380,
+      "comX": 308.24,
+      "comY": 271.92,
+      "opaque": 42016,
+      "landmarks": {
+        "bodyLengthNorm": 0.8047,
+        "bodyHeightNorm": 0.7422,
+        "frontTip": [
+          0.8896,
+          0.3121
+        ],
+        "rearTip": [
+          0.2914,
+          0.7063
+        ],
+        "topTip": [
+          0.6986,
+          0.1544
+        ],
+        "headCenter": [
+          0.751,
+          0.3634
+        ],
+        "footLeft": [
+          0.0977,
+          0.8654
+        ],
+        "footRight": [
+          0.5254,
+          0.7821
+        ],
+        "footSpanNorm": 0.4277
+      },
       "idx": 3,
       "slot": "fx_03"
     },
     {
       "empty": false,
-      "scale": 0.6396,
+      "scale": 1.3333,
       "box": [
-        18,
-        22,
-        238,
-        232
+        26,
+        36,
+        486,
+        475
       ],
-      "w": 221,
-      "h": 211,
-      "comX": 157.79,
-      "comY": 133.19,
-      "opaque": 14745,
+      "w": 461,
+      "h": 440,
+      "comX": 318.14,
+      "comY": 268.41,
+      "opaque": 62862,
+      "landmarks": {
+        "bodyLengthNorm": 0.9004,
+        "bodyHeightNorm": 0.8594,
+        "frontTip": [
+          0.9282,
+          0.2721
+        ],
+        "rearTip": [
+          0.2292,
+          0.7109
+        ],
+        "topTip": [
+          0.7396,
+          0.1044
+        ],
+        "headCenter": [
+          0.7906,
+          0.3429
+        ],
+        "footLeft": [
+          0.0508,
+          0.9223
+        ],
+        "footRight": [
+          0.8359,
+          0.8441
+        ],
+        "footSpanNorm": 0.7851
+      },
       "idx": 4,
       "slot": "fx_04"
     },
     {
       "empty": false,
-      "scale": 0.6396,
+      "scale": 1.3333,
       "box": [
         10,
-        13,
-        245,
-        242
+        16,
+        501,
+        494
       ],
-      "w": 236,
-      "h": 230,
-      "comX": 159.64,
-      "comY": 134.12,
-      "opaque": 18879,
+      "w": 492,
+      "h": 479,
+      "comX": 322.5,
+      "comY": 268.8,
+      "opaque": 80405,
+      "landmarks": {
+        "bodyLengthNorm": 0.9609,
+        "bodyHeightNorm": 0.9355,
+        "frontTip": [
+          0.955,
+          0.2595
+        ],
+        "rearTip": [
+          0.1852,
+          0.7585
+        ],
+        "topTip": [
+          0.749,
+          0.0673
+        ],
+        "headCenter": [
+          0.81,
+          0.3358
+        ],
+        "footLeft": [
+          0.0195,
+          0.957
+        ],
+        "footRight": [
+          0.873,
+          0.8784
+        ],
+        "footSpanNorm": 0.8535
+      },
       "idx": 5,
       "slot": "fx_05"
     },
     {
       "empty": false,
-      "scale": 0.6396,
+      "scale": 1.3333,
       "box": [
-        11,
-        14,
-        244,
-        241
+        12,
+        18,
+        499,
+        493
       ],
-      "w": 234,
-      "h": 228,
-      "comX": 158.2,
-      "comY": 130.08,
-      "opaque": 15827,
+      "w": 488,
+      "h": 476,
+      "comX": 319.55,
+      "comY": 260.87,
+      "opaque": 66936,
+      "landmarks": {
+        "bodyLengthNorm": 0.9531,
+        "bodyHeightNorm": 0.9297,
+        "frontTip": [
+          0.95,
+          0.2492
+        ],
+        "rearTip": [
+          0.2046,
+          0.758
+        ],
+        "topTip": [
+          0.7491,
+          0.0727
+        ],
+        "headCenter": [
+          0.8147,
+          0.3191
+        ],
+        "footLeft": [
+          0.0234,
+          0.9565
+        ],
+        "footRight": [
+          0.8594,
+          0.8678
+        ],
+        "footSpanNorm": 0.836
+      },
       "idx": 6,
       "slot": "fx_06"
     },
     {
       "empty": false,
-      "scale": 0.6396,
+      "scale": 1.3333,
       "box": [
-        26,
-        20,
-        228,
-        235
+        44,
+        30,
+        467,
+        480
       ],
-      "w": 203,
-      "h": 216,
-      "comX": 143.4,
-      "comY": 130.04,
-      "opaque": 5833,
+      "w": 424,
+      "h": 451,
+      "comX": 289.8,
+      "comY": 260.3,
+      "opaque": 24184,
+      "landmarks": {
+        "bodyLengthNorm": 0.8281,
+        "bodyHeightNorm": 0.8809,
+        "frontTip": [
+          0.9009,
+          0.2844
+        ],
+        "rearTip": [
+          0.2584,
+          0.5149
+        ],
+        "topTip": [
+          0.7291,
+          0.092
+        ],
+        "headCenter": [
+          0.755,
+          0.3155
+        ],
+        "footLeft": [
+          0.0879,
+          0.9081
+        ],
+        "footRight": [
+          0.8125,
+          0.8567
+        ],
+        "footSpanNorm": 0.7246
+      },
       "idx": 7,
       "slot": "fx_07"
     },
     {
       "empty": false,
-      "scale": 0.6396,
+      "scale": 1.3333,
       "box": [
-        38,
-        30,
-        217,
-        226
+        68,
+        50,
+        442,
+        460
       ],
-      "w": 180,
-      "h": 197,
-      "comX": 138.24,
-      "comY": 118.03,
-      "opaque": 1660,
+      "w": 375,
+      "h": 411,
+      "comX": 277.39,
+      "comY": 234.21,
+      "opaque": 6693,
+      "landmarks": {
+        "bodyLengthNorm": 0.7324,
+        "bodyHeightNorm": 0.8027,
+        "frontTip": [
+          0.8594,
+          0.2049
+        ],
+        "rearTip": [
+          0.3573,
+          0.6824
+        ],
+        "topTip": [
+          0.6993,
+          0.1243
+        ],
+        "headCenter": [
+          0.7206,
+          0.2832
+        ],
+        "footLeft": [
+          0.1328,
+          0.8556
+        ],
+        "footRight": [
+          0.4805,
+          0.8196
+        ],
+        "footSpanNorm": 0.3477
+      },
       "idx": 8,
       "slot": "fx_08"
     },
     {
       "empty": false,
-      "scale": 0.6396,
+      "scale": 1.3333,
       "box": [
-        56,
-        40,
-        200,
-        214
+        104,
+        74,
+        406,
+        437
       ],
-      "w": 145,
-      "h": 175,
-      "comX": 142.89,
-      "comY": 126.66,
-      "opaque": 711,
+      "w": 303,
+      "h": 364,
+      "comX": 286.06,
+      "comY": 254.87,
+      "opaque": 2825,
+      "landmarks": {
+        "bodyLengthNorm": 0.5918,
+        "bodyHeightNorm": 0.7109,
+        "frontTip": [
+          0.7762,
+          0.2758
+        ],
+        "rearTip": [
+          0.4212,
+          0.5413
+        ],
+        "topTip": [
+          0.6688,
+          0.1692
+        ],
+        "headCenter": [
+          0.7297,
+          0.3276
+        ],
+        "footLeft": [
+          0.2031,
+          0.85
+        ],
+        "footRight": [
+          0.7188,
+          0.7703
+        ],
+        "footSpanNorm": 0.5157
+      },
       "idx": 9,
       "slot": "fx_09"
     },
     {
       "empty": false,
-      "scale": 0.6396,
+      "scale": 1.3333,
       "box": [
-        75,
-        80,
-        180,
-        175
+        146,
+        156,
+        365,
+        355
       ],
-      "w": 106,
-      "h": 96,
-      "comX": 134.58,
-      "comY": 122.68,
-      "opaque": 53,
+      "w": 220,
+      "h": 200,
+      "comX": 270.57,
+      "comY": 245.14,
+      "opaque": 199,
+      "landmarks": {
+        "bodyLengthNorm": 0.4297,
+        "bodyHeightNorm": 0.3906,
+        "frontTip": [
+          0.7056,
+          0.3195
+        ],
+        "rearTip": [
+          0.6993,
+          0.3248
+        ],
+        "topTip": [
+          0.7051,
+          0.3188
+        ],
+        "headCenter": [
+          0.7036,
+          0.3211
+        ],
+        "footLeft": [
+          0.2852,
+          0.6865
+        ],
+        "footRight": [
+          0.3145,
+          0.6876
+        ],
+        "footSpanNorm": 0.05
+      },
       "idx": 10,
       "slot": "fx_10"
     },
     {
       "empty": false,
-      "scale": 0.6396,
+      "scale": 1.3333,
       "box": [
-        124,
-        124,
-        131,
-        130
+        248,
+        248,
+        263,
+        262
       ],
-      "w": 8,
-      "h": 7,
-      "comX": 127.26,
-      "comY": 126.98,
-      "opaque": 48,
+      "w": 16,
+      "h": 15,
+      "comX": 255.0,
+      "comY": 254.97,
+      "opaque": 192,
+      "landmarks": {
+        "bodyLengthNorm": 0.0312,
+        "bodyHeightNorm": 0.0293,
+        "frontTip": [
+          0.5101,
+          0.4967
+        ],
+        "rearTip": [
+          0.4878,
+          0.4966
+        ],
+        "topTip": [
+          0.4975,
+          0.4878
+        ],
+        "headCenter": [
+          0.5101,
+          0.4967
+        ],
+        "footLeft": [
+          0.4863,
+          0.5086
+        ],
+        "footRight": [
+          0.5098,
+          0.5082
+        ],
+        "footSpanNorm": 0.05
+      },
       "idx": 11,
       "slot": "fx_11"
     }

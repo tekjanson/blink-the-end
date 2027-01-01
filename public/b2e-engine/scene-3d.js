@@ -13,8 +13,9 @@
   // WebView 74 safe: strict ES5 syntax (var/function only).
   // B2E Engine — Zero-Dependency WebGL1/WebGL2 HD-2D Scene Renderer (<= 650 lines).
 
-  var _canvas = null, _gl = null, _meshProg = null, _standeeProg = null;
-  var _boxVbo = null, _quadVbo = null, _texCache = {}, _procBuilt = false, _greybox = false;
+  var _canvas = null, _gl = null, _meshProg = null, _standeeProg = null, _shadowProg = null;
+  var _boxVerts = null, _meshBatchVbo = null, _shadowBatchVbo = null, _quadVbo = null, _texCache = {}, _procBuilt = false, _greybox = false;
+  var _lastStats = { meshCount: 0, meshDrawCalls: 0, shadowCount: 0, shadowDrawCalls: 0, standeeDrawCalls: 0, totalDrawCalls: 0 };
   var _lastVP = new Float32Array(16);
   var _lastView = { w: 1280, h: 720, wy0: 0, vh: 720, camX: 0, camY: 10, camZ: 14, effWidthM: 22.5, pxPerM: 52 };
 
@@ -135,6 +136,11 @@
     "if(uGreybox>0.5)col=mix(uTint*0.86,t.rgb,0.30);else col*=clamp(sLit,vec3(0.55),vec3(1.45));" +
     "if(uFlash>0.01)col=mix(col,vec3(1.0,0.96,0.86),uFlash);" +
     "gl_FragColor=vec4(col,t.a*uAlpha);}";
+
+  var SHADOW_VS = "attribute vec3 aSPos;attribute vec2 aSUv;uniform mat4 uVP;varying vec2 vUv;" +
+    "void main(){vUv=aSUv;gl_Position=uVP*vec4(aSPos,1.0);}";
+  var SHADOW_FS = "precision mediump float;varying vec2 vUv;uniform float uAlpha;" +
+    "void main(){vec2 d=(vUv-0.5)*2.0;float r2=dot(d,d);if(r2>1.0)discard;gl_FragColor=vec4(0.03,0.04,0.08,(1.0-r2)*uAlpha);}";
 
   function buildBoxVertices() {
     var faces = [
@@ -264,9 +270,10 @@
       if (!_gl) return null;
       _meshProg = createProgram(_gl, MESH_VS, MESH_FS);
       _standeeProg = createProgram(_gl, STANDEE_VS, STANDEE_FS);
-      _boxVbo = _gl.createBuffer();
-      _gl.bindBuffer(_gl.ARRAY_BUFFER, _boxVbo);
-      _gl.bufferData(_gl.ARRAY_BUFFER, buildBoxVertices(), _gl.STATIC_DRAW);
+      _shadowProg = createProgram(_gl, SHADOW_VS, SHADOW_FS);
+      _boxVerts = buildBoxVertices();
+      _meshBatchVbo = _gl.createBuffer();
+      _shadowBatchVbo = _gl.createBuffer();
       _quadVbo = _gl.createBuffer();
       _gl.bindBuffer(_gl.ARRAY_BUFFER, _quadVbo);
       _gl.bufferData(_gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5]), _gl.STATIC_DRAW);
@@ -366,26 +373,30 @@
       gl.uniform2f(mu("uLightRI[" + li + "]"), l.radius || 9, l.intensity || 1);
     }
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, _boxVbo);
+    gl.bindBuffer(gl.ARRAY_BUFFER, _meshBatchVbo);
     var aPos = gl.getAttribLocation(_meshProg, "aPos"), aNorm = gl.getAttribLocation(_meshProg, "aNorm"), aUv = gl.getAttribLocation(_meshProg, "aUv");
     gl.enableVertexAttribArray(aPos); gl.enableVertexAttribArray(aNorm); gl.enableVertexAttribArray(aUv);
     gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 32, 0);
     gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 32, 12);
     gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 32, 24);
-
-    var meshes = compiled.meshes || [];
-    for (var mi = 0; mi < meshes.length; mi += 1) {
-      var m = meshes[mi];
-      gl.uniform3f(uCenter, m.cx, m.cy, m.cz);
-      gl.uniform3f(uSize, m.w, m.h, m.d);
-      gl.uniform2f(uUvScale, m.repeatU || 1, m.repeatV || 1);
-      gl.uniform3fv(uColor, m.color || [0.45, 0.45, 0.48]);
-      gl.uniform1f(uAlpha, m.alpha != null ? m.alpha : 1);
-      gl.uniform1f(uWave, m.wave ? 1.0 : 0.0);
-      var pTex = !_greybox && m.textureKey ? _texCache[m.textureKey] : null;
+    var meshes = compiled.meshes || [], groups = groupMeshesForBatching(meshes, _greybox), meshDraws = 0;
+    gl.uniform3f(uCenter, 0, 0, 0); gl.uniform3f(uSize, 1, 1, 1); gl.uniform2f(uUvScale, 1, 1);
+    for (var gi = 0; gi < groups.length; gi += 1) {
+      var grp = groups[gi], gMeshes = grp.meshes, gBuf = new Float32Array(gMeshes.length * 36 * 8), off = 0;
+      for (var gmi = 0; gmi < gMeshes.length; gmi += 1) {
+        var gm = gMeshes[gmi], ru = gm.repeatU || 1, rv = gm.repeatV || 1;
+        for (var vi = 0; vi < 288; vi += 8) {
+          gBuf[off] = gm.cx + _boxVerts[vi] * gm.w; gBuf[off + 1] = gm.cy + _boxVerts[vi + 1] * gm.h; gBuf[off + 2] = gm.cz + _boxVerts[vi + 2] * gm.d;
+          gBuf[off + 3] = _boxVerts[vi + 3]; gBuf[off + 4] = _boxVerts[vi + 4]; gBuf[off + 5] = _boxVerts[vi + 5];
+          gBuf[off + 6] = _boxVerts[vi + 6] * ru; gBuf[off + 7] = _boxVerts[vi + 7] * rv; off += 8;
+        }
+      }
+      gl.bufferData(gl.ARRAY_BUFFER, gBuf, gl.DYNAMIC_DRAW);
+      gl.uniform3fv(uColor, grp.color); gl.uniform1f(uAlpha, grp.alpha); gl.uniform1f(uWave, grp.wave ? 1.0 : 0.0);
+      var pTex = !_greybox && grp.textureKey ? _texCache[grp.textureKey] : null;
       if (pTex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pTex); gl.uniform1i(uTex, 0); gl.uniform1f(uUseTex, 1.0); }
       else gl.uniform1f(uUseTex, 0.0);
-      gl.drawArrays(gl.TRIANGLES, 0, 36);
+      gl.drawArrays(gl.TRIANGLES, 0, gMeshes.length * 36); meshDraws += 1;
     }
 
     var getImg = opts.getImage || function () { return null; };
@@ -433,17 +444,37 @@
         gl.drawArrays(gl.TRIANGLES, 0, 6);
       }
     }
+    var shadowVerts = [], shCount = 0;
     for (var shi = 0; shi < allStandees.length; shi += 1) {
       var sst = allStandees[shi];
       if (sst.noShadow || !resolvedTex[shi]) continue;
-      gl.uniform3f(sBase, sst.x, (typeof sst.groundY === "number" ? sst.groundY : sst.y) + 0.018, sst.z);
-      gl.uniform2f(sSize, Math.max(0.55, sst.width_m * 0.92), Math.max(0.32, sst.width_m * 0.42));
-      gl.uniform1f(sFlipX, 0); gl.uniform1f(sFlat, 1.0); gl.uniform3f(sTint, 0, 0, 0);
-      gl.uniform1f(sAlpha, 0.42); gl.uniform1f(sShadow, 1.0); gl.uniform1f(sGreybox, 0); gl.uniform1f(sFlash, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      var sy0 = (typeof sst.groundY === "number" ? sst.groundY : sst.y) + 0.018;
+      var sw = Math.max(0.55, sst.width_m * 0.92), sd = Math.max(0.32, sst.width_m * 0.42);
+      var sx0 = sst.x - sw * 0.5, sx1 = sst.x + sw * 0.5, sz0 = sst.z - sd * 0.5, sz1 = sst.z + sd * 0.5;
+      shadowVerts.push(sx0, sy0, sz0, 0, 0, sx1, sy0, sz0, 1, 0, sx1, sy0, sz1, 1, 1, sx0, sy0, sz0, 0, 0, sx1, sy0, sz1, 1, 1, sx0, sy0, sz1, 0, 1);
+      shCount += 1;
+    }
+    var shDraws = 0;
+    if (shCount > 0 && _shadowProg) {
+      gl.useProgram(_shadowProg);
+      gl.uniformMatrix4fv(gl.getUniformLocation(_shadowProg, "uVP"), false, _lastVP);
+      gl.uniform1f(gl.getUniformLocation(_shadowProg, "uAlpha"), 0.42);
+      gl.bindBuffer(gl.ARRAY_BUFFER, _shadowBatchVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(shadowVerts), gl.DYNAMIC_DRAW);
+      var aSPos = gl.getAttribLocation(_shadowProg, "aSPos"), aSUv = gl.getAttribLocation(_shadowProg, "aSUv");
+      gl.enableVertexAttribArray(aSPos); gl.enableVertexAttribArray(aSUv);
+      gl.vertexAttribPointer(aSPos, 3, gl.FLOAT, false, 20, 0);
+      gl.vertexAttribPointer(aSUv, 2, gl.FLOAT, false, 20, 12);
+      gl.drawArrays(gl.TRIANGLES, 0, shCount * 6);
+      gl.disableVertexAttribArray(aSUv);
+      shDraws = 1;
+      gl.useProgram(_standeeProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, _quadVbo);
+      gl.enableVertexAttribArray(saQuad); gl.vertexAttribPointer(saQuad, 2, gl.FLOAT, false, 0, 0);
     }
 
     gl.depthMask(true);
+    var stDraws = 0;
     for (var sti = 0; sti < allStandees.length; sti += 1) {
       var st = allStandees[sti], sImg = resolvedImg[sti], tex = resolvedTex[sti];
       if (!tex) continue;
@@ -458,8 +489,9 @@
       gl.uniform3fv(sTint, tint);
       gl.uniform1f(sAlpha, st.alpha != null ? st.alpha : 1);
       gl.uniform1f(sShadow, 0); gl.uniform1f(sGreybox, _greybox ? 1.0 : 0.0); gl.uniform1f(sFlash, st.flash || 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.drawArrays(gl.TRIANGLES, 0, 6); stDraws += 1;
     }
+    _lastStats = { meshCount: meshes.length, meshDrawCalls: meshDraws, shadowCount: shCount, shadowDrawCalls: shDraws, standeeDrawCalls: stDraws, totalDrawCalls: meshDraws + shDraws + stDraws };
 
     ctx2d.save();
     ctx2d.drawImage(_canvas, 0, wy0, W, vh);
@@ -517,12 +549,23 @@
     ctx.restore();
   }
 
+  function groupMeshesForBatching(meshes, greybox) {
+    var list = Array.isArray(meshes) ? meshes : [], map = {}, out = [];
+    for (var i = 0; i < list.length; i += 1) {
+      var m = list[i], col = m.color || [0.45, 0.45, 0.48], alpha = m.alpha != null ? m.alpha : 1, wave = Boolean(m.wave);
+      var tk = greybox ? "" : (m.textureKey || "");
+      var key = tk + "|" + col[0].toFixed(2) + "," + col[1].toFixed(2) + "," + col[2].toFixed(2) + "|" + alpha.toFixed(2) + "|" + (wave ? 1 : 0);
+      if (!map[key]) { map[key] = { key: key, textureKey: tk, color: col, alpha: alpha, wave: wave, meshes: [] }; out.push(map[key]); }
+      map[key].meshes.push(m);
+    }
+    return out;
+  }
+
   return {
-    setGreybox: setGreybox,
-    isGreybox: isGreybox,
-    renderFrame: renderFrame,
-    projectWorld: projectWorld,
-    projectMeters: projectMeters,
+    setGreybox: setGreybox, isGreybox: isGreybox, renderFrame: renderFrame,
+    projectWorld: projectWorld, projectMeters: projectMeters,
+    groupMeshesForBatching: groupMeshesForBatching,
+    getLastRenderStats: function () { return Object.assign({}, _lastStats); },
     getLastView: function () { return Object.assign({}, _lastView); },
   };
 });

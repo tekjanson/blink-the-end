@@ -568,16 +568,20 @@
     return seq;
   }
 
+  function toSceneSpec(rm, g) {
+    var layout = buildRoomLayout(rm, g);
+    var specApi = (typeof globalThis !== "undefined" ? globalThis : (typeof window !== "undefined" ? window : null));
+    var bss = specApi && specApi.B2eSceneSpec;
+    if (bss && typeof bss.normalizeRoomScene === "function") {
+      return bss.normalizeRoomScene({ id: layout.id || (rm && rm.archetype) || "modular", mode: "modular25d", doors: layout.doors, walkBounds: layout.walkBounds || WALK_BOUNDS, grid: layout.grid, lights: layout.lights, props: layout.props });
+    }
+    return { id: layout.id || "modular", mode: "modular25d", doors: layout.doors, walkBounds: layout.walkBounds || WALK_BOUNDS, grid: layout.grid, lights: layout.lights || [], standees: layout.props || [], source: "modular25d" };
+  }
+
   return {
-    ROOM_W: ROOM_W,
-    ROOM_H: ROOM_H,
-    WALK_BOUNDS: WALK_BOUNDS,
-    loadKit: loadKit,
-    isReady: isReady,
-    getKitImage: getKitImage,
-    buildRoomLayout: buildRoomLayout,
-    getOrBakeRoom: getOrBakeRoom,
-    drawModularBg: drawModularBg,
-    pushModularProps: pushModularProps,
+    ROOM_W: ROOM_W, ROOM_H: ROOM_H, WALK_BOUNDS: WALK_BOUNDS,
+    loadKit: loadKit, isReady: isReady, getKitImage: getKitImage,
+    buildRoomLayout: buildRoomLayout, toSceneSpec: toSceneSpec,
+    getOrBakeRoom: getOrBakeRoom, drawModularBg: drawModularBg, pushModularProps: pushModularProps,
   };
 });

@@ -10,7 +10,7 @@
 
 A 2D action roguelite + wetware deck duel set across a quiet, overgrown autumn Boston. Play as **Marcy** alongside **M-09 "Moth"**, follow **Lexi's** clues up a decaying 10-tier tower, uncover 24 relics and 11 fully voiced animated cutscenes, and silence **The Steward AI**.
 
-## Play & Download Right Now (v3.0.71)
+## Play & Download Right Now (v3.0.72)
 
 | Platform | Link |
 |---|---|
@@ -31,10 +31,10 @@ A 2D action roguelite + wetware deck duel set across a quiet, overgrown autumn B
 
 You can also read it right inside the game via **READ NOVEL `[N]`** on the title screen or inside **Lore & Story**, with saved bookmarks, part filters, and adjustable text size.
 
-## What's Inside (v3.0.71)
+## What's Inside (v3.0.72)
 
-- **Boss-Gated Progression (Starts Pure Blade):** Floor 1 starts clean with pure Blade & Footwork — beat Boss 1 for **Blink Execute**, Boss 2 for **Glide Harness**, Boss 3 for **Sky-Blink & Flyers**, Boss 4 for the **Wetware Card Deck**, and Boss 5 for the **Tech Tree & Forge**.
-- **Balanced Economy, Sky Courses & Blade Mastery:** Single-run **Sky Courses** (0G per coin, touching the ground resets coins, `+10G / +5 HP` clear reward), earned **Sword/Blade XP leveling** (`bladeLvl` 1–5), slower Blink ramp, trimmed Treasure rooms, and **Merchant Shop** Combat Tonics + Field Medkit (`+35 HP`).
+- **Boss-Gated Progression (Starts Pure Blade):** Floor 1 starts clean with pure Blade & Footwork — beat Boss 1 for **Blink Execute** (`execBaseMult = 2.15`), Boss 2 for **Glide Harness**, Boss 3 for **Sky-Blink & Flyers**, Boss 4 for the **Wetware Card Deck**, and Boss 5 for the **Tech Tree & Forge**.
+- **Balanced Economy, Sky Courses & Blade Mastery:** Single-run **Sky Courses** (0G per coin, touching the ground resets coins, `+10G / +5 HP` clear reward), earned **Sword/Blade XP leveling** (`MAX_BLADE_LVL = 10`), slower Blink ramp, trimmed Treasure rooms, and **Merchant Shop** Combat Tonics + Field Medkit (`+35 HP`).
 - **4 Distinct Playable Hero Kits & Animations:**
   - **Drift Runner (Marcy):** Air-Vault double-jump (360° flip) & Twin-Blade X-Combo
   - **Hull Breacher (Arthur):** Seismic Jump-Slam & Heavy Cleave Earthbreaker
@@ -43,7 +43,7 @@ You can also read it right inside the game via **READ NOVEL `[N]`** on the title
 - **Multi-Button Controls & Decoupled `Interact`:** Bind up to **3 buttons or keys per action** (`+ ADD` / `×` chips, e.g. `LB + RB + LT` for Blink) with presets for Controller, Keyboard, and Touch. Contextual `Interact` is decoupled from `Attack` and takes priority over shared menu shortcuts when standing at a prompt.
 - **9×9×4 Extended Floors & Healing Sanctuary Rooms:** Multi-zone floors gated by Relay Seals and an Elite Guardian, plus random **Sanctuary Altar** rooms with a glowing Restoration Pillar.
 - **11 Chronological Voiced Cutscenes & 24 Journal Notes:** Linear Chapters 1–10 + Epilogue spanning Floors 1–10 with beat-synced subtitles, plus in-level parchment journal pickups.
-- **16-Rule Style, Hygiene & Balance Audits:** Modular 48-file codebase (`<= 650` lines/file, WebView 74 clean), `16/16` style audit (`100/100`), deterministic balance model, and game-loop knowledge graph.
+- **B2E Engine v1.3.0 (HD-2D + Metric 3D):** Powered by 19 strictly ES5 (`<= 650` lines/file, WebView 74 safe) runtime modules (`B2eSimClock`, `B2eSceneSpec`, `B2eScene3d` with material & shadow batching, `B2eSafePlacement`, `B2eWorldGrammar`, `B2eModularRoom`, `B2eWaymarkAuth`, `B2eDriveWorldStore` with 56 KiB keepalive guard, `B2eP2pNet`), `512×512` normal-mapped HD-2D cel atlases (`<= 4096px` WebGL safe), and 3-tier GWT regression tests.
 
 See [CHANGELOG.md](./CHANGELOG.md) for the full release history.
 
@@ -98,7 +98,7 @@ See [ios/README.md](./ios/README.md) for SideStore/AltStore sideloading and auto
 
 ## Architecture
 
-- `public/` — Zero-build HTML/CSS/Canvas game split into 48 modular files (`css/`, `engine/`, `js/`, all `<= 650` lines), PWA manifest & icons, sprites, music, 11 H.264 Baseline L3.1 cutscenes, and `static-boot.js` (auto-switches `./api/*` to `localStorage` on static hosts, Android WebView, and iOS WKWebView).
+- `public/` — Zero-build HTML/CSS/Canvas game loaded in canonical B2E Engine `v1.3.0` order (96 modular JS files across `b2e-engine/`, `engine/`, `js/`, all WebView 74 safe), PWA manifest & icons, `512×512` normal-mapped cel atlases, music, 11 H.264 Baseline L3.1 cutscenes, and `static-boot.js` (auto-switches `./api/*` to `localStorage` on static hosts, Android WebView, and iOS WKWebView).
 - `android/` — Clean Gradle Android wrapper (`tekjanson.blink_the_end`, `minSdk 26`, `targetSdk 36`, native gamepad bridge, WebView 74+ safe).
 - `ios/` — Clean XcodeGen Swift `WKWebView` wrapper (`com.swiftirons.blinktheend`, iOS 16+, HTTP 206 offline media scheme handler, native `GCController` bridge, haptics, `PrivacyInfo.xcprivacy`).
 - `scripts/build-android.sh` — Self-contained Android APK/AAB builder with automated WebView 74 compatibility pass.

@@ -9,8 +9,8 @@
   };
 
   var MUSIC_LEVEL_GAIN = {
-    normal: 0.30,
-    soft: 0.15,
+    normal: 0.24,
+    soft: 0.12,
     off: 0.0,
   };
 
@@ -162,8 +162,8 @@
 
     function targetBgmGain() {
       if (muted || !musicEnabled || musicLevel === "off") return 0.0;
-      var base = typeof MUSIC_LEVEL_GAIN[musicLevel] === "number" ? MUSIC_LEVEL_GAIN[musicLevel] : 0.30;
-      return base * (musicDucked ? 0.52 : 1.0);
+      var base = typeof MUSIC_LEVEL_GAIN[musicLevel] === "number" ? MUSIC_LEVEL_GAIN[musicLevel] : 0.24;
+      return base * (musicDucked ? 0.38 : 1.0);
     }
 
     function applyBgmGain(rampSec) {
