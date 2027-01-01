@@ -216,11 +216,11 @@
             ],
           },
           {
-            id: "experiments", label: "Optional rules · next run",
+            id: "experiments", label: "Run rules · next run",
             items: [
-              { id: "s-explore", kind: "toggle", key: "exploreBoston", label: "Boston side streets", description: "Replay Boston with a Beacon Hill detour", value: false },
-              { id: "s-sell", kind: "toggle", key: "merchantOnly", label: "Sell only at merchants", description: "Discard gives no gold elsewhere", value: false },
-              { id: "s-earn", kind: "toggle", key: "earnedBlink", label: "Earn Blink charges", description: "Kills refund a charge. Empty charges recover automatically.", value: false },
+              { id: "s-explore", kind: "toggle", key: "exploreBoston", label: "Boston open streets", description: "Explore past Steward Tower & Beacon Hill", value: true },
+              { id: "s-sell", kind: "toggle", key: "merchantOnly", label: "Sell only at merchants", description: "Discard gives no gold elsewhere", value: true },
+              { id: "s-earn", kind: "toggle", key: "earnedBlink", label: "Earn Blink charges", description: "Kills refund a charge. Empty charges recover automatically.", value: true },
             ],
           },
           {

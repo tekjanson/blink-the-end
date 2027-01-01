@@ -386,7 +386,7 @@
           rm.pillars = baked.pillars;
           rm.visionGrid = baked.grid;
           rm.visionDoorBounds = true;
-          if (!rm.visionMap || rm._visionAppliedId !== "modular:" + baked.key) rm.visionMap = { id: "modular:" + baked.key, roomW: 1920, roomH: 1080, walkBounds: baked.walkBounds, pillars: baked.pillars, plats: [], ramps: [], lights: baked.lights };
+          if (!rm.visionMap || rm._visionAppliedId !== "modular:" + baked.key) rm.visionMap = { id: "modular:" + baked.key, roomW: 1920, roomH: 1080, walkBounds: baked.walkBounds, pillars: baked.pillars, plats: [], ramps: [], lights: baked.lights, ambient: baked.ambient || "#3b4760", ambientStrength: typeof baked.ambientStrength === "number" ? baked.ambientStrength : 0.48 };
           rm._visionAppliedId = "modular:" + baked.key;
           if (A.abHd2dLighting && typeof A.abHd2dLighting.setEnabled === "function") A.abHd2dLighting.setEnabled(true);
           sanitizeCampaignEntities(A, rm, gs, "modular:" + baked.key);

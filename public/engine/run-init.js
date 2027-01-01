@@ -21,9 +21,9 @@
       const seed = Number(runOpts.seed) || opts.seed || (Date.now() >>> 0);
       g.runSeed = seed;
       g.runActive = !runOpts.demoLaunch;
-      g.exploreBoston = Boolean(runOpts.exploreBoston);
-      g.merchantOnly = Boolean(runOpts.merchantOnly);
-      g.earnedBlink = Boolean(runOpts.earnedBlink);
+      g.exploreBoston = runOpts.exploreBoston !== undefined ? Boolean(runOpts.exploreBoston) : true;
+      g.merchantOnly = runOpts.merchantOnly !== undefined ? Boolean(runOpts.merchantOnly) : true;
+      g.earnedBlink = runOpts.earnedBlink !== undefined ? Boolean(runOpts.earnedBlink) : true;
       g.bioFusion = null;
       ctx.rng = makeRng(seed);
       ctx.vfxRng = makeRng((((seed || 1337) ^ 0x9e3779b9) >>> 0) || 1);

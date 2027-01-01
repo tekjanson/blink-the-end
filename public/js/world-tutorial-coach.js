@@ -135,8 +135,30 @@
         } else if (rm.archetype === "tower_gate") {
           var hasGatePrompt = Boolean(A.engine && A.engine.interactPrompt && A.engine.interactPrompt());
           if (!hasGatePrompt) {
-            var gtp = pt(1337, 540, 215);
-            drawKeyPill(ctx, gtp[0], gtp[1] + bob, "FRONT GATE", "Approach to enter", "#fde047", 0.94);
+            var gtp = pt(1120, 440, 150);
+            var gxClamp = Math.min(gtp[0], (rc.W || 1280) - 310);
+            drawKeyPill(ctx, gxClamp, Math.max((rc.wy0 || 0) + 96, gtp[1] + bob), "FRONT GATE", "Approach to enter", "#fde047", 0.94);
+          }
+          if (rm.doors & 2) {
+            var exP = pt(1680, 560, 40);
+            var exClamp = Math.min((rc.W || 1280) - 140, exP[0]);
+            var eyClamp = Math.max((rc.wy0 || 0) + 320, exP[1]);
+            drawKeyPill(ctx, exClamp, eyClamp + bob * 0.4, "EXPLORE BOSTON →", "Walk east past tower", "#7dd3fc", 0.92);
+          }
+        } else if (rm.archetype === "back_bay" || rm.archetype === "boston_common" || rm.archetype === "harborwalk" || rm.archetype === "south_station" || rm.archetype === "seaport_market") {
+          var labelMap = {
+            back_bay: (rm.doors & 4) ? "↓ SOUTH STATION · → COMMON" : "BOSTON COMMON →",
+            boston_common: (rm.doors & 4) ? "↓ SOUTH STATION · → HARBOR" : "HARBORWALK →",
+            harborwalk: "← BOSTON COMMON",
+            south_station: "↑ TOWER EAST · → SEAPORT",
+            seaport_market: "← SOUTH STATION",
+          };
+          var dirTxt = labelMap[rm.archetype] || "";
+          if (dirTxt && g.px > 420 && g.px < 1500) {
+            var dp = pt(rm.archetype === "harborwalk" || rm.archetype === "seaport_market" ? 360 : 1580, 580, 40);
+            var dyC = Math.max((rc.wy0 || 0) + 300, dp[1]);
+            var dxC = Math.max(130, Math.min((rc.W || 1280) - 150, dp[0]));
+            drawKeyPill(ctx, dxC, dyC + bob * 0.35, dirTxt, rm.prologueLabel, "#7dd3fc", 0.84);
           }
         }
         return;

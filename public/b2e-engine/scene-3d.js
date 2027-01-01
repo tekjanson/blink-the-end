@@ -106,28 +106,33 @@
     "base=mix(gb,vec3(1.0,0.86,0.35),l5*0.68);}" +
     "vec3 n=normalize(vNorm);float ndl=max(dot(n,normalize(uSunDir)),0.0);" +
     "vec3 hemi=mix(uAmbGnd,uAmbSky,n.y*0.5+0.5);" +
-    "vec3 lit=base*(hemi+uSunCol*ndl*0.78);" +
+    "vec3 lit=base*(hemi*0.76+uSunCol*ndl*0.60);" +
     "for(int i=0;i<4;i++){if(i<uLightCount){" +
     "vec3 lv=uLightPos[i]-vWorldPos;float dist=length(lv);" +
     "float att=max(0.0,1.0-dist/max(0.1,uLightRI[i].x));att=att*att*uLightRI[i].y;" +
-    "lit+=base*uLightCol[i]*att*max(dot(n,normalize(lv)),0.20)*0.90;}}" +
+    "lit+=base*uLightCol[i]*att*max(dot(n,normalize(lv)),0.24)*1.45;}}" +
     "if(uWave>0.5){float gl=pow(max(0.0,sin(vWorldPos.x*1.9+uTime*2.1)*cos(vWorldPos.z*2.3-uTime*1.6)),6.0);lit+=vec3(0.55,0.72,0.90)*gl*0.35;}" +
     "float fog=uGreybox>0.5?0.0:clamp((length(vWorldPos-uCamPos)-uFogNear)/max(1.0,uFogFar-uFogNear),0.0,0.70);" +
     "gl_FragColor=vec4(mix(lit,uFogCol,fog),uAlpha);}";
 
   var STANDEE_VS = "attribute vec2 aQuad;uniform mat4 uVP;uniform vec3 uBase;uniform vec2 uSize;" +
-    "uniform float uFlipX;uniform float uFlat;varying vec2 vUv;" +
+    "uniform float uFlipX;uniform float uFlat;varying vec2 vUv;varying vec3 vWorldPos;" +
     "void main(){vec3 wp;if(uFlat>0.5){wp=vec3(uBase.x+aQuad.x*uSize.x,uBase.y,uBase.z+aQuad.y*uSize.y);vUv=aQuad+0.5;}" +
     "else{wp=vec3(uBase.x+aQuad.x*uSize.x,uBase.y+(aQuad.y+0.5)*uSize.y,uBase.z);" +
     "vUv=vec2(uFlipX>0.5?(0.5-aQuad.x):(aQuad.x+0.5),0.5-aQuad.y);}" +
-    "gl_Position=uVP*vec4(wp,1.0);}";
+    "vWorldPos=wp;gl_Position=uVP*vec4(wp,1.0);}";
 
-  var STANDEE_FS = "precision mediump float;varying vec2 vUv;uniform sampler2D uTex;" +
+  var STANDEE_FS = "precision mediump float;varying vec2 vUv;varying vec3 vWorldPos;uniform sampler2D uTex;" +
     "uniform vec3 uTint;uniform float uAlpha;uniform float uShadow;uniform float uGreybox;uniform float uFlash;" +
+    "uniform vec3 uSunCol;uniform vec3 uAmbSky;uniform vec3 uAmbGnd;" +
+    "uniform int uLightCount;uniform vec3 uLightPos[4];uniform vec3 uLightCol[4];uniform vec2 uLightRI[4];" +
     "void main(){if(uShadow>0.5){vec2 d=(vUv-0.5)*2.0;float r2=dot(d,d);if(r2>1.0)discard;" +
     "gl_FragColor=vec4(0.03,0.04,0.08,(1.0-r2)*uAlpha);return;}" +
     "vec4 t=texture2D(uTex,vUv);if(t.a<0.35)discard;vec3 col=t.rgb*uTint;" +
-    "if(uGreybox>0.5)col=mix(uTint*0.86,t.rgb,0.30);" +
+    "vec3 sLit=mix(uAmbGnd,uAmbSky,0.65)*0.95+uSunCol*0.36;" +
+    "for(int i=0;i<4;i++){if(i<uLightCount){vec3 lv=uLightPos[i]-vWorldPos;float dist=length(lv);" +
+    "float att=max(0.0,1.0-dist/max(0.1,uLightRI[i].x));att=att*att*uLightRI[i].y;sLit+=uLightCol[i]*att*0.85;}}" +
+    "if(uGreybox>0.5)col=mix(uTint*0.86,t.rgb,0.30);else col*=clamp(sLit,vec3(0.55),vec3(1.45));" +
     "if(uFlash>0.01)col=mix(col,vec3(1.0,0.96,0.86),uFlash);" +
     "gl_FragColor=vec4(col,t.a*uAlpha);}";
 
@@ -389,6 +394,16 @@
     var sVP = su("uVP"), sBase = su("uBase"), sSize = su("uSize"), sFlipX = su("uFlipX"), sFlat = su("uFlat");
     var sTex = su("uTex"), sTint = su("uTint"), sAlpha = su("uAlpha"), sShadow = su("uShadow"), sGreybox = su("uGreybox"), sFlash = su("uFlash");
     gl.uniformMatrix4fv(sVP, false, _lastVP);
+    gl.uniform3fv(su("uSunCol"), th.sunColor || [1, 0.86, 0.66]);
+    gl.uniform3fv(su("uAmbSky"), th.ambientSky || [0.46, 0.50, 0.62]);
+    gl.uniform3fv(su("uAmbGnd"), th.ambientGround || [0.24, 0.19, 0.17]);
+    gl.uniform1i(su("uLightCount"), _greybox ? 0 : lCount);
+    for (var sli = 0; sli < lCount; sli += 1) {
+      var sl = lights[sli];
+      gl.uniform3f(su("uLightPos[" + sli + "]"), sl.x, sl.y, sl.z);
+      gl.uniform3fv(su("uLightCol[" + sli + "]"), sl.color);
+      gl.uniform2f(su("uLightRI[" + sli + "]"), sl.radius || 9, sl.intensity || 1);
+    }
     gl.bindBuffer(gl.ARRAY_BUFFER, _quadVbo);
     var saQuad = gl.getAttribLocation(_standeeProg, "aQuad");
     gl.enableVertexAttribArray(saQuad); gl.vertexAttribPointer(saQuad, 2, gl.FLOAT, false, 0, 0);
@@ -397,6 +412,13 @@
     var dyn = Array.isArray(opts.dynamicStandees) ? opts.dynamicStandees : [];
     for (var di = 0; di < dyn.length; di += 1) { if (dyn[di]) allStandees.push(dyn[di]); }
     allStandees.sort(function (a, b) { return a.z - b.z; });
+    var resolvedTex = new Array(allStandees.length), resolvedImg = new Array(allStandees.length);
+    for (var rti = 0; rti < allStandees.length; rti += 1) {
+      var rst = allStandees[rti], rImg = rst.image || getImg(rst.key);
+      var rTex = rst.textureKey ? _texCache[rst.textureKey] : getImageTexture(gl, rst.key + (rst.cacheTag || ""), rImg, Boolean(rst.dynamic));
+      if (!rTex && _greybox) rTex = _texCache["granite-curb"];
+      resolvedImg[rti] = rImg; resolvedTex[rti] = rTex;
+    }
 
     gl.depthMask(false);
     if (!_greybox) {
@@ -413,7 +435,7 @@
     }
     for (var shi = 0; shi < allStandees.length; shi += 1) {
       var sst = allStandees[shi];
-      if (sst.noShadow) continue;
+      if (sst.noShadow || !resolvedTex[shi]) continue;
       gl.uniform3f(sBase, sst.x, (typeof sst.groundY === "number" ? sst.groundY : sst.y) + 0.018, sst.z);
       gl.uniform2f(sSize, Math.max(0.55, sst.width_m * 0.92), Math.max(0.32, sst.width_m * 0.42));
       gl.uniform1f(sFlipX, 0); gl.uniform1f(sFlat, 1.0); gl.uniform3f(sTint, 0, 0, 0);
@@ -423,9 +445,7 @@
 
     gl.depthMask(true);
     for (var sti = 0; sti < allStandees.length; sti += 1) {
-      var st = allStandees[sti], sImg = st.image || getImg(st.key);
-      var tex = st.textureKey ? _texCache[st.textureKey] : getImageTexture(gl, st.key + (st.cacheTag || ""), sImg, Boolean(st.dynamic));
-      if (!tex && _greybox) tex = _texCache["granite-curb"];
+      var st = allStandees[sti], sImg = resolvedImg[sti], tex = resolvedTex[sti];
       if (!tex) continue;
       var wM = st.width_m;
       if (sImg && !st.fixedWidth && (sImg.naturalWidth || sImg.width) && (sImg.naturalHeight || sImg.height)) {

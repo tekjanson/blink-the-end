@@ -99,7 +99,7 @@
   }
 
   function isStreetArch(arch) {
-    return arch === "oak_home" || arch === "oak_avenue" || arch === "charles_bridge" || arch === "tower_gate";
+    return arch === "oak_home" || arch === "oak_avenue" || arch === "charles_bridge" || arch === "tower_gate" || arch === "beacon_hill" || arch === "state_house" || arch === "back_bay" || arch === "boston_common" || arch === "harborwalk" || arch === "south_station" || arch === "seaport_market";
   }
 
   function buildRoomLayout(rm, seed) {
@@ -143,7 +143,7 @@
         markRect(data, px0, py0, px0 + solidW, py0 + solidH, 0);
         pillars.push({ x: px0, y: py0, w: solidW, h: solidH, height: 120, kind: key });
       }
-      if (lightCol && lightR > 0) lights.push({ x: x, y: y - drawH * 0.55, z: 72, r: lightR, radius: lightR, intensity: 1.0, color: lightCol });
+      if (lightCol && lightR > 0) lights.push({ x: x, y: y - drawH * 0.55, z: 72, r: Math.max(lightR, 420), radius: Math.max(lightR, 420), intensity: 1.35, flicker: true, color: lightCol });
     }
 
     // Subtle ground drainage grate & puddle placement
@@ -234,10 +234,10 @@
     }
 
     // Active door lantern light pools
-    if (doors & 1) lights.push({ x: 960, y: 175, z: 72, r: 210, radius: 210, intensity: 1.0, color: "#fbbf24" });
-    if (doors & 2) lights.push({ x: 1785, y: 540, z: 72, r: 195, radius: 195, intensity: 1.0, color: "#fbbf24" });
-    if (doors & 8) lights.push({ x: 135, y: 540, z: 72, r: 195, radius: 195, intensity: 1.0, color: "#fbbf24" });
-    if (doors & 4) lights.push({ x: 960, y: 955, z: 72, r: 185, radius: 185, intensity: 1.0, color: "#fbbf24" });
+    if (doors & 1) lights.push({ x: 960, y: 175, z: 72, r: 440, radius: 440, intensity: 1.25, flicker: true, color: "#fbbf24" });
+    if (doors & 2) lights.push({ x: 1785, y: 540, z: 72, r: 420, radius: 420, intensity: 1.25, flicker: true, color: "#fbbf24" });
+    if (doors & 8) lights.push({ x: 135, y: 540, z: 72, r: 420, radius: 420, intensity: 1.25, flicker: true, color: "#fbbf24" });
+    if (doors & 4) lights.push({ x: 960, y: 955, z: 72, r: 410, radius: 410, intensity: 1.20, flicker: true, color: "#fbbf24" });
 
     return {
       archetype: arch,
@@ -412,19 +412,41 @@
       ctx.drawImage(wSA, ROOM_W - 128, 420, 128, 240);
     }
 
-    // 7. Subtle warm floor light pools under open archways & lamps (baked ambient)
-    ctx.save();
-    for (var li = 0; li < layout.lights.length; li += 1) {
-      var lt = layout.lights[li];
-      var rg = ctx.createRadialGradient(lt.x, Math.min(960, lt.y + 40), 4, lt.x, Math.min(960, lt.y + 40), lt.r);
-      rg.addColorStop(0, lt.color === "#38bdf8" ? "rgba(56,189,248,0.22)" : (lt.color === "#34d399" ? "rgba(52,211,153,0.24)" : "rgba(251,191,36,0.22)"));
-      rg.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = rg;
-      ctx.beginPath(); ctx.arc(lt.x, Math.min(960, lt.y + 40), lt.r, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
-
+    // 7. Lighting pools are rendered dynamically via WebGL2 hd2d-lighting.js (no flat baked blobs)
     return cv;
+  }
+
+  function bakeLightingMaps(layout) {
+    if (typeof document === "undefined") return { normalCanvas: null, depthCanvas: null };
+    var lw = 480, lh = 270, sx = lw / ROOM_W, sy = lh / ROOM_H, wb = layout.walkBounds || WALK_BOUNDS;
+    var nCv = document.createElement("canvas"); nCv.width = lw; nCv.height = lh;
+    var nCtx = nCv.getContext("2d");
+    nCtx.fillStyle = "rgb(128,128,255)"; nCtx.fillRect(0, 0, lw, lh);
+    var dCv = document.createElement("canvas"); dCv.width = lw; dCv.height = lh;
+    var dCtx = dCv.getContext("2d");
+    dCtx.fillStyle = "rgb(42,42,42)"; dCtx.fillRect(0, 0, lw, lh);
+    if (!layout.openStreet) {
+      nCtx.fillStyle = "rgb(128,196,200)"; nCtx.fillRect(0, 0, lw, wb.minY * sy);
+      nCtx.fillStyle = "rgb(192,128,200)"; nCtx.fillRect(0, 0, wb.minX * sx, lh);
+      nCtx.fillStyle = "rgb(64,128,200)"; nCtx.fillRect(wb.maxX * sx, 0, lw - wb.maxX * sx, lh);
+      nCtx.fillStyle = "rgb(128,88,200)"; nCtx.fillRect(0, wb.maxY * sy, lw, lh - wb.maxY * sy);
+      dCtx.fillStyle = "rgb(215,215,215)";
+      dCtx.fillRect(0, 0, lw, wb.minY * sy); dCtx.fillRect(0, 0, wb.minX * sx, lh);
+      dCtx.fillRect(wb.maxX * sx, 0, lw - wb.maxX * sx, lh); dCtx.fillRect(0, wb.maxY * sy, lw, lh - wb.maxY * sy);
+      if (layout.doors & 1) { nCtx.fillStyle = "rgb(128,128,255)"; nCtx.fillRect(850 * sx, 0, 220 * sx, wb.minY * sy); dCtx.fillStyle = "rgb(18,18,18)"; dCtx.fillRect(850 * sx, 0, 220 * sx, wb.minY * sy); }
+      if (layout.doors & 4) { nCtx.fillStyle = "rgb(128,128,255)"; nCtx.fillRect(850 * sx, wb.maxY * sy, 220 * sx, lh - wb.maxY * sy); dCtx.fillStyle = "rgb(18,18,18)"; dCtx.fillRect(850 * sx, wb.maxY * sy, 220 * sx, lh - wb.maxY * sy); }
+      if (layout.doors & 8) { nCtx.fillStyle = "rgb(128,128,255)"; nCtx.fillRect(0, 460 * sy, wb.minX * sx, 160 * sy); dCtx.fillStyle = "rgb(18,18,18)"; dCtx.fillRect(0, 460 * sy, wb.minX * sx, 160 * sy); }
+      if (layout.doors & 2) { nCtx.fillStyle = "rgb(128,128,255)"; nCtx.fillRect(wb.maxX * sx, 460 * sy, lw - wb.maxX * sx, 160 * sy); dCtx.fillStyle = "rgb(18,18,18)"; dCtx.fillRect(wb.maxX * sx, 460 * sy, lw - wb.maxX * sx, 160 * sy); }
+    }
+    var pList = layout.pillars || [];
+    for (var pi = 0; pi < pList.length; pi += 1) {
+      var p = pList[pi], px = p.x * sx, py = p.y * sy, pw = Math.max(2, p.w * sx), ph = Math.max(2, p.h * sy);
+      dCtx.fillStyle = "rgb(165,165,165)"; dCtx.fillRect(px, py, pw, ph);
+      nCtx.fillStyle = "rgb(128,180,210)"; nCtx.fillRect(px, py + ph * 0.65, pw, ph * 0.35);
+      nCtx.fillStyle = "rgb(176,128,210)"; nCtx.fillRect(px, py, pw * 0.25, ph);
+      nCtx.fillStyle = "rgb(80,128,210)"; nCtx.fillRect(px + pw * 0.75, py, pw * 0.25, ph);
+    }
+    return { normalCanvas: nCv, depthCanvas: dCv };
   }
 
   function getOrBakeRoom(kitId, rm, g, opts) {
@@ -444,10 +466,15 @@
       return !edge || (isOpen && !(locked & edge));
     });
     var bgCanvas = bakeFloorAndWalls(rec, layout, seed, isOpen && !(locked & 1));
+    var lm = bakeLightingMaps(layout);
     var baked = {
       kitId: id,
       key: key,
       bgCanvas: bgCanvas,
+      normalCanvas: lm.normalCanvas,
+      depthCanvas: lm.depthCanvas,
+      ambient: "#3b4760",
+      ambientStrength: 0.48,
       grid: layout.grid,
       walkBounds: layout.walkBounds,
       props: layout.props,
@@ -468,7 +495,18 @@
 
   function drawModularBg(ctx, rc, baked) {
     if (!ctx || !baked || !baked.bgCanvas) return;
-    ctx.drawImage(baked.bgCanvas, rc.WX(0), rc.WY(0), ROOM_W * rc.sxScale, ROOM_H * rc.syScale);
+    var src = baked.bgCanvas;
+    var hd = rc.A && rc.A.abHd2dLighting;
+    var m = (rc.rm && rc.rm.visionMap) || { roomW: ROOM_W, roomH: ROOM_H, lights: baked.lights || [], ambient: baked.ambient || "#3b4760", ambientStrength: baked.ambientStrength || 0.48 };
+    if (hd && hd.isEnabled && hd.isEnabled() && hd.renderLitRoomToCanvas) {
+      var camInfo = { cx: (rc.rCamX || 0) + (rc.effViewW || ROOM_W) * 0.5, cy: (rc.rCamY || 0) + (rc.effViewH || ROOM_H) * 0.5 };
+      var lit = hd.renderLitRoomToCanvas({ id: baked.key, bgImg: baked.bgCanvas, normalImg: baked.normalCanvas || null, depthImg: baked.depthCanvas || null, map: m }, rc.g, (rc.g && rc.g.time) || 0, camInfo);
+      if (lit) src = lit;
+    }
+    ctx.drawImage(src, rc.WX(0), rc.WY(0), ROOM_W * rc.sxScale, ROOM_H * rc.syScale);
+    if (hd && hd.isEnabled && hd.isEnabled() && hd.drawAtmosphericLightBlooms) {
+      hd.drawAtmosphericLightBlooms(ctx, m, rc.WX, rc.WY, rc.sc, (rc.g && rc.g.time) || 0);
+    }
   }
 
   function pushModularProps(rc, baked, depthItems, orderSeq) {

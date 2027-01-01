@@ -376,7 +376,7 @@
       A.ctx.fillStyle = "#080c16";
       A.ctx.fillRect(0, wy0, W, vh);
       root.B2eModularRoom.drawModularBg(A.ctx, rc, A._b2eModularRoomActive);
-      if (A.drawBlendedVisionDoorways) A.drawBlendedVisionDoorways(rc, { map: rm.visionMap });
+      if (A.drawBlendedVisionDoorways) A.drawBlendedVisionDoorways(rc, { ready: true, map: rm.visionMap });
       drawLivingBg(L, g, wy0, sxScale, syScale);
       if (g.blinkAiming) { A.ctx.fillStyle = "rgba(8,24,44,0.42)"; A.ctx.fillRect(0, wy0, W, vh); }
       drawRoomCenterpiecesAndShadow();

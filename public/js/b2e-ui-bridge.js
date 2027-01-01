@@ -351,7 +351,7 @@
     }
 
     function getVersionLabel() {
-      var v = A.liveVersion || (A.content && A.content.GAME_VERSION) || (root.__BLINK_STATIC_VERSION__) || "3.0.67";
+      var v = A.liveVersion || (A.content && A.content.GAME_VERSION) || (root.__BLINK_STATIC_VERSION__) || "3.0.71";
       return "v" + String(v).replace(/^v/i, "");
     }
 
@@ -359,7 +359,7 @@
     var trials = ["exploreBoston", "merchantOnly", "earnedBlink"];
     var nextRun = A.engine.state.nextRun = {};
     trials.forEach(function (key) {
-      try { nextRun[key] = !!storage && storage.getItem("bb.trial." + key) === "1"; } catch (err) { nextRun[key] = false; }
+      try { nextRun[key] = !storage || storage.getItem("bb.trial." + key) !== "0"; } catch (err) { nextRun[key] = true; }
     });
     function snapshotCurrentPrefs() {
       var musicLv = (A.audio && A.audio.getMusicLevel) ? A.audio.getMusicLevel() : "on";

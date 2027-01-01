@@ -402,25 +402,22 @@
       }
     }
 
-    // 3b. Subtle Armor shoulder-mantle & contour rim (hugs the painted sprite — never covers the chest!)
+    // 3b. Subtle, snug rarity shoulder epaulets & collar trim (aligned to cel torso — never obscures painted sprite!)
     if (!sbHero && gearLook.hasUpgradedArmor) {
       const aCol = gearLook.armorColor;
+      const aAcc = gearLook.armorAccent;
+      const ink = "#0b111c";
       c.save();
-      c.strokeStyle = aCol;
-      c.globalAlpha = gearLook.armorAlpha;
-      c.lineWidth = Math.max(1.6, gearLook.armorWidth * sc);
+      c.lineJoin = "round";
       c.lineCap = "round";
-      c.beginPath();
-      c.moveTo(-16 * sc, -8 * sc);
-      c.quadraticCurveTo(-20 * sc, -21 * sc, -11 * sc, -28 * sc);
-      c.stroke();
-      c.strokeStyle = gearLook.armorAccent;
-      c.globalAlpha = Math.max(0.55, gearLook.armorAlpha - 0.04);
-      c.lineWidth = Math.max(1.2, (gearLook.armorWidth - 0.5) * sc);
-      c.beginPath();
-      c.moveTo(8 * sc, -24 * sc);
-      c.quadraticCurveTo(15 * sc, -19 * sc, 14 * sc, -12 * sc);
-      c.stroke();
+      // Subtle left/right shoulder epaulets tucked tightly onto cel shoulders (feet=+30*sc, shoulders≈-28*sc)
+      c.fillStyle = aCol; c.strokeStyle = ink; c.lineWidth = Math.max(0.9, 1.2 * sc);
+      c.globalAlpha = 0.90;
+      c.beginPath(); c.ellipse(-9.5 * sc, -29 * sc, 4.2 * sc, 2.5 * sc, -0.35, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(9.5 * sc, -29 * sc, 4.0 * sc, 2.4 * sc, 0.35, 0, Math.PI * 2); c.fill(); c.stroke();
+      // Crisp specular highlight dots on epaulets
+      c.fillStyle = aAcc;
+      c.beginPath(); c.arc(-10.2 * sc, -29.8 * sc, 1.0 * sc, 0, Math.PI * 2); c.arc(10.0 * sc, -29.8 * sc, 1.0 * sc, 0, Math.PI * 2); c.fill();
       c.restore();
     }
 
@@ -451,8 +448,20 @@
       c.restore();
     }
 
-    // 3e. Zero double-weapon rule: painted cel sheets already hold their canonical weapon in hand.
-    if (slashing) {
+    // 3e. Zero double-weapon rule: painted cel sheets hold their canonical weapon; upgraded weapons add a crisp edge aura!
+    if (!sbHero && gearLook.hasUpgradedWeapon) {
+      c.save();
+      c.strokeStyle = gearLook.weaponRimColor;
+      c.globalAlpha = slashing ? 0.90 : (0.52 + 0.16 * Math.sin(t * 5.2));
+      c.lineWidth = Math.max(1.2, (slashing ? 2.8 : 1.7) * sc);
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(8 * sc, -12 * sc);
+      c.lineTo(20 * sc, -2 * sc);
+      c.stroke();
+      A.drawGlowOn(c, 15 * sc, -6 * sc, (slashing ? 16 : 9) * sc, gearLook.weaponRimColor, slashing ? 0.58 : 0.28);
+      c.restore();
+    } else if (slashing) {
       A.drawGlowOn(c, 16 * sc, -4 * sc, 12 * sc, vg.edgeColor, 0.55);
     }
     c.restore();
@@ -473,12 +482,24 @@
       A.drawDiscOn(c, baseX + dir * 22 * sc, baseY - 6 * sc, 4 * sc, "#fef9c3", 0.88);
     }
 
-    // 5. Crisp boot stride sparks when moving with upgraded boots or Blink unlocked
-    if (moving && !isAirborne && (vg.bootsRar >= 1 || vg.bootsUpg >= 1)) {
+    // 5. Crisp boot stride arc streaks & sparks when moving with upgraded boots
+    if (moving && !isAirborne && gearLook.hasUpgradedBoots) {
       const bCol = RARITY_COLORS[vg.bootsRar] || "#38bdf8";
       const spX = baseX - dir * (14 + ((Math.floor(t * 14) % 3) * 5)) * sc;
       const spY = syGround - 2 * sc;
-      A.drawDiscOn(c, spX, spY, 2.2 * sc, bCol, 0.72 * altScale);
+      c.save();
+      c.strokeStyle = bCol;
+      c.globalAlpha = 0.72 * altScale;
+      c.lineWidth = Math.max(1.3, 2.0 * sc);
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(baseX - dir * 8 * sc, syGround - 1.5 * sc);
+      c.lineTo(baseX - dir * 28 * sc, syGround - 4.5 * sc);
+      c.moveTo(baseX - dir * 6 * sc, syGround + 1.5 * sc);
+      c.lineTo(baseX - dir * 22 * sc, syGround + 0.5 * sc);
+      c.stroke();
+      c.restore();
+      A.drawDiscOn(c, spX, spY, 2.4 * sc, bCol, 0.80 * altScale);
     }
   }
 

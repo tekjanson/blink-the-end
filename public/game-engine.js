@@ -447,7 +447,7 @@
         if (!savedRoom || !savedRoom.exists) return false;
         gs.runActive = true;
         gs.coachSlowMo = null;
-        gs.exploreBoston = gs.merchantOnly = gs.earnedBlink = false;
+        gs.exploreBoston = gs.merchantOnly = gs.earnedBlink = true;
         gs.prologueTinTaken = gs.prologueArthurMet = gs.prologueSlowMoDone = gs.prologueDiscovery = false;
         const keys = [
           "floorSeed", "exploreBoston", "merchantOnly", "earnedBlink", "prologueTinTaken", "prologueArthurMet", "prologueSlowMoDone", "prologueDiscovery", "cutscenesSeen", "blinkRechargeT",

@@ -50,13 +50,13 @@
     "  float dAvg = 0.25 * (texture(uDepth, pUv + vec2(texel.x, 0.0)).r + texture(uDepth, pUv - vec2(texel.x, 0.0)).r + texture(uDepth, pUv + vec2(0.0, texel.y)).r + texture(uDepth, pUv - vec2(0.0, texel.y)).r);\n" +
     "  float ao = clamp(1.0 - max(0.0, dAvg - dp) * 1.85, 0.54, 1.0);\n" +
     "  vec3 wp = vec3(pUv.x * uRoomSize.x, pUv.y * uRoomSize.y, dp * 155.0);\n" +
-    "  // Warm/cool split hemisphere ambient for cinematic HD-2D separation\n" +
-    "  vec3 skyFill = vec3(0.32, 0.40, 0.52) * max(0.0, -n.y * 0.5 + 0.5);\n" +
-    "  vec3 bounceFill = vec3(0.28, 0.20, 0.14) * max(0.0, n.y * 0.5 + 0.5);\n" +
-    "  vec3 accum = uAmbient * uAmbientStr + (skyFill + bounceFill) * 0.65;\n" +
+    "  // Warm/cool split hemisphere ambient — balanced so lamps & hero lantern carve real contrast\n" +
+    "  vec3 skyFill = vec3(0.28, 0.36, 0.48) * max(0.0, -n.y * 0.5 + 0.5);\n" +
+    "  vec3 bounceFill = vec3(0.24, 0.17, 0.12) * max(0.0, n.y * 0.5 + 0.5);\n" +
+    "  vec3 accum = uAmbient * (uAmbientStr * 0.62) + (skyFill + bounceFill) * 0.34;\n" +
     "  vec3 sunDir = normalize(vec3(-0.22, -0.55, 0.80));\n" +
     "  float sunNdl = max(0.0, dot(n, sunDir));\n" +
-    "  accum += vec3(0.48, 0.50, 0.55) * (0.38 + 0.62 * sunNdl);\n" +
+    "  accum += vec3(0.24, 0.27, 0.33) * (0.35 + 0.65 * sunNdl);\n" +
     "  vec3 specAccum = vec3(0.0);\n" +
     "  for (int i = 0; i < 8; i++) {\n" +
     "    if (i >= uLightCount) break;\n" +
@@ -67,12 +67,12 @@
     "    float att = clamp(1.0 - dist / rad, 0.0, 1.0);\n" +
     "    att = att * att;\n" +
     "    vec3 ld = toL / max(1.0, dist);\n" +
-    "    float ndl = max(0.14, dot(n, ld));\n" +
+    "    float ndl = max(0.18, dot(n, ld));\n" +
     "    vec3 lc = uLightCol[i].rgb * uLightCol[i].a;\n" +
-    "    accum += lc * att * ndl * 1.28;\n" +
+    "    accum += lc * att * ndl * 1.92;\n" +
     "    vec3 hv = normalize(ld + vec3(0.0, 0.0, 1.0));\n" +
     "    float sp = pow(max(0.0, dot(n, hv)), 22.0);\n" +
-    "    specAccum += lc * att * sp * 0.36;\n" +
+    "    specAccum += lc * att * sp * 0.55;\n" +
     "  }\n" +
     "  // Subtle centered floor AO beneath actors (single clean directional shadow comes from drawProjectedShadow)\n" +
     "  float shMask = 1.0;\n" +
@@ -85,7 +85,7 @@
     "    float ell = length(vec2(off.x / max(12.0, ca.z * 1.05 * scA), off.y / max(6.0, ca.z * 0.36 * scA)));\n" +
     "    shMask = min(shMask, mix(0.76, 1.0, smoothstep(0.35, 1.08, ell)));\n" +
     "  }\n" +
-    "  vec3 lit = base.rgb * clamp(accum, vec3(0.26), vec3(1.58)) * ao * shMask + specAccum;\n" +
+    "  vec3 lit = base.rgb * clamp(accum, vec3(0.25), vec3(1.78)) * ao * shMask + specAccum;\n" +
     "  // Subtle north-wall atmospheric depth haze (Octopath HD-2D feel)\n" +
     "  float haze = smoothstep(0.34, 0.0, pUv.y) * 0.16;\n" +
     "  lit = mix(lit, mix(uAmbient, vec3(0.62, 0.72, 0.85), 0.35), haze);\n" +
@@ -176,8 +176,20 @@
       }
     }
 
+    var MAX_TEX = 48;
     function getTex(key, img, isNormal) {
-      if (texCache.has(key)) return texCache.get(key);
+      if (texCache.has(key)) {
+        var hit = texCache.get(key);
+        texCache.delete(key);
+        texCache.set(key, hit);
+        return hit;
+      }
+      while (texCache.size >= MAX_TEX) {
+        var oldestKey = texCache.keys().next().value;
+        var oldestTex = texCache.get(oldestKey);
+        texCache.delete(oldestKey);
+        if (oldestTex && gl && gl.deleteTexture) gl.deleteTexture(oldestTex);
+      }
       var tex = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -210,13 +222,14 @@
       // Hero dynamic light (warms up on slash, blazes cyan on Blink!)
       if (g) {
         var blinkHot = (g.blinkFlashT || 0) > 0 || Boolean(g.blinkAiming);
+        var slashHot = (g.slashT || 0) > 0;
         list.push({
           x: g.px || 960,
           y: g.py || 620,
           z: (g.pz || 0) + 64,
-          radius: blinkHot ? 520 : 340,
+          radius: blinkHot ? 580 : (slashHot ? 460 : 420),
           color: blinkHot ? "#38bdf8" : "#fde68a",
-          intensity: blinkHot ? 1.55 : 0.72,
+          intensity: blinkHot ? 1.85 : (slashHot ? 1.45 : 1.08),
         });
         // Add strongest active shockwave or projectile flash as 8th light
         if (list.length < 8 && g.shocks && g.shocks.length > 0) {
@@ -302,7 +315,7 @@
       gl.uniform4fv(uniforms.uLightCol, colArr);
       gl.uniform1i(uniforms.uCasterCount, cCount);
       gl.uniform4fv(uniforms.uCasterPos, casterArr);
-      gl.uniform1f(uniforms.uVignette, 0.22);
+      gl.uniform1f(uniforms.uVignette, 0.30);
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.bindVertexArray(null);
@@ -383,12 +396,21 @@
       for (var i = 0; i < roomMap.lights.length; i += 1) {
         var l = roomMap.lights[i];
         var flk = l.flicker ? (0.86 + 0.14 * Math.sin((timeSec || 0) * 7.2 + i * 2.3)) : 1.0;
-        var rad = Math.max(60, (l.radius || 420) * 0.34) * sc * (0.95 + 0.05 * flk);
+        var rad = Math.max(70, (l.radius || l.r || 420) * 0.38) * sc * (0.95 + 0.05 * flk);
         var lx = WX(l.x), ly = WY(l.y);
         var stamp = A.sprites && A.sprites.getGlowStamp ? A.sprites.getGlowStamp(l.color || "#f59e0b") : null;
         if (stamp) {
-          ctx.globalAlpha = Math.min(0.32, (l.intensity || 1) * 0.18 * flk);
+          ctx.globalAlpha = Math.min(0.42, (l.intensity || 1) * 0.24 * flk);
           ctx.drawImage(stamp, lx - rad, ly - rad, rad * 2, rad * 2);
+        }
+      }
+      var gNow = A.engine && A.engine.state;
+      if (gNow && ((gNow.blinkFlashT || 0) > 0 || gNow.blinkAiming)) {
+        var hStamp = A.sprites && A.sprites.getGlowStamp ? A.sprites.getGlowStamp("#38bdf8") : null;
+        if (hStamp) {
+          var hRad = 190 * sc;
+          ctx.globalAlpha = 0.30;
+          ctx.drawImage(hStamp, WX(gNow.px || 960) - hRad, WY(gNow.py || 620) - hRad, hRad * 2, hRad * 2);
         }
       }
       ctx.restore();

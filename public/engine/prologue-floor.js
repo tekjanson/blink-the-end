@@ -45,31 +45,39 @@
       g.prologueTinTaken = false;
       g.prologueArthurMet = false;
       g.prologueSlowMoDone = false;
+      g.prologueCommonSeen = false;
+      g.prologueHarborSeen = false;
+      g.prologueStationSeen = false;
       g.coachSlowMo = null;
       if (ctx.initBgMotes) ctx.initBgMotes();
 
       var defs = [
-        { x: 1, arch: "oak_home", doors: 2, type: ROOM_START, label: "OAK STREET HOME" },
-        { x: 2, arch: "oak_avenue", doors: 10, type: ROOM_COMBAT, label: "OAK STREET AVENUE" },
-        { x: 3, arch: "charles_bridge", doors: 10, type: ROOM_COMBAT, label: "CHARLES RIVER FOOTBRIDGE" },
-        { x: 4, arch: "tower_gate", doors: 8, type: ROOM_START, label: "STEWARD TOWER GATE" },
+        { x: 1, y: 2, arch: "oak_home", type: ROOM_START, label: "OAK STREET HOME" },
+        { x: 2, y: 2, arch: "oak_avenue", type: ROOM_COMBAT, label: "OAK STREET AVENUE" },
+        { x: 3, y: 2, arch: "charles_bridge", type: ROOM_COMBAT, label: "CHARLES RIVER FOOTBRIDGE" },
+        { x: 4, y: 2, arch: "tower_gate", type: ROOM_START, label: "STEWARD TOWER GATE" },
       ];
       if (g.exploreBoston) {
-        // Two adjoining blocks make a loop off the direct route, never a dead end.
         var west = 1 + ((seed >>> 0) % 2);
-        defs[west - 1].doors |= 1;
-        defs[west].doors |= 1;
-        defs.push({ x: west, y: 1, arch: "beacon_hill", doors: 6, type: ROOM_START, label: "BEACON HILL" },
-          { x: west + 1, y: 1, arch: "state_house", doors: 12, type: ROOM_START, label: "MASSACHUSETTS STATE HOUSE" });
+        var east = 5 + (((seed >>> 1) >>> 0) % 2);
+        defs.push(
+          { x: west, y: 1, arch: "beacon_hill", type: ROOM_START, label: "BEACON HILL" },
+          { x: west + 1, y: 1, arch: "state_house", type: ROOM_START, label: "MASSACHUSETTS STATE HOUSE" },
+          { x: 5, y: 2, arch: "back_bay", type: ROOM_COMBAT, label: "BACK BAY BOULEVARD" },
+          { x: 6, y: 2, arch: "boston_common", type: ROOM_START, label: "BOSTON COMMON" },
+          { x: 7, y: 2, arch: "harborwalk", type: ROOM_START, label: "BOSTON HARBORWALK" },
+          { x: east, y: 3, arch: "south_station", type: ROOM_COMBAT, label: "SOUTH STATION CONCOURSE" },
+          { x: east + 1, y: 3, arch: "seaport_market", type: ROOM_START, label: "SEAPORT SALVAGE ROW" }
+        );
       }
       g.roomCount = defs.length;
       for (var i = 0; i < defs.length; i += 1) {
         var d = defs[i];
-        var rm = g.rooms3d[0][d.y || 2][d.x];
+        var rm = g.rooms3d[0][d.y][d.x];
         rm.exists = true;
         rm.layer = 0;
         rm.type = d.type;
-        rm.doors = d.doors;
+        rm.doors = 0;
         rm.archetype = d.arch;
         rm.isPrologue = true;
         rm.prologueLabel = d.label;
@@ -78,6 +86,15 @@
         rm.visited = (i === 0);
         rm.plats = []; rm.ramps = []; rm.gaps = []; rm.pads = []; rm.skyAnchors = [];
         rm.pillars = [];
+      }
+      for (var j = 0; j < defs.length; j += 1) {
+        var dr = defs[j], cur = g.rooms3d[0][dr.y][dr.x];
+        var mask = 0;
+        if (dr.y > 0 && g.rooms3d[0][dr.y - 1][dr.x].exists) mask |= 1;
+        if (dr.x < 8 && g.rooms3d[0][dr.y][dr.x + 1].exists) mask |= 2;
+        if (dr.y < 8 && g.rooms3d[0][dr.y + 1][dr.x].exists) mask |= 4;
+        if (dr.x > 0 && g.rooms3d[0][dr.y][dr.x - 1].exists) mask |= 8;
+        cur.doors = mask;
       }
 
       g.roomX = 1;
@@ -126,6 +143,41 @@
         ctx.setBanner("CHARLES RIVER FOOTBRIDGE", 2.4);
       } else if (rm.archetype === "tower_gate") {
         ctx.setBanner("STEWARD TOWER — FRONT GATE", 2.4);
+      } else if (rm.archetype === "back_bay") {
+        ctx.spawnCrate(740, 510, CRATE_GOLD, false);
+        ctx.spawnCrate(1180, 610, CRATE_GOLD, false);
+        var e3 = ctx.spawnEnemy(0, 1340, 540);
+        if (e3) { e3.maxHp = 30; e3.hp = 30; e3.dmg = 4; e3.speed = 90; }
+        ctx.setBanner("BACK BAY BOULEVARD", 2.2);
+      } else if (rm.archetype === "boston_common") {
+        ctx.spawnCrate(820, 480, CRATE_GOLD, false);
+        ctx.spawnCrate(1140, 590, CRATE_GOLD, false);
+        ctx.setBanner("BOSTON COMMON", 2.2);
+        if (!g.prologueCommonSeen) {
+          g.prologueCommonSeen = true;
+          triggerPrologueBark("MARCY", "The quiet park", "Wild grass over the brick paths. Not a single siren—just wind through the oaks.", "#86efac", 5.8);
+        }
+      } else if (rm.archetype === "harborwalk") {
+        ctx.spawnCrate(760, 520, CRATE_GOLD, false);
+        ctx.spawnCrate(1060, 580, CRATE_GOLD, false);
+        ctx.setBanner("BOSTON HARBORWALK", 2.2);
+        if (!g.prologueHarborSeen) {
+          g.prologueHarborSeen = true;
+          triggerPrologueBark("MARCY", "East to the sea", "Dark ferries rocking on dead moorings. If we're going to find anyone, it's up that tower.", "#7dd3fc", 6.0);
+        }
+      } else if (rm.archetype === "south_station") {
+        ctx.spawnCrate(820, 520, CRATE_GOLD, false);
+        var e4 = ctx.spawnEnemy(0, 1260, 540);
+        if (e4) { e4.maxHp = 32; e4.hp = 32; e4.dmg = 4; e4.speed = 88; }
+        ctx.setBanner("SOUTH STATION CONCOURSE", 2.2);
+        if (!g.prologueStationSeen) {
+          g.prologueStationSeen = true;
+          triggerPrologueBark("MARCY", "Frozen departures", "Every track board stopped on the same autumn evening. Somebody left the emergency lamps running.", "#fde68a", 6.0);
+        }
+      } else if (rm.archetype === "seaport_market") {
+        ctx.spawnCrate(780, 520, CRATE_GOLD, false);
+        ctx.spawnCrate(1180, 560, CRATE_GOLD, false);
+        ctx.setBanner("SEAPORT SALVAGE ROW", 2.2);
       }
       rm.cleared = true;
       rm.spawned = true;
