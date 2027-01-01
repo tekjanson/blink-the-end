@@ -1,0 +1,26 @@
+{
+  "id": "f1-courtyard",
+  "label": "Floor 1 \u00b7 Stalled Courtyards (Modular Kit)",
+  "floorNum": 1,
+  "files": {
+    "floor-brick": "floor-brick.webp",
+    "floor-asphalt": "floor-asphalt.webp",
+    "wall-north-seg": "wall-north-seg.png",
+    "wall-north-arch-open": "wall-north-arch-open.png",
+    "wall-north-arch-sealed": "wall-north-arch-sealed.png",
+    "wall-side-seg": "wall-side-seg.png",
+    "wall-side-arch-open": "wall-side-arch-open.png",
+    "wall-south-cap": "wall-south-cap.png",
+    "prop-pillar-brick": "prop-pillar-brick.png",
+    "prop-jersey-barrier": "prop-jersey-barrier.png",
+    "prop-salvage-crate": "prop-salvage-crate.png",
+    "prop-fuel-drum": "prop-fuel-drum.png",
+    "prop-lamp-post": "prop-lamp-post.png",
+    "decal-grate": "decal-grate.png",
+    "decal-puddle": "decal-puddle.png",
+    "decal-leaves": "decal-leaves.png",
+    "prop-market-stall": "prop-market-stall.png",
+    "prop-triage-bay": "prop-triage-bay.png",
+    "prop-relay-conduit": "prop-relay-conduit.png"
+  }
+}

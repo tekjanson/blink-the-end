@@ -256,8 +256,10 @@
     rc.bossRef = null; rc.pex = renderPx; rc.pey = renderPy;
     rc.renderPx = renderPx; rc.renderPy = renderPy; rc.renderPz = renderPz;
     rc.rigAtlas = rigAtlas; rc.cardAtlas = cardAtlas;
+    const isModularActive = Boolean(A._b2eModularRoomActive && root.B2eModularRoom);
     rc.ROOM_W = activeRoomW; rc.ROOM_H = activeRoomH;
-    rc.isVisionActive = isVisionActive;
+    rc.isVisionActive = isVisionActive || isModularActive;
+    rc.A = A;
 
     // World-space viewport clip
     A.ctx.save();
@@ -283,13 +285,14 @@
         }
       };
       if (rm.type === ROOM_SHOP) {
-        drawCenterpiece("prop-salvage-stall", activeRoomW * 0.5, activeRoomH * 0.5, 178, "#eab308", A.formatInteractText("[A] SALVAGE CART"), 118);
+        if (!A._b2eModularRoomActive) drawCenterpiece("prop-salvage-stall", activeRoomW * 0.5, activeRoomH * 0.5, 178, "#eab308", A.formatInteractText("[A] SALVAGE CART"), 118);
+        else A.drawGlowOn(A.ctx, WX(activeRoomW * 0.5), WY(565), 110 * sc, "#eab308", 0.24);
       } else if (rm.type === ROOM_FORGE) {
         drawCenterpiece("prop-arthur-bench", activeRoomW * 0.5, activeRoomH * 0.5, 172, "#d97706", A.formatInteractText("[A] ARTHUR'S BENCH"), 112);
       } else if (rm.type === ROOM_SHRINE && !rm.rewardTaken && !rm.shrineActive) {
         drawCenterpiece("prop-shrine", activeRoomW * 0.5, activeRoomH * 0.5, 152, "#c084fc", "CHALLENGE SHRINE", 112);
       } else if (rm.type === ROOM_HEAL) {
-        const hx = WX(activeRoomW * 0.5), hy = WY(activeRoomH * 0.5);
+        const hx = WX(activeRoomW * 0.5), hy = WY(A._b2eModularRoomActive ? 565 : activeRoomH * 0.5);
         const active = !rm.rewardTaken;
         if (active && (rm.healStandT || 0) > 0.01) {
           const pct = Math.min(1, rm.healStandT / 0.85);
@@ -300,7 +303,11 @@
         }
         A.ctx.save();
         if (!active) A.ctx.globalAlpha = 0.62;
-        drawCenterpiece("prop-clinic-kiosk", activeRoomW * 0.5, activeRoomH * 0.5, 128, active ? "#34d399" : "#475569", A.formatInteractText(active ? (g.hp < g.maxHp ? "[A] CLINIC KIOSK" : "[A] +10 SHIELD") : "KIOSK OFFLINE"), 128);
+        if (!A._b2eModularRoomActive) {
+          drawCenterpiece("prop-clinic-kiosk", activeRoomW * 0.5, activeRoomH * 0.5, 128, active ? "#34d399" : "#475569", A.formatInteractText(active ? (g.hp < g.maxHp ? "[A] CLINIC KIOSK" : "[A] +10 SHIELD") : "KIOSK OFFLINE"), 128);
+        } else {
+          A.drawGlowOn(A.ctx, hx, hy, 105 * sc, active ? "#34d399" : "#475569", active ? 0.24 : 0.12);
+        }
         A.ctx.restore();
       }
       if (rm.bossDrop && rm.bossDrop.active && !rm.bossDrop.claimed) {
@@ -322,6 +329,17 @@
         A.ctx.beginPath(); A.ctx.ellipse(shxP, shyP + 26 * sc, 32 * sc * altScale, 9 * sc * altScale, 0, 0, Math.PI * 2); A.ctx.fill();
       }
     };
+
+    if (isModularActive) {
+      A.ctx.fillStyle = "#080c16";
+      A.ctx.fillRect(0, wy0, W, vh);
+      root.B2eModularRoom.drawModularBg(A.ctx, rc, A._b2eModularRoomActive);
+      drawLivingBg(L, g, wy0, sxScale, syScale);
+      if (g.blinkAiming) { A.ctx.fillStyle = "rgba(8,24,44,0.42)"; A.ctx.fillRect(0, wy0, W, vh); }
+      drawRoomCenterpiecesAndShadow();
+      for (const sw of g.shocks) { A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), sw.r * sxScale, sw.color, 0.9, 14 * sc); A.drawRingOn(A.ctx, WX(sw.x), WY(sw.y), (sw.r - 4) * sxScale, "#fff", 0.72, 4 * sc); }
+      return;
+    }
 
     if (isVisionActive) {
       // Vision HD-2D / 2.75D: paint lit room FIRST at native 1920x1080 bounds (zero old-floor overhang!)

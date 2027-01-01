@@ -6,10 +6,14 @@
   function renderWorldPlatforms(rc) {
     const { g, L, W, H, wy0, rm, biome, sc, sxScale, syScale, WX, WY, P3, depthItems, getBoxScreenBounds, drawBoxShadow, drawQuadTex, drawFacetedBox3D, drawFacetedGem3D, rigAtlas } = rc;
     let orderSeq = rc.orderSeq;
+    const isModRoom = Boolean(A._b2eModularRoomActive && root.B2eModularRoom);
+    if (isModRoom) {
+      orderSeq = root.B2eModularRoom.pushModularProps(rc, A._b2eModularRoomActive, depthItems, orderSeq);
+    }
     // Experimental Vision HD-2D painted elevated platform cutouts (Vision-native sandbox rooms only)
-    const visionPlatsDrawn = (A._abVisionRoomMode === "vision-hd2d" && rm && rm.visionMap && A.abVisionRoom && A.abVisionRoom.drawVisionPlatforms)
+    const visionPlatsDrawn = isModRoom || ((A._abVisionRoomMode === "vision-hd2d" && rm && rm.visionMap && A.abVisionRoom && A.abVisionRoom.drawVisionPlatforms)
       ? A.abVisionRoom.drawVisionPlatforms(rc)
-      : false;
+      : false);
     // Elevated Solid & Floating 2D Architectural Platforms (pre-baked biome textures + hover thrusters)
     for (const pl of (visionPlatsDrawn ? [] : rm.plats)) {
       const zBase = pl.floating ? Math.max(0, pl.z - (pl.thick || 26)) : 0;
@@ -375,6 +379,28 @@
         sxMin: cx - s * 0.5, sxMax: cx + s * 0.5, syMin: cy - s * 0.5, syMax: cy + s * 0.5, order: orderSeq++,
         draw: () => {
           const pack = (biome && biome.pack) || (A.worldAtmo ? A.worldAtmo.packForFloor(g.floorNum) : "courtyard");
+          if (isModRoom && root.B2eModularRoom.getKitImage) {
+            const mkKey = c.kind === CRATE_GOLD ? "prop-salvage-crate" : "prop-fuel-drum";
+            const mkImg = root.B2eModularRoom.getKitImage("f1-courtyard", mkKey);
+            if (mkImg) {
+              A.ctx.save();
+              A.ctx.fillStyle = "rgba(8,10,16,0.42)";
+              A.ctx.beginPath(); A.ctx.ellipse(cx, cy + 12 * sc, s * 0.42, 9 * sc, 0, 0, Math.PI * 2); A.ctx.fill();
+              const fastB = c.kind !== CRATE_GOLD && c.fuseT > 0 && Math.sin(g.time * (c.fuseT < 0.6 ? 34 : 16)) > 0.25;
+              if (c.hitFlash > 0 || fastB) A.ctx.filter = "brightness(2.2)";
+              const ma = (mkImg.naturalHeight || 1) / Math.max(1, mkImg.naturalWidth || 1);
+              const mdw = c.kind === CRATE_GOLD ? s * 1.15 : s * 0.78;
+              const mdh = mdw * ma;
+              A.ctx.drawImage(mkImg, cx - mdw * 0.5, cy - mdh * 0.80, mdw, mdh);
+              if (c.kind !== CRATE_GOLD && c.fuseT > 0) {
+                A.ctx.filter = "none"; A.ctx.font = `900 ${Math.max(11, Math.round(14 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+                A.ctx.textAlign = "center"; A.ctx.fillStyle = c.fuseT < 0.6 ? "#fecaca" : "#fde047";
+                A.ctx.fillText(c.fuseT.toFixed(1) + "s", cx, cy - s * 0.92);
+              }
+              A.ctx.restore();
+              return;
+            }
+          }
           if (c.kind === CRATE_GOLD && A.worldBookProps && A.worldBookProps.drawBookSalvageCrate) {
             A.worldBookProps.drawBookSalvageCrate(A.ctx, cx, cy, s, sc, pack, c.hitFlash, biome && biome.crateTag);
             return;

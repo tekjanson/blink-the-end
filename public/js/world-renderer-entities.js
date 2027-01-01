@@ -432,7 +432,7 @@
     if (A.abRoomBuilder && A.abRoomBuilder.pushBookProps) {
       orderSeq = A.abRoomBuilder.pushBookProps(rc, depthItems, orderSeq);
     }
-    if (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.pushVisionWorldItems) {
+    if (!A._b2eModularRoomActive && A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.pushVisionWorldItems) {
       orderSeq = A.abVisionRoom.pushVisionWorldItems(rc, depthItems, orderSeq);
     }
     if (A.abP2pCoop && A.abP2pCoop.pushRemotePeers) {

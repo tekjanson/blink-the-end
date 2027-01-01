@@ -1,0 +1,438 @@
+(function (root, factory) {
+  "use strict";
+  var api = factory(root);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.B2eModularRoom = api;
+})(typeof globalThis !== "undefined" ? globalThis : (typeof window !== "undefined" ? window : this), function (root) {
+  "use strict";
+
+  // WebView 74 safe: strict ES5 syntax (var/function only).
+  // B2E Engine — Reusable Modular Multi-Noise Autotile Room Renderer (Option C Hybrid)
+  // Pre-bakes multi-noise floor blending, decals, AO seams, and physically accurate
+  // perimeter walls + open/closed archways matching rm.doors onto a cached offscreen
+  // canvas (LRU bounded), paired with exact 160x90 collisionGrid + Y-sorted painted props.
+
+  var ROOM_W = 1920;
+  var ROOM_H = 1080;
+  var GRID_W = 160;
+  var GRID_H = 90;
+  var CELL_SZ = 12;
+  var WALK_BOUNDS = { minX: 108, maxX: 1812, minY: 152, maxY: 984, roomW: ROOM_W, roomH: ROOM_H };
+  var MAX_CACHE = 12;
+
+  var kits = {};
+  var roomCache = {};
+  var cacheOrder = [];
+
+  function hash3(seed, x, y) {
+    var h = (seed | 0) ^ Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  }
+
+  function loadImage(url) {
+    return new Promise(function (resolve) {
+      if (typeof Image === "undefined") { resolve(null); return; }
+      var im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onload = function () { resolve(im); };
+      im.onerror = function () { resolve(null); };
+      im.src = url;
+    });
+  }
+
+  function loadKit(kitId, baseUrl) {
+    var id = kitId || "f1-courtyard";
+    if (kits[id] && kits[id].promise) return kits[id].promise;
+    var cleanBase = String(baseUrl || ("./assets/modular-rooms/" + id)).replace(/\/+$/, "");
+    var rec = { id: id, baseUrl: cleanBase, manifest: null, images: {}, ready: false, promise: null };
+    kits[id] = rec;
+
+    if (typeof fetch !== "function") {
+      rec.promise = Promise.resolve(rec);
+      return rec.promise;
+    }
+
+    rec.promise = fetch(cleanBase + "/kit.json").then(function (r) {
+      if (!r || !r.ok) return null;
+      return r.json();
+    }).then(function (man) {
+      if (!man || !man.files) return rec;
+      rec.manifest = man;
+      var keys = Object.keys(man.files);
+      var jobs = [];
+      for (var i = 0; i < keys.length; i += 1) {
+        (function (k) {
+          jobs.push(loadImage(cleanBase + "/" + man.files[k]).then(function (img) {
+            if (img) rec.images[k] = img;
+          }));
+        })(keys[i]);
+      }
+      return Promise.all(jobs).then(function () {
+        rec.ready = Boolean(rec.images["floor-brick"] && rec.images["wall-north-seg"]);
+        return rec;
+      });
+    }).catch(function () { return rec; });
+
+    return rec.promise;
+  }
+
+  function isReady(kitId) {
+    var rec = kits[kitId || "f1-courtyard"];
+    return Boolean(rec && rec.ready);
+  }
+
+  function getKitImage(kitId, key) {
+    var rec = kits[kitId || "f1-courtyard"];
+    return (rec && rec.images && rec.images[key]) ? rec.images[key] : null;
+  }
+
+  function markRect(data, x0, y0, x1, y1, val) {
+    var c0 = Math.max(0, Math.floor(x0 / CELL_SZ));
+    var c1 = Math.min(GRID_W - 1, Math.ceil(x1 / CELL_SZ));
+    var r0 = Math.max(0, Math.floor(y0 / CELL_SZ));
+    var r1 = Math.min(GRID_H - 1, Math.ceil(y1 / CELL_SZ));
+    var r, c;
+    for (r = r0; r <= r1; r += 1) {
+      for (c = c0; c <= c1; c += 1) data[r * GRID_W + c] = val;
+    }
+  }
+
+  function buildRoomLayout(rm, seed) {
+    var doors = (rm && typeof rm.doors === "number") ? rm.doors : 15;
+    var arch = (rm && rm.archetype) || "transit_plaza";
+    var rx = (rm && typeof rm.x === "number") ? rm.x : 4;
+    var ry = (rm && typeof rm.y === "number") ? rm.y : 4;
+    var rSeed = ((seed | 0) ^ Math.imul(rx + 3, 7919) ^ Math.imul(ry + 5, 104729)) | 0;
+    var data = new Uint8Array(GRID_W * GRID_H);
+    var i;
+    for (i = 0; i < data.length; i += 1) data[i] = 1;
+
+    // Solid outer perimeter walls
+    markRect(data, 0, 0, ROOM_W, WALK_BOUNDS.minY, 0);
+    markRect(data, 0, WALK_BOUNDS.maxY, ROOM_W, ROOM_H, 0);
+    markRect(data, 0, 0, WALK_BOUNDS.minX, ROOM_H, 0);
+    markRect(data, WALK_BOUNDS.maxX, 0, ROOM_W, ROOM_H, 0);
+
+    // Carve real open doorway apertures matching rm.doors
+    if (doors & 1) markRect(data, 850, 96, 1070, WALK_BOUNDS.minY + 12, 1);
+    if (doors & 4) markRect(data, 850, WALK_BOUNDS.maxY - 12, 1070, ROOM_H - 12, 1);
+    if (doors & 2) markRect(data, WALK_BOUNDS.maxX - 12, 460, ROOM_W - 12, 620, 1);
+    if (doors & 8) markRect(data, 12, 460, WALK_BOUNDS.minX + 12, 620, 1);
+
+    var props = [];
+    var pillars = [];
+    var lights = [];
+    var decals = [];
+
+    function addProp(key, x, y, drawW, drawH, solidW, solidH, lightCol, lightR) {
+      props.push({ key: key, x: x, y: y, w: drawW, h: drawH, solidW: solidW || 0, solidH: solidH || 0 });
+      if (solidW > 0 && solidH > 0) {
+        var px0 = x - solidW * 0.5, py0 = y - solidH * 0.5;
+        markRect(data, px0, py0, px0 + solidW, py0 + solidH, 0);
+        pillars.push({ x: px0, y: py0, w: solidW, h: solidH, height: 120, kind: key });
+      }
+      if (lightCol && lightR > 0) lights.push({ x: x, y: y - drawH * 0.55, r: lightR, color: lightCol });
+    }
+
+    // Subtle ground drainage grate & puddle placement
+    if (arch === "fuel_depot" || arch === "security_checkpoint" || arch === "transit_plaza") {
+      decals.push({ key: "decal-grate", x: 960 + (hash3(rSeed, 1, 2) - 0.5) * 140, y: 540 + (hash3(rSeed, 3, 4) - 0.5) * 110, w: 148, h: 112, alpha: 0.92 });
+    }
+    var pudCount = 2 + (hash3(rSeed, 5, 6) > 0.45 ? 1 : 0);
+    for (i = 0; i < pudCount; i += 1) {
+      var sideX = i % 2 === 0 ? (260 + hash3(rSeed, i, 11) * 320) : (1340 + hash3(rSeed, i, 13) * 320);
+      var sideY = i < 2 ? (740 + hash3(rSeed, i, 17) * 140) : (260 + hash3(rSeed, i, 19) * 140);
+      decals.push({ key: "decal-puddle", x: sideX, y: sideY, w: 185 + hash3(rSeed, i, 23) * 65, h: 112, alpha: 0.76 });
+    }
+    // Natural drifted autumn leaf clusters near wall seams
+    var leafSpots = [
+      [210, 210], [1705, 220], [220, 915], [1690, 905],
+      [620, 200], [1295, 205], [580, 935], [1335, 925],
+    ];
+    for (i = 0; i < leafSpots.length; i += 1) {
+      if (hash3(rSeed, i, 31) > 0.25) {
+        decals.push({ key: "decal-leaves", x: leafSpots[i][0] + (hash3(rSeed, i, 37) - 0.5) * 55, y: leafSpots[i][1] + (hash3(rSeed, i, 41) - 0.5) * 28, w: 155, h: 110, alpha: 0.92 });
+      }
+    }
+
+    // Archetype-driven architectural props matching real room purpose!
+    if (arch === "salvage_market") {
+      addProp("prop-market-stall", 960, 565, 340, 290, 210, 74, "#f59e0b", 280);
+      addProp("prop-lamp-post", 680, 505, 86, 175, 28, 26, "#fbbf24", 240);
+      addProp("prop-lamp-post", 1240, 505, 86, 175, 28, 26, "#fbbf24", 240);
+    } else if (arch === "triage_bay") {
+      addProp("prop-triage-bay", 960, 565, 280, 268, 170, 72, "#34d399", 270);
+      addProp("prop-jersey-barrier", 680, 620, 150, 76, 128, 34);
+      addProp("prop-jersey-barrier", 1240, 620, 150, 76, 128, 34);
+    } else if (arch === "relay_substation") {
+      addProp("prop-relay-conduit", 960, 595, 172, 248, 88, 54, "#38bdf8", 300);
+      addProp("prop-pillar-brick", 560, 560, 104, 184, 78, 56);
+      addProp("prop-pillar-brick", 1360, 560, 104, 184, 78, 56);
+      addProp("prop-jersey-barrier", 680, 610, 148, 74, 126, 32);
+      addProp("prop-jersey-barrier", 1240, 610, 148, 74, 126, 32);
+      addProp("prop-lamp-post", 290, 290, 84, 172, 28, 26, "#fbbf24", 220);
+      addProp("prop-lamp-post", 1630, 290, 84, 172, 28, 26, "#fbbf24", 220);
+    } else if (arch === "relic_alcove") {
+      addProp("prop-pillar-brick", 620, 460, 104, 184, 78, 56);
+      addProp("prop-pillar-brick", 1300, 460, 104, 184, 78, 56);
+      addProp("prop-lamp-post", 620, 740, 84, 172, 28, 26, "#fbbf24", 230);
+      addProp("prop-lamp-post", 1300, 740, 84, 172, 28, 26, "#fbbf24", 230);
+    } else if (arch === "fuel_depot" || arch === "security_checkpoint" || arch === "archive_study") {
+      var flip = hash3(rSeed, 7, 9) > 0.5 ? 1 : -1;
+      addProp("prop-pillar-brick", 520, flip > 0 ? 540 : 620, 104, 184, 78, 56);
+      addProp("prop-jersey-barrier", 730, flip > 0 ? 600 : 535, 146, 74, 124, 32);
+      addProp("prop-pillar-brick", 1400, flip > 0 ? 620 : 540, 104, 184, 78, 56);
+      if (arch === "fuel_depot") {
+        addProp("prop-jersey-barrier", 1185, flip > 0 ? 545 : 590, 146, 74, 124, 32);
+      }
+      addProp("prop-lamp-post", 310, 300, 84, 172, 28, 26, "#fbbf24", 230);
+      addProp("prop-lamp-post", 1610, 790, 84, 172, 28, 26, "#fbbf24", 230);
+    } else {
+      // transit_plaza (Start Courtyard) — clean open focal arena with corner brick cover & vintage lamps
+      addProp("prop-pillar-brick", 460, 410, 104, 184, 76, 54);
+      addProp("prop-pillar-brick", 1460, 720, 104, 184, 76, 54);
+      addProp("prop-lamp-post", 1590, 290, 84, 172, 28, 26, "#fbbf24", 240);
+      addProp("prop-lamp-post", 330, 820, 84, 172, 28, 26, "#fbbf24", 240);
+    }
+
+    // Active door lantern light pools
+    if (doors & 1) lights.push({ x: 960, y: 175, r: 210, color: "#fbbf24" });
+    if (doors & 2) lights.push({ x: 1785, y: 540, r: 195, color: "#fbbf24" });
+    if (doors & 8) lights.push({ x: 135, y: 540, r: 195, color: "#fbbf24" });
+    if (doors & 4) lights.push({ x: 960, y: 955, r: 185, color: "#fbbf24" });
+
+    return {
+      archetype: arch,
+      doors: doors,
+      grid: { width: GRID_W, height: GRID_H, cellSize: CELL_SZ, data: data },
+      walkBounds: WALK_BOUNDS,
+      props: props,
+      pillars: pillars,
+      decals: decals,
+      lights: lights,
+      southDoors: Boolean(doors & 4),
+    };
+  }
+
+  function bakeFloorAndWalls(rec, layout, seed, isOpen) {
+    if (typeof document === "undefined") return null;
+    var cv = document.createElement("canvas");
+    cv.width = ROOM_W;
+    cv.height = ROOM_H;
+    var ctx = cv.getContext("2d");
+    var imgs = rec.images;
+    var brick = imgs["floor-brick"];
+    var asphalt = imgs["floor-asphalt"];
+
+    // 1. Base herringbone brick tile fill
+    if (brick) {
+      var pat = ctx.createPattern(brick, "repeat");
+      if (pat) { ctx.fillStyle = pat; ctx.fillRect(0, 0, ROOM_W, ROOM_H); }
+    } else {
+      ctx.fillStyle = "#5b3b30"; ctx.fillRect(0, 0, ROOM_W, ROOM_H);
+    }
+
+    // 2. Minecraft-style multi-noise asphalt patches blended organically
+    if (asphalt) {
+      var wg = root.B2eWorldGrammar;
+      var bias = layout.archetype === "fuel_depot" ? 0.44 : (layout.archetype === "security_checkpoint" ? 0.48 : 0.56);
+      var patchCv = document.createElement("canvas");
+      patchCv.width = 160; patchCv.height = 90;
+      var pCtx = patchCv.getContext("2d");
+      var patA = ctx.createPattern(asphalt, "repeat");
+      var rx, ry, n;
+      for (ry = 0; ry < 90; ry += 3) {
+        for (rx = 0; rx < 160; rx += 3) {
+          n = wg && wg.sampleNoise2d ? wg.sampleNoise2d((seed | 0) + 91, rx * 0.14, ry * 0.14, 2.2) : hash3(seed, rx, ry);
+          var a = Math.max(0, Math.min(1, (n - bias) * 3.8));
+          if (a > 0.04) {
+            pCtx.fillStyle = "rgba(255,255,255," + a.toFixed(2) + ")";
+            pCtx.fillRect(rx, ry, 4, 4);
+          }
+        }
+      }
+      var maskCv = document.createElement("canvas");
+      maskCv.width = ROOM_W; maskCv.height = ROOM_H;
+      var mCtx = maskCv.getContext("2d");
+      if (patA) { mCtx.fillStyle = patA; mCtx.fillRect(0, 0, ROOM_W, ROOM_H); }
+      mCtx.globalCompositeOperation = "destination-in";
+      mCtx.drawImage(patchCv, 0, 0, ROOM_W, ROOM_H);
+      ctx.drawImage(maskCv, 0, 0);
+    }
+
+    // 3. Stamp flat floor decals (grates, puddles, drifted autumn leaves)
+    for (var di = 0; di < layout.decals.length; di += 1) {
+      var dec = layout.decals[di];
+      var dImg = imgs[dec.key];
+      if (!dImg) continue;
+      ctx.save();
+      ctx.globalAlpha = dec.alpha || 0.9;
+      ctx.drawImage(dImg, dec.x - dec.w * 0.5, dec.y - dec.h * 0.5, dec.w, dec.h);
+      ctx.restore();
+    }
+
+    // 4. Heavy wall-to-floor ambient occlusion gradient so walls sit solidly into the brick
+    var gN = ctx.createLinearGradient(0, 146, 0, 206); gN.addColorStop(0, "rgba(8,10,16,0.58)"); gN.addColorStop(1, "rgba(8,10,16,0)");
+    ctx.fillStyle = gN; ctx.fillRect(0, 146, ROOM_W, 60);
+    var gW = ctx.createLinearGradient(98, 0, 152, 0); gW.addColorStop(0, "rgba(8,10,16,0.50)"); gW.addColorStop(1, "rgba(8,10,16,0)");
+    ctx.fillStyle = gW; ctx.fillRect(98, 146, 54, ROOM_H - 146);
+    var gE = ctx.createLinearGradient(ROOM_W - 98, 0, ROOM_W - 152, 0); gE.addColorStop(0, "rgba(8,10,16,0.50)"); gE.addColorStop(1, "rgba(8,10,16,0)");
+    ctx.fillStyle = gE; ctx.fillRect(ROOM_W - 152, 146, 54, ROOM_H - 146);
+
+    // 5. North perimeter wall + real open/sealed archway matching rm.doors & 1
+    var wN = imgs["wall-north-seg"];
+    if (wN) {
+      var segW = 280;
+      for (var nx = 0; nx < ROOM_W; nx += segW) {
+        ctx.drawImage(wN, nx, 0, Math.min(segW + 4, ROOM_W - nx), 156);
+      }
+    } else {
+      ctx.fillStyle = "#5c342b"; ctx.fillRect(0, 0, ROOM_W, 152);
+    }
+    if (layout.doors & 1) {
+      var nArch = imgs[isOpen ? "wall-north-arch-open" : "wall-north-arch-sealed"] || imgs["wall-north-arch-open"];
+      if (nArch) ctx.drawImage(nArch, 822, 0, 276, 162);
+    }
+
+    // 6. West & East perimeter walls + real side archway openings matching rm.doors & 8 / 2
+    var wS = imgs["wall-side-seg"];
+    var wSA = imgs["wall-side-arch-open"];
+    if (wS) {
+      for (var wy = 0; wy < ROOM_H; wy += 240) {
+        ctx.drawImage(wS, 0, wy, 108, 246);
+        ctx.save(); ctx.translate(ROOM_W, wy); ctx.scale(-1, 1); ctx.drawImage(wS, 0, 0, 108, 246); ctx.restore();
+      }
+    }
+    if ((layout.doors & 8) && wSA) {
+      ctx.save(); ctx.translate(128, 420); ctx.scale(-1, 1); ctx.drawImage(wSA, 0, 0, 128, 240); ctx.restore();
+    }
+    if ((layout.doors & 2) && wSA) {
+      ctx.drawImage(wSA, ROOM_W - 128, 420, 128, 240);
+    }
+
+    // 7. Subtle warm floor light pools under open archways & lamps (baked ambient)
+    ctx.save();
+    for (var li = 0; li < layout.lights.length; li += 1) {
+      var lt = layout.lights[li];
+      var rg = ctx.createRadialGradient(lt.x, Math.min(960, lt.y + 40), 4, lt.x, Math.min(960, lt.y + 40), lt.r);
+      rg.addColorStop(0, lt.color === "#38bdf8" ? "rgba(56,189,248,0.22)" : (lt.color === "#34d399" ? "rgba(52,211,153,0.24)" : "rgba(251,191,36,0.22)"));
+      rg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(lt.x, Math.min(960, lt.y + 40), lt.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    return cv;
+  }
+
+  function getOrBakeRoom(kitId, rm, g, opts) {
+    var id = kitId || "f1-courtyard";
+    var rec = kits[id];
+    if (!rec || !rec.ready) return null;
+    var isOpen = opts && opts.doorsOpen !== undefined ? Boolean(opts.doorsOpen) : Boolean(rm.cleared);
+    var seed = (g && g.seed) || 1337;
+    var key = id + ":" + ((g && g.floorNum) || 1) + ":" + ((g && g.roomZ) || 0) + ":" + (rm.x || 0) + ":" + (rm.y || 0) + ":" + (rm.type || 0) + ":" + (rm.archetype || "") + ":" + (rm.doors || 0) + ":" + (isOpen ? 1 : 0);
+    if (roomCache[key]) return roomCache[key];
+
+    var layout = buildRoomLayout(rm, seed);
+    var bgCanvas = bakeFloorAndWalls(rec, layout, seed, isOpen);
+    var baked = {
+      kitId: id,
+      key: key,
+      bgCanvas: bgCanvas,
+      grid: layout.grid,
+      walkBounds: layout.walkBounds,
+      props: layout.props,
+      pillars: layout.pillars,
+      lights: layout.lights,
+      southDoors: layout.southDoors,
+      isOpen: isOpen,
+      archetype: layout.archetype,
+    };
+    roomCache[key] = baked;
+    cacheOrder.push(key);
+    while (cacheOrder.length > MAX_CACHE) {
+      var oldest = cacheOrder.shift();
+      delete roomCache[oldest];
+    }
+    return baked;
+  }
+
+  function drawModularBg(ctx, rc, baked) {
+    if (!ctx || !baked || !baked.bgCanvas) return;
+    ctx.drawImage(baked.bgCanvas, rc.WX(0), rc.WY(0), ROOM_W * rc.sxScale, ROOM_H * rc.syScale);
+  }
+
+  function pushModularProps(rc, baked, depthItems, orderSeq) {
+    if (!baked || !depthItems) return orderSeq;
+    var seq = orderSeq || 0;
+    var rec = kits[baked.kitId];
+    if (!rec) return seq;
+    var imgs = rec.images;
+
+    for (var i = 0; i < baked.props.length; i += 1) {
+      (function (pr) {
+        var img = imgs[pr.key];
+        if (!img) return;
+        var sx = rc.WX(pr.x), sy = rc.WY(pr.y);
+        var dw = pr.w * rc.sxScale, dh = pr.h * rc.syScale;
+        depthItems.push({
+          kind: "entity", y: pr.y, z: 0,
+          sxMin: sx - dw * 0.5, sxMax: sx + dw * 0.5, syMin: sy - dh, syMax: sy + 18 * rc.sc, order: seq++,
+          draw: function () {
+            var c = rc.A ? rc.A.ctx : null;
+            if (!c) return;
+            c.save();
+            c.fillStyle = "rgba(8,10,16,0.42)";
+            c.beginPath(); c.ellipse(sx, sy + 4 * rc.sc, dw * 0.40, 10 * rc.sc, 0, 0, Math.PI * 2); c.fill();
+            c.drawImage(img, sx - dw * 0.5, sy - dh * 0.90, dw, dh);
+            c.restore();
+          },
+        });
+      })(baked.props[i]);
+    }
+
+    // Foreground low cutaway South parapet wall (with real open gap if doors & 4!)
+    var southWall = imgs["wall-south-cap"];
+    if (southWall) {
+      depthItems.push({
+        kind: "entity", y: ROOM_H + 10, z: 60, order: seq++,
+        draw: function () {
+          var c = rc.A ? rc.A.ctx : null;
+          if (!c) return;
+          var segW = 280;
+          var dy = rc.WY(ROOM_H - 86), dh = 86 * rc.syScale;
+          for (var x = 0; x < ROOM_W; x += segW) {
+            if (baked.southDoors && x + segW > 840 && x < 1080) {
+              if (x < 840) c.drawImage(southWall, rc.WX(x), dy, (840 - x) * rc.sxScale, dh);
+              if (x + segW > 1080) c.drawImage(southWall, rc.WX(1080), dy, (x + segW - 1080) * rc.sxScale, dh);
+              continue;
+            }
+            c.drawImage(southWall, rc.WX(x), dy, Math.min(segW + 4, ROOM_W - x) * rc.sxScale, dh);
+          }
+          if (baked.southDoors && !baked.isOpen) {
+            c.fillStyle = "rgba(22,26,32,0.88)";
+            for (var b = -3; b <= 3; b += 1) {
+              c.fillRect(rc.WX(960 + b * 32 - 3), dy, 6 * rc.sxScale, dh * 0.85);
+            }
+          }
+        },
+      });
+    }
+    return seq;
+  }
+
+  return {
+    ROOM_W: ROOM_W,
+    ROOM_H: ROOM_H,
+    WALK_BOUNDS: WALK_BOUNDS,
+    loadKit: loadKit,
+    isReady: isReady,
+    getKitImage: getKitImage,
+    buildRoomLayout: buildRoomLayout,
+    getOrBakeRoom: getOrBakeRoom,
+    drawModularBg: drawModularBg,
+    pushModularProps: pushModularProps,
+  };
+});

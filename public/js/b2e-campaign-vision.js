@@ -26,6 +26,7 @@
   };
 
   var TRICKLE_ORDER = [
+    "vision-f1-boss-plaza",
     "vision-skybridge-overpass",
     "vision-bay3-foundry",
     "vision-cryo-vault",
@@ -254,14 +255,21 @@
     }
 
     function ensureFloor1First() {
+      if (root.B2eModularRoom && typeof root.B2eModularRoom.loadKit === "function") {
+        root.B2eModularRoom.loadKit("f1-courtyard", "./assets/modular-rooms/f1-courtyard").then(function () {
+          if (A.engine && A.engine.state) sync(A.engine.state);
+        }).catch(function () {});
+      }
       var vr = A.abVisionRoom;
       if (!vr || A.visionLightingPref !== "on") return Promise.resolve();
-      if (!(A.abTestCell && A.abTestCell.active) && typeof vr.setRoom === "function" && vr.getActiveRoomId && vr.getActiveRoomId() !== "vision-mbta-courtyard") {
-        lastRequestedId = "vision-mbta-courtyard";
-        vr.setRoom("vision-mbta-courtyard", true, { preserveFloor: true, keepCleared: false });
+      if (!(A.abTestCell && A.abTestCell.active) && typeof vr.setRoom === "function" && vr.getActiveRoomId && vr.getActiveRoomId() !== "vision-f1-boss-plaza") {
+        lastRequestedId = "vision-f1-boss-plaza";
+        vr.setRoom("vision-f1-boss-plaza", true, { preserveFloor: true, keepCleared: false });
       }
       if (typeof vr.ensureRoomLoaded === "function") {
-        return vr.ensureRoomLoaded("vision-mbta-courtyard").then(function () {
+        return vr.ensureRoomLoaded("vision-f1-boss-plaza").then(function () {
+          return vr.ensureRoomLoaded("vision-mbta-courtyard");
+        }).then(function () {
           if (A.engine && A.engine.state) sync(A.engine.state);
           preloadRemainingSequentially();
         }).catch(function () {});
@@ -269,9 +277,12 @@
       return Promise.resolve();
     }
 
-    function pickBestRoomId(floorNum) {
-      var preferred = getRoomForFloor(floorNum);
+    function pickBestRoomId(floorNum, rm) {
       var vr = A.abVisionRoom;
+      if (floorNum === 1 && rm && rm.type === 7 && hasRoomInRegistry(vr, "vision-f1-boss-plaza")) {
+        return "vision-f1-boss-plaza";
+      }
+      var preferred = getRoomForFloor(floorNum);
       if (!vr) return preferred;
       if (hasRoomInRegistry(vr, preferred)) return preferred;
       if (floorNum >= 9 && hasRoomInRegistry(vr, "vision-glass-conservatory")) return "vision-glass-conservatory";
@@ -283,19 +294,50 @@
     function sync(gs) {
       if (A.abTestCell && A.abTestCell.active) {
         A._b2eVisionPending = false;
+        A._b2eModularRoomActive = null;
         return false;
       }
       if (!A.abVisionRoom || A.visionLightingPref !== "on") {
         A._b2eVisionPending = false;
+        A._b2eModularRoomActive = null;
         if (A._abVisionRoomMode === "vision-hd2d") A._abVisionRoomMode = "";
         return false;
       }
       var phase = gs && gs.phase;
       if (phase !== "playing" && phase !== "pause" && phase !== "victory" && phase !== "gameover") {
         A._b2eVisionPending = false;
+        A._b2eModularRoomActive = null;
         return false;
       }
-      var targetId = pickBestRoomId(gs && gs.floorNum);
+      var rm = (A.engine && typeof A.engine.curRoom === "function") ? A.engine.curRoom() : null;
+      var floorNum = (gs && gs.floorNum) || 1;
+
+      // OPTION C HYBRID — Floor 1 Exploration Rooms use B2eModularRoom (real brick archways & multi-noise floors!)
+      if (floorNum === 1 && rm && rm.type !== 7 && root.B2eModularRoom && root.B2eModularRoom.isReady("f1-courtyard")) {
+        var doorsOpen = (A.engine && A.engine.areDoorsOpen) ? Boolean(A.engine.areDoorsOpen(rm)) : Boolean(rm.cleared);
+        rm.x = gs.roomX; rm.y = gs.roomY;
+        var baked = root.B2eModularRoom.getOrBakeRoom("f1-courtyard", rm, gs, { doorsOpen: doorsOpen });
+        if (baked) {
+          A._b2eVisionPending = false;
+          A._b2eModularRoomActive = baked;
+          A._abVisionRoomMode = "vision-hd2d";
+          if (!rm._origGeom) {
+            rm._origGeom = { plats: rm.plats, ramps: rm.ramps, pillars: rm.pillars, gaps: rm.gaps, pads: rm.pads, skyAnchors: rm.skyAnchors };
+          }
+          rm.plats = []; rm.ramps = []; rm.gaps = []; rm.pads = []; rm.skyAnchors = [];
+          rm.pillars = baked.pillars;
+          rm.visionGrid = baked.grid;
+          rm.visionMap = { roomW: 1920, roomH: 1080, walkBounds: baked.walkBounds, pillars: baked.pillars, plats: [], ramps: [], lights: baked.lights };
+          rm._visionAppliedId = "modular:" + baked.key;
+          if (A.abHd2dLighting && typeof A.abHd2dLighting.setEnabled === "function") A.abHd2dLighting.setEnabled(true);
+          sanitizeCampaignEntities(A, rm, gs, "modular:" + baked.key);
+          return true;
+        }
+      }
+
+      // Bespoke Boss Arena (Floor 1 -> vision-f1-boss-plaza) & Floors 2-10 Vision Rooms
+      A._b2eModularRoomActive = null;
+      var targetId = pickBestRoomId(floorNum, rm);
       var campaignOpts = { preserveFloor: true, keepCleared: false };
       if (targetId && targetId !== lastRequestedId && typeof A.abVisionRoom.setRoom === "function") {
         lastRequestedId = targetId;
@@ -310,11 +352,11 @@
         if (A.abHd2dLighting && typeof A.abHd2dLighting.setEnabled === "function") {
           A.abHd2dLighting.setEnabled(true);
         }
-        var rm = (A.engine && typeof A.engine.curRoom === "function") ? A.engine.curRoom() : null;
         if (rm) {
           if (rm._visionAppliedId !== targetId && typeof A.abVisionRoom.applyActiveRoomToEngine === "function") {
             A.abVisionRoom.applyActiveRoomToEngine({ preserveFloor: true, keepCleared: false });
           }
+          if (floorNum === 1) { rm.pads = []; rm.skyAnchors = []; }
           sanitizeCampaignEntities(A, rm, gs, targetId);
         }
         return true;
