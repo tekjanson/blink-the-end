@@ -131,6 +131,15 @@
       A.ctx.fillText(dispPrompt, pxp, pyp + 1);
     }
     A.ctx.restore(); // End world viewport clip before HUD & Compass
+    // Option A Portrait framed dividers separating top HUD bar, live combat arena, and bottom touch tray
+    if (L.isPortraitPhone) {
+      A.ctx.fillStyle = "rgba(148,163,184,0.28)";
+      A.ctx.fillRect(0, wy0, W, 1);
+      A.ctx.fillRect(0, wy0 + vh, W, 1);
+    }
+    if (A.worldTutorialCoach && typeof A.worldTutorialCoach.render === "function") {
+      A.worldTutorialCoach.render(A.ctx, rc);
+    }
     sc = hudSc;
 
     // Edge Waypoint Compass when room is cleared

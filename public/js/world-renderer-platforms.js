@@ -381,7 +381,8 @@
           const pack = (biome && biome.pack) || (A.worldAtmo ? A.worldAtmo.packForFloor(g.floorNum) : "courtyard");
           if (isModRoom && root.B2eModularRoom.getKitImage) {
             const mkKey = c.kind === CRATE_GOLD ? "prop-salvage-crate" : "prop-fuel-drum";
-            const mkImg = root.B2eModularRoom.getKitImage("f1-courtyard", mkKey);
+            const mkKit = (A._b2eModularRoomActive && A._b2eModularRoomActive.kitId) || "f1-courtyard";
+            const mkImg = root.B2eModularRoom.getKitImage(mkKit, mkKey);
             if (mkImg) {
               A.ctx.save();
               A.ctx.fillStyle = "rgba(8,10,16,0.42)";

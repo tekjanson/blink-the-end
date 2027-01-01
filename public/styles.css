@@ -560,22 +560,18 @@ html, body {
 .bb-c-gold { color: #facc15; }
 .bb-c-muted { color: #94a3b8; }
 
-/* Dock B2E interactive tutorial widget cleanly at bottom-left so Boss HP, top HUD & center props stay clear */
+/* Option A Portrait tactical bottom tray framing (keeps thumbs clear of the middle combat arena) */
+@media (orientation: portrait) and (max-width: 760px) {
+  .bb-touch-pad {
+    bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important;
+    max-height: var(--bb-bottom-tray-h, 190px);
+    align-items: center !important;
+  }
+}
+
+/* Hide legacy B2E DOM tutorial card/pill during live gameplay — replaced by diegetic world-tutorial-coach.js */
 .b2e-tut-root {
-  top: auto !important;
-  bottom: max(14px, env(safe-area-inset-bottom)) !important;
-  left: max(14px, env(safe-area-inset-left)) !important;
-  right: auto !important;
-  transform: none !important;
-  max-width: min(330px, calc(100vw - 28px)) !important;
-  z-index: 90 !important;
-}
-.b2e-tut-card {
-  padding: 10px 14px !important;
-  border-radius: 12px !important;
-}
-.b2e-tut-pill {
-  padding: 8px 14px !important;
+  display: none !important;
 }
 
 

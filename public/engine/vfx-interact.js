@@ -149,7 +149,10 @@
       g.cutsceneReturnLore = false;
       g.cutsceneReel = false;
       ctx.setPhase(target);
-      if (target === "playing") ctx.setBanner(BIOMES[g.floorNum - 1].fullName, 2.2);
+      if (target === "playing") {
+        const b = content.getBiomeForFloor ? content.getBiomeForFloor(g.floorNum) : (BIOMES[Math.max(0, g.floorNum - 1)] || BIOMES[0]);
+        ctx.setBanner(b.fullName, 2.2);
+      }
     }
 
     function advanceCutscene() {
@@ -187,6 +190,10 @@
     function interactPrompt() {
       const rm = ctx.curRoom();
       if (g.phase !== "playing") return null;
+      if (rm.isPrologue && typeof ctx.getPrologueInteractPrompt === "function") {
+        const pp = ctx.getPrologueInteractPrompt(rm);
+        if (pp) return pp;
+      }
       if (rm.bossDrop && rm.bossDrop.active && !rm.bossDrop.claimed && Math.hypot(g.px - rm.bossDrop.x, g.py - rm.bossDrop.y) < 120) {
         const pw = FLOOR_POWERUPS[rm.bossDrop.powerupId] || FLOOR_POWERUPS[0];
         return { text: `[A] CLAIM ${pw.name.toUpperCase()}`, x: rm.bossDrop.x, y: rm.bossDrop.y, z: 24, kind: "bossDrop" };
@@ -274,6 +281,7 @@
     function interactRoom() {
       const rm = ctx.curRoom();
       if (g.phase !== "playing") return false;
+      if (rm.isPrologue && typeof ctx.interactPrologue === "function" && ctx.interactPrologue(rm)) return true;
       if (rm.bossDrop && rm.bossDrop.active && !rm.bossDrop.claimed && Math.hypot(g.px - rm.bossDrop.x, g.py - rm.bossDrop.y) < 120) {
         rm.bossDrop.claimed = true;
         g.bossDropsClaimed += 1;

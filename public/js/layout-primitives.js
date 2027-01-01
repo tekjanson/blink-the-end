@@ -210,7 +210,8 @@
     const safeSide = Math.max(safeLeft, safeRight);
     const safeBottom = A.safeInsets ? A.safeInsets.bottom : 0;
     if (A.cachedLayout && A.cachedLayout.w === w && A.cachedLayout.h === h && A.cachedLayout.safeTop === safeTop && A.cachedLayout.safeLeft === safeLeft && A.cachedLayout.safeRight === safeRight && A.cachedLayout.safeBottom === safeBottom) return A.cachedLayout;
-    const sc = Math.min(w / 1280, h / 720);
+    const isPortraitPhone = h > w * 1.15 && w < 760;
+    const sc = isPortraitPhone ? Math.max(0.56, Math.min(0.76, w / 560)) : Math.min(w / 1280, h / 720);
     const compact = w < 760 || h < 520;
     const basePadX = Math.max(4, Math.round(w * 0.01));
     const padLeft = basePadX + safeLeft;
@@ -219,16 +220,18 @@
     const padY = Math.max(4, Math.round(h * 0.01)) + safeTop;
     // Bottom-anchored canvas HUD (card hand, dialogue, director bars) clears the home indicator
     const padB = Math.max(4, Math.round(h * 0.01)) + safeBottom;
-    // Row 30: sleek floating single-row HUD everywhere (portrait phones get a slim 50px bar, never a giant double-decker slab)
+    // Row 30: sleek floating single-row HUD everywhere (Option A Portrait frames arena cleanly between HUD & touch tray)
     const hudRows = 1;
-    const isPortraitPhone = h > w * 1.2 && w < 700;
     const rowH = isPortraitPhone ? Math.max(40, Math.round(46 * sc)) : Math.max(compact ? 34 : 32, Math.round(40 * sc));
     const hudH = rowH;
+    const playY0 = isPortraitPhone ? (padY + hudH + 6) : 0;
+    const bottomTrayH = isPortraitPhone ? Math.max(150, Math.round(h * 0.24)) : 0;
+    const playH = isPortraitPhone ? Math.max(260, h - playY0 - bottomTrayH) : h;
     const fXs = Math.max(10, Math.round(16 * sc));
     const fSm = Math.max(12, Math.round(20 * sc));
     const fMd = Math.max(15, Math.round(25 * sc));
     A.cachedLayout = {
-      w, h, safeTop, safeLeft, safeRight, safeSide, safeBottom, sc, compact, padX, padLeft, padRight, padY, padB, hudRows, hudH, fXs, fSm, fMd,
+      w, h, safeTop, safeLeft, safeRight, safeSide, safeBottom, sc, compact, isPortraitPhone, playY0, playH, bottomTrayH, padX, padLeft, padRight, padY, padB, hudRows, hudH, fXs, fSm, fMd,
       fontXs: `700 ${fXs}px ui-sans-serif, system-ui, sans-serif`,
       fontSm: `700 ${fSm}px ui-sans-serif, system-ui, sans-serif`,
       fontMd: `700 ${Math.min(fMd, Math.max(12, Math.round(w * 0.032)))}px ui-sans-serif, system-ui, sans-serif`,
@@ -241,6 +244,8 @@
       rootStyle.setProperty("--bb-hud-left", padLeft + "px");
       rootStyle.setProperty("--bb-hud-right", padRight + "px");
       rootStyle.setProperty("--bb-hud-pad-b", padB + "px");
+      rootStyle.setProperty("--bb-play-y0", playY0 + "px");
+      rootStyle.setProperty("--bb-bottom-tray-h", bottomTrayH + "px");
     } catch (e) {}
     return A.cachedLayout;
   }

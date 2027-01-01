@@ -147,6 +147,12 @@
           }
         }
       }
+      const wantPrologue = runOpts.startFloor === 0 || (!runOpts.skipPrologue && !runOpts.skipCutscene && !opts.skipCutscenes && !runOpts.demoLaunch && !(g.progression && g.progression.prologueDone));
+      if (wantPrologue && typeof ctx.generatePrologueFloor === "function") {
+        ctx.generatePrologueFloor((seed + 17) >>> 0);
+        ctx.setPhase("playing");
+        return;
+      }
       ctx.generateFloor(1, (seed + 101) >>> 0);
       if (!runOpts.skipCutscene && !opts.skipCutscenes && !runOpts.demoLaunch) {
         ctx.startCutscene(0, "playing", false);

@@ -32,6 +32,10 @@
     }
 
     function generateFloor(floorNum, seed) {
+      if (floorNum === 0 && typeof ctx.generatePrologueFloor === "function") {
+        ctx.generatePrologueFloor(seed);
+        return;
+      }
       ctx.rng = makeRng(seed);
       ctx.vfxRng = makeRng((((seed || 1337) ^ 0x9e3779b9) >>> 0) || 1);
       g.rooms3d = ctx.createEmptyGrid3d();
@@ -462,6 +466,11 @@
         return [fallbackX, fallbackY];
       };
 
+      if (rm.isPrologue && typeof ctx.populatePrologueRoom === "function") {
+        ctx.populatePrologueRoom(rm);
+        if (typeof ctx.onRoomEnter === "function") ctx.onRoomEnter(rm, fromDir, prevRm);
+        return;
+      }
       if (rm.type === ROOM_COMBAT && !rm.cleared && !rm.spawned) {
         rm.spawned = true;
         ctx.drawRoomHand();

@@ -1,0 +1,28 @@
+{
+  "id": "f0-boston",
+  "name": "Streets of Boston (Floor 0 Prologue)",
+  "floor": 0,
+  "layoutMode": "open-street",
+  "files": {
+    "floor-brick": "floor-brick.webp",
+    "floor-asphalt": "floor-asphalt.webp",
+    "wall-north-seg": "wall-north-seg.png",
+    "wall-north-arch-open": "wall-north-arch-open.png",
+    "wall-north-arch-sealed": "wall-north-arch-sealed.png",
+    "wall-side-seg": "wall-side-seg.png",
+    "wall-side-arch-open": "wall-side-arch-open.png",
+    "wall-south-cap": "wall-south-cap.png",
+    "decal-grate": "decal-grate.png",
+    "decal-puddle": "decal-puddle.png",
+    "decal-leaves": "decal-leaves.png",
+    "prop-lamp-post": "prop-lamp-post.png",
+    "prop-jersey-barrier": "prop-jersey-barrier.png",
+    "prop-salvage-crate": "prop-salvage-crate.png",
+    "prop-fuel-drum": "prop-fuel-drum.png",
+    "prop-pillar-brick": "prop-pillar-brick.png",
+    "prop-oak-porch": "prop-oak-porch.png",
+    "prop-arthur-npc": "prop-arthur-npc.png",
+    "prop-tower-gate": "prop-tower-gate.png",
+    "prop-street-bench": "prop-street-bench.png"
+  }
+}

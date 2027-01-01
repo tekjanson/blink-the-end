@@ -301,56 +301,11 @@
         g.activeVignetteBark.timer -= rawDt;
         if (g.activeVignetteBark.timer <= 0) g.activeVignetteBark = null;
       }
-      if (!rm || g.phase !== "playing" || g.demoMode) return;
-      const calm = rm.cleared || !g.enemies.some((e) => e && e.hp > 0 && Math.hypot(e.x - g.px, e.y - g.py) < 260);
-      if (!calm) {
-        g.vignetteDwellT = 0;
-        g.vignetteDwellKey = "";
-        return;
-      }
-      const near = getNearestRoomVignette(rm, 135);
-      if (!near) {
-        g.vignetteDwellT = 0;
-        g.vignetteDwellKey = "";
-        return;
-      }
-      if (!rm._barkedVignettes) rm._barkedVignettes = {};
-      if (rm._barkedVignettes[near.key]) return;
-      if (g.vignetteDwellKey !== near.key) {
-        g.vignetteDwellKey = near.key;
-        g.vignetteDwellT = 0;
-      }
-      g.vignetteDwellT = (g.vignetteDwellT || 0) + rawDt;
-      if (g.vignetteDwellT >= 1.0) {
-        rm._barkedVignettes[near.key] = true;
-        const meta = ENVIRONMENTAL_VIGNETTES && ENVIRONMENTAL_VIGNETTES[near.key];
-        const hero = HEROES[g.heroIdx] || HEROES[0];
-        if (meta) {
-          const barkText = (meta.barks && meta.barks[hero.id]) || (meta.barks && meta.barks["rift-assassin"]) || meta.story;
-          g.activeVignetteBark = {
-            key: near.key,
-            heroId: hero.id,
-            title: meta.title,
-            speaker: hero.name.split(" (")[1] ? hero.name.split(" (")[1].replace(")", "") : hero.name,
-            color: hero.color || "#fde047",
-            text: barkText,
-            x: near.x,
-            y: near.y,
-            timer: 5.5,
-            maxTimer: 5.5,
-            voiceTriggered: false,
-          };
-          if (typeof ctx.onBarkVoice === "function") {
-            const clipDur = ctx.onBarkVoice(hero.id, near.key);
-            if (clipDur > 0) {
-              g.activeVignetteBark.timer = Math.max(4.5, clipDur + 0.75);
-              g.activeVignetteBark.maxTimer = g.activeVignetteBark.timer;
-            }
-            g.activeVignetteBark.voiceTriggered = true;
-          }
-          onSfx("scrap");
-        }
-      }
+      // Unsolicited center-screen dwell auto-pops disabled so combat/exploration stays clean;
+      // players read vignette stories via explicit [A]/[E] Inspect prompt or Floor 0 beats.
+      void rm;
+      g.vignetteDwellT = 0;
+      g.vignetteDwellKey = "";
     }
 
     function inspectVignette(v, meta) {

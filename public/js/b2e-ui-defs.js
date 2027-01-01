@@ -112,7 +112,7 @@
             body: "Slot maintenance cards to deploy orbiting drones and match tag fusions.",
             badge: "Floor 4 Boss",
             hints: {
-              keyboard: "Press D",
+              keyboard: "Press K",
               touch: "Tap Deck icon",
               gamepad: "Pause -> Deck",
             },

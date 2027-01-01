@@ -90,6 +90,7 @@
   if (A.engine && A.engine.setBarkVoiceHook && A.voiceBarkPlayer) {
     A.engine.setBarkVoiceHook((heroId, vigKey) => A.voiceBarkPlayer.playBark(heroId, vigKey));
   }
+  if (BC.attachWorldTutorialCoach) BC.attachWorldTutorialCoach(A);
   BC.attachHudTop(A);
   BC.attachHudMap(A);
   BC.attachInputNav(A);

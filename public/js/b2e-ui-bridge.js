@@ -216,9 +216,8 @@
         sequences: defs.buildTutorialSequences(function () { return detectInputMode(A) === "touch"; }),
       });
       if (root.document && root.document.body && typeof tutMod.mountTutorialView === "function") {
-        b2eTutorialView = tutMod.mountTutorialView(b2eTutorial, root.document.body, {
-          ariaLabel: "Blink the End Field Briefing",
-        });
+        // Legacy DOM card/pill intentionally suppressed during gameplay; diegetic coaching runs in world-tutorial-coach.js
+        b2eTutorialView = null;
       }
       b2eTutorial.on("change", function (ev) {
         if (!ev || !ev.displayMode) return;

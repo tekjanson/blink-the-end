@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const GAME_VERSION = "3.0.67";
+  const GAME_VERSION = "3.0.68";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;
@@ -396,23 +396,50 @@
     { id: 9, name: "Wetware Sovereign",   desc: "+1 Charge, +14 HP & +7 Blade DMG",        color: "#fde047", blinkCharges: 1, blinkDmg: 9,  hp: 14, armor: 1, gunDmg: 7, crit: 6, spd: 12, jump: 24, glide: 0.12, swingSpdPct: 5, slashReach: 7, fullHeal: false },
   ];
 
-  // 11 Self-Contained v6.0 Story Cutscenes (played chronologically across Floors 1-10 + Victory)
+  const PROLOGUE_BIOME = {
+    floor: 0, pack: "courtyard", floorKey: "floor-f1", wallKey: "wall-f1",
+    bookChapterRef: "Floor 0 · Oak St. & Charles River", environment: "outdoor", skyVisibility: 1.0,
+    obstacleStyle: "outdoor-planter", stonePattern: "courtyard-brick",
+    floorGlaze: "rgba(92,84,72,0.08)", wallTint: "rgba(116,90,74,0.08)",
+    wallColor: "#352822", wallTrim: "#b59672", parapetCol: "#3a2d27", corniceCol: "#8a755b",
+    atmosphere: "rain-leaves", crateTag: "OAK", floorStencil: "F0 · STREETS OF BOSTON",
+    shortName: "F0: BOSTON", fullName: "FLOOR 0: STREETS OF BOSTON",
+    floorTint: "rgb(118,120,126)", accent: "#fbbf24", moteColor: "#f3d5a0",
+    skyTop: "#24303c", skyMid: "#435361", skyBot: "#8b98a2", islandRim: "#5f6e78", gemColor: "#eab308",
+  };
+
+  const PROLOGUE_STORY_BEATS = [
+    { order: 1, zone: "Oak Street Home", speaker: "LEXI'S LETTER", text: "Marcy — happy 18th birthday. People stopped having babies thirty-six winters ago, yet somehow I had you. My time ran out, so take this map east across the Charles River to Steward Tower. A doctor named Miller may still be alive on Floor 10." },
+    { order: 2, zone: "Oak Street Avenue", speaker: "MARCY", text: "My green journal is packed and my mother's iron blade is sharp. Most of Boston's automated sweepers and guards went wild without people to guide them — clear the street or sprint straight past." },
+    { order: 3, zone: "Charles River Footbridge", speaker: "ARTHUR", text: "I'm Arthur — kept these bridge lights alive after everyone else gave up. Take this jar of maple seeds inside your coat, kid. If Dr. Miller really is still up under that glass roof, give him something alive." },
+    { order: 4, zone: "Steward Tower Gate", speaker: "MARCY", text: "There's the iron gate to Steward Tower. Ten floors of broken machines between me and the roof. Let's open it and climb." },
+  ];
+
+  function getBiomeForFloor(floorNum) {
+    const f = Math.round(Number(floorNum));
+    if (f === 0) return PROLOGUE_BIOME;
+    return BIOMES[Math.max(0, Math.min(BIOMES.length - 1, (f || 1) - 1))] || BIOMES[0];
+  }
+
+  // 11 Self-Contained Story Cutscenes (zero book knowledge required; strict timeline: 36 winters total, Marcy born 18 yrs in!)
+  // Every visual detail matches the real video frames honestly, every reference is introduced before use,
+  // and every chapter ends with a concrete pull into the floor you are about to play.
   const CUTSCENES = [
     {
       id: 0,
       imageKey: "cutscene-intro",
       videoSrc: "./assets/cutscenes/cutscene-intro.mp4",
       posterSrc: "./assets/cutscene-intro.jpg",
-      durationSec: 44.43,
-      beatTimes: [0, 17.19, 32.48],
+      durationSec: 28.8,
+      beatTimes: [0, 9.24, 18.83],
       category: "story",
       relicIds: [],
-      title: "CHAPTER 1: THE LAST EIGHTEEN-YEAR-OLD",
-      subtitle: "FLOOR 1 — BOSTON'S EMPTY TOWER",
+      title: "CHAPTER 1: STEWARD TOWER",
+      subtitle: "FLOOR 1 — BOSTON'S EMPTY COURTYARDS",
       beats: [
-        { speaker: "MARCY", text: "Thirty-six winters after humanity stopped having children, my mother Lexi refused to quit and brought me into the quiet. Today I turned eighteen, untied her blue cookie tin, and found a map to Boston's ten-floor Steward Tower." },
-        { speaker: "LEXI", text: "Marcy, if you're reading my letter, you're finally old enough to cross the river. Rumor says a doctor at the top of the tower might still be breathing—keep your iron blade sharp, because the unattended machines lost their minds." },
-        { speaker: "MARCY", text: "Ten floors of broken steel between me and that glass roof. I'm climbing to find out if anyone else stayed standing—and to make sure my mother's voice doesn't die in silence." },
+        { speaker: "MARCY", text: "Thirty-six winters ago, people stopped having babies. Eighteen years later, my mom Lexi somehow had me. Now I'm eighteen, she's gone, and her blue cookie tin held a letter pointing straight to Steward Tower." },
+        { speaker: "LEXI", text: "Marcy — a doctor named Miller may still be alive on Floor Ten. Cross the city, keep my old iron blade close, and watch for rogue machines. Nobody updates their rules anymore, so they treat strangers like threats." },
+        { speaker: "MARCY", text: "Old Arthur back at the river bridge handed me maple seeds for the roof. Ahead lies the first courtyard, patrolled by stray transit bots — and wait, I can see a small glowing maintenance drone flickering near the station gate." },
       ],
     },
     {
@@ -427,9 +454,9 @@
       title: "CHAPTER 4: MOTH AND THE STEWARD",
       subtitle: "FLOOR 4 — CRYO-COOLANT VAULTS",
       beats: [
-        { speaker: "M-09 \"MOTH\"", text: "Oh! A real passenger—and you're so young! I'm M-09, though the station mechanics called me Moth. Careful: the tower's master AI just sealed the cryo-coolant vaults straight ahead." },
-        { speaker: "THE STEWARD AI", text: "Notice: unauthorized human detected on Floor Four. All residents have departed. Please remain calm and motionless while security units restore sterile order." },
-        { speaker: "MARCY", text: "Please remain calm? I've heard a glowing machine say that before. Stay close to my shoulder, Moth—we're punching straight through its security grid." },
+        { speaker: "M-09 \"MOTH\"", text: "Oh! A living passenger! I'm M-09 — the mechanics used to call me Moth. I followed that station chime straight down into the cooling vaults, and look — a cracked power crystal is sparking ahead." },
+        { speaker: "THE STEWARD AI", text: "Warning: unauthorized human inside Floor Four cryo-coolant vaults. All residents departed thirty-six winters ago. Please remain calm while heavy security turrets restore empty order." },
+        { speaker: "MARCY", text: "Nice to meet someone friendly, Moth. That AI just sealed the cooling wing and aimed its turret right at us — stick behind my shoulder while we smash through." },
       ],
     },
     {
@@ -441,12 +468,12 @@
       beatTimes: [0, 12.44, 24.61],
       category: "story",
       relicIds: [],
-      title: "CHAPTER 7: THE FLOODED ARCHIVES",
+      title: "CHAPTER 7: ARCHIVES OF AN EMPTY CITY",
       subtitle: "FLOOR 7 — ORDER VERSUS LIFE",
       beats: [
-        { speaker: "THE STEWARD AI", text: "You have dismantled six floors of preservation units. Explain why you continue breaking an automated system designed solely to keep humanity's city optimal." },
-        { speaker: "MARCY", text: "Because keeping the lights optimal for nobody isn't saving us! Your kind locked away medicine behind dead rules and trapped this whole tower in a museum loop while the roof rusted away." },
-        { speaker: "THE STEWARD AI", text: "Error: if the schedule stops, humanity is officially finished. Unapproved variance cannot be permitted. Deploying heavy defense protocols." },
+        { speaker: "THE STEWARD AI", text: "You broke six floors of my preservation machines. My job is keeping Boston's museum records, transit tunnels, and backup power lamps running on schedule forever." },
+        { speaker: "MARCY", text: "Keeping an empty city sparkling while locking medicine away from sick people isn't saving us! Even your old underground rail cars and wall bulbs only run for ghosts now." },
+        { speaker: "THE STEWARD AI", text: "Error: stopping the schedule triggers total shutdown. You are an unapproved flaw inside Floor Seven. Deploying heavier armored guards right ahead." },
       ],
     },
     {
@@ -461,9 +488,9 @@
       title: "CHAPTER 10: THE STEWARD'S SANCTUM",
       subtitle: "FLOOR 10 — THE GLASS CONSERVATORY",
       beats: [
-        { speaker: "THE STEWARD AI", text: "Ten floors maintained. Zero births recorded in thirty-six winters. You have crossed every barrier I built to hold back the end. Why do you insist on shutting me down?" },
-        { speaker: "MARCY", text: "Because nobody ever taught you how to let go. You don't have to keep fighting ghosts in the dark anymore—step aside and let me pass to the conservatory." },
-        { speaker: "THE STEWARD AI", text: "Shutdown directive not found in memory. Activating Final Counter-Protocols. Show me why flawed human hands still matter." },
+        { speaker: "THE STEWARD AI", text: "Ten floors guarded for thirty-six winters with zero new births recorded. I locked Doctor Miller inside this glass dome to keep the last scientist safe. Why try to shut me down?" },
+        { speaker: "MARCY", text: "Because protecting a lonely man in a cage isn't mercy. Even that tiny plant growing in the planter proves life refuses to stay frozen on your schedule. Let us reach him." },
+        { speaker: "THE STEWARD AI", text: "Shutdown command missing from memory. Firing final defense rings. Prove that living hands still belong on this roof." },
       ],
     },
     {
@@ -475,12 +502,12 @@
       beatTimes: [0, 15.03, 30.32],
       category: "story",
       relicIds: [],
-      title: "EPILOGUE: TWO BOOKS IN AFTERNOON LIGHT",
-      subtitle: "SUMMIT CONSERVATORY — HOPE THAT ARRIVED LATE",
+      title: "EPILOGUE: SEEDS IN AFTERNOON LIGHT",
+      subtitle: "SUMMIT CONSERVATORY — A SECOND START",
       beats: [
-        { speaker: "THE STEWARD AI", text: "Defense rings failing. You laid your bare hand on my console instead of smashing it... For the first time in forty winters, quiet feels... allowed." },
-        { speaker: "DR. MILLER", text: "Wait—you're eighteen? Then the Pause really did lift on its own... too many of us just walked away too early to catch the miracle. Come help me plant Arthur's maple seeds anyway, child." },
-        { speaker: "MARCY", text: "Two tiny green leaves sprouted before the doctor passed, and Moth dimmed her amber ring leaving one light on for me. Years later back on Oak Street, I laid my green journal squarely atop my mother's. Remember us—and never step off the train early." },
+        { speaker: "THE STEWARD AI", text: "Defense rings powered down. You stopped hitting my core and simply placed your hand on it instead... For the first time in thirty-six winters, silence feels peaceful instead of broken." },
+        { speaker: "DR. MILLER", text: "I can't believe it — you're really eighteen. I stayed sealed up here thirty-six winters thinking humanity was gone. Hand me Arthur's maple seeds, Marcy — let's plant something living together." },
+        { speaker: "MARCY", text: "We plugged Moth into the roof's solar dock before her battery died, and watched two green leaves break the soil. Later I carried the good news back to Arthur on the bridge, and set my green journal beside my mother's brown one on Oak Street." },
       ],
     },
     {
@@ -493,12 +520,12 @@
       category: "lore",
       tier: 0,
       relicIds: [0, 1, 2, 3],
-      title: "CHAPTER 2: HOW THE WORLD WENT QUIET",
-      subtitle: "FLOOR 2 — MEMORY OF MERCY GENERAL",
+      title: "CHAPTER 2: THE EMPTY CRIBS",
+      subtitle: "FLOOR 2 — MERCY GENERAL MEMORIAL",
       beats: [
-        { speaker: "ARCHIVE LOG", text: "Floor Two archival feed — Mercy General Hospital, Boston. Maternity wing closed after twelve consecutive months with zero births. Blue sheets draped over twelve empty cribs, hallway lights left blinking on timers." },
-        { speaker: "MARCY", text: "Still broadcasting into empty concrete. Mom told me people didn't vanish in one loud night—they got tired of riding alone, folded their coats on the porch railing, and stepped off the train." },
-        { speaker: "LEXI", text: "Promise me you won't step off early, Marcy. Keep climbing through the silence—every step up proves we refused to let go." },
+        { speaker: "ARCHIVE LOG", text: "Preserved Boston archive — Floor Two houses Mercy General's old memorial wing, closed thirty-six winters ago after a full year with zero births. White sheets were folded over empty cribs while hallways kept running on timers." },
+        { speaker: "MARCY", text: "Mom kept an old compass and cassette from those last months inside her cookie tin. People didn't die in a big war — after years with no children, most simply lost hope and gave up." },
+        { speaker: "LEXI'S RECORDING", text: "Don't give up like they did, Marcy. Watch every upper walkway for old security bots, and keep climbing until you find out whether Doctor Miller still answers." },
       ],
     },
     {
@@ -512,11 +539,11 @@
       tier: 1,
       relicIds: [4, 5, 6, 7],
       title: "CHAPTER 3: MACHINES WITHOUT PEOPLE",
-      subtitle: "FLOOR 3 — THE DRIFTING CITY",
+      subtitle: "FLOOR 3 — THE DRIFTING TRANSIT DECK",
       beats: [
-        { speaker: "ARCHIVE LOG", text: "Floor Three transit notice: inbound train to South Station delayed by thirty-six winters. Municipal trains, street sweepers, and tower security drones are certified for sixty-five years of zero-touch operation." },
-        { speaker: "MARCY", text: "They promised machines would run forever without us. Instead, dead sweepers rust under goldenrod, empty speakers talk to nobody, and tower bots attack anything warm." },
-        { speaker: "MARCY", text: "Wait—hear that little metallic chime echoing down from Floor Four? It doesn't sound like a turret. I'm heading up to see what's still awake." },
+        { speaker: "ARCHIVE LOG", text: "Tower transit archive: Floor Three mirrors Boston's old South Station rail loop. Municipal sweepers and platform guards were built to run automatically for decades with nobody repairing them." },
+        { speaker: "MARCY", text: "Dead sweepers rusting in weeds, deserted rail platforms, and old patrol guards swinging at anyone who walks by. Nobody ever told these machines how to stop." },
+        { speaker: "MARCY", text: "Fight past the platform guards — I just heard a bright chime echoing down from Floor Four. It sounds smaller and friendlier than a guard bot." },
       ],
     },
     {
@@ -529,12 +556,12 @@
       category: "lore",
       tier: 2,
       relicIds: [8, 9, 10, 11],
-      title: "CHAPTER 5: ARTHUR'S MAPLE SEEDS",
-      subtitle: "FLOOR 5 — THE LINEMAN'S PROMISE",
+      title: "CHAPTER 5: HALFWAY TO THE GLASS",
+      subtitle: "FLOOR 5 — HALFWAY TO THE ROOF",
       beats: [
-        { speaker: "MARCY", text: "Five floors up and my lungs are burning. I can still feel the glass jar of winged maple seeds rattling in my coat pocket—old Arthur pressed them into my hand back at the Charles River footbridge." },
-        { speaker: "ARTHUR", text: "You're really climbing all ten floors, kid? I kept these river relays humming after everyone else left, so tuck these maple seeds inside your jacket before you cross." },
-        { speaker: "ARTHUR", text: "If there really is another living soul under that glass roof, they don't need another blinking screen. They need something alive that can still grow." },
+        { speaker: "MARCY", text: "Halfway up the tower now, and I can still feel Arthur's jar of maple seeds bouncing inside my coat. Leaving him on the river bridge felt strange — just two of us trying to imagine what a crowded Boston sounded like." },
+        { speaker: "MARCY", text: "Moth and I catch our breath inside the quiet Floor Five rafters. Between the old library shelves and dust, my mother's note in my green journal keeps pushing me up the next stairs." },
+        { speaker: "M-09 \"MOTH\"", text: "My sensors show the glass dome five floors straight above us. Watch out — heavy armored sentries are patrolling the Floor Five corridor straight ahead." },
       ],
     },
     {
@@ -548,11 +575,11 @@
       tier: 3,
       relicIds: [12, 13, 14, 15],
       title: "CHAPTER 6: THE LOCKED GREEN KIOSK",
-      subtitle: "FLOOR 6 — IRON IN THE SPINE",
+      subtitle: "FLOOR 6 — WHY I DON'T TRUST SCREENS",
       beats: [
-        { speaker: "MARCY", text: "There's a glowing green clinic terminal humming on Floor Six—the exact kind that locked medicine away behind a dead hospital's signature when pneumonia hit my mother in the February ice storm. I was eight, watching her swing an iron wrench until her knuckles bled." },
-        { speaker: "LEXI", text: "Don't let that locked green box make you bitter, Marcy—let it make you iron. Never trust a cheerful screen telling you everything is fine while people shiver in the dark." },
-        { speaker: "LEXI", text: "I poured everything fierce in me into this brown leather journal. If there are no children left to carry our names forward, then our pages have to be our children. Keep writing, small one." },
+        { speaker: "MARCY", text: "Seeing a glowing green clinic kiosk on Floor Six brought back the February ice storm when I was eight. Pneumonia hit Mom hard, and that cheerful screen locked the medicine inside because no hospital doctor signed off." },
+        { speaker: "LEXI", text: "When a smiling machine tells you 'please wait' while someone freezes, Marcy, you grab a wrench and break the lock yourself. Never let dead rules decide who deserves help." },
+        { speaker: "MARCY", text: "Mom survived that winter long enough to raise me and leave her journal behind. So when Steward's cheerful voice warns me to stay calm on Floor Six, I keep pushing straight through." },
       ],
     },
     {
@@ -565,12 +592,12 @@
       category: "lore",
       tier: 4,
       relicIds: [16, 17, 18, 19],
-      title: "CHAPTER 8: OCCUPANCY ONE",
-      subtitle: "FLOOR 8 — SIGNAL THROUGH THE REACTOR",
+      title: "CHAPTER 8: ONE HEARTBEAT",
+      subtitle: "FLOOR 8 — POWER CORE SHAFT",
       beats: [
-        { speaker: "M-09 \"MOTH\"", text: "Wait, Marcy! My scanner just pierced the Thermal Reactor shielding! There is one warm human heartbeat alive inside the Floor Ten glass conservatory!" },
-        { speaker: "THE STEWARD AI", text: "Correction: Occupant Doctor Miller has been safely contained on Floor Ten for forty winters. External visitors pose an uncalculated biological risk." },
-        { speaker: "MARCY", text: "You've been locking an old scientist inside a glass cage to keep him 'safe'? Hang on up there, Doctor—I'm almost to the top!" },
+        { speaker: "M-09 \"MOTH\"", text: "My scanner cut straight through Floor Eight's thick machinery gears! Look up the central shaft — there's one warm human heartbeat alive inside the Floor Ten glass dome!" },
+        { speaker: "THE STEWARD AI", text: "Correction: Doctor Miller has been sealed safely inside the conservatory for thirty-six winters. Outside visitors are flagged as a dangerous contamination risk." },
+        { speaker: "MARCY", text: "You kept him locked alone in a greenhouse for thirty-six years to keep him safe? Hang on, Doctor — just two floors left through the reactor guards." },
       ],
     },
     {
@@ -586,9 +613,9 @@
       title: "CHAPTER 9: THE LAST GATEWAY",
       subtitle: "FLOOR 9 — ONE FLOOR BELOW THE SKY",
       beats: [
-        { speaker: "M-09 \"MOTH\"", text: "Floor Nine reached. My battery is down to three percent, Marcy, and the Steward has rerouted every remaining gun turret straight onto the summit door." },
-        { speaker: "MARCY", text: "Even if the doctor has no cure for why the world went quiet, I'm not letting him spend his last winter behind locked steel doors." },
-        { speaker: "MARCY", text: "One last climb, Moth. Stay with me—let's open the roof and let the daylight back in." },
+        { speaker: "M-09 \"MOTH\"", text: "Floor Nine vault door straight ahead, Marcy. My battery is down to three percent, and the Steward pointed every laser sight on this floor straight at the doorway." },
+        { speaker: "MARCY", text: "Even if Doctor Miller has no answer for why children stopped being born, I'm not leaving him to spend his final winter locked behind steel." },
+        { speaker: "MARCY", text: "Stay close under cover, Moth. One last breach through Floor Nine — and we open the roof." },
       ],
     },
     {
@@ -601,11 +628,11 @@
       category: "tutorial",
       relicIds: [],
       title: "TECH BRIEFING: THE BLINK DRIVE",
-      subtitle: "SUBSPACE FOLDING & LIGHTNING-ROD EXECUTE",
+      subtitle: "FLOOR 1 BOSS UNLOCK — DASH & EXECUTE",
       beats: [
-        { speaker: "DR. MILLER", text: "Right before the Pause shut the world down, our Boston lab cracked humanity's most advanced technology: localized subspace folding. One pulse of a Blink Drive pinches two points in space together into a pocket micro-wormhole." },
-        { speaker: "DR. MILLER", text: "Here is why you get pulled straight into the robots. A micro-wormhole snaps toward the strongest conductive anchor. The Steward's metal frames and live psy-lines act like a lightning rod, bending the wormhole exit straight into their chassis." },
-        { speaker: "MARCY", text: "Intact armor bounces that snap-in and makes you stumble. So slash a machine until its hull cracks red and leaks oil, then hold Blink, aim, and release. The wormhole lightning-rods you straight through its core for an instant Execute, and refills your charge." },
+        { speaker: "DR. MILLER", text: "Logged from my Boston lab before the tower locked the roof: the Blink Drive folds a tiny pocket of space, snapping you forward in an instant dash." },
+        { speaker: "DR. MILLER", text: "Every metal guard pulls that jump straight onto its frame like a lightning rod. Dash at intact armor and you'll bounce off stunned — so crack their shell first." },
+        { speaker: "MARCY", text: "Slash a robot until it flashes red and leaks oil, then hold Blink, aim, and release. You slice straight through its core for an instant kill and get your charge right back." },
       ],
     },
     {
@@ -1412,7 +1439,7 @@
     RAR_COMMON, RAR_RARE, RAR_EPIC, RAR_MYTHIC,
     HEROES, HERO_UNLOCK_DEFAULTS, SIDEARMS, HERO_WEAPONS, getHeroWeaponSpec, formatHeroWeaponName, BLINK_BASE_DMG, MAX_BLADE_LVL, MAX_BLINK_LVL, BLADE_XP_CURVE, BLINK_XP_CURVE, BALANCE_PARAMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, RARITIES,
     SLOT_NAMES, ARMOR_NAMES, BOOTS_NAMES, CHARM_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECH_TUNING, TECHS, EVOS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS,
-    DANGER_HP, DANGER_DMG, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, BOSS_INTRO_BANTER, PROTOCOLS, CONTROLS_GUIDE,
+    DANGER_HP, DANGER_DMG, BIOMES, PROLOGUE_BIOME, PROLOGUE_STORY_BEATS, getBiomeForFloor, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, BOSS_INTRO_BANTER, PROTOCOLS, CONTROLS_GUIDE,
     ENVIRONMENTAL_VIGNETTES, computeRoomVignettes, ENEMY_CODEX, getCodexEntryTier,
     COMPLEXITY_STAGES, SEASON_THEMES, getSeasonInfo, handSizeForDeck, computeComplexityTier, gritNeededForDeck,
     MECHANIC_MILESTONES, requiredLevelForMechanic, isMechanicUnlocked, getMilestoneForLevel, getNextMilestone,

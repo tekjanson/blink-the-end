@@ -1,0 +1,151 @@
+(function (root) {
+  "use strict";
+  root.BlinkClient = root.BlinkClient || {};
+
+  // Diegetic In-World Tutorial Coach (replaces legacy bottom-left HTML card/pill).
+  // Layer 1: Subtle floating world-space keycap/thumb glyphs attached directly to Marcy,
+  //          crates, Arthur, and street exits — zero persistent SaaS chrome!
+  // Layer 2: Brief radial-spotlight slow-mo beats ONLY on first-ever mechanic moments
+  //          (e.g. Charles River guard strike, post-F1-Boss first Blink Execute).
+
+  function drawKeyPill(ctx, x, y, text, sub, accent, alpha) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha == null ? 1 : alpha));
+    ctx.font = "800 12px ui-sans-serif, system-ui, sans-serif";
+    var w1 = ctx.measureText(text).width;
+    var w2 = 0;
+    if (sub) {
+      ctx.font = "600 10px ui-sans-serif, system-ui, sans-serif";
+      w2 = ctx.measureText(sub).width;
+    }
+    var pw = Math.max(w1, w2) + 22;
+    var ph = sub ? 38 : 26;
+    var rx = x - pw * 0.5;
+    var ry = y - ph * 0.5;
+    ctx.fillStyle = "rgba(8, 12, 24, 0.88)";
+    ctx.strokeStyle = accent || "#fbbf24";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.rect(rx, ry, pw, ph);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = accent || "#fde68a";
+    ctx.font = "800 12px ui-sans-serif, system-ui, sans-serif";
+    ctx.fillText(text, x, sub ? (ry + 13) : (ry + ph * 0.5));
+    if (sub) {
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "600 10px ui-sans-serif, system-ui, sans-serif";
+      ctx.fillText(sub, x, ry + 27);
+    }
+    ctx.restore();
+  }
+
+  root.BlinkClient.attachWorldTutorialCoach = function attachWorldTutorialCoach(A) {
+    var movedDone = false;
+    var startX = null;
+    var startY = null;
+    var slashDone = false;
+
+    function isTouch() {
+      return Boolean(A.isTouchUiActive && A.isTouchUiActive());
+    }
+
+    function render(ctx, rc) {
+      if (!ctx || !rc || !rc.g || !rc.rm) return;
+      var g = rc.g;
+      var rm = rc.rm;
+      if (g.phase !== "playing" || g.demoMode) return;
+      if (A.coachTipsMode === "off") return;
+
+      var WX = rc.WX;
+      var WY = rc.WY;
+      var sc = rc.sc || 1;
+      var t = g.time || 0;
+      var bob = Math.sin(t * 4.2) * 5;
+
+      // Track first real movement / slash organically (zero persistent boxes once learned)
+      if (startX === null) { startX = g.px; startY = g.py; }
+      if (!movedDone && Math.hypot(g.px - startX, g.py - startY) > 75) movedDone = true;
+      if (!slashDone && (g.slashT > 0 || g.cratesSmashed > 0 || g.kills > 0)) slashDone = true;
+
+      // Layer 2: Intentional Radial Spotlight Slow-Mo Beat
+      if (g.coachSlowMo && g.coachSlowMo.active) {
+        var tx = WX(g.coachSlowMo.targetX != null ? g.coachSlowMo.targetX : g.px);
+        var ty = WY(g.coachSlowMo.targetY != null ? g.coachSlowMo.targetY : g.py);
+        var rSpot = Math.max(92, Math.min(180, 128 * sc));
+        ctx.save();
+        var grad = ctx.createRadialGradient(tx, ty, rSpot * 0.45, tx, ty, Math.max(rc.W, rc.H) * 0.85);
+        grad.addColorStop(0, "rgba(4, 8, 18, 0)");
+        grad.addColorStop(0.28, "rgba(4, 8, 18, 0.25)");
+        grad.addColorStop(1, "rgba(4, 8, 18, 0.72)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, rc.wy0 || 0, rc.W, rc.vh || rc.H);
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(tx, ty, rSpot * (0.94 + 0.06 * Math.sin(t * 7)), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        var msg = g.coachSlowMo.text || "STRIKE!";
+        var subMsg = g.coachSlowMo.sub || (isTouch() ? "Tap HIT" : "Press [F] / Click");
+        drawKeyPill(ctx, tx, Math.max((rc.wy0 || 0) + 64, ty - rSpot * 0.82), msg, subMsg, "#fde047", 0.98);
+        return;
+      }
+
+      // Layer 1: Diegetic World-Space Micro-Prompts (Floor 0 Streets of Boston + F1 Start Courtyard)
+      if (rm.isPrologue) {
+        if (rm.archetype === "oak_home") {
+          if (!movedDone) {
+            drawKeyPill(
+              ctx,
+              WX(g.px),
+              WY(g.py - 84) + bob,
+              isTouch() ? "DRAG TO MOVE" : "WASD / ARROWS",
+              "Walk east to Steward Tower",
+              "#38bdf8",
+              0.92
+            );
+          } else {
+            // Subtle street arrow pulling player east along Oak Street
+            drawKeyPill(ctx, WX(Math.min(1760, g.px + 185)), WY(540) + bob * 0.4, "OAK ST →", "", "#fbbf24", 0.76);
+          }
+          var hasPrompt = Boolean(A.engine && A.engine.interactPrompt && A.engine.interactPrompt());
+          if (!g.prologueTinTaken && !hasPrompt) {
+            drawKeyPill(ctx, WX(490), WY(295) + bob, isTouch() ? "TAP [A]" : "[A / E]", "Mom's Letter", "#7dd3fc", 0.90);
+          }
+        } else if (rm.archetype === "oak_avenue") {
+          if (!slashDone && g.crates && g.crates.length > 0) {
+            var c0 = g.crates[0];
+            drawKeyPill(ctx, WX(c0.x), WY(c0.y - 62) + bob, isTouch() ? "TAP HIT" : "[F] SMASH", "3-Hit Combo", "#fbbf24", 0.92);
+          } else if (g.enemies && g.enemies.length > 0) {
+            var en = g.enemies[0];
+            drawKeyPill(ctx, WX(en.x), WY(en.y - 78) + bob, isTouch() ? "TAP HIT ×3" : "[F] ×3", "Clear Sweeper", "#f97316", 0.88);
+          } else {
+            drawKeyPill(ctx, WX(1720), WY(540) + bob * 0.4, "BRIDGE →", "", "#fbbf24", 0.82);
+          }
+        } else if (rm.archetype === "charles_bridge") {
+          if (!g.prologueArthurMet) {
+            drawKeyPill(ctx, WX(690), WY(345) + bob, "ARTHUR", "Bridge Keeper", "#fde68a", 0.92);
+          } else {
+            drawKeyPill(ctx, WX(1720), WY(540) + bob * 0.4, "TOWER GATE →", "", "#fbbf24", 0.82);
+          }
+        } else if (rm.archetype === "tower_gate") {
+          var hasGatePrompt = Boolean(A.engine && A.engine.interactPrompt && A.engine.interactPrompt());
+          if (!hasGatePrompt) {
+            drawKeyPill(ctx, WX(1320), WY(335) + bob, isTouch() ? "TAP [A]" : "[A / E]", "Enter Steward Tower", "#fde047", 0.94);
+          }
+        }
+        return;
+      }
+
+      // First-time Floor 1 Courtyard subtle prompt (fades out once player moves & attacks)
+      if (g.floorNum === 1 && !movedDone && rm.type === 1) {
+        drawKeyPill(ctx, WX(g.px), WY(g.py - 84) + bob, isTouch() ? "DRAG TO MOVE" : "WASD / ARROWS", "Explore open doorway", "#38bdf8", 0.88);
+      }
+    }
+
+    A.worldTutorialCoach = { render: render };
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);

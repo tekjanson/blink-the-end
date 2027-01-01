@@ -3,15 +3,21 @@
   root.BlinkClient = root.BlinkClient || {};
   root.BlinkClient.attachWorldRendererBg = function attachWorldRendererBg(A) {
     const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
+  function getSafeBiome(A, floorNum) {
+    if (A.content && typeof A.content.getBiomeForFloor === "function") return A.content.getBiomeForFloor(floorNum);
+    const list = (A.content && A.content.BIOMES) || [];
+    return list[Math.max(0, Math.min(list.length - 1, (floorNum || 1) - 1))] || list[0];
+  }
+
   function drawLivingBg(L, g, wy0, sxScale, syScale) {
-    const sc = L.sc, t = g.time, biome = BIOMES[g.floorNum - 1];
+    const sc = L.sc, t = g.time, biome = getSafeBiome(A, g.floorNum);
     const cx = L.w * 0.5 - (g.camX - (ROOM_W - VIEW_W) * 0.5) * 0.14;
     const cy = wy0 + (L.h - wy0) * 0.5 - (g.camY - (ROOM_H - VIEW_H) * 0.5) * 0.14;
     const accentStamp = A.sprites.getGlowStamp(biome.accent);
     const moteStamp = A.sprites.getGlowStamp(biome.moteColor);
     A.ctx.save();
     A.ctx.globalCompositeOperation = "lighter";
-    if (g.floorNum === 1 || g.floorNum === 3) {
+    if (g.floorNum === 0 || g.floorNum === 1 || g.floorNum === 3) {
       if (accentStamp) {
         const pulse = 0.88 + 0.12 * Math.sin(t * 1.4);
         const r1 = 130 * sc * pulse, r2 = 125 * sc * pulse;
@@ -76,16 +82,24 @@
     window.__BB_RENDER_COUNT__ = (window.__BB_RENDER_COUNT__ || 0) + 1;
     A.ctx.fillStyle = "#080c16"; A.ctx.fillRect(0, 0, W, H);
 
-    const rm = A.engine.curRoom(), biome = BIOMES[g.floorNum - 1];
+    const rm = A.engine.curRoom(), biome = getSafeBiome(A, g.floorNum);
     const vRec = (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.getActiveRoom) ? A.abVisionRoom.getActiveRoom() : null;
     const isVisionActive = Boolean(vRec && vRec.ready && vRec.bgImg && vRec.map);
     const isVisionNativeRoom = Boolean(isVisionActive && rm && rm.visionMap);
     const activeRoomW = isVisionNativeRoom ? (vRec.map.roomW || 1920) : ROOM_W;
     const activeRoomH = isVisionNativeRoom ? (vRec.map.roomH || 1080) : ROOM_H;
-    // Row 34: full-bleed world canvas from y=0 with floating HUD pills overlaid (no black top band)
-    const wy0 = 0, vh = Math.max(120, H);
-    // Uniform 1:1 world scale — fills portrait iPhone, 4:3 Retroid, and 16:9 desktop with zero empty slab
-    const worldScale = Math.max(W / activeRoomW, vh / activeRoomH, Math.min(W / VIEW_W, vh / VIEW_H)) * CAM_ZOOM;
+    // Option A Tactical FOV camera: Portrait frames combat arena between top HUD and dedicated bottom touch tray
+    const wy0 = L.isPortraitPhone ? L.playY0 : 0;
+    const vh = L.isPortraitPhone ? L.playH : Math.max(120, H);
+    const zoomMult = dirZoom * (A._abCamZoom || 1) * ecoZoom;
+    let worldScale;
+    if (L.isPortraitPhone) {
+      worldScale = (W / 760) * zoomMult;
+    } else if (H < 520) {
+      worldScale = Math.min(W / 1080, vh / 560) * zoomMult;
+    } else {
+      worldScale = Math.max(W / 1200, vh / 675) * zoomMult;
+    }
     const sxScale = worldScale, syScale = worldScale;
     const effViewW = W / worldScale, effViewH = vh / worldScale;
     // Interpolate hero & camera between fixed 60Hz sim ticks to eliminate judder when zoomed in
@@ -104,14 +118,14 @@
     }
     const focusX = ((dirSnap && dirSnap.active && typeof dirSnap.camX === "number") ? dirSnap.camX : renderPx) + (A._abCamPanX || 0);
     const focusY = ((dirSnap && dirSnap.active && typeof dirSnap.camY === "number") ? dirSnap.camY : renderPy) + (A._abCamPanY || 0);
-    const rCamX = Math.max(0, Math.min(Math.max(0, activeRoomW - effViewW), focusX - effViewW * 0.5));
-    const rCamY = Math.max(0, Math.min(Math.max(0, activeRoomH - effViewH), focusY - effViewH * 0.5));
+    const rCamX = effViewW >= activeRoomW ? (activeRoomW - effViewW) * 0.5 : Math.max(0, Math.min(activeRoomW - effViewW, focusX - effViewW * 0.5));
+    const rCamY = effViewH >= activeRoomH ? (activeRoomH - effViewH) * 0.5 : Math.max(0, Math.min(activeRoomH - effViewH, focusY - effViewH * 0.5));
     // Row 19: gentle aerial lift clamped so jumping/double-jumping never detaches the North facade
     const camLiftPx = Math.min(g.camZ || 0, 140) * 0.36 * syScale;
-    A.lastWorldProj = { worldScale, rCamX, rCamY, wy0, camLiftPx };
+    A.lastWorldProj = { worldScale, rCamX, rCamY, wy0, vh, effViewW, effViewH, camLiftPx, isPortraitFramed: Boolean(L.isPortraitPhone) };
     const shx = g.shake > 0.3 ? (Math.random() * 2 - 1) * g.shake * hudSc : 0;
     const shy = g.shake > 0.3 ? (Math.random() * 2 - 1) * g.shake * hudSc : 0;
-    sc = hudSc * CAM_ZOOM;
+    sc = worldScale * 1.50;
     const WX = (vx) => (vx - rCamX) * sxScale + shx;
     const WY = (vy) => wy0 + (vy - rCamY) * syScale + camLiftPx + shy;
     const P3 = (vx, vy, vz) => {

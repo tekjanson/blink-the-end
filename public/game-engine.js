@@ -33,6 +33,7 @@
     loadMod("roomLayout", "./engine/room-layout"),
     loadMod("vfxInteract", "./engine/vfx-interact"),
     loadMod("floorGen", "./engine/floor-gen"),
+    loadMod("prologueFloor", "./engine/prologue-floor"),
     loadMod("runInit", "./engine/run-init"),
     loadMod("combatDamage", "./engine/combat-damage"),
     loadMod("combatBlink", "./engine/combat-blink"),
@@ -213,11 +214,13 @@
         g.hp = 0;
         if (ctx.triggerPlayerDeath()) return;
       }
-      const frame = { dirSnap, dt: rawDt, rm: ctx.curRoom(), gz: 0 };
+      const slowScale = (g.coachSlowMo && g.coachSlowMo.active) ? 0.15 : 1.0;
+      const frame = { dirSnap, dt: rawDt * slowScale, rm: ctx.curRoom(), gz: 0 };
       if (ctx.stepPlayer(rawDt, frame) === false || g.phase !== "playing") return;
-      ctx.stepMotion(rawDt, frame.dt, frame.rm, frame);
+      ctx.stepMotion(rawDt * slowScale, frame.dt, frame.rm, frame);
       if (g.phase !== "playing") return;
-      ctx.stepWorld(rawDt, frame.dt, frame.rm, frame);
+      ctx.stepWorld(rawDt * slowScale, frame.dt, frame.rm, frame);
+      if (typeof ctx.stepPrologue === "function") ctx.stepPrologue(rawDt, frame.rm);
       if (g.phase === "playing" && (!Number.isFinite(g.hp) || g.hp < 0.5)) {
         g.hp = 0;
         ctx.triggerPlayerDeath();

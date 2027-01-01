@@ -98,9 +98,14 @@
     }
   }
 
+  function isStreetArch(arch) {
+    return arch === "oak_home" || arch === "oak_avenue" || arch === "charles_bridge" || arch === "tower_gate";
+  }
+
   function buildRoomLayout(rm, seed) {
     var doors = (rm && typeof rm.doors === "number") ? rm.doors : 15;
     var arch = (rm && rm.archetype) || "transit_plaza";
+    var openStreet = isStreetArch(arch);
     var rx = (rm && typeof rm.x === "number") ? rm.x : 4;
     var ry = (rm && typeof rm.y === "number") ? rm.y : 4;
     var rSeed = ((seed | 0) ^ Math.imul(rx + 3, 7919) ^ Math.imul(ry + 5, 104729)) | 0;
@@ -108,17 +113,23 @@
     var i;
     for (i = 0; i < data.length; i += 1) data[i] = 1;
 
-    // Solid outer perimeter walls
-    markRect(data, 0, 0, ROOM_W, WALK_BOUNDS.minY, 0);
-    markRect(data, 0, WALK_BOUNDS.maxY, ROOM_W, ROOM_H, 0);
-    markRect(data, 0, 0, WALK_BOUNDS.minX, ROOM_H, 0);
-    markRect(data, WALK_BOUNDS.maxX, 0, ROOM_W, ROOM_H, 0);
+    var wb = openStreet ? { minX: 48, maxX: 1872, minY: 224, maxY: 856, roomW: ROOM_W, roomH: ROOM_H } : WALK_BOUNDS;
+    // Solid outer perimeter walls / curbs
+    markRect(data, 0, 0, ROOM_W, wb.minY, 0);
+    markRect(data, 0, wb.maxY, ROOM_W, ROOM_H, 0);
+    markRect(data, 0, 0, wb.minX, ROOM_H, 0);
+    markRect(data, wb.maxX, 0, ROOM_W, ROOM_H, 0);
 
-    // Carve real open doorway apertures matching rm.doors
-    if (doors & 1) markRect(data, 850, 96, 1070, WALK_BOUNDS.minY + 12, 1);
-    if (doors & 4) markRect(data, 850, WALK_BOUNDS.maxY - 12, 1070, ROOM_H - 12, 1);
-    if (doors & 2) markRect(data, WALK_BOUNDS.maxX - 12, 460, ROOM_W - 12, 620, 1);
-    if (doors & 8) markRect(data, 12, 460, WALK_BOUNDS.minX + 12, 620, 1);
+    // Carve real open doorway/street apertures matching rm.doors
+    if (openStreet) {
+      if (doors & 2) markRect(data, wb.maxX - 12, 240, ROOM_W - 12, 840, 1);
+      if (doors & 8) markRect(data, 12, 240, wb.minX + 12, 840, 1);
+    } else {
+      if (doors & 1) markRect(data, 850, 96, 1070, wb.minY + 12, 1);
+      if (doors & 4) markRect(data, 850, wb.maxY - 12, 1070, ROOM_H - 12, 1);
+      if (doors & 2) markRect(data, wb.maxX - 12, 460, ROOM_W - 12, 620, 1);
+      if (doors & 8) markRect(data, 12, 460, wb.minX + 12, 620, 1);
+    }
 
     var props = [];
     var pillars = [];
@@ -157,7 +168,33 @@
     }
 
     // Archetype-driven architectural props matching real room purpose!
-    if (arch === "salvage_market") {
+    if (arch === "oak_home") {
+      addProp("prop-oak-porch", 470, 315, 290, 380, 180, 68, "#fbbf24", 290);
+      addProp("prop-street-bench", 1040, 300, 198, 164, 130, 36);
+      addProp("prop-lamp-post", 820, 255, 84, 174, 24, 24, "#fbbf24", 250);
+      addProp("prop-lamp-post", 1420, 255, 84, 174, 24, 24, "#fbbf24", 250);
+      addProp("prop-lamp-post", 1420, 825, 84, 174, 24, 24, "#fbbf24", 230);
+    } else if (arch === "oak_avenue") {
+      addProp("prop-street-bench", 520, 300, 198, 164, 130, 36);
+      addProp("prop-jersey-barrier", 1360, 410, 148, 74, 126, 32);
+      addProp("prop-lamp-post", 340, 255, 84, 174, 24, 24, "#fbbf24", 250);
+      addProp("prop-lamp-post", 960, 255, 84, 174, 24, 24, "#fbbf24", 250);
+      addProp("prop-lamp-post", 1580, 255, 84, 174, 24, 24, "#fbbf24", 250);
+      addProp("prop-lamp-post", 960, 825, 84, 174, 24, 24, "#fbbf24", 230);
+    } else if (arch === "charles_bridge") {
+      addProp("prop-arthur-npc", 690, 495, 112, 248, 42, 34, "#fbbf24", 290);
+      addProp("prop-lamp-post", 320, 240, 84, 174, 24, 24, "#fbbf24", 250);
+      addProp("prop-lamp-post", 960, 240, 84, 174, 24, 24, "#fbbf24", 250);
+      addProp("prop-lamp-post", 1600, 240, 84, 174, 24, 24, "#fbbf24", 250);
+      addProp("prop-lamp-post", 320, 840, 84, 174, 24, 24, "#fbbf24", 230);
+      addProp("prop-lamp-post", 1600, 840, 84, 174, 24, 24, "#fbbf24", 230);
+    } else if (arch === "tower_gate") {
+      addProp("prop-tower-gate", 1320, 540, 340, 398, 120, 74, "#fbbf24", 360);
+      addProp("prop-street-bench", 620, 310, 198, 164, 130, 36);
+      addProp("prop-lamp-post", 400, 260, 84, 174, 24, 24, "#fbbf24", 250);
+      addProp("prop-lamp-post", 980, 260, 84, 174, 24, 24, "#fbbf24", 250);
+      addProp("prop-lamp-post", 980, 825, 84, 174, 24, 24, "#fbbf24", 230);
+    } else if (arch === "salvage_market") {
       addProp("prop-market-stall", 960, 565, 340, 290, 210, 74, "#f59e0b", 280);
       addProp("prop-lamp-post", 680, 505, 86, 175, 28, 26, "#fbbf24", 240);
       addProp("prop-lamp-post", 1240, 505, 86, 175, 28, 26, "#fbbf24", 240);
@@ -204,14 +241,15 @@
 
     return {
       archetype: arch,
+      openStreet: openStreet,
       doors: doors,
       grid: { width: GRID_W, height: GRID_H, cellSize: CELL_SZ, data: data },
-      walkBounds: WALK_BOUNDS,
+      walkBounds: wb,
       props: props,
       pillars: pillars,
       decals: decals,
       lights: lights,
-      southDoors: Boolean(doors & 4),
+      southDoors: Boolean(!openStreet && (doors & 4)),
     };
   }
 
@@ -224,6 +262,69 @@
     var imgs = rec.images;
     var brick = imgs["floor-brick"];
     var asphalt = imgs["floor-asphalt"];
+
+    if (layout.openStreet) {
+      // Open-world Boston Street Avenue: wide asphalt roadway, brick sidewalks, or Charles River bridge!
+      if (asphalt) {
+        var patRd = ctx.createPattern(asphalt, "repeat");
+        if (patRd) { ctx.fillStyle = patRd; ctx.fillRect(0, 0, ROOM_W, ROOM_H); }
+      } else {
+        ctx.fillStyle = "#3a404a"; ctx.fillRect(0, 0, ROOM_W, ROOM_H);
+      }
+      if (layout.archetype === "charles_bridge") {
+        // Charles River water flanks North & South with granite bridge parapet curbs
+        var wG = ctx.createLinearGradient(0, 0, 0, 260);
+        wG.addColorStop(0, "#102337"); wG.addColorStop(1, "#2a5478");
+        ctx.fillStyle = wG; ctx.fillRect(0, 0, ROOM_W, 260);
+        var wS = ctx.createLinearGradient(0, 820, 0, ROOM_H);
+        wS.addColorStop(0, "#2a5478"); wS.addColorStop(1, "#102337");
+        ctx.fillStyle = wS; ctx.fillRect(0, 820, ROOM_W, ROOM_H - 820);
+        ctx.strokeStyle = "rgba(186,230,253,0.22)"; ctx.lineWidth = 2;
+        for (var ryW = 24; ryW < 248; ryW += 36) {
+          ctx.beginPath(); ctx.moveTo(0, ryW); ctx.lineTo(ROOM_W, ryW); ctx.stroke();
+        }
+        for (var ryW2 = 844; ryW2 < ROOM_H; ryW2 += 36) {
+          ctx.beginPath(); ctx.moveTo(0, ryW2); ctx.lineTo(ROOM_W, ryW2); ctx.stroke();
+        }
+        ctx.fillStyle = "#7b8087"; ctx.fillRect(0, 250, ROOM_W, 24); ctx.fillRect(0, 808, ROOM_W, 24);
+        ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 3;
+        ctx.strokeRect(0, 250, ROOM_W, 24); ctx.strokeRect(0, 808, ROOM_W, 24);
+      } else {
+        // Warm Boston red-brick sidewalks flanking North & South of the wide open avenue
+        if (brick) {
+          var patBk = ctx.createPattern(brick, "repeat");
+          if (patBk) { ctx.fillStyle = patBk; ctx.fillRect(0, 0, ROOM_W, 260); ctx.fillRect(0, 820, ROOM_W, ROOM_H - 820); }
+        } else {
+          ctx.fillStyle = "#6e4234"; ctx.fillRect(0, 0, ROOM_W, 260); ctx.fillRect(0, 820, ROOM_W, ROOM_H - 820);
+        }
+        // Granite curb lip edges separating sidewalk from asphalt roadway
+        ctx.fillStyle = "#8a8e94"; ctx.fillRect(0, 250, ROOM_W, 18); ctx.fillRect(0, 812, ROOM_W, 18);
+        ctx.fillStyle = "rgba(8,10,16,0.34)"; ctx.fillRect(0, 268, ROOM_W, 14); ctx.fillRect(0, 798, ROOM_W, 14);
+        // Subtle dashed amber road centerline
+        ctx.strokeStyle = "rgba(217,155,82,0.34)"; ctx.lineWidth = 6;
+        ctx.setLineDash([48, 36]);
+        ctx.beginPath(); ctx.moveTo(0, 540); ctx.lineTo(ROOM_W, 540); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      // Subtle wall-free autumn decals & light pools along street
+      for (var sd = 0; sd < layout.decals.length; sd += 1) {
+        var sDec = layout.decals[sd];
+        var sImg = imgs[sDec.key];
+        if (!sImg) continue;
+        ctx.save(); ctx.globalAlpha = sDec.alpha || 0.85;
+        ctx.drawImage(sImg, sDec.x - sDec.w * 0.5, sDec.y - sDec.h * 0.5, sDec.w, sDec.h);
+        ctx.restore();
+      }
+      ctx.save();
+      for (var sl = 0; sl < layout.lights.length; sl += 1) {
+        var sLt = layout.lights[sl];
+        var sRg = ctx.createRadialGradient(sLt.x, Math.min(860, sLt.y + 40), 4, sLt.x, Math.min(860, sLt.y + 40), sLt.r);
+        sRg.addColorStop(0, "rgba(251,191,36,0.24)"); sRg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = sRg; ctx.beginPath(); ctx.arc(sLt.x, Math.min(860, sLt.y + 40), sLt.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return cv;
+    }
 
     // 1. Base herringbone brick tile fill
     if (brick) {
@@ -332,7 +433,7 @@
     if (!rec || !rec.ready) return null;
     var isOpen = opts && opts.doorsOpen !== undefined ? Boolean(opts.doorsOpen) : Boolean(rm.cleared);
     var seed = (g && g.seed) || 1337;
-    var key = id + ":" + ((g && g.floorNum) || 1) + ":" + ((g && g.roomZ) || 0) + ":" + (rm.x || 0) + ":" + (rm.y || 0) + ":" + (rm.type || 0) + ":" + (rm.archetype || "") + ":" + (rm.doors || 0) + ":" + (isOpen ? 1 : 0);
+    var key = id + ":" + ((g && typeof g.floorNum === "number") ? g.floorNum : 1) + ":" + ((g && g.roomZ) || 0) + ":" + (rm.x || 0) + ":" + (rm.y || 0) + ":" + (rm.type || 0) + ":" + (rm.archetype || "") + ":" + (rm.doors || 0) + ":" + (isOpen ? 1 : 0);
     if (roomCache[key]) return roomCache[key];
 
     var layout = buildRoomLayout(rm, seed);
@@ -394,7 +495,7 @@
     }
 
     // Foreground low cutaway South parapet wall (with real open gap if doors & 4!)
-    var southWall = imgs["wall-south-cap"];
+    var southWall = baked.openStreet ? null : imgs["wall-south-cap"];
     if (southWall) {
       depthItems.push({
         kind: "entity", y: ROOM_H + 10, z: 60, order: seq++,

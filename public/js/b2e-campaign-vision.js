@@ -256,6 +256,9 @@
 
     function ensureFloor1First() {
       if (root.B2eModularRoom && typeof root.B2eModularRoom.loadKit === "function") {
+        root.B2eModularRoom.loadKit("f0-boston", "./assets/modular-rooms/f0-boston").then(function () {
+          if (A.engine && A.engine.state) sync(A.engine.state);
+        }).catch(function () {});
         root.B2eModularRoom.loadKit("f1-courtyard", "./assets/modular-rooms/f1-courtyard").then(function () {
           if (A.engine && A.engine.state) sync(A.engine.state);
         }).catch(function () {});
@@ -310,7 +313,26 @@
         return false;
       }
       var rm = (A.engine && typeof A.engine.curRoom === "function") ? A.engine.curRoom() : null;
-      var floorNum = (gs && gs.floorNum) || 1;
+      var floorNum = (gs && typeof gs.floorNum === "number") ? gs.floorNum : 1;
+
+      // FLOOR 0 OPEN-WORLD BOSTON PROLOGUE -> f0-boston modular open-street kit
+      if (floorNum === 0 && rm && root.B2eModularRoom && root.B2eModularRoom.isReady("f0-boston")) {
+        rm.x = gs.roomX; rm.y = gs.roomY;
+        var baked0 = root.B2eModularRoom.getOrBakeRoom("f0-boston", rm, gs, { doorsOpen: true });
+        if (baked0) {
+          A._b2eVisionPending = false;
+          A._b2eModularRoomActive = baked0;
+          A._abVisionRoomMode = "vision-hd2d";
+          rm.plats = []; rm.ramps = []; rm.gaps = []; rm.pads = []; rm.skyAnchors = [];
+          rm.pillars = baked0.pillars;
+          rm.visionGrid = baked0.grid;
+          rm.visionDoorBounds = true;
+          rm.visionMap = { roomW: 1920, roomH: 1080, walkBounds: baked0.walkBounds, pillars: baked0.pillars, plats: [], ramps: [], lights: baked0.lights };
+          rm._visionAppliedId = "modular:" + baked0.key;
+          if (A.abHd2dLighting && typeof A.abHd2dLighting.setEnabled === "function") A.abHd2dLighting.setEnabled(true);
+          return true;
+        }
+      }
 
       // OPTION C HYBRID — Floor 1 Exploration Rooms use B2eModularRoom (real brick archways & multi-noise floors!)
       if (floorNum === 1 && rm && rm.type !== 7 && root.B2eModularRoom && root.B2eModularRoom.isReady("f1-courtyard")) {
@@ -327,6 +349,7 @@
           rm.plats = []; rm.ramps = []; rm.gaps = []; rm.pads = []; rm.skyAnchors = [];
           rm.pillars = baked.pillars;
           rm.visionGrid = baked.grid;
+          rm.visionDoorBounds = true;
           rm.visionMap = { roomW: 1920, roomH: 1080, walkBounds: baked.walkBounds, pillars: baked.pillars, plats: [], ramps: [], lights: baked.lights };
           rm._visionAppliedId = "modular:" + baked.key;
           if (A.abHd2dLighting && typeof A.abHd2dLighting.setEnabled === "function") A.abHd2dLighting.setEnabled(true);
