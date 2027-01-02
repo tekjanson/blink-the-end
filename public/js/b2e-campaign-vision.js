@@ -498,10 +498,11 @@
         }
       }
       if (!hImg) hImg = A.sprites.get((HEROES[g.heroIdx] && HEROES[g.heroIdx].spriteKey) || "hero-glass-phantom");
+      var heroJumpY = Math.min(1.15, Math.max(0, hm.y) * 0.42);
       dynStandees.push({
         id: "hero-player", key: "dyn-hero", cacheTag: hTag, dynamic: hTag === ":cel",
         image: hImg, kind: "hero", label: "Marcy 1.65m",
-        x: hm.x, y: hGy + Math.max(0, hm.y), z: hm.z, groundY: hGy,
+        x: hm.x, y: hGy + heroJumpY, z: hm.z, groundY: hGy,
         height_m: specApi.MARCY_HEIGHT_M * 1.12, width_m: 1.62, aspect: 0.90,
         flipX: g.pFacing < 0, flash: g.pFlash > 0 ? 0.65 : 0,
       });
@@ -545,7 +546,7 @@
         if (!eImg) eImg = A.sprites.get("enemy-swarmer");
         dynStandees.push({
           id: "foe-" + ei, key: "dyn-swarmer-" + ei, dynamic: true, image: eImg, kind: "enemy", label: "Sweeper 1.15m",
-          x: em.x, y: eGy + Math.max(0, em.y), z: em.z, groundY: eGy,
+          x: em.x, y: eGy + Math.min(1.15, Math.max(0, em.y) * 0.42), z: em.z, groundY: eGy,
           height_m: specApi.SWEEPER_HEIGHT_M, width_m: 1.15, flipX: (en.vx || 0) < -5, flash: en.hitFlash > 0 ? 0.8 : 0,
         });
       }

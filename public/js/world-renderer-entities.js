@@ -322,7 +322,21 @@
             A.drawGlowOn(A.ctx, sxp, syp, 24 * sc, "#38bdf8", 0.58);
             A.drawDiscOn(A.ctx, sxp, syp, 9 * sc, "#67e8f9", 0.94);
           }
-          if (!A.engine.isBossKind(e.kind) && e.hp < e.maxHp) { const bw = 44 * sc; A.ctx.fillStyle = "#0f172a"; A.ctx.fillRect(ex - bw * 0.5, ey - th * 0.56, bw, 6 * sc); A.ctx.fillStyle = "#f43f5e"; A.ctx.fillRect(ex - bw * 0.5, ey - th * 0.56, bw * (e.hp / e.maxHp), 6 * sc); }
+          if (!A.engine.isBossKind(e.kind) && (e.hp < e.maxHp || execReady)) {
+            const bw = 48 * sc, bh = Math.max(5, 7 * sc);
+            const barY = Math.max(wy0 + 12, ey - th * 0.58);
+            const bx = ex - bw * 0.5;
+            const frac = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
+            A.ctx.fillStyle = "rgba(8,12,22,0.92)";
+            A.ctx.fillRect(bx, barY, bw, bh);
+            A.ctx.fillStyle = execReady ? "#38bdf8" : "#f43f5e";
+            A.ctx.fillRect(bx, barY, bw * frac, bh);
+            A.ctx.fillStyle = "rgba(255,255,255,0.92)";
+            A.ctx.fillRect(bx + bw * 0.30 - 1, barY - 1, 2, bh + 2);
+            A.ctx.strokeStyle = "rgba(255,255,255,0.35)";
+            A.ctx.lineWidth = 1;
+            A.ctx.strokeRect(bx, barY, bw, bh);
+          }
         },
       });
     }
@@ -448,6 +462,9 @@
     const sortedDepth = A.content.sortDepthItems ? A.content.sortDepthItems(depthItems) : depthItems;
     for (let di = 0; di < sortedDepth.length; di += 1) {
       sortedDepth[di].draw();
+    }
+    if (A.abP2pCoop && A.abP2pCoop.drawRemoteOverlays) {
+      A.abP2pCoop.drawRemoteOverlays(rc);
     }
 
     // Row 62: Precision Fold (Phantom Tech T2) min->max range ticks on Blink aim line

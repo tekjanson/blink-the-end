@@ -229,15 +229,17 @@
       }
     }, true);
     _texCache["limestone-ashlar"] = makeCanvasTex(gl, 256, function (c, w, h) {
-      c.fillStyle = "#bdb5a6"; c.fillRect(0, 0, w, h);
+      c.fillStyle = "#443f38"; c.fillRect(0, 0, w, h);
       for (var lr = 0; lr < 4; lr += 1) {
         var lOff = (lr % 2) * 64;
         for (var lc = -1; lc <= 2; lc += 1) {
           var lv = (lr * 5 + lc * 3) & 3;
-          c.fillStyle = lv === 0 ? "#c8c0b1" : (lv === 1 ? "#bfb7a8" : (lv === 2 ? "#cfc7b7" : "#b8b0a1"));
+          c.fillStyle = lv === 0 ? "#6f695e" : (lv === 1 ? "#787166" : (lv === 2 ? "#666056" : "#5e584f"));
           c.fillRect(lc * 128 + lOff + 2, lr * 64 + 2, 124, 60);
-          c.fillStyle = "rgba(255,250,240,0.09)";
-          c.fillRect(lc * 128 + lOff + 2, lr * 64 + 2, 124, 6);
+          c.fillStyle = "rgba(255,245,228,0.06)";
+          c.fillRect(lc * 128 + lOff + 2, lr * 64 + 2, 124, 5);
+          c.fillStyle = "rgba(18,15,12,0.16)";
+          c.fillRect(lc * 128 + lOff + 2, lr * 64 + 58, 124, 4);
         }
       }
     }, true);

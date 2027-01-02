@@ -140,7 +140,7 @@
         makeBox("wall-cap-west", "trim", -34.0, 3.85, -3.55, 2.9, 4.10, -2.42, { textureKey: "granite-curb", color: [0.62, 0.59, 0.55], repeatU: 14, repeatV: 0.4 }),
         makeBox("wall-cap-east", "trim", 7.5, 3.85, -3.55, 34.0, 4.10, -2.42, { textureKey: "granite-curb", color: [0.62, 0.59, 0.55], repeatU: 10, repeatV: 0.4 }),
         makeBox("tower-courtyard-floor", "ground", 2.0, -0.10, -10.5, 8.6, 0.18, -2.8, { textureKey: "granite-curb", color: [0.34, 0.33, 0.32], repeatU: 3, repeatV: 3 }),
-        makeBox("tower-rear-facade", "wall", -34.0, 0.18, -9.8, 34.0, 8.8, -8.4, { textureKey: "brownstone-facade", color: [0.34, 0.29, 0.30], repeatU: 9.0, repeatV: 1.4, label: "Steward Tower" })
+        makeBox("tower-rear-facade", "wall", -34.0, 0.18, -9.8, 34.0, 8.8, -8.4, { textureKey: "limestone-ashlar", color: [0.24, 0.27, 0.34], repeatU: 9.0, repeatV: 1.4, label: "Steward Tower" })
       );
       standees.push(
         { id: "steward-gate", key: "front-tower-gate", kind: "gate", label: "Gate 3.85m", x: 5.2, z: -2.40, height_m: 4.15, aspect: 1.084, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
@@ -261,19 +261,19 @@
         { id: "esp-l3", key: "prop-lamp-post", kind: "prop", x: 11.0, z: -3.25, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 }
       );
       lights.push({ x: -10.8, y: 3.1, z: -3.25, color: [0.74, 0.90, 1.0], radius: 11, intensity: 1.2 }, { x: 0.2, y: 3.1, z: -3.25, color: [1.0, 0.82, 0.46], radius: 12, intensity: 1.3 }, { x: 11.0, y: 3.1, z: -3.25, color: [0.74, 0.90, 1.0], radius: 11, intensity: 1.15 });
-      decals.push({ key: "decal-leaves", x: -3.5, y: 0.015, z: 1.2, w: 2.3, d: 1.5, alpha: 0.86 }, { key: "decal-puddle", x: 4.0, y: 0.014, z: 2.8, w: 2.9, d: 1.8, alpha: 0.68 });
+      decals.push({ key: "decal-leaves", x: -3.5, y: 0.015, z: 1.2, w: 2.3, d: 1.5, alpha: 0.86 });
     } else if (arch === "copley_library") {
       doors = 3; title = "COPLEY LIBRARY PLAZA";
       groundZones = [{ x0: -34, x1: 34, z0: -10, z1: 0.2, y: 0.18 }, { x0: -34, x1: 34, z0: 5.4, z1: 12, y: 0.18 }];
       addStreetBase(makeBox, meshes, decals, lights, { skipNorthWall: true });
       meshes.push(
-        makeBox("lib-plaza", "ground", -34, -0.26, -5.2, 34, 0.185, 0.2, { textureKey: "limestone-ashlar", color: [0.76, 0.72, 0.65], repeatU: 12, repeatV: 2, sideWalk: true, label: "Library Plaza" }),
-        makeBox("lib-steps", "trim", -11.5, 0.18, -5.1, 11.5, 0.46, -4.0, { textureKey: "limestone-ashlar", color: [0.80, 0.76, 0.68], repeatU: 6, repeatV: 0.5 }),
-        makeBox("lib-facade", "wall", -34, 0.18, -7.2, 34, 7.6, -5.4, { textureKey: "limestone-ashlar", color: [0.74, 0.70, 0.63], repeatU: 8, repeatV: 1.4, label: "Public Library" }),
-        makeBox("lib-entablature", "trim", -12.5, 5.4, -5.6, 12.5, 6.2, -4.0, { textureKey: "limestone-ashlar", color: [0.82, 0.78, 0.70], repeatU: 6, repeatV: 0.5 })
+        makeBox("lib-plaza", "ground", -34, -0.26, -5.2, 34, 0.185, 0.2, { textureKey: "limestone-ashlar", color: [0.54, 0.50, 0.45], repeatU: 12, repeatV: 2, sideWalk: true, label: "Library Plaza" }),
+        makeBox("lib-steps", "trim", -11.5, 0.18, -5.1, 11.5, 0.46, -4.0, { textureKey: "limestone-ashlar", color: [0.58, 0.54, 0.48], repeatU: 6, repeatV: 0.5 }),
+        makeBox("lib-facade", "wall", -34, 0.18, -7.2, 34, 7.6, -5.4, { textureKey: "limestone-ashlar", color: [0.50, 0.47, 0.42], repeatU: 8, repeatV: 1.4, label: "Public Library" }),
+        makeBox("lib-entablature", "trim", -12.5, 5.4, -5.6, 12.5, 6.2, -4.0, { textureKey: "limestone-ashlar", color: [0.60, 0.56, 0.50], repeatU: 6, repeatV: 0.5 })
       );
       for (cp = -10; cp <= 10; cp += 4) {
-        meshes.push(makeBox("lib-col" + cp, "column", cp - 0.35, 0.46, -4.9, cp + 0.35, 5.4, -4.25, { textureKey: "limestone-ashlar", color: [0.86, 0.82, 0.74], repeatU: 1, repeatV: 2 }));
+        meshes.push(makeBox("lib-col" + cp, "column", cp - 0.35, 0.46, -4.9, cp + 0.35, 5.4, -4.25, { textureKey: "limestone-ashlar", color: [0.62, 0.58, 0.52], repeatU: 1, repeatV: 2 }));
       }
       standees.push(
         { id: "lib-b1", key: "front-park-bench", kind: "prop", label: "Bench", x: -7.0, z: -2.6, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
@@ -283,7 +283,7 @@
         { id: "lib-l2", key: "prop-lamp-post", kind: "prop", x: -1.8, z: -0.55, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
         { id: "lib-l3", key: "prop-lamp-post", kind: "prop", x: 11.2, z: -0.55, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 }
       );
-      lights.push({ x: -11.2, y: 3.1, z: -0.55, color: [1.0, 0.84, 0.56], radius: 12, intensity: 1.3 }, { x: 0.0, y: 4.2, z: -3.2, color: [1.0, 0.88, 0.64], radius: 13, intensity: 1.35 }, { x: 11.2, y: 3.1, z: -0.55, color: [1.0, 0.84, 0.56], radius: 12, intensity: 1.3 });
+      lights.push({ x: -11.2, y: 3.1, z: -0.55, color: [1.0, 0.84, 0.56], radius: 12, intensity: 0.95 }, { x: 0.0, y: 4.2, z: -3.2, color: [1.0, 0.88, 0.64], radius: 13, intensity: 0.90 }, { x: 11.2, y: 3.1, z: -0.55, color: [1.0, 0.84, 0.56], radius: 12, intensity: 0.95 });
     } else if (arch === "north_end_alley") {
       doors = 12; title = "NORTH END BRICK ALLEY";
       walk = { minX: -16.8, maxX: 16.8, minZ: -3.4, maxZ: 5.8 };
@@ -313,8 +313,9 @@
         makeBox("mall-grass", "sidewalk", -34, -0.30, -1.6, 34, 0.12, 2.6, { textureKey: "granite-curb", color: [0.24, 0.35, 0.22], repeatU: 12, repeatV: 2, label: "Park Mall +0.12m" }),
         makeBox("mall-walk-s", "ground", -34, -0.30, 2.6, 34, 0.0, 7.6, { textureKey: "sidewalk-brick", color: [0.54, 0.42, 0.36], repeatU: 16, repeatV: 1.8, label: "South Promenade" }),
         makeBox("mall-wall-n", "wall", -34, 0.0, -7.2, 34, 6.0, -5.2, { textureKey: "brownstone-facade", color: [0.56, 0.31, 0.25], repeatU: 9.0, repeatV: 1.0, label: "Back Bay Rowhouses" }),
-        makeBox("mall-plinth", "pillar", -1.0, 0.12, -0.3, 1.0, 1.55, 1.3, { textureKey: "limestone-ashlar", color: [0.76, 0.72, 0.65], repeatU: 1, repeatV: 1 }),
-        makeBox("mall-plinth-cap", "trim", -1.2, 1.55, -0.5, 1.2, 1.78, 1.5, { textureKey: "limestone-ashlar", color: [0.84, 0.80, 0.72], repeatU: 1, repeatV: 0.5 })
+        makeBox("mall-plinth-base", "trim", -1.35, 0.12, -0.65, 1.35, 0.34, 1.65, { textureKey: "granite-curb", color: [0.34, 0.33, 0.32], repeatU: 2, repeatV: 0.5 }),
+        makeBox("mall-plinth", "pillar", -1.0, 0.34, -0.3, 1.0, 1.55, 1.3, { textureKey: "limestone-ashlar", color: [0.38, 0.36, 0.33], repeatU: 1, repeatV: 1 }),
+        makeBox("mall-plinth-cap", "trim", -1.2, 1.55, -0.5, 1.2, 1.78, 1.5, { textureKey: "limestone-ashlar", color: [0.48, 0.40, 0.26], repeatU: 1, repeatV: 0.5 })
       );
       standees.push(
         { id: "mw-b1", key: "front-park-bench", kind: "prop", label: "Bench", x: -7.2, z: 0.5, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
@@ -324,9 +325,9 @@
         { id: "mw-l2", key: "prop-lamp-post", kind: "prop", x: 0.0, z: -2.2, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
         { id: "mw-l3", key: "prop-lamp-post", kind: "prop", x: 11.0, z: -2.2, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
         { id: "mw-l4", key: "prop-lamp-post", kind: "prop", x: -6.0, z: 3.3, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
-        { id: "mw-l5", key: "prop-lamp-post", kind: "prop", x: 6.0, z: 3.3, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 }
+        { id: "mw-l5", key: "prop-lamp-post", kind: "prop", x: 9.8, z: 3.3, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 }
       );
-      lights.push({ x: -11.0, y: 3.1, z: -2.2, color: [1, 0.82, 0.48], radius: 11, intensity: 1.25 }, { x: 0.0, y: 3.1, z: -2.2, color: [1, 0.84, 0.52], radius: 12, intensity: 1.35 }, { x: 11.0, y: 3.1, z: -2.2, color: [1, 0.82, 0.48], radius: 11, intensity: 1.25 });
+      lights.push({ x: -11.0, y: 3.1, z: -2.2, color: [1, 0.82, 0.48], radius: 11, intensity: 1.0 }, { x: 0.0, y: 3.1, z: -2.2, color: [1, 0.84, 0.52], radius: 12, intensity: 0.95 }, { x: 11.0, y: 3.1, z: -2.2, color: [1, 0.82, 0.48], radius: 11, intensity: 1.0 });
       decals.push({ key: "decal-leaves", x: -4.2, y: 0.13, z: 0.6, w: 2.6, d: 1.6, alpha: 0.92 }, { key: "decal-leaves", x: 3.8, y: 0.13, z: 1.2, w: 2.5, d: 1.6, alpha: 0.90 }, { key: "decal-leaves", x: -8.5, y: 0.015, z: -3.4, w: 2.3, d: 1.4, alpha: 0.86 });
     }
 

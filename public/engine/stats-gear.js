@@ -199,6 +199,12 @@
         maxLife: typeof info.life === "number" ? info.life : 2.8,
       };
       // Row 14: Never interrupt mid-combat with reward cards — queue until room clears!
+      if (toast.kind === "levelup") {
+        toast.life = Math.min(toast.life, 3.6);
+        toast.maxLife = toast.life;
+        g.rewardToasts = g.rewardToasts.filter((t) => !t || t.kind !== "levelup");
+        if (g.pendingRewards) g.pendingRewards = g.pendingRewards.filter((t) => !t || t.kind !== "levelup");
+      }
       if (inActiveCombat && info.deferDuringCombat !== false) {
         if (!g.pendingRewards) g.pendingRewards = [];
         g.pendingRewards.push(toast);

@@ -400,19 +400,65 @@
               ctx.save(); ctx.translate(pos[0], pos[1] + 8 * sc); if (rp.facing < 0) ctx.scale(-1, 1);
               A.sprites.drawAnimFrame(ctx, hero.spriteKey, moving ? Math.floor(tNow * 8) % 4 : 0, drawH * 0.85, false, false, 4); ctx.restore();
             }
-            var label = "P" + String(playerNum) + " · " + rp.name;
-            ctx.font = "800 " + Math.max(10, Math.round(11 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
-            var tw = ctx.measureText(label).width + 12, bx = pos[0] - tw * 0.5;
-            var minLabelY = (rc.L && rc.L.hudH ? (rc.L.padY || 10) + rc.L.hudH + 10 : 62);
-            var by = Math.max(minLabelY, pos[1] - drawH * 0.78 - 22 * sc);
-            ctx.fillStyle = "rgba(8, 12, 22, 0.86)"; ctx.strokeStyle = rp.color || "#34d399"; ctx.lineWidth = 1.5;
-            ctx.fillRect(bx, by, tw, 18 * sc); ctx.strokeRect(bx, by, tw, 18 * sc);
-            ctx.fillStyle = "#f8fafc"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, pos[0], by + 9 * sc);
             ctx.restore();
           },
         });
       });
       return seq;
+    }
+
+    function drawRemoteOverlays(rc) {
+      if (remoteStates.size === 0 || !rc) return;
+      var ctx = A.ctx, W = rc.W || 1280, H = rc.H || 720, sc = rc.sc || 1;
+      var vMap = A.engine && A.engine.curRoom && A.engine.curRoom() ? A.engine.curRoom().visionMap : null;
+      var hostPeerId = (session && session.getSnapshot) ? session.getSnapshot().hostId : "";
+      var minLabelY = (rc.L && rc.L.hudH ? (rc.L.padY || 10) + rc.L.hudH + 10 : 62);
+      var bannerActive = Boolean(rc.g && rc.g.bannerT > 0);
+      var guestIdx = 2;
+      ctx.save();
+      remoteStates.forEach(function (rp) {
+        var playerNum = (hostPeerId && rp.peerId === hostPeerId) ? 1 : guestIdx++;
+        var pos = rc.P3(rp.x, rp.y, rp.z || 0);
+        var depthSc = (vMap && A.abSpriteLighting && A.abSpriteLighting.computeDepthScale) ? A.abSpriteLighting.computeDepthScale(rp.y, vMap) : 1.0;
+        var drawH = 92 * sc * depthSc;
+        var offLeft = pos[0] < 24, offRight = pos[0] > W - 24, offTop = pos[1] < 24, offBot = pos[1] > H - 24;
+        ctx.font = "800 " + Math.max(10, Math.round(11 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        if (offLeft || offRight || offTop || offBot) {
+          var arrow = offLeft ? "\u2190" : (offRight ? "\u2192" : (offTop ? "\u2191" : "\u2193"));
+          var tag = arrow + " P" + String(playerNum);
+          var aw = ctx.measureText(tag).width + 14;
+          var ah = Math.max(18, Math.round(20 * sc));
+          var ax = Math.max(aw * 0.5 + 12, Math.min(W - aw * 0.5 - 12, pos[0]));
+          var ay = Math.max(minLabelY + ah * 0.5 + 8, Math.min(H - ah * 0.5 - 16, pos[1]));
+          ctx.fillStyle = "rgba(8, 12, 22, 0.92)";
+          ctx.strokeStyle = rp.color || "#34d399";
+          ctx.lineWidth = 1.6;
+          ctx.fillRect(ax - aw * 0.5, ay - ah * 0.5, aw, ah);
+          ctx.strokeRect(ax - aw * 0.5, ay - ah * 0.5, aw, ah);
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillText(tag, ax, ay);
+          return;
+        }
+        var label = "P" + String(playerNum) + " · " + rp.name;
+        var tw = ctx.measureText(label).width + 12;
+        var th = Math.max(16, Math.round(18 * sc));
+        var bx = Math.max(8, Math.min(W - tw - 8, pos[0] - tw * 0.5));
+        var by = pos[1] - drawH * 0.78 - th - 4 * sc;
+        var nearBanner = bannerActive && Math.abs(pos[0] - W * 0.5) < 260 * sc && by < minLabelY + 56;
+        if (nearBanner || by < minLabelY + 8) {
+          by = Math.min(H - th - 8, pos[1] + 24 * sc);
+        }
+        ctx.fillStyle = "rgba(8, 12, 22, 0.90)";
+        ctx.strokeStyle = rp.color || "#34d399";
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(bx, by, tw, th);
+        ctx.strokeRect(bx, by, tw, th);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillText(label, bx + tw * 0.5, by + th * 0.5);
+      });
+      ctx.restore();
     }
 
     function friendlyStatusLabel() {
@@ -535,7 +581,7 @@
 
     A.abP2pCoop = {
       connect: connect, createQuickRoom: createQuickRoom, disconnect: disconnect,
-      step: step, pushRemotePeers: pushRemotePeers, broadcastRoomSync: broadcastRoomSync, reportLocalHit: reportLocalHit,
+      step: step, pushRemotePeers: pushRemotePeers, drawRemoteOverlays: drawRemoteOverlays, broadcastRoomSync: broadcastRoomSync, reportLocalHit: reportLocalHit,
       getPrimaryRemoteLight: getPrimaryRemoteLight, toggleDrawer: toggleDrawer,
       openPartyDrawer: openPartyDrawer, buildInviteUrl: buildInviteUrl,
       parseCoopQuery: parseCoopQuery, parseJoinInput: parseJoinInput,

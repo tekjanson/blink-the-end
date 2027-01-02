@@ -343,13 +343,19 @@
             drawWornChevron(ctx, chX, chY, d.bit, sc, (0.28 + pulse * 0.14) * fade, tint.col);
           }
         } else {
-          // 5. Slim iron grate bars across aperture when locked/boss-sealed (no floating pill!)
-          ctx.fillStyle = "rgba(22,26,32,0.82)";
+          // 5. Bold dark-iron grate bars + glowing lock bar across aperture when locked/boss-sealed
+          ctx.fillStyle = "rgba(14,18,24,0.92)";
           for (var b = -2; b <= 2; b += 1) {
             var bo = b * (span * 0.16);
-            if (d.horiz) ctx.fillRect(sx + bo - 2 * sc, sy - 8 * sc, 4 * sc, 16 * sc);
-            else ctx.fillRect(sx - 8 * sc, sy + bo - 2 * sc, 16 * sc, 4 * sc);
+            if (d.horiz) ctx.fillRect(sx + bo - 2.5 * sc, sy - 11 * sc, 5 * sc, 22 * sc);
+            else ctx.fillRect(sx - 11 * sc, sy + bo - 2.5 * sc, 22 * sc, 5 * sc);
           }
+          ctx.strokeStyle = tint.col;
+          ctx.lineWidth = Math.max(2.2, 3 * sc);
+          ctx.beginPath();
+          if (d.horiz) { ctx.moveTo(sx - span * 0.36, sy); ctx.lineTo(sx + span * 0.36, sy); }
+          else { ctx.moveTo(sx, sy - span * 0.36); ctx.lineTo(sx, sy + span * 0.36); }
+          ctx.stroke();
         }
       }
       ctx.restore();
