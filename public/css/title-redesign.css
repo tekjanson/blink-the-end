@@ -515,13 +515,16 @@ html.bb-rot-landscape .bb-pause-panel .bb-pause-grid { grid-template-columns: re
 html.bb-rot-landscape .bb-pause-panel .bb-menu-primary { min-height: 32px; font-size: 0.84rem; }
 html.bb-rot-landscape .bb-pause-panel .bb-pause-grid .bb-menu-btn { min-height: 28px; padding: 3px 6px; font-size: 0.66rem; }
 html.bb-rot-landscape .bb-touch-pad {
-  right: max(14px, calc(env(safe-area-inset-bottom, 0px) + 8px));
-  bottom: max(16px, calc(env(safe-area-inset-left, 0px) + 8px));
-  grid-template-columns: 88px 102px;
-  grid-template-rows: 92px 102px;
-  column-gap: 28px;
-  row-gap: 28px;
+  right: max(10px, calc(env(safe-area-inset-bottom, 0px) + 6px));
+  bottom: max(8px, calc(env(safe-area-inset-left, 0px) + 6px));
+  grid-template-columns: 74px 86px;
+  grid-template-rows: 74px 84px;
+  column-gap: 14px;
+  row-gap: 12px;
 }
+html.bb-rot-landscape .bb-touch-pad .bb-tbtn-blink { width: 74px; height: 74px; }
+html.bb-rot-landscape .bb-touch-pad .bb-tbtn-hit { width: 82px; height: 82px; }
+html.bb-rot-landscape .bb-touch-pad .bb-tbtn-jump { width: 72px; height: 72px; }
 html.bb-rot-landscape .bb-touch-pad.bb-tpad-gap-tight { column-gap: 14px; row-gap: 14px; }
 html.bb-rot-landscape .bb-touch-pad.bb-tpad-gap-wide { column-gap: 40px; row-gap: 40px; }
 html.bb-rot-landscape .bb-touch-pad.bb-tpad-layout-lefty {

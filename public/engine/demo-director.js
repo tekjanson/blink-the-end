@@ -110,7 +110,7 @@
 
     // Row 45: Physical Z-aware 3D navigation for stairs, floating platforms, spring pads & Sky-Blink crystals
     function demoClimbToTarget(rm, tx, ty, tz, interactKind, rawDt) {
-      const interactDist = interactKind === "lore" ? 106 : 60;
+      const interactDist = interactKind === "lore" ? 106 : 68;
       const curGz = ctx.groundZAt(rm, g.px, g.py, g.pz);
       if (g.pz > (g.demoBestClimbZ || 0) + 12) { g.demoBestClimbZ = g.pz; g.demoClimbStuckT = 0; }
       else { g.demoClimbStuckT = (g.demoClimbStuckT || 0) + rawDt; }
@@ -294,8 +294,8 @@
       g.demoElapsed += rawDt;
       if (g.demoElapsed >= 180.0) { startDemo(g.demoRunIdx + 1); return; }
 
-      // Open real Tech Tree modal to let viewer read choices instead of instant silent spending
-      if (g.skillPts > 0 && (g.demoTicks % 90) === 30) {
+      // Open real Tech Tree modal to let viewer read choices instead of instant silent spending (never interrupt mid-climb)
+      if (g.skillPts > 0 && g.pz <= 2 && (g.demoTicks % 90) === 30) {
         g.demoMenuState = 0; ctx.setPhase("upgrade"); return;
       }
       if (g.bag.length > 0 && g.demoTicks % 90 === 0) {

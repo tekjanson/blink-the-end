@@ -560,3 +560,18 @@
   text-decoration: none;
 }
 
+/* Row 119: Compact right-thumb touch pad in short landscape so Blink never collides with minimap */
+@media (max-height: 500px) and (orientation: landscape) {
+  .bb-touch-pad {
+    right: max(10px, calc(env(safe-area-inset-right, 0px) + 6px));
+    bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) + 6px));
+    grid-template-columns: 74px 86px;
+    grid-template-rows: 74px 84px;
+    column-gap: 14px;
+    row-gap: 12px;
+  }
+  .bb-touch-pad .bb-tbtn-blink { width: 74px; height: 74px; }
+  .bb-touch-pad .bb-tbtn-hit { width: 82px; height: 82px; }
+  .bb-touch-pad .bb-tbtn-jump { width: 72px; height: 72px; }
+}
+

@@ -371,8 +371,8 @@
         facing: 1, flash: flash ? 0.8 : 0, normalizeHeight: true, paintedHeight: Boolean(HS), clipName,
         lighting: celLighting, depthExtrude: Boolean(vMap),
         rimColor: bfActive ? "#fde047" : (gearLook.hasUpgradedArmor ? gearLook.armorColor : (A.paperRimEnabled ? "#f8f4e8" : "")),
-        rimAlpha: bfActive ? 0.96 : (gearLook.hasUpgradedArmor ? 0.92 : (A.paperRimEnabled ? 0.9 : 0)),
-        rimBlur: bfActive ? 14 : (gearLook.hasUpgradedArmor ? 8 : 6),
+        rimAlpha: bfActive ? 0.90 : (gearLook.hasUpgradedArmor ? 0.55 : (A.paperRimEnabled ? 0.65 : 0)),
+        rimBlur: bfActive ? 12 : 6,
       });
       if (slashing && sbHero && sbManual && sbManual.category === "attack" && A.celPlayer.isSheetReady("fx-slash-arc")) {
         const sDur = Math.max(0.08, g.slashDur || 0.42);
@@ -402,68 +402,8 @@
       }
     }
 
-    // 3b. Subtle, snug rarity shoulder epaulets & collar trim (aligned to cel torso — never obscures painted sprite!)
-    if (!sbHero && gearLook.hasUpgradedArmor) {
-      const aCol = gearLook.armorColor;
-      const aAcc = gearLook.armorAccent;
-      const ink = "#0b111c";
-      c.save();
-      c.lineJoin = "round";
-      c.lineCap = "round";
-      // Subtle left/right shoulder epaulets tucked tightly onto cel shoulders (feet=+30*sc, shoulders≈-28*sc)
-      c.fillStyle = aCol; c.strokeStyle = ink; c.lineWidth = Math.max(0.9, 1.2 * sc);
-      c.globalAlpha = 0.90;
-      c.beginPath(); c.ellipse(-9.5 * sc, -29 * sc, 4.2 * sc, 2.5 * sc, -0.35, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.beginPath(); c.ellipse(9.5 * sc, -29 * sc, 4.0 * sc, 2.4 * sc, 0.35, 0, Math.PI * 2); c.fill(); c.stroke();
-      // Crisp specular highlight dots on epaulets
-      c.fillStyle = aAcc;
-      c.beginPath(); c.arc(-10.2 * sc, -29.8 * sc, 1.0 * sc, 0, Math.PI * 2); c.arc(10.0 * sc, -29.8 * sc, 1.0 * sc, 0, Math.PI * 2); c.fill();
-      c.restore();
-    }
-
-    // 3c. Removed stray cyan boot triangles (tiny_cyan_triangles_on_boots) — upgraded boots emit subtle stride sparks below.
-
-    // 3d. Subtle belt-tucked talisman keepsake (attached to waist, zero floating orb!)
-    if (!sbHero && (vg.charmRar >= 1 || vg.charmUpg >= 1)) {
-      const cCol = RARITY_COLORS[vg.charmRar] || "#facc15";
-      const sway = moving ? Math.sin(g.walkPhase * 2.2) * 1.8 * sc : Math.sin(t * 2.6) * 0.7 * sc;
-      const cxT = -11 * sc + sway;
-      const cyT = 2 * sc;
-      c.save();
-      c.strokeStyle = "#0b111c";
-      c.lineWidth = Math.max(1.0, 1.3 * sc);
-      c.fillStyle = cCol;
-      c.beginPath();
-      c.moveTo(cxT, cyT - 4 * sc);
-      c.lineTo(cxT + 3.6 * sc, cyT);
-      c.lineTo(cxT, cyT + 4 * sc);
-      c.lineTo(cxT - 3.6 * sc, cyT);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.fillStyle = "#fef9c3";
-      c.beginPath();
-      c.arc(cxT, cyT, 1.1 * sc, 0, Math.PI * 2);
-      c.fill();
-      c.restore();
-    }
-
-    // 3e. Zero double-weapon rule: painted cel sheets hold their canonical weapon; upgraded weapons add a crisp edge aura!
-    if (!sbHero && gearLook.hasUpgradedWeapon) {
-      c.save();
-      c.strokeStyle = gearLook.weaponRimColor;
-      c.globalAlpha = slashing ? 0.90 : (0.52 + 0.16 * Math.sin(t * 5.2));
-      c.lineWidth = Math.max(1.2, (slashing ? 2.8 : 1.7) * sc);
-      c.lineCap = "round";
-      c.beginPath();
-      c.moveTo(8 * sc, -12 * sc);
-      c.lineTo(20 * sc, -2 * sc);
-      c.stroke();
-      A.drawGlowOn(c, 15 * sc, -6 * sc, (slashing ? 16 : 9) * sc, gearLook.weaponRimColor, slashing ? 0.58 : 0.28);
-      c.restore();
-    } else if (slashing) {
-      A.drawGlowOn(c, 16 * sc, -4 * sc, 12 * sc, vg.edgeColor, 0.55);
-    }
+    // Row 118: Zero pasted-on shoulder dots, waist diamond badges, or painted weapon strokes over 512px cel sprites.
+    // Upgraded armor shows solely through the clean subtle rim highlight above, and upgraded boots emit stride sparks below.
     c.restore();
     if (Math.abs(fb) < 0.34) {
       c.save();
@@ -530,38 +470,44 @@
     A.pCtx.fillRect(0, 0, PW, PH);
     const arm = A.engine.state.equipped[SLOT_ARMOR];
     const rarColor = RARITY_COLORS[(arm && arm.rarity) || 0];
-    A.drawGlowOn(A.pCtx, PW * 0.5, PH * 0.56, 82, heroColor, 0.32);
+    // Clip preview cleanly inside 280x230 box so hero, weapon arcs, and rings never overflow (Row 123)
+    A.pCtx.save();
+    A.pCtx.beginPath();
+    A.pCtx.rect(0, 0, PW, PH);
+    A.pCtx.clip();
+    A.drawGlowOn(A.pCtx, PW * 0.5, PH * 0.56, 76, heroColor, 0.30);
     // Live swing reach "Boundary of Growth" arc preview on armory pedestal
     if (vg.reachScale > 1.03 || vg.sidearmRar >= 1 || vg.sidearmUpg >= 1) {
-      const baseR = 46;
-      const growR = Math.min(82, baseR * vg.reachScale);
+      const baseR = 44;
+      const growR = Math.min(76, baseR * vg.reachScale);
       A.pCtx.save();
       A.pCtx.strokeStyle = "#cbd5e1";
       A.pCtx.setLineDash([3, 4]);
       A.pCtx.lineWidth = 1.2;
       A.pCtx.globalAlpha = 0.34;
       A.pCtx.beginPath();
-      A.pCtx.arc(PW * 0.5, PH * 0.54, baseR, -0.95, 0.85);
+      A.pCtx.arc(PW * 0.5, PH * 0.56, baseR, -0.95, 0.85);
       A.pCtx.stroke();
       A.pCtx.setLineDash([]);
       A.pCtx.strokeStyle = vg.edgeColor;
       A.pCtx.lineWidth = 2.4;
       A.pCtx.globalAlpha = 0.72;
       A.pCtx.beginPath();
-      A.pCtx.arc(PW * 0.5, PH * 0.54, growR, -0.98, 0.88);
+      A.pCtx.arc(PW * 0.5, PH * 0.56, growR, -0.98, 0.88);
       A.pCtx.stroke();
       A.pCtx.restore();
     }
     // Lit armory pedestal ellipse tinted by active hero (+ armor rarity outer ring)
     A.pCtx.strokeStyle = heroColor;
     A.pCtx.lineWidth = 2.5;
-    A.pCtx.beginPath(); A.pCtx.ellipse(PW * 0.5, PH * 0.84, 56, 13, 0, 0, Math.PI * 2); A.pCtx.stroke();
+    A.pCtx.beginPath(); A.pCtx.ellipse(PW * 0.5, PH * 0.84, 54, 12, 0, 0, Math.PI * 2); A.pCtx.stroke();
     if (arm && arm.rarity > 0) {
       A.pCtx.strokeStyle = rarColor;
       A.pCtx.lineWidth = 1.5;
-      A.pCtx.beginPath(); A.pCtx.ellipse(PW * 0.5, PH * 0.84, 62, 16, 0, 0, Math.PI * 2); A.pCtx.stroke();
+      A.pCtx.beginPath(); A.pCtx.ellipse(PW * 0.5, PH * 0.84, 60, 15, 0, 0, Math.PI * 2); A.pCtx.stroke();
     }
-    renderHeroRig(A.pCtx, A.engine.state, PW * 0.5, PH * 0.52, 1.82, 1, 0, false, false, true, PH * 0.85, 0, 1);
+    renderHeroRig(A.pCtx, A.engine.state, PW * 0.5, PH * 0.56, 1.52, 1, 0, false, false, true, PH * 0.84, 0, 1);
+    A.pCtx.restore();
   }
 
     A.resolveHeroGearAppearance = resolveHeroGearAppearance;

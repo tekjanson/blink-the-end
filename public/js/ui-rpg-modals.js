@@ -129,9 +129,9 @@
     const g = A.engine.state;
     const st = A.engine.getDerivedStats();
     const hero = HEROES[g.heroIdx] || HEROES[0];
-    const selling = g.merchantOnly && A.engine.curRoom().type === ROOM_SHOP;
     const confirmDrop = g.bag[g.invSel] && g.bag[g.invSel].uid === g.discardPending && g.discardUntil > Date.now();
-    const action = !g.merchantOnly ? "SALVAGE" : selling ? "SELL" : confirmDrop ? "CONFIRM" : "DISCARD";
+    // Row 121: Selling happens strictly inside the Merchant Shop counter, never inside the Gear Bag.
+    const action = !g.merchantOnly ? "SALVAGE" : confirmDrop ? "CONFIRM" : "DISCARD";
     A.btnInvSalvage.textContent = action + " [X]";
     A.btnInvSalvage.setAttribute("aria-label", action + " selected item");
     A.invTitle.textContent = `GEAR & STATS  |  ${g.gold}G  |  ${hero.name}`;
@@ -229,7 +229,9 @@
         ].concat(diffPills).filter(Boolean));
         A.invCompareBar.appendChild(wrap);
       } else {
-        A.invCompareBar.textContent = "Backpack empty — pick up ground loot drops in combat.";
+        A.invCompareBar.textContent = (g.merchantOnly && A.engine.curRoom().type === ROOM_SHOP)
+          ? "Backpack empty — bring loot to the Merchant Shop counter to sell."
+          : "Backpack empty — pick up ground loot drops in combat.";
       }
     }
     if (A.btnInvClose) A.btnInvClose.classList.toggle("bb-sel", g.bag.length === 0);
@@ -277,44 +279,20 @@
     const g = A.engine.state;
     A.shopHeader.textContent = `MERCHANT  |  FLOOR ${g.floorNum} STOCK  |  ${g.gold} GOLD`;
     A.clearEl(A.shopCards);
+    const iconColRow = (sl) => (sl.gear && A.makeGearStickerEl) ? A.makeGearStickerEl(sl.gear, "bb-gs-lg") : A.makeRigIconCanvas(...A.rigIconCoordsForSlot(sl.gear.slot, sl.gear));
     g.shop.forEach((sl, i) => {
       const sel = i === g.menuSel, rar = sl.kind === 1 ? 1 : (sl.kind === 2 ? 2 : sl.gear.rarity);
-      const iconWrap = A.el("div", { className: "bb-shop-icon" });
-      if (sl.kind === 1) {
-        iconWrap.appendChild(A.makeRigIconCanvas(0, 6));
-      } else if (sl.kind === 2) {
-        iconWrap.appendChild(A.makeRigIconCanvas(2, 6));
-      } else {
-        if (sl.gear && A.makeGearStickerEl) {
-          iconWrap.appendChild(A.makeGearStickerEl(sl.gear, "bb-gs-lg"));
-        } else {
-          const [icCol, icRow] = A.rigIconCoordsForSlot(sl.gear.slot, sl.gear);
-          iconWrap.appendChild(A.makeRigIconCanvas(icCol, icRow));
-        }
-      }
-      let roleLine = sl.sub || "HEAL +35 HP";
-      let deltaLine = "INSTANT RESTORE";
-      let deltaCls = "bb-c-green";
-      if (sl.kind === 2) {
-        roleLine = sl.sub || "COMBAT TONIC";
-        deltaLine = "PERMANENT BOOST";
-        deltaCls = "bb-c-cyan";
-      } else if (sl.kind === 0) {
-        const it = sl.gear;
-        const eq = g.equipped[it.slot];
-        const delta = it.score - (eq ? eq.score : 0);
+      const iconWrap = A.el("div", { className: "bb-shop-icon" }, [sl.kind === 1 ? A.makeRigIconCanvas(0, 6) : (sl.kind === 2 ? A.makeRigIconCanvas(2, 6) : iconColRow(sl))]);
+      let roleLine = sl.sub || "HEAL +35 HP", deltaLine = "INSTANT RESTORE", deltaCls = "bb-c-green";
+      if (sl.kind === 2) { roleLine = sl.sub || "COMBAT TONIC"; deltaLine = "PERMANENT BOOST"; deltaCls = "bb-c-cyan"; }
+      else if (sl.kind === 0) {
+        const it = sl.gear, eq = g.equipped[it.slot], delta = it.score - (eq ? eq.score : 0);
         const diffParts = A.engine.formatGearDiffParts ? A.engine.formatGearDiffParts(it, eq) : [];
         roleLine = A.formatGearSummary(it);
-        deltaLine = diffParts.length
-          ? (`VS EQ: ${diffParts.slice(0, 3).join(" · ")}`)
-          : (`PWR ${it.score} (${delta >= 0 ? "+" : ""}${delta} VS EQ)`);
+        deltaLine = diffParts.length ? (`VS EQ: ${diffParts.slice(0, 3).join(" · ")}`) : (`PWR ${it.score} (${delta >= 0 ? "+" : ""}${delta} VS EQ)`);
         deltaCls = delta > 0 ? "bb-c-green" : (delta < 0 ? "bb-c-red" : "bb-c-cyan");
       }
-      const card = A.el("button", {
-        type: "button",
-        className: `bb-shop-card bb-rar-${rar}${sel ? " bb-shop-sel" : ""}${sl.sold ? " bb-shop-sold" : ""}`,
-        "aria-label": sl.sold ? `${sl.label} Sold` : `Buy ${sl.label} for ${sl.price} Gold`,
-      }, [
+      const card = A.el("button", { type: "button", className: `bb-shop-card bb-rar-${rar}${sel ? " bb-shop-sel" : ""}${sl.sold ? " bb-shop-sold" : ""}`, "aria-label": sl.sold ? `${sl.label} Sold` : `Buy ${sl.label} for ${sl.price} Gold` }, [
         iconWrap,
         A.el("div", { className: "bb-shop-name", textContent: sl.label }),
         A.el("div", { className: `bb-shop-sub ${sl.kind === 1 ? "bb-c-green" : `bb-txt-rar-${rar}`}`, textContent: roleLine }),
@@ -325,6 +303,25 @@
       A.shopCards.appendChild(card);
       if (sel) A.ensureVisible(card);
     });
+    if (A.shopSellList) {
+      A.clearEl(A.shopSellList);
+      if (A.shopSellHeader) A.shopSellHeader.textContent = `SELL FROM BACKPACK (${g.bag.length}/${BAG_SIZE})`;
+      if (g.bag.length === 0) {
+        A.shopSellList.appendChild(A.el("p", { className: "bb-shop-sell-empty", textContent: "Backpack empty — bring loot here to sell." }));
+      } else {
+        g.bag.forEach((it, bi) => {
+          const val = Number(it.salvageVal) || 0;
+          const slotShort = (SLOT_NAMES[it.slot] || "GEAR").split(" ")[0];
+          const sCard = A.el("button", { type: "button", className: `bb-shop-sell-card bb-rar-${it.rarity || 0}`, "aria-label": `Sell ${it.name} for ${val} Gold` }, [
+            A.makeGearStickerEl ? A.makeGearStickerEl(it, "bb-gs-sm") : null,
+            A.el("span", { className: "bb-shop-sell-meta" }, [A.el("span", { className: `bb-shop-sell-name bb-txt-rar-${it.rarity || 0}`, textContent: it.name }), A.el("span", { className: "bb-shop-sell-slot", textContent: slotShort })]),
+            A.el("span", { className: "bb-shop-sell-val", textContent: `SELL +${val}G` }),
+          ].filter(Boolean));
+          sCard.addEventListener("click", () => { if (A.engine.salvageBagItem) A.engine.salvageBagItem(bi); syncShopDom(); });
+          A.shopSellList.appendChild(sCard);
+        });
+      }
+    }
     A.btnShopClose.classList.toggle("bb-shop-sel", g.menuSel === 4);
     if (g.menuSel === 4) A.ensureVisible(A.btnShopClose);
   }

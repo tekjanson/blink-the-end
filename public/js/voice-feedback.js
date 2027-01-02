@@ -6,21 +6,12 @@
 
   function readVoicePrefs() {
     try {
-      const raw = root.localStorage && root.localStorage.getItem(VOICE_PREFS_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
-      return {
-        wakeWordOnly: Boolean(parsed.wakeWordOnly),
-        duckMusic: parsed.duckMusic !== false,
-      };
-    } catch {
-      return { wakeWordOnly: false, duckMusic: true };
-    }
+      const p = JSON.parse((root.localStorage && root.localStorage.getItem(VOICE_PREFS_KEY)) || "{}");
+      return { wakeWordOnly: Boolean(p.wakeWordOnly), duckMusic: p.duckMusic !== false };
+    } catch { return { wakeWordOnly: false, duckMusic: true }; }
   }
-
   function saveVoicePrefs(prefs) {
-    try {
-      if (root.localStorage) root.localStorage.setItem(VOICE_PREFS_KEY, JSON.stringify(prefs));
-    } catch { /* ignore */ }
+    try { if (root.localStorage) root.localStorage.setItem(VOICE_PREFS_KEY, JSON.stringify(prefs)); } catch { /* ignore */ }
   }
 
   root.BlinkClient.attachVoiceFeedback = function attachVoiceFeedback(A) {
@@ -38,6 +29,8 @@
       open: false,
       prevPhase: "",
       listening: false,
+      draftParts: [],
+      interimText: "",
       starting: false,
       supported: Boolean(getNativeVoice() || SpeechRec),
       secure: Boolean(getNativeVoice() || root.isSecureContext),
@@ -51,38 +44,16 @@
     A.feedbackState = state;
 
     const $ = (id) => document.getElementById(id);
-    const hud = $("voiceBugHud");
-    const btnMic = $("btnVoiceMic");
-    const btnMobBug = $("btnMobBug");
-    const btnOpen = $("btnFeedbackOpen");
-    const authDot = $("feedbackAuthDot");
-    const queueBadge = $("feedbackQueueBadge");
-    const captionBar = $("voiceCaptionBar");
-    const captionText = $("voiceCaptionText");
-    const toastHost = $("voiceToastHost");
+    const hud = $("voiceBugHud"), btnVoiceDone = $("btnVoiceDone"), btnVoiceCancel = $("btnVoiceCancel"), btnMic = $("btnVoiceMic"), btnMobBug = $("btnMobBug");
+    const btnOpen = $("btnFeedbackOpen"), authDot = $("feedbackAuthDot"), queueBadge = $("feedbackQueueBadge");
+    const captionBar = $("voiceCaptionBar"), captionText = $("voiceCaptionText"), toastHost = $("voiceToastHost");
+    const overlay = $("feedbackOverlay"), btnClose = $("btnFeedbackClose"), authSection = $("feedbackAuthBox"), voiceWarn = $("feedbackVoiceWarn");
+    const btnModalMic = $("btnFeedbackMic"), btnVoiceMode = $("btnFeedbackVoiceMode"), btnDuck = $("btnFeedbackDuck");
+    const input = $("feedbackInput"), selPriority = $("feedbackPriority"), selCategory = $("feedbackCategory");
+    const btnSubmit = $("btnFeedbackSubmit"), btnSync = $("btnFeedbackSync"), formMsg = $("feedbackFormMsg"), recentList = $("feedbackRecentList");
+    const btnTitleFb = $("btnTitleFeedback"), btnPauseFb = $("btnPauseFeedback");
 
-    const overlay = $("feedbackOverlay");
-    const btnClose = $("btnFeedbackClose");
-    const authSection = $("feedbackAuthBox");
-    const voiceWarn = $("feedbackVoiceWarn");
-    const btnModalMic = $("btnFeedbackMic");
-    const btnVoiceMode = $("btnFeedbackVoiceMode");
-    const btnDuck = $("btnFeedbackDuck");
-    const input = $("feedbackInput");
-    const selPriority = $("feedbackPriority");
-    const selCategory = $("feedbackCategory");
-    const btnSubmit = $("btnFeedbackSubmit");
-    const btnSync = $("btnFeedbackSync");
-    const formMsg = $("feedbackFormMsg");
-    const recentList = $("feedbackRecentList");
-    const btnTitleFb = $("btnTitleFeedback");
-    const btnPauseFb = $("btnPauseFeedback");
-
-    function getVersion() {
-      return (A.content && A.content.GAME_VERSION) ||
-        (root.__BLINK_STATIC_VERSION__) ||
-        "3.0.72";
-    }
+    function getVersion() { return (A.content && A.content.GAME_VERSION) || root.__BLINK_STATIC_VERSION__ || "3.0.73"; }
 
     function captureGameSnapshot() {
       const g = (A.engine && A.engine.state) || {};
@@ -116,33 +87,18 @@
     function showToast(msg, opts) {
       if (!toastHost) return;
       const options = opts || {};
-      const row = A.el("div", {
-        className: `bb-vtoast${options.kind ? " bb-vtoast-" + options.kind : ""}`,
-        role: "status",
-      }, [
+      const row = A.el("div", { className: `bb-vtoast${options.kind ? " bb-vtoast-" + options.kind : ""}`, role: "status" }, [
         A.el("span", { className: "bb-vtoast-txt", textContent: msg }),
       ]);
       if (options.undoItem) {
-        const undoBtn = A.el("button", {
-          type: "button",
-          className: "bb-vtoast-undo",
-          "aria-label": "Undo last logged bug",
-          textContent: "UNDO",
-        });
-        undoBtn.addEventListener("click", () => {
-          row.remove();
-          undoBug(options.undoItem.id, options.undoItem.updatedRange);
-        });
+        const undoBtn = A.el("button", { type: "button", className: "bb-vtoast-undo", "aria-label": "Undo last logged bug", textContent: "UNDO" });
+        undoBtn.addEventListener("click", () => { row.remove(); undoBug(options.undoItem.id, options.undoItem.updatedRange); });
         row.appendChild(undoBtn);
       }
       const nvs = options.settings ? getNativeVoice() : null;
-      if (nvs && VN.canOpenSettings(nvs)) {
-        row.appendChild(VN.buildSettingsButton(A.el, nvs, () => row.remove()));
-      }
+      if (nvs && VN.canOpenSettings(nvs)) row.appendChild(VN.buildSettingsButton(A.el, nvs, () => row.remove()));
       toastHost.appendChild(row);
-      setTimeout(() => {
-        if (row.parentNode) row.remove();
-      }, options.durationMs || (options.undoItem ? 8000 : 4500));
+      setTimeout(() => { if (row.parentNode) row.remove(); }, options.durationMs || (options.undoItem ? 8000 : 4500));
     }
 
     function updateHudVisibility() {
@@ -191,62 +147,29 @@
           ]);
           info.appendChild(txt);
           const acts = A.el("div", { className: "bb-fb-auth-actions" }, [
-            A.el("a", {
-              className: "bb-mini-btn bb-mini-gold bb-fb-link",
-              href: st.boardUrl,
-              target: "_blank",
-              rel: "noopener noreferrer",
-              textContent: "OPEN BOARD",
-            }),
+            A.el("a", { className: "bb-mini-btn bb-mini-gold bb-fb-link", href: st.boardUrl, target: "_blank", rel: "noopener noreferrer", textContent: "OPEN BOARD" }),
           ]);
-          const outBtn = A.el("button", {
-            type: "button",
-            id: "btnWaymarkLogout",
-            className: "bb-mini-btn",
-            "aria-label": "Sign out of Google Waymark",
-            textContent: "SIGN OUT",
-          });
-          outBtn.addEventListener("click", () => {
-            if (A.waymark) A.waymark.logout();
-          });
+          const outBtn = A.el("button", { type: "button", id: "btnWaymarkLogout", className: "bb-mini-btn", "aria-label": "Sign out of Google Waymark", textContent: "SIGN OUT" });
+          outBtn.addEventListener("click", () => { if (A.waymark) A.waymark.logout(); });
           acts.appendChild(outBtn);
-          authSection.appendChild(info);
-          authSection.appendChild(acts);
+          authSection.appendChild(info); authSection.appendChild(acts);
         } else {
           const msg = A.el("div", { className: "bb-fb-user-meta" }, [
             A.el("strong", { textContent: "Sign in with Google (Waymark)" }),
             A.el("span", { textContent: st.lastError || "Bugs queue locally until you sign in, then auto-sync to the workboard." }),
           ]);
           const acts = A.el("div", { className: "bb-fb-auth-actions" });
-          const loginBtn = A.el("button", {
-            type: "button",
-            id: "btnWaymarkLogin",
-            className: "bb-mini-btn bb-mini-gold",
-            "aria-label": "Sign in with Google via Waymark",
-            textContent: "SIGN IN WITH GOOGLE (WAYMARK)",
-          });
+          const loginBtn = A.el("button", { type: "button", id: "btnWaymarkLogin", className: "bb-mini-btn bb-mini-gold", "aria-label": "Sign in with Google via Waymark", textContent: "SIGN IN WITH GOOGLE (WAYMARK)" });
           loginBtn.addEventListener("click", () => {
             if (!A.waymark) return;
-            loginBtn.disabled = true;
-            loginBtn.textContent = "OPENING GOOGLE...";
+            loginBtn.disabled = true; loginBtn.textContent = "OPENING GOOGLE...";
             A.waymark.login().then((res) => {
-              if (!res || !res.redirecting) {
-                loginBtn.disabled = false;
-                syncAuthUi();
-                if (res && !res.ok && res.error) showToast(res.error, { kind: "warn" });
-              }
+              if (!res || !res.redirecting) { loginBtn.disabled = false; syncAuthUi(); if (res && !res.ok && res.error) showToast(res.error, { kind: "warn" }); }
             });
           });
           acts.appendChild(loginBtn);
-          acts.appendChild(A.el("a", {
-            className: "bb-mini-btn bb-fb-link",
-            href: st.boardUrl,
-            target: "_blank",
-            rel: "noopener noreferrer",
-            textContent: "VIEW BOARD",
-          }));
-          authSection.appendChild(msg);
-          authSection.appendChild(acts);
+          acts.appendChild(A.el("a", { className: "bb-mini-btn bb-fb-link", href: st.boardUrl, target: "_blank", rel: "noopener noreferrer", textContent: "VIEW BOARD" }));
+          authSection.appendChild(msg); authSection.appendChild(acts);
         }
       }
       renderRecentList();
@@ -267,12 +190,8 @@
         btnModalMic.classList.toggle("bb-mic-live", state.listening);
         btnModalMic.textContent = state.listening ? "STOP VOICE MIC [B]" : "START VOICE MIC [B]";
       }
-      if (btnVoiceMode) {
-        btnVoiceMode.textContent = prefs.wakeWordOnly ? 'VOICE: SAY "BUG" FIRST' : "VOICE: ALWAYS LISTEN";
-      }
-      if (btnDuck) {
-        btnDuck.textContent = prefs.duckMusic ? "LOWER MUSIC ON MIC: ON" : "LOWER MUSIC ON MIC: OFF";
-      }
+      if (btnVoiceMode) btnVoiceMode.textContent = prefs.wakeWordOnly ? 'VOICE: SAY "BUG" FIRST' : "VOICE: ALWAYS LISTEN";
+      if (btnDuck) btnDuck.textContent = prefs.duckMusic ? "LOWER MUSIC ON MIC: ON" : "LOWER MUSIC ON MIC: OFF";
       if (voiceWarn) {
         A.clearEl(voiceWarn);
         let warn = "";
@@ -390,25 +309,81 @@
       }, state.restartBackoff);
     }
 
+    function renderDraftCaption() {
+      const full = state.draftParts.concat(state.interimText ? [state.interimText] : []).join(" ").trim();
+      const showBtns = state.listening || state.draftParts.length > 0;
+      if (btnVoiceDone) btnVoiceDone.classList.toggle("hidden", !showBtns || !full);
+      if (btnVoiceCancel) btnVoiceCancel.classList.toggle("hidden", !showBtns);
+      if (full) setCaption(full, false);
+      else if (state.listening) setCaption(prefs.wakeWordOnly ? "Listening… say \"Bug …\" then tap DONE" : "Listening… tap DONE when finished", false);
+      else setCaption("", false);
+    }
+
+    function commitVoiceDraft() {
+      const joined = state.draftParts.concat(state.interimText ? [state.interimText] : []).join(" ").trim();
+      const hadListening = state.listening;
+      state.draftParts = [];
+      state.interimText = "";
+      if (hadListening) stopListening(true);
+      if (btnVoiceDone) btnVoiceDone.classList.add("hidden");
+      if (btnVoiceCancel) btnVoiceCancel.classList.add("hidden");
+      if (!joined) {
+        setCaption("", false);
+        showToast("No speech captured yet.", { kind: "warn", durationMs: 2000 });
+        return null;
+      }
+      const parsed = helpers.parseVoiceUtterance(joined, { wakeWordOnly: false });
+      const text = (parsed && parsed.text) ? parsed.text : joined;
+      setCaption(`✓ ${text}`, true);
+      setTimeout(() => { if (!state.listening && state.draftParts.length === 0) setCaption("", false); }, 1800);
+      return submitBug({ text, source: "voice" });
+    }
+
+    function cancelVoiceDraft() {
+      state.draftParts = [];
+      state.interimText = "";
+      if (state.listening) stopListening(true);
+      if (btnVoiceDone) btnVoiceDone.classList.add("hidden");
+      if (btnVoiceCancel) btnVoiceCancel.classList.add("hidden");
+      setCaption("", false);
+      showToast("Cancelled.", { kind: "ok", durationMs: 2000 });
+    }
+
     function handleFinalTranscript(transcript) {
-      const parsed = helpers.parseVoiceUtterance(transcript, { wakeWordOnly: prefs.wakeWordOnly });
+      const raw = String(transcript || "").trim();
+      if (!raw) return;
+      const parsed = helpers.parseVoiceUtterance(raw, { wakeWordOnly: state.draftParts.length === 0 && prefs.wakeWordOnly });
       if (parsed.action === "undo") {
+        state.draftParts = [];
+        state.interimText = "";
         setCaption("Undoing last bug…", true);
         if (state.lastLogged) undoBug(state.lastLogged.id, state.lastLogged.updatedRange);
         else showToast("Nothing to undo yet.", { kind: "warn" });
-      } else if (parsed.action === "cancel") {
-        setCaption("", false);
-        showToast("Cancelled.", { kind: "ok", durationMs: 2000 });
-      } else if (parsed.action === "log") {
-        setCaption(`✓ ${parsed.text}`, true);
-        submitBug({ text: parsed.text, source: "voice" });
-        setTimeout(() => { if (!state.listening) setCaption("", false); }, 1800);
+        return;
       }
+      if (parsed.action === "cancel") {
+        cancelVoiceDraft();
+        return;
+      }
+      const chunk = parsed.action === "log" ? parsed.text : (state.draftParts.length > 0 ? raw : "");
+      if (!chunk) return;
+      const doneMatch = /\b(?:send\s+bug|log\s+bug|i'?m\s+done|done\s+reporting)\.?$/i.exec(chunk);
+      if (doneMatch) {
+        const trimmed = chunk.slice(0, doneMatch.index).replace(/[\s,]+$/, "").trim();
+        if (trimmed) state.draftParts.push(trimmed);
+        state.interimText = "";
+        commitVoiceDraft();
+        return;
+      }
+      state.draftParts.push(chunk);
+      state.interimText = "";
+      renderDraftCaption();
     }
 
     root.__POCKET_VOICE_EVENT__ = function (kind, text) {
       if (kind === "partial") {
-        if (text && String(text).trim()) setCaption(String(text).trim(), false);
+        state.interimText = String(text || "").trim();
+        renderDraftCaption();
       } else if (kind === "final") {
         handleFinalTranscript(String(text || ""));
       } else {
@@ -464,7 +439,8 @@
               interim += transcript;
             }
           }
-          if (interim.trim()) setCaption(interim.trim(), false);
+          state.interimText = interim.trim();
+          renderDraftCaption();
         };
 
         rec.onerror = (ev) => {
@@ -484,7 +460,7 @@
         rec.onend = () => {
           state.recognition = null;
           if (state.listening && !document.hidden) scheduleRestart();
-          else setCaption("", false);
+          else renderDraftCaption();
         };
 
         rec.start();
@@ -508,9 +484,11 @@
       }
       state.permError = "";
       state.listening = true;
+      state.draftParts = [];
+      state.interimText = "";
       state.restartBackoff = 300;
       syncVoiceUi();
-      setCaption(prefs.wakeWordOnly ? "Listening… say \"Bug …\"" : "Listening… just talk to log bugs", false);
+      renderDraftCaption();
       if (nv) {
         if (VN.permissionState(nv) !== "granted") setCaption("Allow microphone access to talk…", false);
         try {
@@ -526,7 +504,7 @@
       return true;
     }
 
-    function stopListening() {
+    function stopListening(preserveCaption) {
       state.listening = false;
       if (state.restartTimer) {
         clearTimeout(state.restartTimer);
@@ -540,13 +518,17 @@
         try { state.recognition.stop(); } catch { /* ignore */ }
         state.recognition = null;
       }
-      setCaption("", false);
+      if (!preserveCaption) renderDraftCaption();
       syncVoiceUi();
     }
 
     function toggleVoiceBugMic() {
-      if (state.listening) stopListening();
-      else startListening();
+      if (state.listening) {
+        if (state.draftParts.length > 0 || state.interimText) commitVoiceDraft();
+        else stopListening();
+      } else {
+        startListening();
+      }
       return state.listening;
     }
 
@@ -571,47 +553,29 @@
       updateHudVisibility();
     }
 
+    if (btnVoiceDone) btnVoiceDone.addEventListener("click", () => commitVoiceDraft());
+    if (btnVoiceCancel) btnVoiceCancel.addEventListener("click", () => cancelVoiceDraft());
     if (btnMic) btnMic.addEventListener("click", () => toggleVoiceBugMic());
+    root.__POCKET_VOICE_TEST__ = { commitVoiceDraft, cancelVoiceDraft, getDraft: () => state.draftParts.slice() };
     if (btnMobBug) btnMobBug.addEventListener("click", () => toggleVoiceBugMic());
     if (btnOpen) btnOpen.addEventListener("click", () => openFeedbackModal());
     if (btnTitleFb) btnTitleFb.addEventListener("click", () => openFeedbackModal());
     if (btnPauseFb) btnPauseFb.addEventListener("click", () => openFeedbackModal());
     if (btnClose) btnClose.addEventListener("click", () => closeFeedbackModal());
     if (btnModalMic) btnModalMic.addEventListener("click", () => toggleVoiceBugMic());
-    if (btnVoiceMode) btnVoiceMode.addEventListener("click", () => {
-      prefs.wakeWordOnly = !prefs.wakeWordOnly;
-      saveVoicePrefs(prefs);
-      syncVoiceUi();
-    });
-    if (btnDuck) btnDuck.addEventListener("click", () => {
-      prefs.duckMusic = !prefs.duckMusic;
-      saveVoicePrefs(prefs);
-      syncVoiceUi();
-    });
+    if (btnVoiceMode) btnVoiceMode.addEventListener("click", () => { prefs.wakeWordOnly = !prefs.wakeWordOnly; saveVoicePrefs(prefs); syncVoiceUi(); });
+    if (btnDuck) btnDuck.addEventListener("click", () => { prefs.duckMusic = !prefs.duckMusic; saveVoicePrefs(prefs); syncVoiceUi(); });
     if (btnSync) btnSync.addEventListener("click", () => {
       if (!A.waymark) return;
-      A.waymark.flushQueue().then((res) => {
-        showToast(res.synced > 0 ? `Synced ${res.synced} queued bug(s)!` : "No queued bugs synced.", { kind: res.ok ? "ok" : "warn" });
-        syncAuthUi();
-      });
+      A.waymark.flushQueue().then((res) => { showToast(res.synced > 0 ? `Synced ${res.synced} queued bug(s)!` : "No queued bugs synced.", { kind: res.ok ? "ok" : "warn" }); syncAuthUi(); });
     });
     if (btnSubmit) btnSubmit.addEventListener("click", () => {
       const txt = input ? input.value.trim() : "";
-      if (!txt) {
-        if (formMsg) formMsg.textContent = "Describe the bug or idea first.";
-        return;
-      }
+      if (!txt) { if (formMsg) formMsg.textContent = "Describe the bug or idea first."; return; }
       if (formMsg) formMsg.textContent = "Logging…";
-      submitBug({
-        text: txt,
-        source: "manual",
-        priority: selPriority ? selPriority.value : "auto",
-        category: selCategory ? selCategory.value : "auto",
-      }).then((res) => {
+      submitBug({ text: txt, source: "manual", priority: selPriority ? selPriority.value : "auto", category: selCategory ? selCategory.value : "auto" }).then((res) => {
         if (input) input.value = "";
-        if (formMsg) {
-          formMsg.textContent = res && res.ok ? "Logged to Waymark board!" : "Saved locally — sign in with Google to sync.";
-        }
+        if (formMsg) formMsg.textContent = res && res.ok ? "Logged to Waymark board!" : "Saved locally — sign in with Google to sync.";
       });
     });
 

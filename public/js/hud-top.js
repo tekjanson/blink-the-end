@@ -364,7 +364,7 @@
       }
       curX += maxDots * dotStep + 5;
       const rMax = A.engine.getBlinkRechargeDur();
-      const rFrac = g.blinkCharges >= g.blinkMaxCharges ? 1 : Math.max(0, 1 - g.blinkRechargeT / Math.max(0.01, rMax));
+      const rFrac = g.blinkCharges >= g.blinkMaxCharges ? 1 : (g.earnedBlink ? 0 : Math.max(0, 1 - g.blinkRechargeT / Math.max(0.01, rMax)));
       const rightMeta = flowOn ? `FLOW x${g.flowStacks}` : `BLK L${g.blinkLvl}`;
       A.ctx.textAlign = "right"; A.ctx.font = tagFont;
       A.ctx.fillStyle = flowOn ? "#34d399" : "#7dd3fc";

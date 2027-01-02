@@ -154,6 +154,9 @@
 
   A.shopHeader = document.getElementById("shopHeader");
   A.shopCards = document.getElementById("shopCards");
+  A.shopSellSection = document.getElementById("shopSellSection");
+  A.shopSellHeader = document.getElementById("shopSellHeader");
+  A.shopSellList = document.getElementById("shopSellList");
   A.btnShopClose = document.getElementById("btnShopClose");
 
   A.techHeader = document.getElementById("techHeader");

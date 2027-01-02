@@ -127,11 +127,18 @@
         const curCs = CUTSCENES[A.engine.state.cutsceneId];
         if (!curCs || !Array.isArray(curCs.beatTimes) || curCs.beatTimes.length < 2) return;
         const ct = A.cutsceneVideo.currentTime || 0;
+        // Row 122: Reset floor cleanly when looping video wraps back to 0, and sync tightly to speech starts
+        if (ct < 0.45 && A.engine.state.cutsceneBeat > 0 && !A.engine.state.cutsceneReel) {
+          A.cutsceneBeatFloor = 0;
+          A.engine.state.cutsceneBeat = 0;
+          syncCutsceneDom();
+          return;
+        }
         let syncedBeat = 0;
         for (let bi = 0; bi < curCs.beatTimes.length; bi += 1) {
-          if (ct >= curCs.beatTimes[bi] - 0.12) syncedBeat = bi;
+          if (ct >= curCs.beatTimes[bi] - 0.05) syncedBeat = bi;
         }
-        if (syncedBeat > A.engine.state.cutsceneBeat && syncedBeat >= A.cutsceneBeatFloor && syncedBeat < curCs.beats.length) {
+        if (syncedBeat !== A.engine.state.cutsceneBeat && syncedBeat >= A.cutsceneBeatFloor && syncedBeat < curCs.beats.length) {
           A.engine.state.cutsceneBeat = syncedBeat;
           syncCutsceneDom();
         }

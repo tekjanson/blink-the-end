@@ -96,19 +96,49 @@
   top: calc(var(--bb-hud-bottom, 50px) + 46px);
   left: 50%;
   transform: translateX(-50%);
-  max-width: min(76vw, 520px, calc(100vw - var(--bb-sal, 0px) - var(--bb-sar, 0px) - 24px));
-  padding: 5px 12px;
+  max-width: min(88vw, 620px, calc(100vw - var(--bb-sal, 0px) - var(--bb-sar, 0px) - 24px));
+  padding: 5px 8px 5px 12px;
   border-radius: 999px;
-  background: rgba(8, 13, 28, 0.88);
-  border: 1px solid rgba(248, 113, 113, 0.72);
+  background: rgba(8, 13, 28, 0.92);
+  border: 1px solid rgba(248, 113, 113, 0.78);
   color: #f8fafc;
   font-size: 0.72rem;
   font-weight: 700;
-  pointer-events: none;
+  pointer-events: auto;
   z-index: 32;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bb-voice-cap-text {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: min(60vw, 440px);
+}
+
+.bb-voice-done,
+.bb-voice-cancel {
+  flex: 0 0 auto;
+  border: none;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  cursor: pointer;
+  line-height: 1.1;
+}
+
+.bb-voice-done {
+  background: #22c55e;
+  color: #052e16;
+}
+
+.bb-voice-cancel {
+  background: rgba(127, 29, 29, 0.85);
+  color: #fecaca;
 }
 
 .bb-voice-caption.bb-cap-final {

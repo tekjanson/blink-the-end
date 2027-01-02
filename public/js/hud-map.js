@@ -15,17 +15,11 @@
     // High-Contrast Auto-Fit Multi-Layer Minimap (bounding-box scaled + tap-to-expand Tactical Map)
     function drawRoundTile(c, x, y, w, h, r) {
       const rr = Math.min(r, w * 0.5, h * 0.5);
-      c.beginPath();
-      c.moveTo(x + rr, y);
-      c.lineTo(x + w - rr, y);
-      c.quadraticCurveTo(x + w, y, x + w, y + rr);
-      c.lineTo(x + w, y + h - rr);
-      c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
-      c.lineTo(x + rr, y + h);
-      c.quadraticCurveTo(x, y + h, x, y + h - rr);
-      c.lineTo(x, y + rr);
-      c.quadraticCurveTo(x, y, x + rr, y);
-      c.closePath();
+      c.beginPath(); c.moveTo(x + rr, y);
+      c.lineTo(x + w - rr, y); c.quadraticCurveTo(x + w, y, x + w, y + rr);
+      c.lineTo(x + w, y + h - rr); c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      c.lineTo(x + rr, y + h); c.quadraticCurveTo(x, y + h, x, y + h - rr);
+      c.lineTo(x, y + rr); c.quadraticCurveTo(x, y, x + rr, y); c.closePath();
     }
     function drawFloorMapGrid(c, st, rectX, rectY, rectW, rectH, hdrH, isExpanded) {
       const grid3d = st.rooms3d && st.rooms3d.length === GRID_LAYERS ? st.rooms3d : [st.rooms];
@@ -171,48 +165,16 @@
           let tag = "";
           let tagCol = "#080c16";
 
-          if (isPortal) {
-            fillCol = isExpanded ? (curPulse > 0.5 ? "#c084fc" : "#facc15") : "#c084fc";
-            strokeCol = "#ffffff";
-            tag = "P";
-          } else if (mr.type === ROOM_BOSS) {
-            fillCol = isBossSealed ? "#d97706" : "#ef4444";
-            strokeCol = isBossSealed ? "#fde68a" : "#fecaca";
-            tag = "B";
-            tagCol = "#ffffff";
-          } else if (isUnbrokenSeal) {
-            fillCol = isExpanded ? (curPulse > 0.5 ? "#22d3ee" : "#06b6d4") : "#06b6d4";
-            strokeCol = "#e0f2fe";
-            tag = "♦";
-          } else if (isActiveElite) {
-            fillCol = "#eab308";
-            strokeCol = "#fef08a";
-            tag = "★";
-          } else if (mr.type === ROOM_HEAL) {
-            fillCol = mr.rewardTaken ? "#065f46" : "#10b981";
-            strokeCol = mr.rewardTaken ? "#34d399" : "#d1fae5";
-            tag = "+";
-            tagCol = "#ffffff";
-          } else if (mr.type === ROOM_TREASURE) {
-            fillCol = "#f59e0b";
-            strokeCol = "#fef3c7";
-            tag = "R";
-          } else if (mr.type === ROOM_SHOP) {
-            fillCol = "#38bdf8";
-            strokeCol = "#e0f2fe";
-            tag = "$";
-          } else if (mr.type === ROOM_FORGE) {
-            fillCol = "#f97316";
-            strokeCol = "#ffedd5";
-            tag = "F";
-          } else if (mr.type === ROOM_SHRINE) {
-            fillCol = "#c084fc";
-            strokeCol = "#f3e8ff";
-            tag = "?";
-          } else if (mr.type === ROOM_START) {
-            tag = "S";
-            tagCol = "#e2e8f0";
-          }
+          if (isPortal) { fillCol = isExpanded ? (curPulse > 0.5 ? "#c084fc" : "#facc15") : "#c084fc"; strokeCol = "#ffffff"; tag = "P"; }
+          else if (mr.type === ROOM_BOSS) { fillCol = isBossSealed ? "#d97706" : "#ef4444"; strokeCol = isBossSealed ? "#fde68a" : "#fecaca"; tag = "B"; tagCol = "#ffffff"; }
+          else if (isUnbrokenSeal) { fillCol = isExpanded ? (curPulse > 0.5 ? "#22d3ee" : "#06b6d4") : "#06b6d4"; strokeCol = "#e0f2fe"; tag = "♦"; }
+          else if (isActiveElite) { fillCol = "#eab308"; strokeCol = "#fef08a"; tag = "★"; }
+          else if (mr.type === ROOM_HEAL) { fillCol = mr.rewardTaken ? "#065f46" : "#10b981"; strokeCol = mr.rewardTaken ? "#34d399" : "#d1fae5"; tag = "+"; tagCol = "#ffffff"; }
+          else if (mr.type === ROOM_TREASURE) { fillCol = "#f59e0b"; strokeCol = "#fef3c7"; tag = "R"; }
+          else if (mr.type === ROOM_SHOP) { fillCol = "#38bdf8"; strokeCol = "#e0f2fe"; tag = "$"; }
+          else if (mr.type === ROOM_FORGE) { fillCol = "#f97316"; strokeCol = "#ffedd5"; tag = "F"; }
+          else if (mr.type === ROOM_SHRINE) { fillCol = "#c084fc"; strokeCol = "#f3e8ff"; tag = "?"; }
+          else if (mr.type === ROOM_START) { tag = "S"; tagCol = "#e2e8f0"; }
 
           if (isCur) {
             if (isExpanded) {
@@ -343,16 +305,7 @@
         const ly = rectY + rectH - legendH + 6;
         c.fillStyle = "rgba(15,23,42,0.92)";
         c.fillRect(rectX + 4, ly - 4, rectW - 8, legendH - 6);
-        const items = [
-          ["#ff2a3b", "◆ YOU"],
-          ["#22d3ee", "♦ SEAL"],
-          ["#eab308", "★ ELITE"],
-          ["#10b981", "+ HEAL"],
-          ["#f59e0b", "R RELIC"],
-          ["#38bdf8", "$ SHOP"],
-          ["#ef4444", "B BOSS"],
-          ["#67e8f9", "▲/▼ STAIR"],
-        ];
+        const items = [["#ff2a3b", "◆ YOU"], ["#22d3ee", "♦ SEAL"], ["#eab308", "★ ELITE"], ["#10b981", "+ HEAL"], ["#f59e0b", "R RELIC"], ["#38bdf8", "$ SHOP"], ["#ef4444", "B BOSS"], ["#67e8f9", "▲/▼ STAIR"]];
         c.font = "800 10px ui-sans-serif, system-ui, sans-serif";
         c.textAlign = "left";
         const cols = 4;
@@ -384,18 +337,49 @@
     if (g.phase === "playing") {
       const touchActive = A.isTouchUiActive && A.isTouchUiActive() && !g.demoMode;
       const portraitNarrow = W <= 440 && H > W;
-      const shortTouchLand = touchActive && H <= 480 && W > H;
       const mmMaxW = portraitNarrow ? Math.min(130, Math.round(W * 0.34)) : Math.min(228 * sc, W * 0.26, vh * 0.44);
       const mmW = Math.round(Math.max(108, mmMaxW));
       const mmHdr = Math.max(17, Math.round(22 * sc));
       let mmH = Math.round(Math.max(100, Math.min(vh * 0.44, mmW * 0.92 + mmHdr)));
-      if (shortTouchLand) {
+      let mmX = W - padR - mmW;
+      const mmY = py + L.hudH + 6;
+      // Row 119: Live Blink button & touch pad collision avoidance at every viewport size
+      if (touchActive && typeof document !== "undefined") {
+        const cvRect = (A.canvas && A.canvas.getBoundingClientRect) ? A.canvas.getBoundingClientRect() : { left: 0, top: 0 };
         const padEl = document.getElementById("mobileTouchPad");
-        const padH = padEl && !padEl.classList.contains("hidden") ? (padEl.getBoundingClientRect().height || 184) : 184;
-        const maxAbovePad = Math.max(88, Math.round(H - pb - padH - 22 - (py + L.hudH + 6)));
-        mmH = Math.min(mmH, maxAbovePad);
+        const blinkEl = document.getElementById("btnTouchBlink");
+        const padVis = Boolean(padEl && !padEl.classList.contains("hidden"));
+        const blinkVis = Boolean(blinkEl && !blinkEl.classList.contains("hidden") && padVis);
+        let padTopEdge = Infinity, padLeftEdge = Infinity;
+        if (padVis) {
+          const pr = padEl.getBoundingClientRect();
+          if (pr.width > 0 && pr.height > 0) {
+            padTopEdge = Math.min(padTopEdge, pr.top - cvRect.top);
+            padLeftEdge = Math.min(padLeftEdge, pr.left - cvRect.left);
+          }
+        }
+        if (blinkVis) {
+          const br = blinkEl.getBoundingClientRect();
+          if (br.width > 0 && br.height > 0) {
+            const bx = br.left - cvRect.left, by = br.top - cvRect.top;
+            padTopEdge = Math.min(padTopEdge, by);
+            padLeftEdge = Math.min(padLeftEdge, bx);
+            if (A.recordHudRect) A.recordHudRect("touchBlink", bx, by, br.width, br.height);
+          }
+        }
+        if (Number.isFinite(padTopEdge)) {
+          const availH = Math.floor(padTopEdge - 12 - mmY);
+          const overlapsX = mmX < padLeftEdge + 12 ? (mmX + mmW > padLeftEdge - 12) : true;
+          if (overlapsX && mmY + mmH > padTopEdge - 12) {
+            if (availH >= 80) {
+              mmH = Math.min(mmH, availH);
+            } else if (Number.isFinite(padLeftEdge)) {
+              mmH = Math.min(mmH, 108);
+              mmX = Math.max(padL, Math.floor(padLeftEdge - mmW - 12));
+            }
+          }
+        }
       }
-      const mmX = W - padR - mmW, mmY = py + L.hudH + 6;
       const mmBottom = Math.round(mmY + mmH);
       if (A.lastMmCssW !== mmW || A.lastMmCssBottom !== mmBottom) {
         A.lastMmCssW = mmW;

@@ -2,6 +2,16 @@
 
 All notable **Build-in-Public** releases for *Blink the End*.
 
+## v3.0.73 — Voice Mic Push-to-Done, Clean Sprites, Blink/Minimap Spacing, Shop Sell & Cutscene Sync (2027-01-01)
+- **Row 116 — Voice Bug Mic Push-to-Finish:** Speech segments now accumulate in a persistent draft across pauses instead of auto-submitting early; explicit `DONE ✓` and `✕` controls live right inside the caption bar.
+- **Row 118 — Clean Hero Sprites:** Removed pasted-on shoulder epaulet dots, waist diamond badges, and overlaid weapon strokes from `hero-rig-renderer.js` so `512×512` cel art renders cleanly with subtle rim highlight only.
+- **Row 119 — Zero Blink ↔ Minimap Collision:** Compacted the right-thumb touch pad in short landscape and added live DOM `touchBlink` collision avoidance & `recordHudRect("touchBlink", ...)` in `hud-map.js`.
+- **Row 120 — Zero Passive Blink Recharge:** With `earnedBlink`, 0 Blink charges no longer passively recharge over time — charges only restore from enemy kills or crystals (HUD progress bar stays empty while waiting).
+- **Row 121 — Sell Gear at the Merchant Shop:** Added a `SELL FROM BACKPACK` counter section inside `#shopOverlay` showing `SELL +XXG` buttons; Gear Bag now strictly shows `DISCARD [X]` when `merchantOnly` is enabled.
+- **Row 122 — Exact Cutscene Voice & Subtitle Alignment:** Re-measured `durationSec` and speech-start `beatTimes` across all 12 MP4 cutscenes with `ffmpeg` and reset beat tracking cleanly on video loops.
+- **Row 123 — Gear Page Clipping Fix:** Enabled clean scrolling (`overflow-y: auto; min-height: 0;`) on `.bb-bag-grid-compact` and `.bb-equipped-list`, and clipped `renderInvPreview()` inside its `280×230` armory frame at `1.52×` scale.
+- **GWT Tier 2 Reliability:** Added stuck-position recovery and increased Floor 1 seal-loop budget in `gwt-tier2-chromium.mjs`.
+
 ## v3.0.72 — Gate Hardening, 512px HD-2D Cast & Normals, B2E ES5/Batching & Audio Polish (2027-01-01)
 - **Deploy & Watcher Gate Hardening:** `deploy-blink-everywhere.sh` now blocks deploys unless `verify.test.js`, `b2e-engine.test.js`, and `blink-negative-gate.js` pass. `watch-blink-drive.mjs` and `blink-drive-lib.mjs` surface failing test/assertion headlines at the top of Build & Test Status before tail truncation.
 - **Canonical B2E Engine v1.3.0 Runtime Order & Hygiene:** Reordered all 19 `./b2e-engine/*.js` `<script>` tags in `public/index.html` to exact canonical `RUNTIME_FILES` order and annotated `./js/waymark-auth.js` as Blink's voice bug-report queue wrapper over `B2eWaymarkAuth`. Converted `cel-player.js`, `rig-25d.js`, and `rig-motion-clips.js` to strict ES5 (19/19 runtime modules WebView 74 safe and `<= 650` LOC). Added `.r` fallback in `sprite-lighting.js` and 56 KiB `keepalive` payload guard in `drive-world-store.js`.
