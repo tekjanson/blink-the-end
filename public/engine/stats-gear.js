@@ -24,7 +24,7 @@
     const getBlinkRange = () => (315 + (g.blinkLvl - 1) * 30 + ctx.sumGear("blinkRange", true) + (g.techs[0] ? ctx.TECH_TUNING.shadowReachRange : 0) + (ctx.hasRoomCard(6) ? 90 : 0)) * (ctx.hasEnemyCard(3) ? 0.82 : 1.0) * (g.skyChargeT > 0 ? 1.45 : 1.0);
     const getBlinkDmg = () => {
       const idx = clamp(g.blinkLvl - 1, 0, BLINK_BASE_DMG.length - 1);
-      return (BLINK_BASE_DMG[idx] + (g.bonusBlinkDmg || 0)) * (1 + ctx.sumGear("dmgPct", true) / 100) * (ctx.hasFusion(6) ? 1.15 : 1.0) * ctx.getBranchMasteryMult(0);
+      return (BLINK_BASE_DMG[idx] + (g.bonusBlinkDmg || 0)) * (1 + (g.bonusHeroDmgPct || 0) / 100) * (1 + ctx.sumGear("dmgPct", true) / 100) * (ctx.hasFusion(6) ? 1.15 : 1.0) * ctx.getBranchMasteryMult(0);
     };
     const BAL = content.BALANCE_PARAMS || {
       floorHpBase: 1.24,
@@ -117,7 +117,7 @@
     const getSidearmDmg = () => {
       const sd = SIDEARMS[ctx.currentGunId()];
       const eq = g.equipped[SLOT_SIDEARM];
-      return (sd.dmg + (g.bonusGunDmg || 0)) * (1 + ((eq && eq.rarity) || 0) * 0.25) * ctx.upgMult(eq) * (1 + ctx.sumGear("dmgPct", true) / 100) * (g.techs[8] ? 1.35 : 1) * (ctx.hasRoomCard(8) ? 1.30 : 1) * (ctx.hasFusion(2) ? 1.25 : 1) * (ctx.hasFusion(6) ? 1.15 : 1) * ctx.getBranchMasteryMult(2);
+      return (sd.dmg + (g.bonusGunDmg || 0)) * (1 + (g.bonusHeroDmgPct || 0) / 100) * (1 + ((eq && eq.rarity) || 0) * 0.25) * ctx.upgMult(eq) * (1 + ctx.sumGear("dmgPct", true) / 100) * (g.techs[8] ? 1.35 : 1) * (ctx.hasRoomCard(8) ? 1.30 : 1) * (ctx.hasFusion(2) ? 1.25 : 1) * (ctx.hasFusion(6) ? 1.15 : 1) * ctx.getBranchMasteryMult(2);
     };
     const getHeroKit = () => HEROES[g.heroIdx] || HEROES[0];
     const getSlashDmg = () => {
@@ -126,7 +126,7 @@
       const kitMult = (hk && hk.attackKit && typeof hk.attackKit.dmgMult === "number") ? hk.attackKit.dmgMult : 1.0;
       const flatBonus = (g.bonusGunDmg || 0) * 0.85;
       const bladeMasteryMult = 1 + ((g.bladeLvl || 1) - 1) * 0.11;
-      return ((g.techs[6] ? 34 : 24) + flatBonus) * kitMult * bladeMasteryMult * (1 + ((eq && eq.rarity) || 0) * 0.16) * ctx.upgMult(eq) * (1 + ctx.sumGear("dmgPct", true) / 100) * (ctx.hasFusion(6) ? 1.15 : 1) * (g.techs[6] ? ctx.getBranchMasteryMult(1) : 1.0);
+      return ((g.techs[6] ? 34 : 24) + flatBonus) * (1 + (g.bonusHeroDmgPct || 0) / 100) * kitMult * bladeMasteryMult * (1 + ((eq && eq.rarity) || 0) * 0.16) * ctx.upgMult(eq) * (1 + ctx.sumGear("dmgPct", true) / 100) * (ctx.hasFusion(6) ? 1.15 : 1) * (g.techs[6] ? ctx.getBranchMasteryMult(1) : 1.0);
     };
     const getSlashCooldown = () => {
       const eq = g.equipped[SLOT_SIDEARM];
@@ -558,6 +558,49 @@
     }
 
     /* 2.5D Elevation & Pillar Collision */
+    function gainHeroXp(amt, sourceLabel) {
+      const add = Math.max(0, Math.round(Number(amt) || 0));
+      if (!add) return 0;
+      const maxLv = content.MAX_HERO_LVL || 15;
+      const curve = content.HERO_XP_CURVE || [100, 145, 200, 265, 340, 425, 520, 625, 740, 865, 1000, 1150, 1310, 1480];
+      if (!g.heroLvl || g.heroLvl < 1) g.heroLvl = 1;
+      if (g.heroLvl >= maxLv) return 0;
+      if (!g.heroXpNext) g.heroXpNext = curve[Math.min(curve.length - 1, g.heroLvl - 1)] || 100;
+      g.heroXp = (g.heroXp || 0) + add;
+      let levelsGained = 0;
+      while (g.heroLvl < maxLv && g.heroXp >= g.heroXpNext) {
+        g.heroXp -= g.heroXpNext;
+        g.heroLvl += 1;
+        levelsGained += 1;
+        g.heroXpNext = g.heroLvl >= maxLv ? 0 : (curve[Math.min(curve.length - 1, g.heroLvl - 1)] || (100 + g.heroLvl * 95));
+        g.bonusHp = (g.bonusHp || 0) + 10;
+        g.bonusHeroDmgPct = (g.bonusHeroDmgPct || 0) + 4;
+        g.bonusSpd = (g.bonusSpd || 0) + 6;
+        g.bonusBlinkDmg = (g.bonusBlinkDmg || 0) + 4;
+        const stats = ["+10 MAX HP", "+4% POWER", "+6 SPEED"];
+        if (g.heroLvl % 3 === 0) {
+          g.skillPts = (g.skillPts || 0) + 1;
+          stats.push("+1 TECH PT");
+        }
+        recomputeStats(true);
+        pushRewardToast({
+          kind: "levelup",
+          title: "RUNNER LEVEL " + g.heroLvl,
+          subtitle: sourceLabel || "EXPERIENCE",
+          stats,
+          rarity: g.heroLvl >= 5 ? 3 : 2,
+          isUpgrade: true,
+          color: "#facc15",
+        });
+        if (ctx.spawnText) ctx.spawnText(g.px, g.py - 56, "LEVEL UP! LV " + g.heroLvl, "#facc15");
+        ctx.setBanner("LEVEL UP! LV " + g.heroLvl + " · " + stats.join(" · "), 2.8);
+        if (ctx.spawnRing) ctx.spawnRing(g.px, g.py, 190, "#facc15", 0.52);
+        onSfx("levelUp");
+      }
+      return levelsGained;
+    }
+
+    ctx.gainHeroXp = gainHeroXp;
     ctx.recomputeStats = recomputeStats; ctx.getBlinkRange = getBlinkRange; ctx.getBlinkDmg = getBlinkDmg; ctx.BAL = BAL; ctx.getExecMult = getExecMult; ctx.isEnemyExecReady = isEnemyExecReady; ctx.isFlyerAttacking = isFlyerAttacking; ctx.spawnBloodBurst = spawnBloodBurst; ctx.getGoldFindPct = getGoldFindPct; ctx.getExpectedBlinkDmg = getExpectedBlinkDmg; ctx.getBlinkRechargeDur = getBlinkRechargeDur; ctx.getMoveSpeed = getMoveSpeed; ctx.getGlideMult = getGlideMult; ctx.getSidearmDmg = getSidearmDmg; ctx.getHeroKit = getHeroKit; ctx.getSlashDmg = getSlashDmg; ctx.getSlashCooldown = getSlashCooldown; ctx.getSlashReach = getSlashReach; ctx.getDrPct = getDrPct; ctx.forgeCostFor = forgeCostFor; ctx.formatGearDiffParts = formatGearDiffParts; ctx.pushRewardToast = pushRewardToast; ctx.flushPendingRewards = flushPendingRewards; ctx.dismissRewardToast = dismissRewardToast; ctx.previewForgeUpgrade = previewForgeUpgrade; ctx.forgeUpgradeEquipped = forgeUpgradeEquipped; ctx.rollGear = rollGear; ctx.makeStarterGear = makeStarterGear; ctx.spawnGroundLoot = spawnGroundLoot; ctx.getNearestGroundLoot = getNearestGroundLoot; ctx.pickupGroundLoot = pickupGroundLoot; ctx.addGearToBag = addGearToBag; ctx.equipBagItemByUid = equipBagItemByUid; ctx.equipBagItem = equipBagItem; ctx.salvageBagItem = salvageBagItem;
   };
 });

@@ -517,6 +517,18 @@
           height_m: isGold ? 0.85 : 0.95, width_m: isGold ? 0.95 : 0.68, flash: cr.hitFlash > 0 ? 0.75 : 0,
         });
       }
+      var curRm3d = A.engine && A.engine.curRoom ? A.engine.curRoom() : null;
+      if (curRm3d && curRm3d.isPrologue && curRm3d.bostonCache && !curRm3d.bostonCache.claimed) {
+        var bcm = specApi.worldToMeters(curRm3d.bostonCache.x, curRm3d.bostonCache.y, 0);
+        var bcGy = compiled3d.groundYAt(bcm.x, bcm.z);
+        var pulse = 1.05 + 0.25 * Math.sin((g.time || 0) * 4.2);
+        dynStandees.push({
+          id: "boston-cache", key: "prop-salvage-crate", kind: "prop",
+          label: curRm3d.bostonCache.label || "Salvage Cache",
+          x: bcm.x, y: bcGy, z: bcm.z, groundY: bcGy,
+          height_m: 1.02, width_m: 1.12, tint: [1.25 * pulse, 1.05 * pulse, 0.45], flash: 0.18,
+        });
+      }
       var enemies = g.enemies || [];
       for (var ei = 0; ei < enemies.length; ei += 1) {
         var en = enemies[ei];

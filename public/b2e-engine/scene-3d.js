@@ -210,6 +210,37 @@
       c.strokeStyle = "rgba(32,30,28,0.45)"; c.lineWidth = 3;
       c.beginPath(); c.moveTo(128, 0); c.lineTo(128, h); c.stroke();
     }, true);
+    _texCache["timber-deck"] = makeCanvasTex(gl, 256, function (c, w, h) {
+      c.fillStyle = "#5c3f28"; c.fillRect(0, 0, w, h);
+      for (var pr = 0; pr < 8; pr += 1) {
+        var py = pr * 32;
+        var pv = (pr * 7) & 3;
+        c.fillStyle = pv === 0 ? "#6d4b30" : (pv === 1 ? "#63432b" : (pv === 2 ? "#735135" : "#5a3d27"));
+        c.fillRect(0, py + 1, w, 29);
+        c.fillStyle = "rgba(32,20,12,0.55)";
+        c.fillRect(0, py + 30, w, 2);
+        for (var gLine = 0; gLine < 4; gLine += 1) {
+          c.fillStyle = gLine % 2 === 0 ? "rgba(255,220,175,0.07)" : "rgba(26,16,8,0.10)";
+          c.fillRect(0, py + 5 + gLine * 6, w, 2);
+        }
+        var seamX = ((pr * 97 + 42) % (w - 24)) + 12;
+        c.fillStyle = "rgba(28,18,10,0.48)";
+        c.fillRect(seamX, py + 1, 2, 29);
+      }
+    }, true);
+    _texCache["limestone-ashlar"] = makeCanvasTex(gl, 256, function (c, w, h) {
+      c.fillStyle = "#bdb5a6"; c.fillRect(0, 0, w, h);
+      for (var lr = 0; lr < 4; lr += 1) {
+        var lOff = (lr % 2) * 64;
+        for (var lc = -1; lc <= 2; lc += 1) {
+          var lv = (lr * 5 + lc * 3) & 3;
+          c.fillStyle = lv === 0 ? "#c8c0b1" : (lv === 1 ? "#bfb7a8" : (lv === 2 ? "#cfc7b7" : "#b8b0a1"));
+          c.fillRect(lc * 128 + lOff + 2, lr * 64 + 2, 124, 60);
+          c.fillStyle = "rgba(255,250,240,0.09)";
+          c.fillRect(lc * 128 + lOff + 2, lr * 64 + 2, 124, 6);
+        }
+      }
+    }, true);
     _texCache["plain-brick"] = makeCanvasTex(gl, 256, function (c, w, h) {
       c.fillStyle = "#773a30"; c.fillRect(0, 0, w, h);
       for (var r = 0; r < 16; r += 1) {

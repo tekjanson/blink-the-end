@@ -98,9 +98,12 @@
 
       // Layer 1: Diegetic World-Space Micro-Prompts (Floor 0 Streets of Boston + F1 Start Courtyard)
       if (rm.isPrologue) {
-        if (rm.doors & 1 && Math.abs(g.px - 960) < 180) {
-          drawKeyPill(ctx, WX(960), WY(320), "↑ BEACON HILL", "Optional · Tower east →", "#fde68a", 0.94);
-        } else if (rm.doors & 4) {
+        if (rm.doors & 1 && Math.abs(g.px - 960) < 180 && g.py < 420 && !A.engine.interactPrompt()) {
+          var northRm = (g.rooms3d && g.rooms3d[0] && g.rooms3d[0][g.roomY - 1]) ? g.rooms3d[0][g.roomY - 1][g.roomX] : null;
+          var nTitle = rm.archetype === "oak_home" ? "↑ BEACON HILL" : (northRm && northRm.prologueLabel ? ("↑ " + northRm.prologueLabel) : "↑ NORTH");
+          var nSub = rm.archetype === "oak_home" ? "Optional · Tower east →" : "";
+          drawKeyPill(ctx, WX(960), WY(320), nTitle, nSub, "#fde68a", 0.94);
+        } else if (rm.doors & 4 && g.py > 680 && !A.engine.interactPrompt()) {
           drawKeyPill(ctx, WX(960), WY(790), "↓ RETURN TO OAK STREET", rm.prologueLabel, "#fde68a", 0.94);
         } else if (rm.archetype === "oak_home") {
           if (A.engine.interactPrompt()) return;

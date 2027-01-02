@@ -10,7 +10,7 @@
   }
 
   function syncVersionBadges() {
-    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.74";
+    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.75";
     const label = "v" + String(ver).replace(/^v/i, "");
     if (A.titleVersionBadge) A.titleVersionBadge.textContent = label;
     if (A.pauseVersionBadge) A.pauseVersionBadge.textContent = label;

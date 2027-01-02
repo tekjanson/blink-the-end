@@ -97,6 +97,10 @@
       const sCurve = content.BLADE_XP_CURVE || [60, 95, 140, 195, 260, 340, 435, 550, 690];
       g.blinkLvl = instantBoss ? 4 : 1; g.blinkXp = 0; g.blinkXpNext = bCurve[Math.min(bCurve.length - 1, g.blinkLvl - 1)] || 45;
       g.bladeLvl = instantBoss ? 3 : 1; g.bladeXp = 0; g.bladeXpNext = sCurve[Math.min(sCurve.length - 1, g.bladeLvl - 1)] || 60;
+      const hCurve = content.HERO_XP_CURVE || [100, 145, 200, 265, 340, 425, 520, 625, 740, 865, 1000, 1150, 1310, 1480];
+      g.heroLvl = instantBoss ? 5 : 1; g.heroXp = 0; g.heroXpNext = hCurve[Math.min(hCurve.length - 1, g.heroLvl - 1)] || 100;
+      g.bonusHeroDmgPct = instantBoss ? 12 : 0;
+      g.bostonVisitedArchs = []; g.bostonLootClaimed = []; g.bostonCachesOpened = 0; g.bostonDistrictsFound = 0;
       ctx.syncBlinkCaps(); g.blinkCharges = g.blinkMaxCharges; g.blinkRechargeT = 0; g.blinkFlashT = 0;
       g.blinkChain = 0; g.blinkChainT = 0;
       g.doorsTraversed = 0; g.roomsCleared = 0; g.floorsDescended = 0;

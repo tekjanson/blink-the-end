@@ -18,6 +18,7 @@
       rm.cleared = true; rm.objDone = true; rm.wavesLeft = 0;
       g.roomsCleared += 1; g.gold += clearG; g.totalGoldEarned += clearG;
       if (rm.type === ROOM_COMBAT) g.hp = Math.min(g.maxHp, g.hp + ctx.BAL.roomClearHeal);
+      if (ctx.gainHeroXp) ctx.gainHeroXp(18, "ROOM CLEARED");
       if (ctx.hasMechanic("techForge") && g.roomsCleared % 2 === 0) g.skillPts += 1;
       g.enemies = []; g.eprojs = []; g.shocks = [];
       for (let pi = 0; pi < g.pickups.length; pi += 1) {
@@ -31,6 +32,7 @@
       if (rm.hasSeal && !rm.sealBroken) {
         rm.sealBroken = true;
         g.floorSealsBroken = (g.floorSealsBroken || 0) + 1;
+        if (ctx.gainHeroXp) ctx.gainHeroXp(35, "RELAY SEAL BROKEN");
         const sealG = EC.sealGold != null ? EC.sealGold : 10;
         g.gold += sealG; g.totalGoldEarned += sealG;
         const sealGear = ctx.rollGear(-1, g.floorNum, g.floorNum >= 4 ? RAR_RARE : RAR_COMMON);

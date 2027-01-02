@@ -196,6 +196,10 @@
         if (g.combo > g.maxCombo) g.maxCombo = g.combo;
         g.comboT = 3.5;
         g.score += (e.kind === 10 ? 8000 : (ctx.isBossKind(e.kind) ? 1800 : 120)) * g.combo;
+        if (ctx.gainHeroXp) {
+          const xpKill = ctx.isBossKind(e.kind) ? 120 : (e.isElite ? 28 : 14);
+          ctx.gainHeroXp(xpKill, ctx.isBossKind(e.kind) ? "WARDEN SLAIN" : "COMBAT");
+        }
         // Row 51: Active sustain — stylish kills drop Momentum Med-Cells (cap 2/room) & charge Salvage Thermos
         const isStylishKill = Boolean(backstab || isPlunge || (g.slashFinisher && g.slashT > 0) || label === "WALL SLAM!" || label === "DOMINO SLAM!" || label === "AERIAL CLASH!" || (g.swingKillCount || 0) >= 1);
         const rmKill = ctx.curRoom();
@@ -405,6 +409,7 @@
       if (c.kind === CRATE_GOLD) {
         const idx = g.crates.indexOf(c); if (idx >= 0) g.crates.splice(idx, 1);
         g.cratesSmashed += 1; ctx.spawnParts(c.x, c.y, "#d99b52", 12, 180); const ECc = ctx.BAL.economy || {}; ctx.spawnPickup(c.x, c.y, 0, (ECc.goldCrateMin != null ? ECc.goldCrateMin : 5) + randInt(ECc.goldCrateSpread || 5));
+        if (ctx.gainHeroXp) ctx.gainHeroXp(5, "SALVAGE");
         if (ctx.addFlaskCharge) ctx.addFlaskCharge(8);
         if (randInt(100) < 10) {
           const dropIt = ctx.rollGear(-1, g.floorNum, RAR_COMMON);

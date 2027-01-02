@@ -141,7 +141,7 @@
         glCanvas = document.createElement("canvas");
         glCanvas.width = OUT_W;
         glCanvas.height = OUT_H;
-        gl = glCanvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, preserveDrawingBuffer: true });
+        gl = glCanvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, preserveDrawingBuffer: false });
         if (!gl) { glFailed = true; return false; }
         var vs = compile(gl.VERTEX_SHADER, VS_SRC);
         var fs = compile(gl.FRAGMENT_SHADER, FS_SRC);

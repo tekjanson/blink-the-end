@@ -277,6 +277,8 @@
       g.camX = clamp(g.px - VIEW_W * 0.5, 0, ROOM_W - VIEW_W);
       g.camY = clamp(g.py - VIEW_H * 0.5, 0, ROOM_H - VIEW_H);
       g.enemies = []; g.projs = []; g.eprojs = []; g.shocks = []; g.pickups = []; g.cores = []; g.crates = [];
+      g.parts = []; g.rings = []; g.texts = [];
+      g.activeVignetteBark = null;
       g.bloodDrops = []; g.bloodPuddles = [];
       g.groundCampT = 0;
       g.qte = { active: false, btn: 0, timer: 0, srcUid: 0 };
@@ -424,6 +426,8 @@
         }
       });
       g.enemies = []; g.projs = []; g.eprojs = []; g.shocks = []; g.pickups = []; g.cores = []; g.crates = [];
+      g.parts = []; g.rings = []; g.texts = [];
+      if (rm.isPrologue) g.activeVignetteBark = null;
       g.bloodDrops = []; g.bloodPuddles = [];
       g.groundCampT = 0;
       g.qte = { active: false, btn: 0, timer: 0, srcUid: 0 };
@@ -447,7 +451,10 @@
       g.camY = clamp(g.py - VIEW_H * 0.5, 0, ROOM_H - VIEW_H);
       g.invuln = 0.55;
 
-      // Rows 21 & 24: spawn explosive barrels at varied random tactical spots (avoid walls, pillars, pits, doors, player & other crates)
+      // Deterministic per-room crate/barrel placement so Host & Guest in co-op always match 1:1
+      const roomSeed = (((g.floorSeed || g.runSeed || 1337) ^ ((g.roomZ || 0) * 73856093) ^ ((g.roomX || 0) * 19349663) ^ ((g.roomY || 0) * 83492791)) >>> 0) || 1;
+      const roomRng = makeRng(roomSeed);
+      const roomRandf = (a, b) => a + roomRng() * (b - a);
       const pickRandomCrateSpot = (targetRm, fallbackX, fallbackY) => {
         const minX = WALL_T + 150, maxX = ROOM_W - WALL_T - 150;
         const minY = WALL_T + 170, maxY = ROOM_H - WALL_T - 130;
@@ -456,8 +463,8 @@
           [ROOM_W * 0.5, ROOM_H - WALL_T - 90], [WALL_T + 90, ROOM_H * 0.5],
         ];
         for (let tries = 0; tries < 28; tries += 1) {
-          const cx = randf(minX, maxX);
-          const cy = randf(minY, maxY);
+          const cx = roomRandf(minX, maxX);
+          const cy = roomRandf(minY, maxY);
           if (Math.hypot(cx - g.px, cy - g.py) < 185) continue;
           if (ctx.pointInPillar(targetRm, cx, cy, 42)) continue;
           if (targetRm.gaps && targetRm.gaps.some((gp) => cx > gp.x - 36 && cx < gp.x + gp.w + 36 && cy > gp.y - 36 && cy < gp.y + gp.h + 36)) continue;

@@ -178,6 +178,10 @@
     A.modalClearedPhase = "";
     A.frozenBackdropPhase = "";
     syncOrientationLabels();
+    if (A.syncTouchHudAndCoach) A.syncTouchHudAndCoach();
+    if (A.engine && A.engine.state && typeof A.renderCanvas === "function") {
+      try { A.renderCanvas(); } catch (e) {}
+    }
   }
   applyOrientationPref();
 

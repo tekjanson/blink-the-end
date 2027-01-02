@@ -322,14 +322,18 @@
     const smFont = `800 ${smFs}px ui-sans-serif, system-ui, sans-serif`;
     const tagFont = `800 ${Math.max(8, smFs - 1)}px ui-sans-serif, system-ui, sans-serif`;
     A.ctx.font = tagFont;
-    A.ctx.textAlign = "left"; A.ctx.fillStyle = "#fca5a5";
-    A.ctx.fillText("HP", lx0, row1Y + 0.5);
-    const hpLblW = tw("HP") + 5;
+    A.ctx.textAlign = "left"; A.ctx.fillStyle = "#fde68a";
+    const lvTag = leftW < 230 ? `R.LV${g.heroLvl || 1}` : `RUN LV${g.heroLvl || 1}`;
+    A.ctx.fillText(lvTag, lx0, row1Y + 0.5);
+    const lvW = tw(lvTag) + 6;
+    A.ctx.fillStyle = "#fca5a5";
+    A.ctx.fillText("HP", lx0 + lvW, row1Y + 0.5);
+    const hpLblW = lvW + tw("HP") + 5;
     const armTag = g.armor > 0 ? `ARM ${g.armor}` : "";
     const armW = armTag ? (tw(armTag) + 8) : 0;
     const hpBarH = Math.max(10, Math.round(leftH * 0.30));
     const hpBarX = lx0 + hpLblW;
-    const hpBarW = Math.max(48, lxR - hpBarX - armW);
+    const hpBarW = Math.max(40, lxR - hpBarX - armW);
     bar(hpBarX, row1Y - hpBarH * 0.5, hpBarW, hpBarH, hpFrac, hpFrac < 0.3 ? "#f43f5e" : "#ef4444");
     A.ctx.textAlign = "center"; A.ctx.fillStyle = "#ffffff"; A.ctx.font = tagFont;
     A.ctx.fillText(`${dispHp}/${Math.round(g.maxHp)}`, hpBarX + hpBarW * 0.5, row1Y + 0.5);
@@ -337,6 +341,10 @@
       A.ctx.textAlign = "right"; A.ctx.fillStyle = "#7dd3fc";
       A.ctx.fillText(armTag, lxR, row1Y + 0.5);
     }
+    // Micro amber runner XP sliver along bottom inner edge of the left vitals glass pill
+    const hMaxLv = A.content.MAX_HERO_LVL || 15;
+    const hXpFrac = (g.heroLvl || 1) >= hMaxLv ? 1 : Math.max(0, Math.min(1, (g.heroXp || 0) / Math.max(1, g.heroXpNext || 100)));
+    bar(padL + 8, py + leftH - 3.5, leftW - 16, 2.2, hXpFrac, "#facc15");
 
     // Row 2: Clean Weapon Combo Pips + Blade LV/XP OR Blink Charge Dots + RECHARGE | XP
     const cLit = (g.slashComboT || 0) > 0 ? ((g.slashCombo || 0) + 1) : 0;
@@ -356,7 +364,7 @@
       const bLv = g.bladeLvl || 1;
       const maxBLv = A.content.MAX_BLADE_LVL || 10;
       const bXpFrac = bLv >= maxBLv ? 1 : Math.max(0, Math.min(1, (g.bladeXp || 0) / Math.max(1, g.bladeXpNext || 60)));
-      const lvTxt = `LV${bLv}`;
+      const lvTxt = `BLD L${bLv}`;
       A.ctx.textAlign = "right"; A.ctx.font = tagFont; A.ctx.fillStyle = "#fde68a";
       A.ctx.fillText(lvTxt, lxR, row2Y);
       const xpW = Math.max(18, lxR - tw(lvTxt) - 5 - curX);
@@ -445,7 +453,9 @@
         A.recordHudRect("bossBanter", bX, bY, bW, bH);
       } else {
         bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, padL + (hudW - bW) * 0.5));
-        const bottomSafe = (A.isTouchUiActive && A.isTouchUiActive() && L.isPortraitPhone) ? Math.max(pb + 210, H - (wy0 + vh) + 12) : (pb + 18);
+        const glEl = (typeof document !== "undefined" && document.getElementById) ? document.getElementById("groundLootCard") : null;
+        const lootLift = (glEl && !glEl.classList.contains("hidden")) ? 84 : 0;
+        const bottomSafe = ((A.isTouchUiActive && A.isTouchUiActive() && L.isPortraitPhone) ? Math.max(pb + 210, H - (wy0 + vh) + 12) : (pb + 18)) + lootLift;
         bY = Math.max(bMinY + (bossRef ? 62 : 0), H - bottomSafe - bH);
         const mmV = A.lastMinimapRect;
         if (mmV && mmV.w > 20 && bX + bW > mmV.x - 8 && bX < mmV.x + mmV.w + 8 && bY + bH > mmV.y - 8 && bY < mmV.y + mmV.h + 8) {

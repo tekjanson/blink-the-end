@@ -271,6 +271,24 @@
       }
     }
 
+    // Boston Overworld interactive salvage cache beacon
+    if (rm.isPrologue && rm.bostonCache && !rm.bostonCache.claimed) {
+      const bc = rm.bostonCache;
+      const [bcx, bcy] = P3(bc.x, bc.y, 18);
+      depthItems.push({
+        kind: "entity", y: bc.y, z: 24,
+        sxMin: bcx - 56 * sc, sxMax: bcx + 56 * sc, syMin: bcy - 92 * sc, syMax: bcy + 30 * sc, order: orderSeq++,
+        draw: () => {
+          A.drawGlowOn(A.ctx, bcx, bcy - 12 * sc, 76 * sc, "#facc15", 0.45 + 0.14 * Math.sin(g.time * 3.8));
+          A.drawRingOn(A.ctx, bcx, bcy + 10 * sc, (28 + 4 * Math.sin(g.time * 3.2)) * sc, "#fde047", 0.72, 2.5 * sc);
+          drawFacetedGem3D(bc.x, bc.y, 34 + Math.sin(g.time * 3.0) * 5, 22, "#f59e0b", "#fef9c3", "#92400e", g.time * 2.2);
+          if (Math.hypot(g.px - bc.x, g.py - bc.y) < 190) {
+            A.ctx.fillStyle = "#fef08a";
+            A.ctx.fillText(A.formatInteractText("[A] " + bc.label), bcx, bcy - 74 * sc);
+          }
+        },
+      });
+    }
     // Treasure Relic (single grounded cookie tin centerpiece on floor z=0 — zero double-overlay parallax)
     if (rm.type === ROOM_TREASURE && !rm.rewardTaken) {
       const cx = WX(ROOM_W * 0.5), cy = WY(ROOM_H * 0.5);
