@@ -271,8 +271,8 @@
       }
     }
 
-    // Boston Overworld interactive salvage cache beacon
-    if (rm.isPrologue && rm.bostonCache && !rm.bostonCache.claimed) {
+    // Boston Overworld interactive salvage cache beacon (3D standee drawn by scene-3d when active)
+    if (rm.isPrologue && rm.bostonCache && !rm.bostonCache.claimed && !A._b2eScene3dActive) {
       const bc = rm.bostonCache;
       const [bcx, bcy] = P3(bc.x, bc.y, 18);
       depthItems.push({

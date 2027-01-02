@@ -176,8 +176,7 @@
           const wb = (A._abVisionRoomMode === "vision-hd2d" && rm.visionMap && rm.visionMap.walkBounds) || null;
           wx = nd === 1 ? (wb ? wb.maxX : ROOM_W - 24) : (nd === 3 ? (wb ? wb.minX : 24) : ROOM_W * 0.5);
           wy = nd === 2 ? (wb ? wb.maxY : ROOM_H - 24) : (nd === 0 ? (wb ? wb.minY : 24) : ROOM_H * 0.5);
-          const dirGly = nd === 0 ? "↑" : (nd === 1 ? "→" : (nd === 2 ? "↓" : "←"));
-          wLabel = g.bossDefeatedFloor ? `${dirGly} PORTAL` : `${dirGly} NEXT`;
+          wLabel = g.bossDefeatedFloor ? "PORTAL" : "NEXT";
         }
       }
       if (wLabel && !(g.recentUnlock && !g.bossDefeatedFloor)) {
@@ -308,7 +307,7 @@
 
     // Center Pill: compact Floor · Room (+ Seals / Co-op peer count when active)
     const rmTag = rm.type === ROOM_BOSS ? (rm.cleared ? "PORTAL" : "BOSS") : (rm.isEliteRoom && !rm.cleared ? "ELITE" : (rm.hasSeal && !rm.sealBroken ? "SEAL" : (rm.type === ROOM_HEAL ? "HEAL" : (rm.type === ROOM_SHRINE ? "SHRINE" : (rm.type === ROOM_FORGE ? "FORGE" : (rm.type === ROOM_SHOP ? "SHOP" : (rm.type === ROOM_TREASURE ? "RELIC" : (rm.type === ROOM_START ? "START" : "FIGHT"))))))));
-    const sealTxt = ((g.floorSealsRequired || 0) > 0 && (g.floorSealsBroken || 0) < g.floorSealsRequired) ? (showDesktopKeys ? ` SEALS ${g.floorSealsBroken}/${g.floorSealsRequired}` : ` ♦${g.floorSealsBroken}/${g.floorSealsRequired}`) : "";
+    const sealTxt = ((g.floorSealsRequired || 0) > 0 && (g.floorSealsBroken || 0) < g.floorSealsRequired) ? (rmTag === "SEAL" ? ` ${g.floorSealsBroken}/${g.floorSealsRequired}` : ((showDesktopKeys || W >= 600) ? ` · SEALS ${g.floorSealsBroken}/${g.floorSealsRequired}` : ` · ${g.floorSealsBroken}/${g.floorSealsRequired}`)) : "";
     const coopPeers = (A.abP2pCoop && typeof A.abP2pCoop.getPeerCount === "function") ? A.abP2pCoop.getPeerCount() : 0;
     const coopTxt = coopPeers > 0 ? ` · ${1 + coopPeers}P` : "";
     const cTxt = (rm.isPrologue ? "BOSTON" : `F${g.floorNum} · ${rmTag}${sealTxt}`) + coopTxt;

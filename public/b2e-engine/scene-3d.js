@@ -295,6 +295,25 @@
         c.fillRect((i * 47) % w, (i * 29) % h, 52 + (i % 24), 5);
       }
     }, true);
+    _texCache["park-grass"] = makeCanvasTex(gl, 256, function (c, w, h) {
+      c.fillStyle = "#263d28"; c.fillRect(0, 0, w, h);
+      for (var g = 0; g < 1800; g += 1) {
+        var gx = (g * 73) % w, gy = (g * 137) % h;
+        c.fillStyle = (g % 5 === 0) ? "rgba(120,164,98,0.26)" : ((g % 3 === 0) ? "rgba(18,32,19,0.28)" : "rgba(58,96,56,0.28)");
+        c.fillRect(gx, gy, 2 + (g % 3), 5 + (g % 4));
+      }
+      for (var lf = 0; lf < 24; lf += 1) {
+        c.fillStyle = (lf % 2 === 0) ? "rgba(180,104,48,0.24)" : "rgba(146,82,36,0.22)";
+        c.fillRect((lf * 97) % w, (lf * 61) % h, 5, 3);
+      }
+    }, true);
+    _texCache["park-hedge"] = makeCanvasTex(gl, 128, function (c, w, h) {
+      c.fillStyle = "#192d1b"; c.fillRect(0, 0, w, h);
+      for (var hi = 0; hi < 900; hi += 1) {
+        c.fillStyle = (hi % 4 === 0) ? "rgba(76,128,68,0.34)" : ((hi % 2 === 0) ? "rgba(12,24,14,0.34)" : "rgba(42,78,42,0.32)");
+        c.fillRect((hi * 43) % w, (hi * 89) % h, 5, 4);
+      }
+    }, true);
   }
 
   function ensureGl(w, h) {

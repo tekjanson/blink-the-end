@@ -518,7 +518,8 @@
         }
       }
       if (!hImg) hImg = A.sprites.get((HEROES[g.heroIdx] && HEROES[g.heroIdx].spriteKey) || "hero-glass-phantom");
-      var heroJumpY = Math.min(1.15, Math.max(0, hm.y) * 0.42);
+      var curRm3d = A.engine && A.engine.curRoom ? A.engine.curRoom() : null;
+      var heroJumpY = (curRm3d && curRm3d.archetype === "tower_gate") ? Math.min(0.45, Math.max(0, hm.y) * 0.18) : Math.min(1.15, Math.max(0, hm.y) * 0.42);
       dynStandees.push({
         id: "hero-player", key: "dyn-hero", cacheTag: hTag, dynamic: hTag === ":cel",
         image: hImg, kind: "hero", label: "Marcy 1.65m",
@@ -538,7 +539,6 @@
           height_m: isGold ? 0.85 : 0.95, width_m: isGold ? 0.95 : 0.68, flash: cr.hitFlash > 0 ? 0.75 : 0,
         });
       }
-      var curRm3d = A.engine && A.engine.curRoom ? A.engine.curRoom() : null;
       if (curRm3d && curRm3d.isPrologue && curRm3d.bostonCache && !curRm3d.bostonCache.claimed) {
         var bcm = specApi.worldToMeters(curRm3d.bostonCache.x, curRm3d.bostonCache.y, 0);
         var bcGy = compiled3d.groundYAt(bcm.x, bcm.z);

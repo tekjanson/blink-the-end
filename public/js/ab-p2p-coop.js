@@ -169,7 +169,7 @@
         var cur = remoteStates.get(fromPeerId);
         var tx = Number(payload.x) || 960, ty = Number(payload.y) || 620, tz = Number(payload.z) || 0;
         if (!cur) {
-          cur = { peerId: fromPeerId, name: String(payload.name || "Friend").slice(0, 20), x: tx, y: ty, z: tz, tx: tx, ty: ty, tz: tz, vx: 0, vy: 0, facing: payload.facing || 1, heroIdx: Number(payload.heroIdx) || 0, sandboxHeroId: payload.sandboxHeroId || "", slashT: 0, blinkFlashT: 0, color: colorForPeer(fromPeerId), lastAt: Date.now() };
+          cur = { peerId: fromPeerId, name: String(payload.name || "Friend").slice(0, 20), x: tx, y: ty, z: tz, tx: tx, ty: ty, tz: tz, vx: 0, vy: 0, facing: payload.facing || 1, heroIdx: Number(payload.heroIdx) || 0, hp: Number(payload.hp) || 0, maxHp: Number(payload.maxHp) || 0, sandboxHeroId: payload.sandboxHeroId || "", slashT: 0, blinkFlashT: 0, color: colorForPeer(fromPeerId), lastAt: Date.now() };
           remoteStates.set(fromPeerId, cur);
         } else {
           cur.name = String(payload.name || cur.name).slice(0, 20);
@@ -177,6 +177,8 @@
           if (Math.hypot(tx - cur.x, ty - cur.y) > 220) { cur.x = tx; cur.y = ty; cur.z = tz; }
           cur.vx = Number(payload.vx) || 0; cur.vy = Number(payload.vy) || 0;
           cur.facing = payload.facing || cur.facing; cur.heroIdx = Number(payload.heroIdx) || 0;
+          if (typeof payload.hp === "number") cur.hp = payload.hp;
+          if (typeof payload.maxHp === "number") cur.maxHp = payload.maxHp;
           cur.sandboxHeroId = payload.sandboxHeroId || "";
           if ((payload.slashT || 0) > 0) cur.slashT = payload.slashT;
           if ((payload.blinkFlashT || 0) > 0) cur.blinkFlashT = payload.blinkFlashT;
@@ -341,7 +343,8 @@
           tick: localTick, serverTimeMs: Date.now(),
           name: playerName, x: Math.round(g.px || 960), y: Math.round(g.py || 620), z: Math.round(g.pz || 0),
           vx: Math.round(g.pvx || 0), vy: Math.round(g.pvy || 0), facing: g.pFacing < 0 ? -1 : 1,
-          heroIdx: g.heroIdx || 0, sandboxHeroId: (A._abSandboxHero && A._abSandboxHero.id) || "",
+          heroIdx: g.heroIdx || 0, hp: Math.round(g.hp || 0), maxHp: Math.round(g.maxHp || 100),
+          sandboxHeroId: (A._abSandboxHero && A._abSandboxHero.id) || "",
           slashT: g.slashT || 0, blinkFlashT: g.blinkFlashT || 0,
         }, true);
       }
@@ -455,36 +458,39 @@
           by = Math.min(H - th - 8, pos[1] + 26 * sc);
         }
         var badgeCol = (hostPeerId && rp.peerId === hostPeerId) ? "#facc15" : "#f472b6";
-        ctx.fillStyle = "rgba(8, 12, 22, 0.90)";
-        ctx.strokeStyle = badgeCol;
-        ctx.lineWidth = 1.6;
-        ctx.fillRect(bx, by, tw, th);
-        ctx.strokeRect(bx, by, tw, th);
-        ctx.fillStyle = "#f8fafc";
-        ctx.fillText(label, bx + tw * 0.5, by + th * 0.5);
+        ctx.fillStyle = "rgba(8, 12, 22, 0.90)"; ctx.strokeStyle = badgeCol; ctx.lineWidth = 1.6;
+        ctx.fillRect(bx, by, tw, th); ctx.strokeRect(bx, by, tw, th);
+        ctx.fillStyle = "#f8fafc"; ctx.fillText(label, bx + tw * 0.5, by + th * 0.5);
+        // Compact teammate HP HUD pill docked top-left beneath local player's HUD
+        var padL = (rc.L && rc.L.padLeft != null) ? rc.L.padLeft : ((rc.L && rc.L.padX) || 12);
+        var helpEl = (typeof document !== "undefined" && document.getElementById) ? (document.getElementById("btnTouchHelp") || document.getElementById("btnDeskGuide") || document.getElementById("btnHelp")) : null;
+        var helpOffX = (helpEl && !helpEl.classList.contains("hidden") && helpEl.getBoundingClientRect) ? Math.max(0, Math.round(helpEl.getBoundingClientRect().right - padL + 8)) : (W >= 600 && !(A.isTouchUiActive && A.isTouchUiActive()) ? 44 : 0);
+        var pillX = padL + helpOffX, pw = 166, ph = 24;
+        var hudBottomY = (rc.L && rc.L.padY != null ? rc.L.padY : 10) + ((rc.L && rc.L.hudH) || 44) + 8 + (playerNum > 2 ? (playerNum - 2) * 30 : 0);
+        var pMax = Math.max(1, rp.maxHp || 100), pHp = Math.max(0, Math.min(pMax, rp.hp > 0 ? rp.hp : pMax));
+        ctx.fillStyle = "rgba(8, 12, 22, 0.84)"; ctx.strokeStyle = badgeCol; ctx.lineWidth = 1.4;
+        ctx.fillRect(pillX, hudBottomY, pw, ph); ctx.strokeRect(pillX, hudBottomY, pw, ph);
+        ctx.fillStyle = "rgba(30, 41, 59, 0.92)"; ctx.fillRect(pillX + 6, hudBottomY + ph - 6, pw - 12, 3.5);
+        ctx.fillStyle = badgeCol; ctx.fillRect(pillX + 6, hudBottomY + ph - 6, (pw - 12) * (pHp / pMax), 3.5);
+        ctx.font = "800 9.5px ui-sans-serif, system-ui, sans-serif";
+        ctx.textAlign = "left"; ctx.fillStyle = badgeCol; ctx.fillText("P" + playerNum + " " + rp.name.slice(0, 10), pillX + 7, hudBottomY + 9);
+        ctx.textAlign = "right"; ctx.fillStyle = "#f8fafc"; ctx.fillText(Math.round(pHp) + "/" + Math.round(pMax), pillX + pw - 7, hudBottomY + 9);
       });
-      // Show clear world-space waiting cue on BOTH Host AND Guest when either stands near an open doorway
+      // Show clear world-space waiting cue on BOTH Host AND Guest only when near an open doorway threshold
       if (rc.g && rc.rm && rc.rm.cleared && rc.g.phase === "playing" && session) {
         var amHost = Boolean(session.isHost && session.isHost());
-        var nearDoorSelf = (rc.g.py < 300 && (rc.rm.doors & 1)) || (rc.g.py > 780 && (rc.rm.doors & 4)) || (rc.g.px < 300 && (rc.rm.doors & 8)) || (rc.g.px > 1620 && (rc.rm.doors & 2));
-        var remoteNearDoor = false;
-        remoteStates.forEach(function (rp2) {
-          if ((rp2.y < 300 && (rc.rm.doors & 1)) || (rp2.y > 780 && (rc.rm.doors & 4)) || (rp2.x < 300 && (rc.rm.doors & 8)) || (rp2.x > 1620 && (rc.rm.doors & 2))) remoteNearDoor = true;
-        });
-        if (nearDoorSelf || remoteNearDoor) {
-          var wTxt = amHost ? ("WAITING FOR P2 (1/" + String(1 + remoteStates.size) + ")") : "P1 WAITING AT DOOR — JOIN!";
+        var atDoor = function (px, py) { return (py < 220 && (rc.rm.doors & 1)) || (py > 875 && (rc.rm.doors & 4) && rc.rm.type !== 0) || (px < 220 && (rc.rm.doors & 8)) || (px > 1700 && (rc.rm.doors & 2)); };
+        var nearDoor = atDoor(rc.g.px, rc.g.py);
+        remoteStates.forEach(function (rp2) { if (atDoor(rp2.x, rp2.y)) nearDoor = true; });
+        if (nearDoor) {
+          var wTxt = amHost ? ("WAITING FOR P2 (1/" + (1 + remoteStates.size) + ")") : "P1 WAITING AT DOOR — JOIN!";
           ctx.font = "800 " + Math.max(10, Math.round(11 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
-          var ww = ctx.measureText(wTxt).width + 20;
-          var wh = 24;
-          var wx = Math.max(12, Math.min(W - ww - 12, W * 0.5 - ww * 0.5));
-          var wy = minLabelY + 14;
-          ctx.fillStyle = "rgba(8, 12, 22, 0.90)";
-          ctx.strokeStyle = amHost ? "#f472b6" : "#facc15";
-          ctx.lineWidth = 1.6;
-          ctx.fillRect(wx, wy, ww, wh);
-          ctx.strokeRect(wx, wy, ww, wh);
-          ctx.fillStyle = amHost ? "#fbcfe8" : "#fef08a";
-          ctx.fillText(wTxt, wx + ww * 0.5, wy + wh * 0.5);
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          var ww = ctx.measureText(wTxt).width + 20, wh = 24, wx = Math.max(12, Math.min(W - ww - 12, W * 0.5 - ww * 0.5));
+          var wy = bannerActive ? (minLabelY + 62) : (minLabelY + 14);
+          ctx.fillStyle = "rgba(8, 12, 22, 0.90)"; ctx.strokeStyle = amHost ? "#f472b6" : "#facc15"; ctx.lineWidth = 1.6;
+          ctx.fillRect(wx, wy, ww, wh); ctx.strokeRect(wx, wy, ww, wh);
+          ctx.fillStyle = amHost ? "#fbcfe8" : "#fef08a"; ctx.fillText(wTxt, wx + ww * 0.5, wy + wh * 0.5);
         }
       }
       ctx.restore();

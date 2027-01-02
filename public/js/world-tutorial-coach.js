@@ -144,8 +144,8 @@
         } else if (rm.archetype === "tower_gate") {
           var hasGatePrompt = Boolean(A.engine && A.engine.interactPrompt && A.engine.interactPrompt());
           if (!hasGatePrompt) {
-            var gtp = pt(1120, 440, 150);
-            var gxClamp = Math.min(gtp[0], (rc.W || 1280) - 310);
+            var gtp = pt(1230, 420, 175);
+            var gxClamp = Math.max(120, Math.min(gtp[0], (rc.W || 1280) - 220));
             drawKeyPill(ctx, gxClamp, Math.max((rc.wy0 || 0) + 96, gtp[1] + bob), "FRONT GATE", "Approach to enter", "#fde047", 0.94);
           }
           if (rm.doors & 2) {

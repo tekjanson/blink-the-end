@@ -181,13 +181,13 @@
 
     const isTouchInv = Boolean(A.isTouchUiActive && A.isTouchUiActive());
     const useKbInv = !isTouchInv && !A.padDirectConnected && (A.viewW || 1280) >= 900;
-    if (A.btnInvEquip) A.btnInvEquip.textContent = useKbInv ? "EQUIP [E]" : "EQUIP [A]";
-    if (A.btnInvClose) A.btnInvClose.textContent = useKbInv ? "CLOSE [ESC]" : "CLOSE [B]";
-    A.btnInvSalvage.textContent = action + (useKbInv ? " [X]" : " [X]");
+    if (A.btnInvEquip) A.btnInvEquip.textContent = isTouchInv ? "EQUIP" : (useKbInv ? "EQUIP [E]" : "EQUIP [A]");
+    if (A.btnInvClose) A.btnInvClose.textContent = isTouchInv ? "CLOSE" : (useKbInv ? "CLOSE [ESC]" : "CLOSE [B]");
+    A.btnInvSalvage.textContent = action + (isTouchInv ? "" : " [X]");
     A.invBagHeader.textContent = `BACKPACK (${g.bag.length}/${BAG_SIZE}) — ${isTouchInv ? "TAP" : "CLICK"} TO COMPARE / EQUIP`;
     const invFooterHintEl = (typeof document !== "undefined" && document.getElementById) ? document.getElementById("invFooterHint") : null;
     if (invFooterHintEl) {
-      const discardTxt = g.merchantOnly ? "X: Discard (sell at Shop)" : "X: Salvage for Gold";
+      const discardTxt = g.merchantOnly ? (isTouchInv ? "Tap Discard (sell at Shop)" : "X: Discard (sell at Shop)") : (isTouchInv ? "Tap Salvage for Gold" : "X: Salvage for Gold");
       invFooterHintEl.textContent = isTouchInv
         ? `Tap: Select / Equip  |  ${discardTxt}`
         : (useKbInv ? `Arrows: Select  |  Click / Enter: Equip  |  ${discardTxt}  |  Esc: Close` : `D-Pad / Arrows: Select  |  A / Click: Equip / Swap  |  ${discardTxt}  |  B / Y: Close`);

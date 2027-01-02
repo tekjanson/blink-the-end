@@ -318,27 +318,32 @@
             A.drawGlowOn(A.ctx, ex, ey, (e.radius + 14) * sc, "#facc15", 0.22 + e.burnStacks * 0.06);
           }
           if (e.hasShield && e.shieldBrokenT <= 0) {
-            const sxp = ex + Math.cos(e.facingAng) * (e.radius + 14) * sc, syp = ey + Math.sin(e.facingAng) * (e.radius + 14) * sc;
-            A.drawRingOn(A.ctx, ex, ey, (e.radius + 16) * sc, "#38bdf8", 0.55, 2.2 * sc);
-            A.drawGlowOn(A.ctx, sxp, syp, 22 * sc, "#38bdf8", 0.52);
-            A.drawDiscOn(A.ctx, sxp, syp, 8 * sc, "#67e8f9", 0.92);
+            const sxp = ex + Math.cos(e.facingAng) * (e.radius + 14) * sc, syp = ey + 14 * sc + Math.sin(e.facingAng) * (e.radius * 0.42) * sc;
+            A.ctx.save();
+            A.ctx.strokeStyle = "rgba(56,189,248,0.52)";
+            A.ctx.lineWidth = Math.max(1.8, 2.2 * sc);
+            A.ctx.beginPath(); A.ctx.ellipse(ex, ey + th * 0.22, (e.radius + 14) * sc, (e.radius + 14) * 0.36 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
+            A.ctx.restore();
+            A.drawGlowOn(A.ctx, sxp, syp, 16 * sc, "#38bdf8", 0.38);
+            A.drawDiscOn(A.ctx, sxp, syp, 6 * sc, "#67e8f9", 0.88);
           }
           if (!A.engine.isBossKind(e.kind) && e.hp > 0) {
-            const bw = (e.hp < e.maxHp || execReady ? 48 : 38) * sc, bh = Math.max(4, (e.hp < e.maxHp || execReady ? 7 : 5) * sc);
-            const barY = Math.max(wy0 + 12, ey - th * 0.62);
+            const isHeavy = (e.radius || 0) >= 28 || e.kind === 1 || e.kind === 4;
+            const bw = (e.hp < e.maxHp || execReady ? 50 : 40) * sc, bh = Math.max(5, (e.hp < e.maxHp || execReady ? 7 : 6) * sc);
+            const barY = Math.max(wy0 + 12, ey - th * (isHeavy ? 0.96 : 0.72));
             const bx = ex - bw * 0.5;
             const frac = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
-            A.ctx.fillStyle = "rgba(8,12,22,0.88)";
-            A.ctx.fillRect(bx, barY, bw, bh);
+            A.ctx.fillStyle = "rgba(4,7,15,0.92)";
+            A.ctx.fillRect(bx - 1.5, barY - 1.5, bw + 3, bh + 3);
             A.ctx.fillStyle = execReady ? "#38bdf8" : (frac < 0.999 ? "#f43f5e" : "#fb7185");
             A.ctx.fillRect(bx, barY, bw * frac, bh);
             if (frac < 0.999 || execReady) {
               A.ctx.fillStyle = "rgba(255,255,255,0.92)";
               A.ctx.fillRect(bx + bw * 0.30 - 1, barY - 1, 2, bh + 2);
             }
-            A.ctx.strokeStyle = "rgba(255,255,255,0.38)";
+            A.ctx.strokeStyle = "rgba(255,255,255,0.52)";
             A.ctx.lineWidth = 1;
-            A.ctx.strokeRect(bx, barY, bw, bh);
+            A.ctx.strokeRect(bx - 1.5, barY - 1.5, bw + 3, bh + 3);
           }
         },
       });
@@ -405,6 +410,15 @@
           A.drawRingOn(A.ctx, pex, pey - 6 * sc, (34 + Math.sin(g.time * 12) * 3) * sc, "#fde047", 0.90, Math.max(2, 3 * sc));
         }
         A.renderHeroRig(A.ctx, g, pex, pey, sc, g.pFacing, g.gunAim, g.gliding, Math.hypot(g.pvx, g.pvy) > 30, false, shyP + 26 * sc, heroAirH);
+        if (A.abP2pCoop && A.abP2pCoop.getPeerCount && A.abP2pCoop.getPeerCount() > 0 && A.abP2pCoop.getStatus) {
+          const cst = A.abP2pCoop.getStatus();
+          const cCol = cst && cst.isHost ? "#facc15" : "#f472b6";
+          A.ctx.save();
+          A.ctx.strokeStyle = cCol;
+          A.ctx.lineWidth = Math.max(2.5, 3.2 * sc);
+          A.ctx.beginPath(); A.ctx.ellipse(shxP, shyP + 26 * sc, 33 * sc, 11.5 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
+          A.ctx.restore();
+        }
         // Ch. 13 Canon Companion: M-09 "Moth" hovers behind Marcy's shoulder from Floor 4+!
         if (g.floorNum >= 4 && !A._abSandboxHero && A.rig25d && A.rig25d.drawMothCompanion) {
           A.rig25d.drawMothCompanion(A.ctx, pex - (g.pFacing < 0 ? -38 : 38) * sc, pey - 36 * sc, sc, g.time, g.pFlash > 0, { vx: g.pvx || 0 });

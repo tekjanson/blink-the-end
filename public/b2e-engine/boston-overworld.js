@@ -188,9 +188,9 @@
       doors = 14; title = "BOSTON COMMON";
       groundZones = [{ x0: -34, x1: 34, z0: -10, z1: -0.4, y: 0.14 }, { x0: -34, x1: 34, z0: 5.2, z1: 12, y: 0.14 }];
       meshes.push(
-        makeBox("common-lawn-n", "ground", -34, -0.3, -10, 34, 0.14, -0.4, { textureKey: "granite-curb", color: [0.22, 0.34, 0.22], repeatU: 11, repeatV: 3 }),
+        makeBox("common-lawn-n", "ground", -34, -0.3, -10, 34, 0.14, -0.4, { textureKey: "park-grass", color: [0.68, 0.80, 0.64], repeatU: 11, repeatV: 3 }),
         makeBox("common-path", "ground", -34, -0.3, -0.4, 34, 0.0, 5.2, { textureKey: "sidewalk-brick", color: [0.58, 0.46, 0.38], repeatU: 16, repeatV: 2 }),
-        makeBox("common-lawn-s", "ground", -34, -0.3, 5.2, 34, 0.14, 10, { textureKey: "granite-curb", color: [0.20, 0.31, 0.20], repeatU: 11, repeatV: 2 }),
+        makeBox("common-lawn-s", "ground", -34, -0.3, 5.2, 34, 0.14, 10, { textureKey: "park-grass", color: [0.62, 0.74, 0.58], repeatU: 11, repeatV: 2 }),
         makeBox("common-fence", "railing", -34, 0.14, -7.4, 34, 1.05, -7.1, { textureKey: "iron-railing", color: [0.20, 0.24, 0.24], repeatU: 24, repeatV: 0.6 })
       );
       standees.push(
@@ -282,7 +282,6 @@
       standees.push(
         { id: "lib-b1", key: "front-park-bench", kind: "prop", label: "Bench", x: -7.0, z: -2.6, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
         { id: "lib-b2", key: "front-park-bench", kind: "prop", label: "Bench", x: 7.0, z: -2.6, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
-        { id: "lib-crate", key: "prop-salvage-crate", kind: "prop", label: "Archive Box", x: 0.4, z: -2.5, height_m: 0.85, aspect: 1.12, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.85 },
         { id: "lib-l1", key: "prop-lamp-post", kind: "prop", x: -11.2, z: -0.55, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
         { id: "lib-l2", key: "prop-lamp-post", kind: "prop", x: -1.8, z: -0.55, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
         { id: "lib-l3", key: "prop-lamp-post", kind: "prop", x: 11.2, z: -0.55, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 }
@@ -296,8 +295,8 @@
         makeBox("alley-walk-n", "sidewalk", -34, -0.30, -5.8, 34, 0.14, -4.6, { textureKey: "granite-curb", color: [0.48, 0.44, 0.41], repeatU: 18, repeatV: 0.8 }),
         makeBox("alley-wall-n", "wall", -34, 0.14, -7.2, 34, 7.4, -5.6, { textureKey: "plain-brick", color: [0.54, 0.25, 0.20], repeatU: 10, repeatV: 1.5, label: "Brick Tenements" }),
         makeBox("alley-cornice-n", "trim", -34, 7.2, -7.3, 34, 7.6, -5.3, { textureKey: "granite-curb", color: [0.42, 0.38, 0.35], repeatU: 20, repeatV: 0.4 }),
-        makeBox("alley-arch-w", "pillar", -4.8, 0.0, -5.6, -3.6, 5.2, -4.2, { textureKey: "plain-brick", color: [0.48, 0.22, 0.18], repeatU: 1, repeatV: 2 }),
-        makeBox("alley-arch-e", "pillar", 3.6, 0.0, -5.6, 4.8, 5.2, -4.2, { textureKey: "plain-brick", color: [0.48, 0.22, 0.18], repeatU: 1, repeatV: 2 }),
+        makeBox("alley-arch-w", "pillar", -4.8, 0.0, -5.6, -3.6, 5.2, -4.2, { textureKey: "plain-brick", color: [0.48, 0.22, 0.18], repeatU: 0.4, repeatV: 1.4 }),
+        makeBox("alley-arch-e", "pillar", 3.6, 0.0, -5.6, 4.8, 5.2, -4.2, { textureKey: "plain-brick", color: [0.48, 0.22, 0.18], repeatU: 0.4, repeatV: 1.4 }),
         makeBox("alley-arch-lintel", "trim", -4.8, 4.6, -5.6, 4.8, 5.35, -4.1, { textureKey: "granite-curb", color: [0.48, 0.43, 0.38], repeatU: 4, repeatV: 0.4 }),
         makeBox("alley-wall-s", "wall", -34, 0.0, 7.6, 34, 0.88, 13.5, { textureKey: "granite-curb", color: [0.30, 0.25, 0.23], repeatU: 22, repeatV: 1.2 })
       );
@@ -317,7 +316,7 @@
       groundZones = [{ x0: -34, x1: 34, z0: -1.6, z1: 2.6, y: 0.12 }];
       meshes.push(
         makeBox("mall-walk-n", "ground", -34, -0.30, -5.2, 34, 0.0, -1.6, { textureKey: "sidewalk-brick", color: [0.56, 0.44, 0.38], repeatU: 16, repeatV: 1.5, label: "North Promenade" }),
-        makeBox("mall-grass", "sidewalk", -34, -0.30, -1.6, 34, 0.12, 2.6, { textureKey: "granite-curb", color: [0.24, 0.35, 0.22], repeatU: 12, repeatV: 2, label: "Park Mall +0.12m" }),
+        makeBox("mall-grass", "sidewalk", -34, -0.30, -1.6, 34, 0.12, 2.6, { textureKey: "park-grass", color: [0.68, 0.80, 0.64], repeatU: 12, repeatV: 2, label: "Park Mall +0.12m" }),
         makeBox("mall-walk-s", "ground", -34, -0.30, 2.6, 34, 0.0, 13.5, { textureKey: "sidewalk-brick", color: [0.54, 0.42, 0.36], repeatU: 16, repeatV: 3.2, label: "South Promenade" }),
         makeBox("mall-wall-n", "wall", -34, 0.0, -7.2, 34, 6.0, -5.2, { textureKey: "brownstone-facade", color: [0.56, 0.31, 0.25], repeatU: 9.0, repeatV: 1.0, label: "Back Bay Rowhouses" }),
         makeBox("mall-plinth-base", "trim", -1.35, 0.12, -0.65, 1.35, 0.34, 1.65, { textureKey: "granite-curb", color: [0.34, 0.33, 0.32], repeatU: 2, repeatV: 0.5 }),
@@ -326,13 +325,12 @@
         makeBox("mall-statue-base", "pillar", -0.58, 1.78, 0.06, 0.58, 2.25, 0.94, { textureKey: "granite-curb", color: [0.24, 0.32, 0.28], repeatU: 1, repeatV: 0.6 }),
         makeBox("mall-statue-shaft", "pillar", -0.34, 2.25, 0.24, 0.34, 3.65, 0.76, { textureKey: "granite-curb", color: [0.32, 0.42, 0.36], repeatU: 1, repeatV: 1 }),
         makeBox("mall-statue-crown", "trim", -0.18, 3.65, 0.34, 0.18, 4.15, 0.66, { textureKey: "granite-curb", color: [0.76, 0.62, 0.30], repeatU: 1, repeatV: 0.5 }),
-        makeBox("mall-hedge-w", "wall", -9.6, 0.12, -1.2, -3.2, 0.92, -0.5, { textureKey: "granite-curb", color: [0.18, 0.30, 0.18], repeatU: 3, repeatV: 0.6 }),
-        makeBox("mall-hedge-e", "wall", 3.2, 0.12, -1.2, 9.6, 0.92, -0.5, { textureKey: "granite-curb", color: [0.18, 0.30, 0.18], repeatU: 3, repeatV: 0.6 })
+        makeBox("mall-hedge-w", "wall", -9.6, 0.12, -1.2, -3.2, 0.92, -0.5, { textureKey: "park-hedge", color: [0.68, 0.82, 0.64], repeatU: 3, repeatV: 0.6 }),
+        makeBox("mall-hedge-e", "wall", 3.2, 0.12, -1.2, 9.6, 0.92, -0.5, { textureKey: "park-hedge", color: [0.68, 0.82, 0.64], repeatU: 3, repeatV: 0.6 })
       );
       standees.push(
         { id: "mw-b1", key: "front-park-bench", kind: "prop", label: "Bench", x: -7.2, z: 0.5, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
         { id: "mw-b2", key: "front-park-bench", kind: "prop", label: "Bench", x: 7.2, z: 0.5, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
-        { id: "mw-crate", key: "prop-salvage-crate", kind: "prop", label: "Crate", x: 4.6, z: -3.2, height_m: 0.85, aspect: 1.12, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.85 },
         { id: "mw-l1", key: "prop-lamp-post", kind: "prop", x: -11.0, z: -2.2, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
         { id: "mw-l2", key: "prop-lamp-post", kind: "prop", x: -4.4, z: -2.2, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
         { id: "mw-l3", key: "prop-lamp-post", kind: "prop", x: 11.0, z: -2.2, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
