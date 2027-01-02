@@ -69,7 +69,7 @@
 
       var defs = [
         { x: 1, y: 2, arch: "oak_home", type: ROOM_START, label: "OAK STREET HOME" },
-        { x: 2, y: 2, arch: "oak_avenue", type: ROOM_COMBAT, label: "OAK STREET AVENUE" },
+        { x: 2, y: 2, arch: "oak_avenue", type: ROOM_COMBAT, label: "OAK STREET PLAZA" },
         { x: 3, y: 2, arch: "charles_bridge", type: ROOM_COMBAT, label: "CHARLES RIVER FOOTBRIDGE" },
         { x: 4, y: 2, arch: "tower_gate", type: ROOM_START, label: "STEWARD TOWER GATE" },
       ];
@@ -185,7 +185,7 @@
         ctx.spawnCrate(860, 620, CRATE_GOLD, false);
         var e1 = ctx.spawnEnemy(0, 1280, 540);
         if (e1) { e1.maxHp = 28; e1.hp = 28; e1.dmg = 4; e1.speed = 92; e1.prologueBot = "combo"; }
-        ctx.setBanner("OAK STREET AVENUE", 2.2);
+        ctx.setBanner("OAK STREET PLAZA", 2.2);
       } else if (arch === "charles_bridge") {
         var e2 = ctx.spawnEnemy(0, 1340, 540);
         if (e2) { e2.maxHp = 34; e2.hp = 34; e2.dmg = 4; e2.speed = 82; e2.exposedT = 99; e2.prologueBot = "bridge"; }

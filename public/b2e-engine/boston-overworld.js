@@ -55,7 +55,7 @@
     decals.push({ key: "decal-leaves", x: -13.0, y: 0.19, z: -0.35, w: 2.3, d: 1.5, alpha: 0.90 });
     decals.push({ key: "decal-leaves", x: -2.2, y: 0.015, z: 0.85, w: 2.1, d: 1.4, alpha: 0.85 });
     decals.push({ key: "decal-leaves", x: 10.6, y: 0.19, z: -0.38, w: 2.4, d: 1.5, alpha: 0.92 });
-    decals.push({ key: "decal-puddle", x: 4.5, y: 0.014, z: 3.1, w: 3.0, d: 1.9, alpha: 0.66 });
+    decals.push({ key: "decal-puddle", x: 4.5, y: 0.014, z: 3.1, w: 3.0, d: 1.9, alpha: 0.34 });
     void lights;
   }
 
@@ -136,12 +136,15 @@
       addStreetBase(makeBox, meshes, decals, lights, { skipNorthWall: true });
       meshes.push(
         makeBox("tower-plaza", "ground", -34, -0.26, -3.0, 34, 0.185, 0.2, { textureKey: "sidewalk-brick", color: [0.49, 0.46, 0.43], repeatU: 15, repeatV: 1.5, sideWalk: true, label: "Tower Plaza +0.18m" }),
-        makeBox("wall-gate-west", "gate_wall", -34.0, 0.18, -3.45, 2.8, 3.85, -2.55, { textureKey: "plain-brick", color: [0.58, 0.30, 0.24], repeatU: 8.5, repeatV: 1.0, label: "Gate Wall W" }),
-        makeBox("wall-gate-east", "gate_wall", 7.6, 0.18, -3.45, 34.0, 3.85, -2.55, { textureKey: "plain-brick", color: [0.58, 0.30, 0.24], repeatU: 6.5, repeatV: 1.0, label: "Gate Wall E" }),
-        makeBox("wall-cap-west", "trim", -34.0, 3.85, -3.55, 2.9, 4.10, -2.42, { textureKey: "granite-curb", color: [0.62, 0.59, 0.55], repeatU: 14, repeatV: 0.4 }),
-        makeBox("wall-cap-east", "trim", 7.5, 3.85, -3.55, 34.0, 4.10, -2.42, { textureKey: "granite-curb", color: [0.62, 0.59, 0.55], repeatU: 10, repeatV: 0.4 }),
-        makeBox("tower-courtyard-floor", "ground", 2.0, -0.10, -10.5, 8.6, 0.18, -2.8, { textureKey: "granite-curb", color: [0.34, 0.33, 0.32], repeatU: 3, repeatV: 3 }),
-        makeBox("tower-rear-facade", "wall", -34.0, 0.18, -9.8, 34.0, 8.8, -8.4, { textureKey: "limestone-ashlar", color: [0.24, 0.27, 0.34], repeatU: 9.0, repeatV: 1.4, label: "Steward Tower" })
+        makeBox("wall-gate-west", "gate_wall", -34.0, 0.18, -3.45, 2.8, 3.85, -2.55, { textureKey: "plain-brick", color: [0.46, 0.25, 0.22], repeatU: 16.0, repeatV: 1.9, label: "Gate Wall W" }),
+        makeBox("wall-gate-east", "gate_wall", 7.6, 0.18, -3.45, 34.0, 3.85, -2.55, { textureKey: "plain-brick", color: [0.46, 0.25, 0.22], repeatU: 12.0, repeatV: 1.9, label: "Gate Wall E" }),
+        makeBox("wall-cap-west", "trim", -34.0, 3.85, -3.55, 2.9, 4.10, -2.42, { textureKey: "granite-curb", color: [0.54, 0.51, 0.48], repeatU: 14, repeatV: 0.4 }),
+        makeBox("wall-cap-east", "trim", 7.5, 3.85, -3.55, 34.0, 4.10, -2.42, { textureKey: "granite-curb", color: [0.54, 0.51, 0.48], repeatU: 10, repeatV: 0.4 }),
+        makeBox("tower-courtyard-floor", "ground", 2.0, -0.10, -10.5, 8.6, 0.18, -2.8, { textureKey: "granite-curb", color: [0.30, 0.30, 0.31], repeatU: 3, repeatV: 3 }),
+        makeBox("tower-rear-facade", "wall", -34.0, 0.18, -9.8, 34.0, 6.2, -8.4, { textureKey: "limestone-ashlar", color: [0.18, 0.21, 0.28], repeatU: 9.0, repeatV: 1.2, label: "Steward Wall" }),
+        makeBox("tower-spire-base", "wall", 2.2, 0.18, -14.2, 8.2, 12.5, -11.4, { textureKey: "limestone-ashlar", color: [0.14, 0.18, 0.26], repeatU: 2.0, repeatV: 3.0, label: "Steward Tower" }),
+        makeBox("tower-spire-crown", "trim", 3.6, 12.5, -13.6, 6.8, 16.0, -12.0, { textureKey: "granite-curb", color: [0.20, 0.26, 0.36], repeatU: 1.0, repeatV: 1.5 }),
+        makeBox("tower-beacon-ring", "trim", 4.1, 13.8, -12.1, 6.3, 14.3, -11.8, { color: [0.24, 0.78, 0.98] })
       );
       standees.push(
         { id: "steward-gate", key: "front-tower-gate", kind: "gate", label: "Gate 3.85m", x: 5.2, z: -2.40, height_m: 4.15, aspect: 1.084, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
@@ -310,7 +313,7 @@
         { id: "ne-l3", key: "prop-lamp-post", kind: "prop", x: 10.8, z: -3.5, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 }
       );
       lights.push({ x: -10.6, y: 3.1, z: -3.5, color: [1.0, 0.70, 0.34], radius: 10, intensity: 1.25 }, { x: -0.5, y: 3.1, z: -3.5, color: [1.0, 0.74, 0.38], radius: 11, intensity: 1.3 }, { x: 10.8, y: 3.1, z: -3.5, color: [1.0, 0.68, 0.32], radius: 10, intensity: 1.25 });
-      decals.push({ key: "decal-leaves", x: -2.4, y: 0.015, z: 0.8, w: 2.2, d: 1.4, alpha: 0.9 }, { key: "decal-puddle", x: 2.2, y: 0.014, z: 1.8, w: 2.6, d: 1.7, alpha: 0.7 });
+      decals.push({ key: "decal-leaves", x: -2.4, y: 0.015, z: 0.8, w: 2.2, d: 1.4, alpha: 0.9 }, { key: "decal-puddle", x: 2.2, y: 0.014, z: 1.8, w: 2.6, d: 1.7, alpha: 0.36 });
     } else if (arch === "commonwealth_mall") {
       doors = 9; title = "COMMONWEALTH MALL";
       groundZones = [{ x0: -34, x1: 34, z0: -1.6, z1: 2.6, y: 0.12 }];

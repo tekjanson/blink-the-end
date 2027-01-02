@@ -247,25 +247,25 @@
       }
     }, true);
     _texCache["plain-brick"] = makeCanvasTex(gl, 256, function (c, w, h) {
-      c.fillStyle = "#773a30"; c.fillRect(0, 0, w, h);
+      c.fillStyle = "#562d26"; c.fillRect(0, 0, w, h);
       for (var r = 0; r < 16; r += 1) {
         var off = (r % 2) * 21;
         for (var col = -1; col <= 7; col += 1) {
           var v = (r * 17 + col * 11) & 3;
-          c.fillStyle = v === 0 ? "#8d4739" : (v === 1 ? "#773a30" : (v === 2 ? "#974f3f" : "#6c342b"));
+          c.fillStyle = v === 0 ? "#68372e" : (v === 1 ? "#5a2f28" : (v === 2 ? "#703c32" : "#4f2922"));
           c.fillRect(col * 42 + off + 1, r * 16 + 1, 40, 14);
         }
       }
-      c.fillStyle = "#4c4946"; c.fillRect(0, h - 42, w, 42);
-      c.fillStyle = "#6e6a64"; c.fillRect(0, h - 46, w, 6);
+      c.fillStyle = "#3c3937"; c.fillRect(0, h - 42, w, 42);
+      c.fillStyle = "#585550"; c.fillRect(0, h - 46, w, 6);
     }, true);
     _texCache["brownstone-facade"] = makeCanvasTex(gl, 512, function (c, w, h) {
-      c.fillStyle = "#7c3f34"; c.fillRect(0, 0, w, h);
+      c.fillStyle = "#5d3129"; c.fillRect(0, 0, w, h);
       for (var r = 0; r < 32; r += 1) {
         var off = (r % 2) * 21;
         for (var col = -1; col <= 13; col += 1) {
           var v = (r * 17 + col * 11) % 4;
-          c.fillStyle = v === 0 ? "#8d4739" : (v === 1 ? "#773a30" : (v === 2 ? "#974f3f" : "#6c342b"));
+          c.fillStyle = v === 0 ? "#6d3a30" : (v === 1 ? "#5d3129" : (v === 2 ? "#764035" : "#522b24"));
           c.fillRect(col * 42 + off + 1, r * 16 + 1, 40, 14);
         }
       }

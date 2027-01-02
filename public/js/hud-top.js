@@ -112,8 +112,9 @@
     }
     for (const pt of g.parts) {
       const [ptx, pty] = pt.z > 0 ? P3(pt.x, pt.y, pt.z) : [WX(pt.x), WY(pt.y)];
-      const ps = pt.size * CAM_ZOOM;
-      A.ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); A.ctx.fillStyle = pt.color; A.ctx.fillRect(ptx - ps * 0.5, pty - ps * 0.5, ps, ps);
+      const ps = Math.max(1.8, pt.size * CAM_ZOOM * 0.52);
+      A.ctx.globalAlpha = Math.max(0, (pt.life / pt.maxLife) * 0.85); A.ctx.fillStyle = pt.color;
+      A.ctx.beginPath(); A.ctx.arc(ptx, pty, ps, 0, Math.PI * 2); A.ctx.fill();
     }
     A.ctx.globalAlpha = 1; A.ctx.font = `800 ${Math.round(L.fXs * 1.28)}px ui-sans-serif, system-ui, sans-serif`;
     A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle";
@@ -148,7 +149,7 @@
     A.ctx.restore(); // End world viewport clip before HUD & Compass
     // Option A Portrait framed dividers separating top HUD bar, live combat arena, and bottom touch tray
     if (L.isPortraitPhone) {
-      A.ctx.fillStyle = "rgba(148,163,184,0.28)";
+      A.ctx.fillStyle = "rgba(125,211,252,0.22)";
       A.ctx.fillRect(0, wy0, W, 1);
       A.ctx.fillRect(0, wy0 + vh, W, 1);
     }
@@ -284,11 +285,11 @@
     let centerStart = padL + leftW;
     if (flaskActive) {
       const fc = g.flaskCharges || 0;
-      const flLbl = showDesktopKeys && fc > 0 ? ("FLK " + String(fc) + " [R]") : ("FLK " + String(fc));
+      const flLbl = showDesktopKeys && fc > 0 ? ("FLASK " + String(fc) + " [R]") : (W >= 700 ? ("FLASK " + String(fc)) : ("⚗" + String(fc)));
       const flFont = `800 ${Math.max(8, Math.min(10, Math.round(leftH * 0.24)))}px ui-sans-serif, system-ui, sans-serif`;
       A.ctx.font = flFont;
       const flLblW = Math.ceil(tw(flLbl));
-      const flW = Math.min(126, Math.max(80, flLblW + 46));
+      const flW = Math.min(144, Math.max(76, flLblW + 46));
       if (rightX - (padL + leftW + gap + flW) - gap * 2 >= 62) {
         showInlineFlask = true;
         const flX = padL + leftW + gap;
@@ -372,8 +373,11 @@
     let curX = lx0 + tw(bLbl) + 4;
     for (let cp = 0; cp < 3; cp += 1) {
       const lit = cp < cLit;
-      A.ctx.fillStyle = lit ? (cp === 2 ? "#f97316" : bladeCol) : "rgba(51,65,85,0.9)";
-      A.ctx.fillRect(curX + cp * (pipW + pipGap), row2Y - pipH * 0.5, pipW, pipH);
+      const ppx = curX + cp * (pipW + pipGap), ppy = row2Y - pipH * 0.5;
+      A.ctx.fillStyle = lit ? (cp === 2 ? "#f97316" : bladeCol) : "rgba(51,65,85,0.92)";
+      A.ctx.fillRect(ppx, ppy, pipW, pipH);
+      A.ctx.strokeStyle = lit ? "#fef9c3" : "rgba(148,163,184,0.62)";
+      A.ctx.lineWidth = 0.8; A.ctx.strokeRect(ppx, ppy, pipW, pipH);
     }
     curX += 3 * (pipW + pipGap) + 6;
     if (!blinkUnlocked) {

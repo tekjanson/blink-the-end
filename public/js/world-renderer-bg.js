@@ -102,7 +102,16 @@
     }
     A.modalClearedPhase = "";
     window.__BB_RENDER_COUNT__ = (window.__BB_RENDER_COUNT__ || 0) + 1;
-    A.ctx.fillStyle = "#080c16"; A.ctx.fillRect(0, 0, W, H);
+    if (L.isPortraitPhone) {
+      const pBg = A.ctx.createLinearGradient(0, 0, 0, H);
+      pBg.addColorStop(0, "#0b1428");
+      pBg.addColorStop(0.5, "#152238");
+      pBg.addColorStop(1, "#1e1a28");
+      A.ctx.fillStyle = pBg;
+    } else {
+      A.ctx.fillStyle = "#080c16";
+    }
+    A.ctx.fillRect(0, 0, W, H);
 
     const rm = A.engine.curRoom(), biome = getSafeBiome(A, g.floorNum);
     const vRec = (A._abVisionRoomMode === "vision-hd2d" && A.abVisionRoom && A.abVisionRoom.getActiveRoom) ? A.abVisionRoom.getActiveRoom() : null;

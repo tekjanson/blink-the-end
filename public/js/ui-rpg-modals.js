@@ -190,7 +190,7 @@
       const discardTxt = g.merchantOnly ? (isTouchInv ? "Tap Discard (sell at Shop)" : "X: Discard (sell at Shop)") : (isTouchInv ? "Tap Salvage for Gold" : "X: Salvage for Gold");
       invFooterHintEl.textContent = isTouchInv
         ? `Tap: Select / Equip  |  ${discardTxt}`
-        : (useKbInv ? `Arrows: Select  |  Click / Enter: Equip  |  ${discardTxt}  |  Esc: Close` : `D-Pad / Arrows: Select  |  A / Click: Equip / Swap  |  ${discardTxt}  |  B / Y: Close`);
+        : (useKbInv ? `Arrows: Select  |  E / Click: Equip  |  ${discardTxt}  |  Esc: Close` : `D-Pad / Arrows: Select  |  A / Click: Equip / Swap  |  ${discardTxt}  |  B / Y: Close`);
     }
     if (A.btnInvTabBag) A.btnInvTabBag.textContent = `BACKPACK (${g.bag.length}/${BAG_SIZE})`;
     const invGridEl = A.inventoryOverlay ? A.inventoryOverlay.querySelector(".bb-inv-grid") : null;

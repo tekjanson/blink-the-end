@@ -510,18 +510,22 @@
           var hs = A.celPlayer.getSheet(hCelId);
           var hSpd = Math.hypot(g.pvx || 0, g.pvy || 0);
           var hClip = g.slashT > 0 ? "attack" : (g.blinkFlashT > 0 ? "blink" : (hSpd > 22 ? "run" : "idle"));
-          var hSamp = A.celPlayer.sampleCelClip(hs.meta, hs.meta.clips[hClip] ? hClip : "idle", g.time, { speedScale: 1 });
-          if (!A._s3dHeroCv) { A._s3dHeroCv = document.createElement("canvas"); A._s3dHeroCv.width = 220; A._s3dHeroCv.height = 240; }
-          var hcv = A._s3dHeroCv, hcx = hcv.getContext("2d");
-          hcx.clearRect(0, 0, hcv.width, hcv.height);
-          if (A.celPlayer.drawCelFrame(hcx, hs, hSamp.frame, 110, 238, 236, { facing: 1, normalizeHeight: true, clipName: hClip })) { hImg = hcv; hTag = ":cel"; }
+        var hSamp = A.celPlayer.sampleCelClip(hs.meta, hs.meta.clips[hClip] ? hClip : "idle", g.time, { speedScale: 1 });
+        var hKey = hCelId + ":" + hClip + ":" + hSamp.frame;
+        if (!A._s3dHeroCv) { A._s3dHeroCv = document.createElement("canvas"); A._s3dHeroCv.width = 220; A._s3dHeroCv.height = 240; }
+        var hcv = A._s3dHeroCv, hDirty = A._s3dHeroKey !== hKey;
+        if (hDirty) {
+          var hcx = hcv.getContext("2d"); hcx.clearRect(0, 0, hcv.width, hcv.height);
+          if (A.celPlayer.drawCelFrame(hcx, hs, hSamp.frame, 110, 238, 236, { facing: 1, normalizeHeight: true, clipName: hClip })) A._s3dHeroKey = hKey;
+        }
+        if (A._s3dHeroKey === hKey) { hImg = hcv; hTag = ":cel"; }
         }
       }
       if (!hImg) hImg = A.sprites.get((HEROES[g.heroIdx] && HEROES[g.heroIdx].spriteKey) || "hero-glass-phantom");
       var curRm3d = A.engine && A.engine.curRoom ? A.engine.curRoom() : null;
       var heroJumpY = (curRm3d && curRm3d.archetype === "tower_gate") ? Math.min(0.45, Math.max(0, hm.y) * 0.18) : Math.min(1.15, Math.max(0, hm.y) * 0.42);
       dynStandees.push({
-        id: "hero-player", key: "dyn-hero", cacheTag: hTag, dynamic: hTag === ":cel",
+        id: "hero-player", key: "dyn-hero", cacheTag: hTag, dynamic: hTag === ":cel" && hDirty,
         image: hImg, kind: "hero", label: "Marcy 1.65m",
         x: hm.x, y: hGy + heroJumpY, z: hm.z, groundY: hGy,
         height_m: specApi.MARCY_HEIGHT_M * 1.12, width_m: 1.62, aspect: 0.90,
@@ -557,15 +561,19 @@
         var em = specApi.worldToMeters(en.x, en.y, en.z || 0), eGy = compiled3d.groundYAt(em.x, em.z), eImg = null;
         if (A.celPlayer && A.celPlayer.isSheetReady && A.celPlayer.isSheetReady("enemy-swarmer")) {
           var es = A.celPlayer.getSheet("enemy-swarmer");
-          var eSamp = A.celPlayer.sampleCelClip(es.meta, "idle", g.time + ei * 0.2, { speedScale: 1 });
-          if (!A._s3dFoeCv) { A._s3dFoeCv = document.createElement("canvas"); A._s3dFoeCv.width = 200; A._s3dFoeCv.height = 200; }
-          var ecv = A._s3dFoeCv, ecx = ecv.getContext("2d");
-          ecx.clearRect(0, 0, ecv.width, ecv.height);
-          if (A.celPlayer.drawCelFrame(ecx, es, eSamp.frame, 100, 194, 174, { facing: 1, normalizeHeight: true })) eImg = ecv;
+        var eSamp = A.celPlayer.sampleCelClip(es.meta, "idle", g.time + ei * 0.2, { speedScale: 1 });
+        var eKey = "enemy-swarmer:" + eSamp.frame;
+        if (!A._s3dFoeCv) { A._s3dFoeCv = document.createElement("canvas"); A._s3dFoeCv.width = 200; A._s3dFoeCv.height = 200; }
+        var ecv = A._s3dFoeCv, eDirty = A._s3dFoeKey !== eKey;
+        if (eDirty) {
+          var ecx = ecv.getContext("2d"); ecx.clearRect(0, 0, ecv.width, ecv.height);
+          if (A.celPlayer.drawCelFrame(ecx, es, eSamp.frame, 100, 194, 174, { facing: 1, normalizeHeight: true })) A._s3dFoeKey = eKey;
+        }
+        if (A._s3dFoeKey === eKey) eImg = ecv;
         }
         if (!eImg) eImg = A.sprites.get("enemy-swarmer");
         dynStandees.push({
-          id: "foe-" + ei, key: "dyn-swarmer-" + ei, dynamic: true, image: eImg, kind: "enemy", label: "Sweeper 1.15m",
+          id: "foe-" + ei, key: "dyn-swarmer-" + ei, dynamic: Boolean(eDirty), image: eImg, kind: "enemy", label: "Sweeper 1.15m",
           x: em.x, y: eGy + Math.min(1.15, Math.max(0, em.y) * 0.42), z: em.z, groundY: eGy,
           height_m: specApi.SWEEPER_HEIGHT_M, width_m: 1.15, flipX: (en.vx || 0) < -5, flash: en.hitFlash > 0 ? 0.8 : 0,
         });

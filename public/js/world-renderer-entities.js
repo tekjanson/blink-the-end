@@ -31,7 +31,24 @@
         kind: "entity", y: e.y, z: ez,
         sxMin: ex - th * 0.65, sxMax: ex + th * 0.65, syMin: ey - th * 0.80, syMax: Math.max(ey, egy) + th * 0.38, order: orderSeq++,
         draw: () => {
-          if (e.spawnT > 0) { A.drawGlowOn(A.ctx, ex, ey, e.radius * 2 * sc, "#f43f5e", 0.65); return; }
+          if (e.spawnT > 0) {
+            const sr = Math.max(14, e.radius * (1.2 + Math.min(1, e.spawnT) * 1.4) * sc);
+            const spulse = 0.5 + 0.5 * Math.sin(g.time * 20 + (e.uid || 0));
+            A.ctx.save();
+            A.ctx.strokeStyle = "#fb7185"; A.ctx.lineWidth = Math.max(2, 2.6 * sc);
+            A.ctx.beginPath(); A.ctx.ellipse(ex, ey + 6 * sc, sr, sr * 0.44, 0, 0, Math.PI * 2); A.ctx.stroke();
+            A.ctx.strokeStyle = "#fde047"; A.ctx.setLineDash([5 * sc, 4 * sc]); A.ctx.lineWidth = Math.max(1.5, 2 * sc);
+            A.ctx.beginPath(); A.ctx.ellipse(ex, ey + 6 * sc, sr * 0.62, sr * 0.28, 0, 0, Math.PI * 2); A.ctx.stroke();
+            A.ctx.setLineDash([]);
+            A.ctx.fillStyle = `rgba(244,63,94,${0.25 + spulse * 0.25})`;
+            A.ctx.beginPath(); A.ctx.ellipse(ex, ey + 6 * sc, sr * 0.52, sr * 0.22, 0, 0, Math.PI * 2); A.ctx.fill();
+            A.ctx.font = `900 ${Math.max(11, Math.round(14 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+            A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle";
+            A.ctx.strokeStyle = "#080c16"; A.ctx.lineWidth = 3; A.ctx.strokeText("!", ex, ey - 10 * sc);
+            A.ctx.fillStyle = "#fde047"; A.ctx.fillText("!", ex, ey - 10 * sc);
+            A.ctx.restore();
+            return;
+          }
           if (e.isFlying) {
             // Altitude shadow & faint drop line
             const shScale = Math.max(0.45, 1.0 - ez / 320);
@@ -337,12 +354,10 @@
             A.ctx.fillRect(bx - 1.5, barY - 1.5, bw + 3, bh + 3);
             A.ctx.fillStyle = execReady ? "#38bdf8" : (frac < 0.999 ? "#f43f5e" : "#fb7185");
             A.ctx.fillRect(bx, barY, bw * frac, bh);
-            if (frac < 0.999 || execReady) {
-              A.ctx.fillStyle = "rgba(255,255,255,0.92)";
-              A.ctx.fillRect(bx + bw * 0.30 - 1, barY - 1, 2, bh + 2);
-            }
-            A.ctx.strokeStyle = "rgba(255,255,255,0.52)";
-            A.ctx.lineWidth = 1;
+            A.ctx.fillStyle = execReady ? "#fde047" : "rgba(255,255,255,0.90)";
+            A.ctx.fillRect(bx + bw * 0.30 - 1, barY - 1.5, 2, bh + 3);
+            A.ctx.strokeStyle = execReady ? "#38bdf8" : "rgba(255,255,255,0.52)";
+            A.ctx.lineWidth = execReady ? 1.8 : 1;
             A.ctx.strokeRect(bx - 1.5, barY - 1.5, bw + 3, bh + 3);
           }
         },

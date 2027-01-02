@@ -33,6 +33,7 @@
     if (!rm || !rm.exists || !g.runActive) return null;
     return {
       floorNum: g.floorNum, roomX: g.roomX, roomY: g.roomY, roomZ: g.roomZ,
+      px: Math.round(g.px || 960), py: Math.round(g.py || 540),
       runSeed: g.runSeed, seed: g.runSeed, floorSeed: g.floorSeed, danger: g.danger,
       exploreBoston: !!g.exploreBoston, earnedBlink: !!g.earnedBlink, merchantOnly: !!g.merchantOnly,
       doors: rm.doors, type: rm.type, visionRoomId: rm._visionAppliedId || "",
@@ -69,6 +70,11 @@
     g.runBossUnlockLevel = p.unlockLevel;
     if (moved) {
       engine.enterRoom(p.roomX, p.roomY, 0, p.roomZ);
+      if (Number.isFinite(p.px) && Number.isFinite(p.py)) {
+        g.px = Math.max(110, Math.min(1810, Math.round(p.px + 54)));
+        g.py = Math.max(130, Math.min(950, Math.round(p.py)));
+        g.pvx = 0; g.pvy = 0;
+      }
       if (A.b2eCampaignVision) A.b2eCampaignVision.sync(g);
     }
     return true;

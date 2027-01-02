@@ -422,6 +422,12 @@
       var minLabelY = (rc.L && rc.L.hudH ? (rc.L.padY || 10) + rc.L.hudH + 10 : 62);
       var bannerActive = Boolean(rc.g && rc.g.bannerT > 0);
       var guestIdx = 2;
+      var amHost = Boolean(session && session.isHost && session.isHost());
+      var atDoor = function (px, py) { return (py < 175 && Math.abs(px - 960) < 220 && (rc.rm.doors & 1)) || (py > 910 && Math.abs(px - 960) < 220 && (rc.rm.doors & 4) && rc.rm.type !== 0) || (px < 175 && Math.abs(py - 540) < 200 && (rc.rm.doors & 8)) || (px > 1745 && Math.abs(py - 540) < 200 && (rc.rm.doors & 2)); };
+      var localAtDoor = Boolean(rc.g && rc.rm && rc.rm.cleared && rc.g.phase === "playing" && session && atDoor(rc.g.px, rc.g.py));
+      var readyCount = localAtDoor ? 1 : 0;
+      if (rc.g && rc.rm && rc.rm.cleared && rc.g.phase === "playing" && session) remoteStates.forEach(function (rp2) { if (atDoor(rp2.x, rp2.y)) readyCount += 1; });
+      var doorWaitActive = readyCount > 0 && readyCount < (1 + remoteStates.size);
       ctx.save();
       remoteStates.forEach(function (rp) {
         var playerNum = (hostPeerId && rp.peerId === hostPeerId) ? 1 : guestIdx++;
@@ -453,10 +459,8 @@
         var th = Math.max(16, Math.round(18 * sc));
         var bx = Math.max(8, Math.min(W - tw - 8, pos[0] - tw * 0.5));
         var by = pos[1] - drawH * 0.78 - th - 4 * sc;
-        var nearBanner = bannerActive && Math.abs(pos[0] - W * 0.5) < 300 * sc && by < minLabelY + 84;
-        if (nearBanner || by < minLabelY + 12) {
-          by = Math.min(H - th - 8, pos[1] + 26 * sc);
-        }
+        var nearBanner = (bannerActive || doorWaitActive) && Math.abs(pos[0] - W * 0.5) < 300 * sc && by < minLabelY + 92;
+        if (nearBanner || by < minLabelY + 12) by = Math.min(H - th - 8, pos[1] + 26 * sc);
         var badgeCol = (hostPeerId && rp.peerId === hostPeerId) ? "#facc15" : "#f472b6";
         ctx.fillStyle = "rgba(8, 12, 22, 0.90)"; ctx.strokeStyle = badgeCol; ctx.lineWidth = 1.6;
         ctx.fillRect(bx, by, tw, th); ctx.strokeRect(bx, by, tw, th);
@@ -476,22 +480,17 @@
         ctx.textAlign = "left"; ctx.fillStyle = badgeCol; ctx.fillText("P" + playerNum + " " + rp.name.slice(0, 10), pillX + 7, hudBottomY + 9);
         ctx.textAlign = "right"; ctx.fillStyle = "#f8fafc"; ctx.fillText(Math.round(pHp) + "/" + Math.round(pMax), pillX + pw - 7, hudBottomY + 9);
       });
-      // Show clear world-space waiting cue on BOTH Host AND Guest only when near an open doorway threshold
-      if (rc.g && rc.rm && rc.rm.cleared && rc.g.phase === "playing" && session) {
-        var amHost = Boolean(session.isHost && session.isHost());
-        var atDoor = function (px, py) { return (py < 220 && (rc.rm.doors & 1)) || (py > 875 && (rc.rm.doors & 4) && rc.rm.type !== 0) || (px < 220 && (rc.rm.doors & 8)) || (px > 1700 && (rc.rm.doors & 2)); };
-        var nearDoor = atDoor(rc.g.px, rc.g.py);
-        remoteStates.forEach(function (rp2) { if (atDoor(rp2.x, rp2.y)) nearDoor = true; });
-        if (nearDoor) {
-          var wTxt = amHost ? ("WAITING FOR P2 (1/" + (1 + remoteStates.size) + ")") : "P1 WAITING AT DOOR — JOIN!";
-          ctx.font = "800 " + Math.max(10, Math.round(11 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
-          ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          var ww = ctx.measureText(wTxt).width + 20, wh = 24, wx = Math.max(12, Math.min(W - ww - 12, W * 0.5 - ww * 0.5));
-          var wy = bannerActive ? (minLabelY + 62) : (minLabelY + 14);
-          ctx.fillStyle = "rgba(8, 12, 22, 0.90)"; ctx.strokeStyle = amHost ? "#f472b6" : "#facc15"; ctx.lineWidth = 1.6;
-          ctx.fillRect(wx, wy, ww, wh); ctx.strokeRect(wx, wy, ww, wh);
-          ctx.fillStyle = amHost ? "#fbcfe8" : "#fef08a"; ctx.fillText(wTxt, wx + ww * 0.5, wy + wh * 0.5);
-        }
+      // Show waiting cue only when at least one peer is inside a doorway trigger & others have not joined yet
+      if (doorWaitActive) {
+        var otherLabel = amHost ? "P2" : "P1";
+        var wTxt = localAtDoor ? ("WAITING FOR " + otherLabel + " (" + readyCount + "/" + (1 + remoteStates.size) + ")") : (otherLabel + " AT DOOR — JOIN!");
+        ctx.font = "800 " + Math.max(10, Math.round(11 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        var ww = ctx.measureText(wTxt).width + 20, wh = 24, wx = Math.max(12, Math.min(W - ww - 12, W * 0.5 - ww * 0.5));
+        var wy = bannerActive ? (minLabelY + 58) : (minLabelY + 6);
+        ctx.fillStyle = "rgba(8, 12, 22, 0.92)"; ctx.strokeStyle = amHost ? "#f472b6" : "#facc15"; ctx.lineWidth = 1.6;
+        ctx.fillRect(wx, wy, ww, wh); ctx.strokeRect(wx, wy, ww, wh);
+        ctx.fillStyle = amHost ? "#fbcfe8" : "#fef08a"; ctx.fillText(wTxt, wx + ww * 0.5, wy + wh * 0.5);
       }
       ctx.restore();
     }

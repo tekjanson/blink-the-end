@@ -530,7 +530,7 @@
           ctx.setBanner(`BOSS: ${BOSS_NAMES[g.floorNum - 1]}`, 2.4);
         }
         onSfx("bossAlert");
-      } else if (rm.type === ROOM_TREASURE && !rm.rewardTaken) ctx.setBanner("TREASURE [A]  |  SKY-COURSE LORE RELIC ABOVE!", 2.6);
+      } else if (rm.type === ROOM_TREASURE && !rm.rewardTaken) ctx.setBanner("RELIC [E] · CLAIM LORE", 2.4);
       else if (rm.type === ROOM_SHOP) ctx.setBanner("SUPPLY STALL — PRESS [A] TO SHOP", 2.2);
       else if (rm.type === ROOM_FORGE) ctx.setBanner("FORGE ANVIL - PRESS [A] TO UPGRADE GEAR", 2.2);
       else if (rm.type === ROOM_SHRINE && !rm.rewardTaken) ctx.setBanner("CHALLENGE SHRINE - STEP TO START AMBUSH!", 2.2);

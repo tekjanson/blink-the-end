@@ -590,23 +590,28 @@
         A.ctx.lineWidth = 2;
         A.ctx.beginPath(); A.ctx.arc(kx, ky, 26, 0, Math.PI * 2); A.ctx.fill(); A.ctx.stroke();
         A.ctx.restore();
-      } else if (!A.coachState.moved) {
-        const gx = Math.max(76, Math.min(W * 0.24, 118));
-        const gy = H - Math.max(88, Math.min(H * 0.20, 128));
+      } else {
+        const showHint = !A.coachState.moved;
+        const stickR = L.isPortraitPhone && H < 700 ? 36 : 42;
+        const minDeckY = L.isPortraitPhone ? (L.playY0 + L.playH + stickR + 10) : 120;
+        const gx = Math.max(stickR + 22, Math.min(W * 0.22, 108));
+        const gy = Math.max(minDeckY, H - Math.max(stickR + 26, Math.min(H * 0.16, 112)));
         const gp = 0.5 + 0.5 * Math.sin(g.time * 5);
         A.ctx.save();
-        A.ctx.globalAlpha = 0.45 + gp * 0.35;
+        A.ctx.globalAlpha = showHint ? (0.45 + gp * 0.35) : 0.30;
         A.ctx.strokeStyle = "#38bdf8";
-        A.ctx.lineWidth = 2.5;
+        A.ctx.lineWidth = showHint ? 2.5 : 2;
         A.ctx.setLineDash([7, 6]);
-        A.ctx.beginPath(); A.ctx.arc(gx, gy, 44 + gp * 5, 0, Math.PI * 2); A.ctx.stroke();
+        A.ctx.beginPath(); A.ctx.arc(gx, gy, showHint ? (stickR + gp * 4) : stickR, 0, Math.PI * 2); A.ctx.stroke();
         A.ctx.setLineDash([]);
-        A.ctx.fillStyle = "rgba(56,189,248,0.45)";
-        A.ctx.beginPath(); A.ctx.arc(gx + Math.sin(g.time * 3) * 14, gy, 16, 0, Math.PI * 2); A.ctx.fill();
-        A.ctx.textAlign = "center";
-        A.ctx.fillStyle = "#bae6fd";
-        A.ctx.font = "800 11px ui-sans-serif, system-ui, sans-serif";
-        A.ctx.fillText("DRAG TO MOVE", gx, gy + 62);
+        A.ctx.fillStyle = "rgba(56,189,248,0.42)";
+        A.ctx.beginPath(); A.ctx.arc(gx, gy, showHint ? 15 : 13, 0, Math.PI * 2); A.ctx.fill();
+        if (showHint) {
+          A.ctx.textAlign = "center";
+          A.ctx.fillStyle = "#bae6fd";
+          A.ctx.font = "800 10.5px ui-sans-serif, system-ui, sans-serif";
+          A.ctx.fillText("DRAG TO MOVE", gx, Math.min(H - 12, gy + stickR + 16));
+        }
         A.ctx.restore();
       }
     }
