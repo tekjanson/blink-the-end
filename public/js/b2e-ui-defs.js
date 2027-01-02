@@ -202,17 +202,23 @@
         sections: [
           {
             id: "display-audio",
-            label: "Audio & Display",
+            label: "Audio & Visuals",
             items: [
               { id: "s-vision", kind: "toggle", label: "Dynamic lighting & shadows", key: "visionLighting", value: true },
               { id: "s-effects", kind: "toggle", label: "Reduce combat effects", key: "reducedEffects", value: false },
-              { id: "s-music", kind: "cycle", label: "Music", key: "musicLevel", options: [{ value: "on", label: "ON" }, { value: "soft", label: "Soft" }, { value: "off", label: "OFF" }], value: "on" },
-              { id: "s-tips", kind: "cycle", label: "Tutorial Tips", key: "tipsMode", options: [{ value: "compact", label: "Compact" }, { value: "card", label: "Card" }, { value: "off", label: "OFF" }], value: "compact" },
-              { id: "s-touch", kind: "cycle", label: "Touch Controls", key: "touchMode", options: ["auto", "on", "off"], value: "auto" },
-              { id: "s-orient", kind: "cycle", label: "Screen Orientation", key: "orientation", options: [{ value: "landscape", label: "Landscape" }, { value: "portrait", label: "Portrait" }, { value: "auto", label: "Auto" }], value: "landscape" },
-              { id: "s-rule", kind: "cycle", label: "Run Rules", key: "runRule", options: [{ value: "roguelite", label: "Roguelite" }, { value: "retry-floor", label: "Retry Floor" }], value: "roguelite" },
+              { id: "s-music", kind: "cycle", label: "Music", key: "musicLevel", options: [{ value: "on", label: "On" }, { value: "soft", label: "Soft" }, { value: "off", label: "Off" }], value: "on" },
               { id: "s-voices", kind: "toggle", label: "Character Voices", key: "voices", value: false },
               { id: "s-cutscenes", kind: "toggle", label: "Story Cutscenes", key: "cutscenes", value: true },
+            ],
+          },
+          {
+            id: "gameplay-display",
+            label: "Gameplay & Display",
+            items: [
+              { id: "s-tips", kind: "cycle", label: "Tutorial Tips", key: "tipsMode", options: [{ value: "compact", label: "Compact" }, { value: "card", label: "Card" }, { value: "off", label: "Off" }], value: "compact" },
+              { id: "s-touch", kind: "cycle", label: "Touch Controls", key: "touchMode", options: [{ value: "auto", label: "Auto" }, { value: "on", label: "On" }, { value: "off", label: "Off" }], value: "auto" },
+              { id: "s-orient", kind: "cycle", label: "Screen Orientation", key: "orientation", options: [{ value: "landscape", label: "Landscape" }, { value: "portrait", label: "Portrait" }, { value: "auto", label: "Auto" }], value: "landscape" },
+              { id: "s-rule", kind: "cycle", label: "Run Rules", key: "runRule", options: [{ value: "roguelite", label: "Roguelite" }, { value: "retry-floor", label: "Retry Floor" }], value: "roguelite" },
             ],
           },
           {

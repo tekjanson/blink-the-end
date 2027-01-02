@@ -86,7 +86,7 @@
     }
 
     if (cleanPath === "/api/health") {
-      return Promise.resolve(jsonResp({ ok: true, mode: "static", app: "blink-the-end", version: "3.0.76" }));
+      return Promise.resolve(jsonResp({ ok: true, mode: "static", app: "blink-the-end", version: "3.0.77" }));
     }
     if (cleanPath === "/api/session") {
       if (method === "POST" && bodyObj.playerName) {

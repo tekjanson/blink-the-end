@@ -421,7 +421,7 @@
         var pos = rc.P3(rp.x, rp.y, rp.z || 0);
         var depthSc = (vMap && A.abSpriteLighting && A.abSpriteLighting.computeDepthScale) ? A.abSpriteLighting.computeDepthScale(rp.y, vMap) : 1.0;
         var drawH = 92 * sc * depthSc;
-        var offLeft = pos[0] < 24, offRight = pos[0] > W - 24, offTop = pos[1] < 24, offBot = pos[1] > H - 24;
+        var offLeft = pos[0] < -16, offRight = pos[0] > W + 16, offTop = pos[1] < 16, offBot = (pos[1] - drawH) > H - 10;
         ctx.font = "800 " + Math.max(10, Math.round(11 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";

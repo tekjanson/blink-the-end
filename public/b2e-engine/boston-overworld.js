@@ -36,9 +36,9 @@
     meshes.push(makeBox("road-main", "ground", -34, -0.30, 0.2, 34, 0.0, 5.4, { textureKey: "road-asphalt-dashes", color: [0.24, 0.25, 0.28], repeatU: 9, repeatV: 1, label: "Road 0.0m" }));
     meshes.push(makeBox("sidewalk-north", "sidewalk", -34, -0.30, -5.2, 34, 0.18, 0.2, { textureKey: "sidewalk-brick", color: [0.56, 0.44, 0.37], repeatU: 17, repeatV: 1.5, sideWalk: true, label: "Sidewalk +0.18m" }));
     meshes.push(makeBox("curb-north", "curb", -34, 0.0, 0.02, 34, 0.19, 0.24, { textureKey: "granite-curb", color: [0.64, 0.62, 0.59], repeatU: 28, repeatV: 1 }));
-    meshes.push(makeBox("sidewalk-south", "sidewalk", -34, -0.30, 5.4, 34, 0.18, 9.6, { textureKey: "sidewalk-brick", color: [0.52, 0.41, 0.34], repeatU: 17, repeatV: 1.2, sideWalk: true }));
+    meshes.push(makeBox("sidewalk-south", "sidewalk", -34, -0.30, 5.4, 34, 0.18, 14.5, { textureKey: "sidewalk-brick", color: [0.52, 0.41, 0.34], repeatU: 17, repeatV: 2.2, sideWalk: true }));
     meshes.push(makeBox("curb-south", "curb", -34, 0.0, 5.36, 34, 0.19, 5.58, { textureKey: "granite-curb", color: [0.62, 0.60, 0.57], repeatU: 28, repeatV: 1 }));
-    meshes.push(makeBox("wall-south-low", "wall", -34, 0.18, 8.6, 34, 0.72, 9.2, { textureKey: "granite-curb", color: [0.32, 0.27, 0.25], repeatU: 22, repeatV: 0.5 }));
+    meshes.push(makeBox("wall-south-low", "wall", -34, 0.18, 9.2, 34, 0.72, 9.8, { textureKey: "granite-curb", color: [0.32, 0.27, 0.25], repeatU: 22, repeatV: 0.5 }));
     if (!o.skipNorthWall) {
       var nb = { textureKey: "brownstone-facade", color: [0.58, 0.30, 0.24], repeatU: 8.5, repeatV: 1.0, label: "Brownstone 6.0m" };
       var nc = { textureKey: "granite-curb", color: [0.46, 0.43, 0.40], repeatU: 22, repeatV: 0.5 };
@@ -117,7 +117,8 @@
         makeBox("pier-e", "pillar", 8.8, -1.7, -4.2, 10.5, -0.45, 5.4, { textureKey: "granite-curb", color: [0.44, 0.42, 0.40], repeatU: 1, repeatV: 1 }),
         makeBox("parapet-north-base", "wall", -34, 0.0, -4.15, 34, 0.45, -3.65, { textureKey: "granite-curb", color: [0.56, 0.54, 0.51], repeatU: 22, repeatV: 0.4 }),
         makeBox("parapet-north-rail", "railing", -34, 0.45, -4.00, 34, 0.98, -3.80, { textureKey: "iron-railing", color: [0.22, 0.25, 0.26], repeatU: 26, repeatV: 0.6 }),
-        makeBox("parapet-south-base", "wall", -34, 0.0, 4.85, 34, 0.45, 5.30, { textureKey: "granite-curb", color: [0.52, 0.50, 0.48], repeatU: 22, repeatV: 0.4 })
+        makeBox("parapet-south-base", "wall", -34, 0.0, 4.85, 34, 0.45, 5.30, { textureKey: "granite-curb", color: [0.52, 0.50, 0.48], repeatU: 22, repeatV: 0.4 }),
+        makeBox("bridge-south-apron", "water", -34, -1.8, 5.30, 34, -1.34, 15.0, { textureKey: "river-water", color: [0.16, 0.30, 0.42], repeatU: 12, repeatV: 3, wave: true })
       );
       standees.push(
         { id: "arthur-npc", key: "prop-arthur-npc", kind: "humanoid", role: "npc", label: "Arthur 1.80m", x: -5.2, z: -0.6, height_m: ARTHUR_HEIGHT_M, aspect: 0.449, projection: "front_0deg", solidW_m: 0.85, solidD_m: 0.65 },
@@ -245,9 +246,9 @@
       walk = { minX: -16.8, maxX: 16.8, minZ: -3.2, maxZ: 5.6 };
       meshes.push(
         makeBox("esp-water", "water", -34, -1.8, -14, 34, -1.30, 14, { textureKey: "river-water", color: [0.14, 0.32, 0.44], repeatU: 12, repeatV: 5, wave: true, label: "Charles River" }),
-        makeBox("esp-embankment", "wall", -34, -1.30, -11.8, 34, 0.35, -9.8, { textureKey: "granite-curb", color: [0.40, 0.39, 0.38], repeatU: 16, repeatV: 1 }),
-        makeBox("esp-skyline", "wall", -34, 0.35, -13.0, 34, 4.8, -11.4, { textureKey: "brownstone-facade", color: [0.34, 0.28, 0.29], repeatU: 8.5, repeatV: 1.0 }),
-        makeBox("esp-pier", "ground", -34, -0.45, -4.0, 34, 0.0, 6.4, { textureKey: "timber-deck", color: [0.68, 0.52, 0.38], repeatU: 10, repeatV: 3.2, label: "Timber Pier" }),
+        makeBox("esp-embankment", "wall", -34, -1.30, -14.2, 34, 0.28, -12.2, { textureKey: "granite-curb", color: [0.40, 0.39, 0.38], repeatU: 16, repeatV: 1 }),
+        makeBox("esp-skyline", "wall", -34, 0.28, -15.6, 34, 2.85, -14.0, { textureKey: "brownstone-facade", color: [0.34, 0.28, 0.29], repeatU: 8.5, repeatV: 0.7 }),
+        makeBox("esp-pier", "ground", -34, -0.45, -4.0, 34, 0.0, 12.8, { textureKey: "timber-deck", color: [0.68, 0.52, 0.38], repeatU: 10, repeatV: 5.2, label: "Timber Pier" }),
         makeBox("esp-rail-n", "railing", -34, 0.0, -4.15, 34, 0.96, -3.85, { textureKey: "iron-railing", color: [0.22, 0.25, 0.27], repeatU: 26, repeatV: 0.6 }),
         makeBox("esp-piling-w", "pillar", -10.5, -1.7, -4.2, -9.2, -0.45, 6.5, { textureKey: "granite-curb", color: [0.36, 0.30, 0.24], repeatU: 1, repeatV: 1 }),
         makeBox("esp-piling-e", "pillar", 9.2, -1.7, -4.2, 10.5, -0.45, 6.5, { textureKey: "granite-curb", color: [0.36, 0.30, 0.24], repeatU: 1, repeatV: 1 })
@@ -292,7 +293,7 @@
         makeBox("alley-walk-n", "sidewalk", -34, -0.30, -5.8, 34, 0.14, -4.6, { textureKey: "granite-curb", color: [0.48, 0.44, 0.41], repeatU: 18, repeatV: 0.8 }),
         makeBox("alley-wall-n", "wall", -34, 0.14, -7.2, 34, 7.4, -5.6, { textureKey: "plain-brick", color: [0.54, 0.25, 0.20], repeatU: 10, repeatV: 1.5, label: "Brick Tenements" }),
         makeBox("alley-cornice-n", "trim", -34, 7.2, -7.3, 34, 7.6, -5.3, { textureKey: "granite-curb", color: [0.42, 0.38, 0.35], repeatU: 20, repeatV: 0.4 }),
-        makeBox("alley-wall-s", "wall", -34, 0.0, 7.6, 34, 0.88, 8.6, { textureKey: "granite-curb", color: [0.30, 0.25, 0.23], repeatU: 22, repeatV: 0.5 })
+        makeBox("alley-wall-s", "wall", -34, 0.0, 7.6, 34, 0.88, 13.5, { textureKey: "granite-curb", color: [0.30, 0.25, 0.23], repeatU: 22, repeatV: 1.2 })
       );
       standees.push(
         { id: "ne-c1", key: "prop-salvage-crate", kind: "prop", label: "Crate", x: -7.8, z: -2.6, height_m: 0.85, aspect: 1.12, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.85 },
@@ -311,7 +312,7 @@
       meshes.push(
         makeBox("mall-walk-n", "ground", -34, -0.30, -5.2, 34, 0.0, -1.6, { textureKey: "sidewalk-brick", color: [0.56, 0.44, 0.38], repeatU: 16, repeatV: 1.5, label: "North Promenade" }),
         makeBox("mall-grass", "sidewalk", -34, -0.30, -1.6, 34, 0.12, 2.6, { textureKey: "granite-curb", color: [0.24, 0.35, 0.22], repeatU: 12, repeatV: 2, label: "Park Mall +0.12m" }),
-        makeBox("mall-walk-s", "ground", -34, -0.30, 2.6, 34, 0.0, 7.6, { textureKey: "sidewalk-brick", color: [0.54, 0.42, 0.36], repeatU: 16, repeatV: 1.8, label: "South Promenade" }),
+        makeBox("mall-walk-s", "ground", -34, -0.30, 2.6, 34, 0.0, 13.5, { textureKey: "sidewalk-brick", color: [0.54, 0.42, 0.36], repeatU: 16, repeatV: 3.2, label: "South Promenade" }),
         makeBox("mall-wall-n", "wall", -34, 0.0, -7.2, 34, 6.0, -5.2, { textureKey: "brownstone-facade", color: [0.56, 0.31, 0.25], repeatU: 9.0, repeatV: 1.0, label: "Back Bay Rowhouses" }),
         makeBox("mall-plinth-base", "trim", -1.35, 0.12, -0.65, 1.35, 0.34, 1.65, { textureKey: "granite-curb", color: [0.34, 0.33, 0.32], repeatU: 2, repeatV: 0.5 }),
         makeBox("mall-plinth", "pillar", -1.0, 0.34, -0.3, 1.0, 1.55, 1.3, { textureKey: "limestone-ashlar", color: [0.38, 0.36, 0.33], repeatU: 1, repeatV: 1 }),

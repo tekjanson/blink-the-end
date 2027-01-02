@@ -2,10 +2,10 @@
 
 .bb-title-clean {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
-  gap: clamp(12px, 2vw, 28px);
+  grid-template-columns: minmax(0, 1.12fr) minmax(290px, 0.88fr);
+  gap: clamp(16px, 3vw, 44px);
   align-items: center;
-  max-width: 1180px;
+  max-width: 1080px;
   width: 100%;
   margin: auto;
   flex: 1 1 auto;
@@ -17,10 +17,15 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100%;
+  height: auto;
+  max-height: 82dvh;
   min-height: 0;
-  padding: clamp(10px, 1.8vh, 20px) clamp(12px, 1.8vw, 24px);
+  padding: clamp(16px, 2.6vh, 28px) clamp(18px, 2.4vw, 32px);
+  background: rgba(8, 13, 28, 0.76);
+  backdrop-filter: blur(8px);
+  border-radius: 14px;
   overflow: hidden;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55);
 }
 
 .bb-title-hero-stage .bb-title-head {
@@ -31,21 +36,27 @@
   flex: 0 0 auto;
 }
 
+.bb-title-hero-stage .bb-title-h1 {
+  font-size: clamp(1.85rem, 3.5vw, 2.85rem);
+  white-space: nowrap;
+}
+
 .bb-title-hero-stage .bb-title-row {
   justify-content: center;
 }
 
 .bb-title-hero-stage .bb-hero-showcase {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   width: 100%;
+  height: clamp(220px, 42dvh, 360px);
   min-height: 180px;
-  max-height: 58vh;
+  max-height: 46vh;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
   overflow: hidden;
-  margin: 4px 0;
+  margin: 6px 0 8px;
 }
 
 .bb-title-hero-stage .bb-hero-img {
@@ -117,7 +128,11 @@
   flex-direction: column;
   justify-content: center;
   gap: clamp(10px, 1.6vh, 16px);
-  padding: clamp(14px, 2.2vh, 26px) clamp(14px, 2vw, 24px);
+  padding: clamp(16px, 2.4vh, 26px) clamp(16px, 2vw, 26px);
+  background: rgba(8, 13, 28, 0.80);
+  backdrop-filter: blur(8px);
+  border-radius: 14px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.52);
 }
 
 .bb-hub-btn {
@@ -131,6 +146,12 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+
+.bb-hub-btn.bb-sel::before {
+  position: static;
+  left: auto;
+  margin-right: 2px;
 }
 
 .bb-hub-resume {
@@ -153,7 +174,7 @@
   margin: auto;
 }
 
-.bb-sub-settings { width: min(760px, 95vw); }
+.bb-sub-settings { width: min(760px, 95vw); padding-bottom: 18px; overflow-y: auto; }
 .bb-sub-more { width: min(680px, 95vw); }
 
 .bb-sub-header {

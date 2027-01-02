@@ -273,7 +273,7 @@
     let showInlineFlask = false;
     let centerStart = padL + leftW;
     if (flaskActive) {
-      const flW = Math.min(76, Math.max(54, Math.round(baseAvailW * 0.28)));
+      const flW = Math.min(96, Math.max(74, Math.round(baseAvailW * 0.34)));
       if (rightX - (padL + leftW + gap + flW) - gap * 2 >= 62) {
         showInlineFlask = true;
         const flX = padL + leftW + gap;
@@ -282,19 +282,21 @@
         const fc = g.flaskCharges || 0;
         const fFill = fc >= (g.flaskMaxCharges || 2) ? 1 : ((g.flaskCharge || 0) / 100);
         drawGlassPill(flX, flY, flW, flH, fc > 0 ? "rgba(52,211,153,0.82)" : "rgba(148,163,184,0.40)");
-        bar(flX + 24, flY + flH * 0.5 - 3, flW - 31, 6, fFill, fc > 0 ? "#34d399" : "#6ee7b7");
+        bar(flX + 42, flY + flH * 0.5 - 3, flW - 49, 6, fFill, fc > 0 ? "#34d399" : "#6ee7b7");
         A.ctx.textAlign = "left"; A.ctx.textBaseline = "middle";
-        A.ctx.font = `800 ${Math.max(9, Math.min(11, Math.round(leftH * 0.26)))}px ui-sans-serif, system-ui, sans-serif`;
-        A.ctx.fillStyle = fc > 0 ? "#6ee7b7" : "#94a3b8";
-        A.ctx.fillText("⚗" + String(fc), flX + 6, flY + flH * 0.52);
+        A.ctx.font = `800 ${Math.max(8, Math.min(10, Math.round(leftH * 0.24)))}px ui-sans-serif, system-ui, sans-serif`;
+        A.ctx.fillStyle = fc > 0 ? "#6ee7b7" : "#cbd5e1";
+        A.ctx.fillText("FLK " + String(fc), flX + 6, flY + flH * 0.52);
         centerStart = flX + flW;
       }
     }
 
-    // Center Pill: compact Floor · Room (+ Seals only when active)
+    // Center Pill: compact Floor · Room (+ Seals / Co-op peer count when active)
     const rmTag = rm.type === ROOM_BOSS ? (rm.cleared ? "PORTAL" : "BOSS") : (rm.isEliteRoom && !rm.cleared ? "ELITE" : (rm.hasSeal && !rm.sealBroken ? "SEAL" : (rm.type === ROOM_HEAL ? "HEAL" : (rm.type === ROOM_SHRINE ? "SHRINE" : (rm.type === ROOM_FORGE ? "FORGE" : (rm.type === ROOM_SHOP ? "SHOP" : (rm.type === ROOM_TREASURE ? "RELIC" : (rm.type === ROOM_START ? "START" : "FIGHT"))))))));
     const sealTxt = ((g.floorSealsRequired || 0) > 0 && (g.floorSealsBroken || 0) < g.floorSealsRequired) ? ` ♦${g.floorSealsBroken}/${g.floorSealsRequired}` : "";
-    const cTxt = rm.isPrologue ? "BOSTON" : `F${g.floorNum} · ${rmTag}${sealTxt}`;
+    const coopPeers = (A.abP2pCoop && typeof A.abP2pCoop.getPeerCount === "function") ? A.abP2pCoop.getPeerCount() : 0;
+    const coopTxt = coopPeers > 0 ? ` · ${1 + coopPeers}P` : "";
+    const cTxt = (rm.isPrologue ? "BOSTON" : `F${g.floorNum} · ${rmTag}${sealTxt}`) + coopTxt;
     const cFont = `800 ${Math.max(10, Math.min(13, Math.round(leftH * 0.30)))}px ui-sans-serif, system-ui, sans-serif`;
     A.ctx.font = cFont;
     const availCenterW = rightX - centerStart - gap * 2;

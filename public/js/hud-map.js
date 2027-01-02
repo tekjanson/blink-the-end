@@ -178,23 +178,23 @@
 
           if (isCur) {
             if (isExpanded) {
-              fillCol = curPulse > 0.5 ? "#7f1d1d" : "#450a0a";
-              strokeCol = curPulse > 0.5 ? "#ff2a3b" : "#ffffff";
-              strokeW = 3.5;
+              fillCol = curPulse > 0.5 ? "#0284c7" : "#0369a1";
+              strokeCol = "#ffffff";
+              strokeW = 3.2;
             } else {
-              // Row 37: solid red current room on compact minimap — flash only when expanded!
-              fillCol = "#b91c1c";
-              strokeCol = "#fecaca";
+              // Crisp sky-cyan + white rim so current safe room is never mistaken for Boss/danger red
+              fillCol = "#0369a1";
+              strokeCol = "#f8fafc";
               strokeW = 2.4;
             }
-            tagCol = "#fecaca";
+            tagCol = "#e0f2fe";
           }
 
           if (isUnbrokenSeal || (isCur && isExpanded)) {
             c.save();
-            c.strokeStyle = isCur ? `rgba(255,42,59,${(0.45 + curPulse * 0.5).toFixed(2)})` : "rgba(34,211,238,0.65)";
-            c.lineWidth = isCur ? 4 : 2;
-            const ringPad = isCur ? (2 + curPulse * 5) : 2;
+            c.strokeStyle = isCur ? `rgba(125,211,252,${(0.55 + curPulse * 0.4).toFixed(2)})` : "rgba(34,211,238,0.65)";
+            c.lineWidth = isCur ? 3.5 : 2;
+            const ringPad = isCur ? (2 + curPulse * 4) : 2;
             drawRoundTile(c, cx - ringPad, cy - ringPad, cell + ringPad * 2, cell + ringPad * 2, 7);
             c.stroke();
             c.restore();
@@ -214,7 +214,7 @@
           } else if (isCur) {
             const mx = cx + cell * 0.5, my = cy + cell * (isExpanded ? 0.44 : 0.5);
             const mr = Math.max(5.5, cell * (isExpanded ? 0.34 : 0.36));
-            c.fillStyle = isExpanded ? (curPulse > 0.45 ? "#ff2a3b" : "#ff6b78") : "#ef4444";
+            c.fillStyle = isExpanded ? "#38bdf8" : "#7dd3fc";
             c.strokeStyle = "#ffffff";
             c.lineWidth = isExpanded ? 2.4 : 1.8;
             c.beginPath();
@@ -305,7 +305,7 @@
         const ly = rectY + rectH - legendH + 6;
         c.fillStyle = "rgba(15,23,42,0.92)";
         c.fillRect(rectX + 4, ly - 4, rectW - 8, legendH - 6);
-        const items = [["#ff2a3b", "◆ YOU"], ["#22d3ee", "♦ SEAL"], ["#eab308", "★ ELITE"], ["#10b981", "+ HEAL"], ["#f59e0b", "R RELIC"], ["#38bdf8", "$ SHOP"], ["#ef4444", "B BOSS"], ["#67e8f9", "▲/▼ STAIR"]];
+        const items = [["#38bdf8", "◆ YOU"], ["#22d3ee", "♦ SEAL"], ["#eab308", "★ ELITE"], ["#10b981", "+ HEAL"], ["#f59e0b", "R RELIC"], ["#38bdf8", "$ SHOP"], ["#ef4444", "B BOSS"], ["#67e8f9", "▲/▼ STAIR"]];
         c.font = "800 10px ui-sans-serif, system-ui, sans-serif";
         c.textAlign = "left";
         const cols = 4;

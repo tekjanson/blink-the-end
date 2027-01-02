@@ -180,14 +180,17 @@
     if (_procBuilt) return;
     _procBuilt = true;
     _texCache["road-asphalt-dashes"] = makeCanvasTex(gl, 512, function (c, w, h) {
-      c.fillStyle = "#32353d"; c.fillRect(0, 0, w, h);
-      for (var i = 0; i < 3200; i += 1) {
-        c.fillStyle = (i % 3 === 0) ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.12)";
+      c.fillStyle = "#2b2e36"; c.fillRect(0, 0, w, h);
+      for (var i = 0; i < 3600; i += 1) {
+        c.fillStyle = (i % 3 === 0) ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.16)";
         c.fillRect((i * 73) % w, (i * 151) % h, 2, 2);
       }
+      c.strokeStyle = "rgba(12,14,18,0.42)"; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(40, 64); c.lineTo(118, 92); c.lineTo(154, 138);
+      c.moveTo(312, 330); c.lineTo(396, 358); c.lineTo(442, 412); c.stroke();
       c.fillStyle = "rgba(234,179,8,0.72)";
       c.fillRect(28, h * 0.48, 130, 11); c.fillRect(284, h * 0.48, 130, 11);
-      c.fillStyle = "rgba(10,12,16,0.18)";
+      c.fillStyle = "rgba(10,12,16,0.22)";
       c.fillRect(0, h * 0.24, w, 24); c.fillRect(0, h * 0.74, w, 24);
     }, true);
     _texCache["sidewalk-brick"] = makeCanvasTex(gl, 256, function (c, w, h) {
@@ -358,7 +361,7 @@
     var baseFov = typeof opts.vFovDeg === "number" ? opts.vFovDeg : (camCfg.vFovDeg || 36);
     var vFovRad = ((aspect < 0.85 ? Math.max(baseFov, 44) : baseFov) * Math.PI) / 180;
     var targetWidthM = aspect < 0.85
-      ? (typeof opts.portraitWidthM === "number" ? opts.portraitWidthM : (camCfg.portraitWidthM || 13.5))
+      ? (typeof opts.portraitWidthM === "number" ? opts.portraitWidthM : (camCfg.portraitWidthM || 11.0))
       : (typeof opts.landscapeWidthM === "number" ? opts.landscapeWidthM : (camCfg.landscapeWidthM || 19.5));
     var halfW = targetWidthM * 0.5, tanHalfH = Math.tan(vFovRad * 0.5);
     var dist = Math.max(6.5, Math.min(44, halfW / Math.max(0.20, tanHalfH * aspect)));

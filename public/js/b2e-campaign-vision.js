@@ -259,9 +259,11 @@
       if (root.B2eModularRoom && typeof root.B2eModularRoom.loadKit === "function") {
         root.B2eModularRoom.loadKit("f0-boston", "./assets/modular-rooms/f0-boston").then(function () {
           if (A.engine && A.engine.state) sync(A.engine.state);
+          if (typeof A.renderCanvas === "function") A.renderCanvas();
         }).catch(function () {});
         root.B2eModularRoom.loadKit("f1-courtyard", "./assets/modular-rooms/f1-courtyard").then(function () {
           if (A.engine && A.engine.state) sync(A.engine.state);
+          if (typeof A.renderCanvas === "function") A.renderCanvas();
         }).catch(function () {});
       }
       var vr = A.abVisionRoom;
@@ -473,7 +475,25 @@
       var HEROES = (A.content && A.content.HEROES) || [];
       var CRATE_GOLD = (A.content && A.content.CRATE_GOLD) || 0;
       var getF0Img = function (key) {
-        return (root.B2eModularRoom && root.B2eModularRoom.getKitImage && root.B2eModularRoom.getKitImage("f0-boston", key)) || A.sprites.get(key) || null;
+        var found = (root.B2eModularRoom && root.B2eModularRoom.getKitImage && root.B2eModularRoom.getKitImage("f0-boston", key)) || A.sprites.get(key) || null;
+        if (found) return found;
+        if (key === "prop-salvage-crate" && typeof document !== "undefined") {
+          if (!A._fallbackCrateCv) {
+            var fc = document.createElement("canvas");
+            fc.width = 96; fc.height = 84;
+            var fx = fc.getContext("2d");
+            fx.fillStyle = "#451a03"; fx.fillRect(8, 12, 80, 66);
+            fx.fillStyle = "#b45309"; fx.fillRect(12, 16, 72, 58);
+            fx.fillStyle = "#f59e0b"; fx.fillRect(12, 16, 72, 16);
+            fx.fillStyle = "#fde047"; fx.fillRect(10, 12, 76, 6); fx.fillRect(10, 72, 76, 6);
+            fx.fillRect(10, 12, 6, 66); fx.fillRect(80, 12, 6, 66);
+            fx.fillRect(42, 32, 12, 18);
+            fx.fillStyle = "#fef9c3"; fx.fillRect(45, 36, 6, 8);
+            A._fallbackCrateCv = fc;
+          }
+          return A._fallbackCrateCv;
+        }
+        return null;
       };
       var dynStandees = [];
       var hm = specApi.worldToMeters(rc.renderPx, rc.renderPy, rc.renderPz);
@@ -555,14 +575,23 @@
       var elapsed = now - (A._lastSceneMs || now);
       A._lastSceneMs = now;
       var quality = A._sceneQuality || 1;
-      if (elapsed > 48 && elapsed < 1500) quality = Math.max(0.5, quality - 0.125);
+      if (elapsed > 48 && elapsed < 1500) quality = Math.max(0.75, quality - 0.125);
       if (elapsed > 0 && elapsed < 22) A._fastSceneFrames = (A._fastSceneFrames || 0) + 1;
       else A._fastSceneFrames = 0;
       if (A._fastSceneFrames >= 90) { quality = Math.min(1, quality + 0.125); A._fastSceneFrames = 0; }
       A._sceneQuality = quality;
+      var effDpr = (W < 600) ? Math.max(1.5, Math.min(A.dpr || 1, 2)) : Math.min(A.dpr || 1, 1.5);
+      var gradSky = ctx2d.createLinearGradient(0, wy0, 0, wy0 + vh);
+      gradSky.addColorStop(0, "#0b1120");
+      gradSky.addColorStop(0.55, "#1e2a45");
+      gradSky.addColorStop(1, "#5c3b2e");
+      ctx2d.save();
+      ctx2d.fillStyle = gradSky;
+      ctx2d.fillRect(0, wy0, W, vh);
+      ctx2d.restore();
       var ok = scene3d.renderFrame(ctx2d, compiled3d, {
-        W: W, H: H, wy0: wy0, vh: vh, dpr: Math.min(A.dpr || 1, 1.5) * quality, focusWx: rc.renderPx, focusWy: rc.renderPy,
-        timeSec: g.time, getImage: getF0Img, dynamicStandees: dynStandees,
+        W: W, H: H, wy0: wy0, vh: vh, dpr: effDpr * Math.max(0.85, quality), focusWx: rc.renderPx, focusWy: rc.renderPy,
+        timeSec: g.time, transparentSky: true, getImage: getF0Img, dynamicStandees: dynStandees,
       });
       if (!ok) return false;
       var lv = scene3d.getLastView();

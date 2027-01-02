@@ -412,6 +412,38 @@
       ctx.drawImage(wSA, ROOM_W - 128, 420, 128, 240);
     }
 
+    // 6b. Subtle diegetic stone threshold runners & warm lantern spill pointing to open exits
+    ctx.save();
+    var openSpill = function (gx, gy, gx1, gy1, rad) {
+      var sg = ctx.createRadialGradient(gx, gy, 10, gx1, gy1, rad);
+      sg.addColorStop(0, "rgba(251,191,36,0.22)");
+      sg.addColorStop(0.55, "rgba(180,140,88,0.09)");
+      sg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(gx1, gy1, rad, 0, Math.PI * 2); ctx.fill();
+    };
+    if (layout.doors & 1) {
+      ctx.fillStyle = "rgba(18,14,12,0.28)"; ctx.fillRect(884, 148, 152, 130);
+      ctx.strokeStyle = "rgba(251,191,36,0.22)"; ctx.lineWidth = 2; ctx.strokeRect(886, 150, 148, 126);
+      openSpill(960, 158, 960, 215, 220);
+    }
+    if (layout.doors & 4) {
+      ctx.fillStyle = "rgba(18,14,12,0.28)"; ctx.fillRect(884, ROOM_H - 196, 152, 140);
+      ctx.strokeStyle = "rgba(251,191,36,0.22)"; ctx.lineWidth = 2; ctx.strokeRect(886, ROOM_H - 194, 148, 136);
+      openSpill(960, ROOM_H - 96, 960, ROOM_H - 165, 220);
+    }
+    if (layout.doors & 8) {
+      ctx.fillStyle = "rgba(18,14,12,0.28)"; ctx.fillRect(102, 468, 126, 144);
+      ctx.strokeStyle = "rgba(251,191,36,0.22)"; ctx.lineWidth = 2; ctx.strokeRect(104, 470, 122, 140);
+      openSpill(118, 540, 178, 540, 210);
+    }
+    if (layout.doors & 2) {
+      ctx.fillStyle = "rgba(18,14,12,0.28)"; ctx.fillRect(ROOM_W - 228, 468, 126, 144);
+      ctx.strokeStyle = "rgba(251,191,36,0.22)"; ctx.lineWidth = 2; ctx.strokeRect(ROOM_W - 226, 470, 122, 140);
+      openSpill(ROOM_W - 118, 540, ROOM_W - 178, 540, 210);
+    }
+    ctx.restore();
+
     // 7. Lighting pools are rendered dynamically via WebGL2 hd2d-lighting.js (no flat baked blobs)
     return cv;
   }
