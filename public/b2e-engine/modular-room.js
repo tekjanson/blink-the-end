@@ -146,92 +146,50 @@
       if (lightCol && lightR > 0) lights.push({ x: x, y: y - drawH * 0.55, z: 72, r: Math.max(lightR, 420), radius: Math.max(lightR, 420), intensity: 1.35, flicker: true, color: lightCol });
     }
 
-    // Subtle ground drainage grate & puddle placement
-    if (arch === "fuel_depot" || arch === "security_checkpoint" || arch === "transit_plaza") {
+    // Rich layered floor storytelling decals (grates, puddles, rubble/cable cracks, autumn leaf drifts)
+    if (arch === "fuel_depot" || arch === "security_checkpoint" || arch === "transit_plaza" || arch === "relay_substation") {
       decals.push({ key: "decal-grate", x: 960 + (hash3(rSeed, 1, 2) - 0.5) * 140, y: 540 + (hash3(rSeed, 3, 4) - 0.5) * 110, w: 148, h: 112, alpha: 0.92 });
     }
     var pudCount = 2 + (hash3(rSeed, 5, 6) > 0.45 ? 1 : 0);
     for (i = 0; i < pudCount; i += 1) {
-      var sideX = i % 2 === 0 ? (260 + hash3(rSeed, i, 11) * 320) : (1340 + hash3(rSeed, i, 13) * 320);
-      var sideY = i < 2 ? (740 + hash3(rSeed, i, 17) * 140) : (260 + hash3(rSeed, i, 19) * 140);
-      decals.push({ key: "decal-puddle", x: sideX, y: sideY, w: 185 + hash3(rSeed, i, 23) * 65, h: 112, alpha: 0.76 });
+      decals.push({ key: "decal-puddle", x: (i % 2 === 0 ? 260 : 1340) + hash3(rSeed, i, 11) * 320, y: (i < 2 ? 740 : 260) + hash3(rSeed, i, 17) * 140, w: 185 + hash3(rSeed, i, 23) * 65, h: 112, alpha: 0.76 });
     }
-    // Natural drifted autumn leaf clusters near wall seams
-    var leafSpots = [
-      [210, 210], [1705, 220], [220, 915], [1690, 905],
-      [620, 200], [1295, 205], [580, 935], [1335, 925],
-    ];
+    if (!openStreet) {
+      var crackSpots = [[410, 310], [1510, 330], [440, 770], [1480, 760], [720, 420], [1210, 680]];
+      for (i = 0; i < crackSpots.length; i += 1) {
+        if (hash3(rSeed, i, 53) > 0.30) {
+          decals.push({ key: "decal-crack-rubble", x: crackSpots[i][0] + (hash3(rSeed, i, 59) - 0.5) * 70, y: crackSpots[i][1] + (hash3(rSeed, i, 61) - 0.5) * 44, w: 165 + hash3(rSeed, i, 67) * 45, h: 108, alpha: 0.88 });
+        }
+      }
+    }
+    var leafSpots = [[210, 210], [1705, 220], [220, 915], [1690, 905], [620, 200], [1295, 205], [580, 935], [1335, 925]];
     for (i = 0; i < leafSpots.length; i += 1) {
-      if (hash3(rSeed, i, 31) > 0.25) {
+      if (hash3(rSeed, i, 31) > 0.18) {
         decals.push({ key: "decal-leaves", x: leafSpots[i][0] + (hash3(rSeed, i, 37) - 0.5) * 55, y: leafSpots[i][1] + (hash3(rSeed, i, 41) - 0.5) * 28, w: 155, h: 110, alpha: 0.92 });
       }
     }
 
-    // Archetype-driven architectural props matching real room purpose!
-    if (arch === "oak_home") {
-      addProp("prop-oak-porch", 470, 315, 290, 380, 180, 68, "#fbbf24", 290);
-      addProp("prop-street-bench", 1040, 300, 198, 164, 130, 36);
-      addProp("prop-lamp-post", 820, 255, 84, 174, 24, 24, "#fbbf24", 250);
-      addProp("prop-lamp-post", 1420, 255, 84, 174, 24, 24, "#fbbf24", 250);
-      addProp("prop-lamp-post", 1420, 825, 84, 174, 24, 24, "#fbbf24", 230);
-    } else if (arch === "oak_avenue") {
-      addProp("prop-street-bench", 520, 300, 198, 164, 130, 36);
-      addProp("prop-jersey-barrier", 1360, 410, 148, 74, 126, 32);
-      addProp("prop-lamp-post", 340, 255, 84, 174, 24, 24, "#fbbf24", 250);
-      addProp("prop-lamp-post", 960, 255, 84, 174, 24, 24, "#fbbf24", 250);
-      addProp("prop-lamp-post", 1580, 255, 84, 174, 24, 24, "#fbbf24", 250);
-      addProp("prop-lamp-post", 960, 825, 84, 174, 24, 24, "#fbbf24", 230);
-    } else if (arch === "charles_bridge") {
-      addProp("prop-arthur-npc", 690, 495, 112, 248, 42, 34, "#fbbf24", 290);
-      addProp("prop-lamp-post", 320, 240, 84, 174, 24, 24, "#fbbf24", 250);
-      addProp("prop-lamp-post", 960, 240, 84, 174, 24, 24, "#fbbf24", 250);
-      addProp("prop-lamp-post", 1600, 240, 84, 174, 24, 24, "#fbbf24", 250);
-      addProp("prop-lamp-post", 320, 840, 84, 174, 24, 24, "#fbbf24", 230);
-      addProp("prop-lamp-post", 1600, 840, 84, 174, 24, 24, "#fbbf24", 230);
-    } else if (arch === "tower_gate") {
-      addProp("prop-tower-gate", 1320, 540, 340, 398, 120, 74, "#fbbf24", 360);
-      addProp("prop-street-bench", 620, 310, 198, 164, 130, 36);
-      addProp("prop-lamp-post", 400, 260, 84, 174, 24, 24, "#fbbf24", 250);
-      addProp("prop-lamp-post", 980, 260, 84, 174, 24, 24, "#fbbf24", 250);
-      addProp("prop-lamp-post", 980, 825, 84, 174, 24, 24, "#fbbf24", 230);
-    } else if (arch === "salvage_market") {
-      addProp("prop-market-stall", 960, 565, 340, 290, 210, 74, "#f59e0b", 280);
-      addProp("prop-lamp-post", 680, 505, 86, 175, 28, 26, "#fbbf24", 240);
-      addProp("prop-lamp-post", 1240, 505, 86, 175, 28, 26, "#fbbf24", 240);
-    } else if (arch === "triage_bay") {
-      addProp("prop-triage-bay", 960, 565, 280, 268, 170, 72, "#34d399", 270);
-      addProp("prop-jersey-barrier", 680, 620, 150, 76, 128, 34);
-      addProp("prop-jersey-barrier", 1240, 620, 150, 76, 128, 34);
-    } else if (arch === "relay_substation") {
-      addProp("prop-relay-conduit", 960, 595, 172, 248, 88, 54, "#38bdf8", 300);
-      addProp("prop-pillar-brick", 560, 560, 104, 184, 78, 56);
-      addProp("prop-pillar-brick", 1360, 560, 104, 184, 78, 56);
-      addProp("prop-jersey-barrier", 680, 610, 148, 74, 126, 32);
-      addProp("prop-jersey-barrier", 1240, 610, 148, 74, 126, 32);
-      addProp("prop-lamp-post", 290, 290, 84, 172, 28, 26, "#fbbf24", 220);
-      addProp("prop-lamp-post", 1630, 290, 84, 172, 28, 26, "#fbbf24", 220);
-    } else if (arch === "relic_alcove") {
-      addProp("prop-pillar-brick", 620, 460, 104, 184, 78, 56);
-      addProp("prop-pillar-brick", 1300, 460, 104, 184, 78, 56);
-      addProp("prop-lamp-post", 620, 740, 84, 172, 28, 26, "#fbbf24", 230);
-      addProp("prop-lamp-post", 1300, 740, 84, 172, 28, 26, "#fbbf24", 230);
-    } else if (arch === "fuel_depot" || arch === "security_checkpoint" || arch === "archive_study") {
-      var flip = hash3(rSeed, 7, 9) > 0.5 ? 1 : -1;
-      addProp("prop-pillar-brick", 520, flip > 0 ? 540 : 620, 104, 184, 78, 56);
-      addProp("prop-jersey-barrier", 730, flip > 0 ? 600 : 535, 146, 74, 124, 32);
-      addProp("prop-pillar-brick", 1400, flip > 0 ? 620 : 540, 104, 184, 78, 56);
-      if (arch === "fuel_depot") {
-        addProp("prop-jersey-barrier", 1185, flip > 0 ? 545 : 590, 146, 74, 124, 32);
-      }
-      addProp("prop-lamp-post", 310, 300, 84, 172, 28, 26, "#fbbf24", 230);
-      addProp("prop-lamp-post", 1610, 790, 84, 172, 28, 26, "#fbbf24", 230);
-    } else {
-      // transit_plaza (Start Courtyard) — clean open focal arena with corner brick cover & vintage lamps
-      addProp("prop-pillar-brick", 460, 410, 104, 184, 76, 54);
-      addProp("prop-pillar-brick", 1460, 720, 104, 184, 76, 54);
-      addProp("prop-lamp-post", 1590, 290, 84, 172, 28, 26, "#fbbf24", 240);
-      addProp("prop-lamp-post", 330, 820, 84, 172, 28, 26, "#fbbf24", 240);
+    function applyList(list) {
+      for (var k = 0; k < list.length; k += 1) { var p = list[k]; addProp(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8]); }
     }
+    var flip = hash3(rSeed, 7, 9) > 0.5 ? 1 : -1;
+    var PL = "prop-planter-ivy", AR = "prop-archive-shelf", PM = "prop-pipe-manifold", TK = "prop-transit-kiosk";
+    var PB = "prop-pillar-brick", JB = "prop-jersey-barrier", SC = "prop-salvage-crate", FD = "prop-fuel-drum", LP = "prop-lamp-post";
+    var ARCH_SET = {
+      oak_home: [["prop-oak-porch", 470, 315, 290, 380, 180, 68, "#fbbf24", 290], ["prop-street-bench", 1040, 300, 198, 164, 130, 36], [LP, 820, 255, 84, 174, 24, 24, "#fbbf24", 250], [LP, 1420, 255, 84, 174, 24, 24, "#fbbf24", 250], [LP, 1420, 825, 84, 174, 24, 24, "#fbbf24", 230]],
+      oak_avenue: [["prop-street-bench", 520, 300, 198, 164, 130, 36], [JB, 1360, 410, 148, 74, 126, 32], [LP, 340, 255, 84, 174, 24, 24, "#fbbf24", 250], [LP, 960, 255, 84, 174, 24, 24, "#fbbf24", 250], [LP, 1580, 255, 84, 174, 24, 24, "#fbbf24", 250], [LP, 960, 825, 84, 174, 24, 24, "#fbbf24", 230]],
+      charles_bridge: [["prop-arthur-npc", 690, 495, 112, 248, 42, 34, "#fbbf24", 290], [LP, 320, 240, 84, 174, 24, 24, "#fbbf24", 250], [LP, 960, 240, 84, 174, 24, 24, "#fbbf24", 250], [LP, 1600, 240, 84, 174, 24, 24, "#fbbf24", 250], [LP, 320, 840, 84, 174, 24, 24, "#fbbf24", 230], [LP, 1600, 840, 84, 174, 24, 24, "#fbbf24", 230]],
+      tower_gate: [["prop-tower-gate", 1320, 540, 340, 398, 120, 74, "#fbbf24", 360], ["prop-street-bench", 620, 310, 198, 164, 130, 36], [LP, 400, 260, 84, 174, 24, 24, "#fbbf24", 250], [LP, 980, 260, 84, 174, 24, 24, "#fbbf24", 250], [LP, 980, 825, 84, 174, 24, 24, "#fbbf24", 230]],
+      salvage_market: [["prop-market-stall", 960, 565, 340, 290, 210, 74, "#f59e0b", 280], [LP, 680, 505, 86, 175, 28, 26, "#fbbf24", 240], [LP, 1240, 505, 86, 175, 28, 26, "#fbbf24", 240], [PL, 245, 265, 132, 115, 96, 48], [PL, 1675, 265, 132, 115, 96, 48], [SC, 245, 860, 96, 86, 68, 42], [FD, 340, 880, 62, 86, 44, 34], [TK, 1665, 825, 118, 196, 62, 42, "#fbbf24", 220]],
+      triage_bay: [["prop-triage-bay", 960, 565, 280, 268, 170, 72, "#34d399", 270], [JB, 680, 620, 150, 76, 128, 34], [JB, 1240, 620, 150, 76, 128, 34], [PL, 245, 275, 132, 115, 96, 48], [PL, 1675, 275, 132, 115, 96, 48], [AR, 235, 835, 94, 206, 68, 44], [PM, 1665, 835, 136, 140, 92, 54, "#38bdf8", 220]],
+      relay_substation: [["prop-relay-conduit", 960, 595, 172, 248, 88, 54, "#38bdf8", 300], [PB, 560, 560, 104, 184, 78, 56], [PB, 1360, 560, 104, 184, 78, 56], [JB, 680, 610, 148, 74, 126, 32], [JB, 1240, 610, 148, 74, 126, 32], [LP, 290, 290, 84, 172, 28, 26, "#fbbf24", 220], [LP, 1630, 290, 84, 172, 28, 26, "#fbbf24", 220], [PM, 255, 835, 140, 144, 94, 56, "#38bdf8", 240], [PM, 1665, 835, 140, 144, 94, 56, "#fbbf24", 220], [SC, 1640, 695, 92, 82, 66, 40]],
+      relic_alcove: [[PB, 620, 460, 104, 184, 78, 56], [PB, 1300, 460, 104, 184, 78, 56], [LP, 620, 740, 84, 172, 28, 26, "#fbbf24", 230], [LP, 1300, 740, 84, 172, 28, 26, "#fbbf24", 230], [AR, 250, 295, 96, 212, 70, 46], [AR, 410, 285, 96, 212, 70, 46], [AR, 1510, 285, 96, 212, 70, 46], [AR, 1670, 295, 96, 212, 70, 46], [PL, 255, 855, 136, 118, 98, 48], [PL, 1665, 855, 136, 118, 98, 48]],
+      fuel_depot: [[PB, 520, flip > 0 ? 540 : 620, 104, 184, 78, 56], [JB, 730, flip > 0 ? 600 : 535, 146, 74, 124, 32], [PB, 1400, flip > 0 ? 620 : 540, 104, 184, 78, 56], [JB, 1185, flip > 0 ? 545 : 590, 146, 74, 124, 32], [LP, 310, 300, 84, 172, 28, 26, "#fbbf24", 230], [LP, 1610, 790, 84, 172, 28, 26, "#fbbf24", 230], [PM, 250, 825, 148, 152, 98, 58, "#f59e0b", 240], [PM, 1665, 290, 148, 152, 98, 58, "#fbbf24", 240], [FD, 420, 265, 64, 88, 46, 36], [FD, 495, 285, 64, 88, 46, 36], [SC, 1485, 865, 96, 86, 68, 42], [PL, 1675, 690, 126, 110, 90, 44]],
+      security_checkpoint: [[PB, 520, flip > 0 ? 540 : 620, 104, 184, 78, 56], [JB, 730, flip > 0 ? 600 : 535, 146, 74, 124, 32], [PB, 1400, flip > 0 ? 620 : 540, 104, 184, 78, 56], [LP, 310, 300, 84, 172, 28, 26, "#fbbf24", 230], [LP, 1610, 790, 84, 172, 28, 26, "#fbbf24", 230], [TK, 260, 820, 126, 208, 66, 44, "#fbbf24", 240], [PM, 1665, 285, 140, 144, 92, 54], [PL, 520, 260, 134, 117, 96, 46], [PL, 1400, 875, 134, 117, 96, 46], [SC, 1660, 685, 96, 86, 68, 42]],
+      archive_study: [[PB, 520, flip > 0 ? 540 : 620, 104, 184, 78, 56], [JB, 730, flip > 0 ? 600 : 535, 146, 74, 124, 32], [PB, 1400, flip > 0 ? 620 : 540, 104, 184, 78, 56], [LP, 310, 300, 84, 172, 28, 26, "#fbbf24", 230], [LP, 1610, 790, 84, 172, 28, 26, "#fbbf24", 230], [AR, 240, 830, 96, 212, 70, 46], [AR, 1510, 285, 96, 212, 70, 46], [AR, 1665, 295, 96, 212, 70, 46], [PL, 520, 265, 134, 117, 96, 46], [SC, 1445, 865, 96, 86, 68, 42]],
+      transit_plaza: [[PB, 460, 410, 104, 184, 76, 54], [PB, 1460, 720, 104, 184, 76, 54], [LP, 1590, 290, 84, 172, 28, 26, "#fbbf24", 240], [LP, 330, 820, 84, 172, 28, 26, "#fbbf24", 240], [TK, 265, 315, 128, 212, 68, 44, "#fbbf24", 250], [PL, 560, 260, 136, 118, 98, 48], [PL, 1380, 260, 136, 118, 98, 48], [PL, 560, 875, 136, 118, 98, 48], [SC, 1670, 855, 96, 86, 68, 42], [FD, 1575, 875, 62, 86, 44, 34]],
+    };
+    applyList(ARCH_SET[arch] || ARCH_SET.transit_plaza);
 
     // Active door lantern light pools
     if (doors & 1) lights.push({ x: 960, y: 175, z: 72, r: 440, radius: 440, intensity: 1.25, flicker: true, color: "#fbbf24" });

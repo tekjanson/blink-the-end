@@ -21,6 +21,11 @@
     "decal-leaves": "decal-leaves.png",
     "prop-market-stall": "prop-market-stall.png",
     "prop-triage-bay": "prop-triage-bay.png",
-    "prop-relay-conduit": "prop-relay-conduit.png"
+    "prop-relay-conduit": "prop-relay-conduit.png",
+    "prop-planter-ivy": "prop-planter-ivy.png",
+    "prop-archive-shelf": "prop-archive-shelf.png",
+    "prop-pipe-manifold": "prop-pipe-manifold.png",
+    "prop-transit-kiosk": "prop-transit-kiosk.png",
+    "decal-crack-rubble": "decal-crack-rubble.png"
   }
 }

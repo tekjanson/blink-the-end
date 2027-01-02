@@ -28,7 +28,14 @@
     "front-oak-door": "front-oak-door.png",
     "front-cookie-tin": "front-cookie-tin.png",
     "front-park-bench": "front-park-bench.png",
-    "front-tower-gate": "front-tower-gate.png"
+    "front-tower-gate": "front-tower-gate.png",
+    "front-mall-monument": "front-mall-monument.png",
+    "front-park-hedge": "front-park-hedge.png",
+    "front-boston-tree": "front-boston-tree.png",
+    "front-state-house-dome": "front-state-house-dome.png",
+    "front-copley-portico": "front-copley-portico.png",
+    "front-north-end-arch": "front-north-end-arch.png",
+    "front-harbor-bollard": "front-harbor-bollard.png"
   },
   "meta": {
     "front-oak-door": {
@@ -66,6 +73,34 @@
     "prop-jersey-barrier": {
       "projection": "front_0deg",
       "height_m": 1.0
+    },
+    "front-mall-monument": {
+      "projection": "front_0deg",
+      "height_m": 4.1
+    },
+    "front-park-hedge": {
+      "projection": "front_0deg",
+      "height_m": 1.45
+    },
+    "front-boston-tree": {
+      "projection": "front_0deg",
+      "height_m": 5.2
+    },
+    "front-state-house-dome": {
+      "projection": "front_0deg",
+      "height_m": 5.8
+    },
+    "front-copley-portico": {
+      "projection": "front_0deg",
+      "height_m": 5.8
+    },
+    "front-north-end-arch": {
+      "projection": "front_0deg",
+      "height_m": 5.0
+    },
+    "front-harbor-bollard": {
+      "projection": "front_0deg",
+      "height_m": 0.85
     }
   }
 }

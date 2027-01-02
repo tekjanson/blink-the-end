@@ -81,6 +81,9 @@
       addStreetBase(makeBox, meshes, decals, lights);
       standees.push(
         { id: "oak-door", key: "front-oak-door", kind: "landmark", label: "Oak St #14", x: -9.2, z: -4.78, height_m: 3.55, aspect: 0.715, projection: "front_0deg", solidW_m: 2.4, solidD_m: 0.6, noShadow: true },
+        { id: "oak-tree-w", key: "front-boston-tree", kind: "prop", x: -13.6, z: -3.55, height_m: 5.1, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+        { id: "oak-hedge-c", key: "front-park-hedge", kind: "prop", x: -4.2, z: -4.25, height_m: 1.35, aspect: 3.092, projection: "front_0deg", solidW_m: 3.8, solidD_m: 0.55 },
+        { id: "oak-tree-e", key: "front-boston-tree", kind: "prop", x: 12.8, z: -3.55, height_m: 5.2, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
         { id: "cookie-tin", key: "front-cookie-tin", kind: "prop", label: "Cookie Tin 0.4m", x: -8.9, z: -3.45, height_m: 0.42, aspect: 1.662, projection: "front_0deg", solidW_m: 0, solidD_m: 0 },
         { id: "home-bench", key: "front-park-bench", kind: "prop", label: "Bench 0.95m", x: 1.2, z: -3.75, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
         { id: "lamp-nw", key: "prop-lamp-post", kind: "prop", label: "Lamp 3.4m", x: -3.0, z: -0.55, height_m: 3.40, aspect: 0.40, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
@@ -94,6 +97,9 @@
       groundZones = [{ x0: -34, x1: 34, z0: -10, z1: 0.2, y: 0.18 }, { x0: -34, x1: 34, z0: 5.4, z1: 12, y: 0.18 }];
       addStreetBase(makeBox, meshes, decals, lights);
       standees.push(
+        { id: "ave-tree-w", key: "front-boston-tree", kind: "prop", x: -13.2, z: -3.55, height_m: 5.0, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+        { id: "ave-hedge-c", key: "front-park-hedge", kind: "prop", x: 3.4, z: -4.25, height_m: 1.35, aspect: 3.092, projection: "front_0deg", solidW_m: 3.8, solidD_m: 0.55 },
+        { id: "ave-tree-e", key: "front-boston-tree", kind: "prop", x: 13.4, z: -3.55, height_m: 5.2, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
         { id: "ave-bench", key: "front-park-bench", kind: "prop", label: "Bench 0.95m", x: -7.8, z: -3.75, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
         { id: "ave-barrier", key: "prop-jersey-barrier", kind: "prop", label: "Barrier 1.0m", x: 6.8, z: 2.2, height_m: 1.00, aspect: 1.95, projection: "front_0deg", solidW_m: 2.0, solidD_m: 0.68 },
         { id: "ave-crate-deco", key: "prop-salvage-crate", kind: "prop", label: "Crate 0.85m", x: -2.0, z: -2.75, height_m: 0.85, aspect: 1.12, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.85 },
@@ -161,13 +167,19 @@
       addStreetBase(makeBox, meshes, decals, lights);
       groundZones = [{ x0: -34, x1: 34, z0: -10, z1: 0.2, y: 0.18 }, { x0: -34, x1: 34, z0: 5.4, z1: 12, y: 0.18 }];
       if (dome) {
-        var stone = { color: [0.85, 0.79, 0.65] };
-        for (n = -5; n <= 5; n += 2) meshes.push(makeBox("column" + n, "column", n - 0.23, 0, -4.9, n + 0.23, 4.6, -4.3, stone));
-        meshes.push(makeBox("entablature", "facade", -6, 4.5, -5.5, 6, 5.2, -4.1, stone));
-        for (tier = 0; tier < 8; tier += 1) {
-          rad = 3.1 * Math.sqrt(1 - tier * tier / 64);
-          meshes.push(makeBox("dome" + tier, "roof", -rad, 5.2 + tier * 0.33, -6 - rad * 0.56, rad, 5.53 + tier * 0.33, -6 + rad * 0.56, { color: [0.94, 0.67, 0.21] }));
-        }
+        standees.push(
+          { id: "state-house-facade", key: "front-state-house-dome", kind: "landmark", label: "State House", x: 0, z: -4.85, height_m: 6.2, aspect: 1.297, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
+          { id: "sh-hedge-w", key: "front-park-hedge", kind: "prop", x: -6.8, z: -3.65, height_m: 1.35, aspect: 3.092, projection: "front_0deg", solidW_m: 3.8, solidD_m: 0.55 },
+          { id: "sh-hedge-e", key: "front-park-hedge", kind: "prop", x: 6.8, z: -3.65, height_m: 1.35, aspect: 3.092, projection: "front_0deg", solidW_m: 3.8, solidD_m: 0.55 },
+          { id: "sh-tree-w", key: "front-boston-tree", kind: "prop", x: -11.4, z: -3.45, height_m: 5.3, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+          { id: "sh-tree-e", key: "front-boston-tree", kind: "prop", x: 11.4, z: -3.45, height_m: 5.3, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 }
+        );
+      } else {
+        standees.push(
+          { id: "bh-hedge", key: "front-park-hedge", kind: "prop", x: 2.6, z: -4.1, height_m: 1.35, aspect: 3.092, projection: "front_0deg", solidW_m: 3.8, solidD_m: 0.55 },
+          { id: "bh-tree-w", key: "front-boston-tree", kind: "prop", x: -8.2, z: -3.55, height_m: 5.1, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+          { id: "bh-tree-e", key: "front-boston-tree", kind: "prop", x: 8.6, z: -3.55, height_m: 5.1, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 }
+        );
       }
       standees.push(
         { id: "hill-bench", key: "front-park-bench", kind: "prop", x: -5, z: -2, height_m: 0.95, aspect: 1.719, solidW_m: 1.75, solidD_m: 0.65 },
@@ -180,6 +192,9 @@
       groundZones = [{ x0: -34, x1: 34, z0: -10, z1: 0.2, y: 0.18 }, { x0: -34, x1: 34, z0: 5.4, z1: 12, y: 0.18 }];
       addStreetBase(makeBox, meshes, decals, lights);
       standees.push(
+        { id: "bb-tree-w", key: "front-boston-tree", kind: "prop", x: -13.0, z: -3.55, height_m: 5.2, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+        { id: "bb-hedge-c", key: "front-park-hedge", kind: "prop", x: -1.4, z: -4.25, height_m: 1.35, aspect: 3.092, projection: "front_0deg", solidW_m: 3.8, solidD_m: 0.55 },
+        { id: "bb-tree-e", key: "front-boston-tree", kind: "prop", x: 12.6, z: -3.55, height_m: 5.1, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
         { id: "bb-bench", key: "front-park-bench", kind: "prop", label: "Bench", x: -7.5, z: -3.6, height_m: 0.95, aspect: 1.719, solidW_m: 1.75, solidD_m: 0.65 },
         { id: "bb-crate", key: "prop-salvage-crate", kind: "prop", label: "Crate", x: 7.4, z: -2.8, height_m: 0.85, aspect: 1.12, solidW_m: 0.95, solidD_m: 0.85 },
         { id: "bb-l1", key: "prop-lamp-post", kind: "prop", x: -10.5, z: -0.55, height_m: 3.4, aspect: 0.4, solidW_m: 0.45, solidD_m: 0.45 },
@@ -197,6 +212,13 @@
         makeBox("common-fence", "railing", -34, 0.14, -7.4, 34, 1.05, -7.1, { textureKey: "iron-railing", color: [0.20, 0.24, 0.24], repeatU: 24, repeatV: 0.6 })
       );
       standees.push(
+        { id: "cm-monument", key: "front-mall-monument", kind: "landmark", label: "Common Memorial", x: 0, z: -3.2, height_m: 4.1, aspect: 0.562, projection: "front_0deg", solidW_m: 2.1, solidD_m: 1.35 },
+        { id: "cm-hedge-w", key: "front-park-hedge", kind: "prop", x: -6.2, z: -4.2, height_m: 1.4, aspect: 3.092, projection: "front_0deg", solidW_m: 4.0, solidD_m: 0.60 },
+        { id: "cm-hedge-e", key: "front-park-hedge", kind: "prop", x: 6.2, z: -4.2, height_m: 1.4, aspect: 3.092, projection: "front_0deg", solidW_m: 4.0, solidD_m: 0.60 },
+        { id: "cm-tree-1", key: "front-boston-tree", kind: "prop", x: -12.6, z: -5.2, height_m: 5.5, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+        { id: "cm-tree-2", key: "front-boston-tree", kind: "prop", x: -4.2, z: -5.6, height_m: 5.2, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+        { id: "cm-tree-3", key: "front-boston-tree", kind: "prop", x: 4.2, z: -5.6, height_m: 5.2, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+        { id: "cm-tree-4", key: "front-boston-tree", kind: "prop", x: 12.6, z: -5.2, height_m: 5.5, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
         { id: "cm-b1", key: "front-park-bench", kind: "prop", x: -6.5, z: -1.6, height_m: 0.95, aspect: 1.719, solidW_m: 1.75, solidD_m: 0.65 },
         { id: "cm-b2", key: "front-park-bench", kind: "prop", x: 6.0, z: -1.6, height_m: 0.95, aspect: 1.719, solidW_m: 1.75, solidD_m: 0.65 },
         { id: "cm-l1", key: "prop-lamp-post", kind: "prop", x: -10, z: -0.9, height_m: 3.4, aspect: 0.4, solidW_m: 0.45, solidD_m: 0.45 },
@@ -214,6 +236,10 @@
         makeBox("harbor-rail-e", "railing", 19.6, 0.0, -4.2, 20, 1.0, 6.6, { textureKey: "iron-railing", color: [0.22, 0.25, 0.27], repeatU: 5, repeatV: 0.6 })
       );
       standees.push(
+        { id: "hb-bol-w", key: "front-harbor-bollard", kind: "prop", x: -7.8, z: -3.3, height_m: 0.85, aspect: 1.219, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.65 },
+        { id: "hb-bol-c", key: "front-harbor-bollard", kind: "prop", x: 1.0, z: -3.3, height_m: 0.85, aspect: 1.219, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.65 },
+        { id: "hb-bol-e", key: "front-harbor-bollard", kind: "prop", x: 8.8, z: -3.3, height_m: 0.85, aspect: 1.219, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.65 },
+        { id: "hb-tree-w", key: "front-boston-tree", kind: "prop", x: -13.6, z: -3.2, height_m: 4.9, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
         { id: "hb-bench", key: "front-park-bench", kind: "prop", x: -3.5, z: -2.8, height_m: 0.95, aspect: 1.719, solidW_m: 1.75, solidD_m: 0.65 },
         { id: "hb-drum", key: "prop-fuel-drum", kind: "prop", x: 11.2, z: -2.6, height_m: 0.95, aspect: 0.72, solidW_m: 0.72, solidD_m: 0.72 },
         { id: "hb-l1", key: "prop-lamp-post", kind: "prop", x: -10.5, z: -3.3, height_m: 3.4, aspect: 0.4, solidW_m: 0.45, solidD_m: 0.45 },
@@ -226,6 +252,8 @@
       addStreetBase(makeBox, meshes, decals, lights);
       for (cp = -8; cp <= 8; cp += 8) meshes.push(makeBox("ss-col" + cp, "column", cp - 0.5, 0.18, -4.6, cp + 0.5, 4.9, -3.6, { textureKey: "granite-curb", color: [0.68, 0.65, 0.58], repeatU: 1, repeatV: 2 }));
       standees.push(
+        { id: "ss-tree-w", key: "front-boston-tree", kind: "prop", x: -13.0, z: -3.55, height_m: 5.0, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+        { id: "ss-tree-e", key: "front-boston-tree", kind: "prop", x: 13.0, z: -3.55, height_m: 5.0, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
         { id: "ss-bench", key: "front-park-bench", kind: "prop", x: -3.8, z: -2.0, height_m: 0.95, aspect: 1.719, solidW_m: 1.75, solidD_m: 0.65 },
         { id: "ss-crate", key: "prop-salvage-crate", kind: "prop", x: 5.5, z: -2.5, height_m: 0.85, aspect: 1.12, solidW_m: 0.95, solidD_m: 0.85 },
         { id: "ss-l1", key: "prop-lamp-post", kind: "prop", x: -9.5, z: -0.55, height_m: 3.4, aspect: 0.4, solidW_m: 0.45, solidD_m: 0.45 },
@@ -237,6 +265,8 @@
       groundZones = [{ x0: -34, x1: 34, z0: -10, z1: 0.2, y: 0.18 }, { x0: -34, x1: 34, z0: 5.4, z1: 12, y: 0.18 }];
       addStreetBase(makeBox, meshes, decals, lights);
       standees.push(
+        { id: "sp-bol-w", key: "front-harbor-bollard", kind: "prop", x: -11.4, z: -3.2, height_m: 0.85, aspect: 1.219, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.65 },
+        { id: "sp-bol-e", key: "front-harbor-bollard", kind: "prop", x: 10.6, z: -3.2, height_m: 0.85, aspect: 1.219, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.65 },
         { id: "sp-c1", key: "prop-salvage-crate", kind: "prop", x: -6.8, z: -2.7, height_m: 0.85, aspect: 1.12, solidW_m: 0.95, solidD_m: 0.85 },
         { id: "sp-d1", key: "prop-fuel-drum", kind: "prop", x: -4.8, z: -2.7, height_m: 0.95, aspect: 0.72, solidW_m: 0.72, solidD_m: 0.72 },
         { id: "sp-bar", key: "prop-jersey-barrier", kind: "prop", x: 6.4, z: 2.3, height_m: 1.0, aspect: 1.95, solidW_m: 2.0, solidD_m: 0.68 },
@@ -255,11 +285,12 @@
         makeBox("esp-rail-n", "railing", -34, 0.0, -4.15, 34, 0.96, -3.85, { textureKey: "iron-railing", color: [0.22, 0.25, 0.27], repeatU: 26, repeatV: 0.6 }),
         makeBox("esp-piling-w", "pillar", -10.5, -1.7, -4.2, -9.2, -0.45, 6.5, { textureKey: "granite-curb", color: [0.36, 0.30, 0.24], repeatU: 1, repeatV: 1 }),
         makeBox("esp-piling-e", "pillar", 9.2, -1.7, -4.2, 10.5, -0.45, 6.5, { textureKey: "granite-curb", color: [0.36, 0.30, 0.24], repeatU: 1, repeatV: 1 }),
-        makeBox("esp-bollard-w", "pillar", -4.2, 0.0, -3.55, -3.65, 0.58, -3.05, { textureKey: "iron-railing", color: [0.22, 0.24, 0.27], repeatU: 1, repeatV: 1 }),
-        makeBox("esp-bollard-e", "pillar", 3.65, 0.0, -3.55, 4.2, 0.58, -3.05, { textureKey: "iron-railing", color: [0.22, 0.24, 0.27], repeatU: 1, repeatV: 1 }),
         makeBox("esp-curb-south", "trim", -34, 0.0, 5.8, 34, 0.22, 6.25, { textureKey: "granite-curb", color: [0.40, 0.34, 0.28], repeatU: 20, repeatV: 0.4 })
       );
       standees.push(
+        { id: "esp-bol-w", key: "front-harbor-bollard", kind: "prop", label: "Bollard", x: -4.0, z: -3.3, height_m: 0.85, aspect: 1.219, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.65 },
+        { id: "esp-bol-e", key: "front-harbor-bollard", kind: "prop", label: "Bollard", x: 4.0, z: -3.3, height_m: 0.85, aspect: 1.219, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.65 },
+        { id: "esp-tree-w", key: "front-boston-tree", kind: "prop", x: -13.2, z: -3.2, height_m: 4.9, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
         { id: "esp-bench", key: "front-park-bench", kind: "prop", label: "Bench", x: -6.0, z: -2.9, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
         { id: "esp-crate", key: "prop-salvage-crate", kind: "prop", label: "Crate", x: 6.4, z: -2.7, height_m: 0.85, aspect: 1.12, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.85 },
         { id: "esp-drum", key: "prop-fuel-drum", kind: "prop", label: "Drum", x: 8.6, z: -2.7, height_m: 0.95, aspect: 0.72, projection: "front_0deg", solidW_m: 0.72, solidD_m: 0.72 },
@@ -275,14 +306,12 @@
       addStreetBase(makeBox, meshes, decals, lights, { skipNorthWall: true });
       meshes.push(
         makeBox("lib-plaza", "ground", -34, -0.26, -5.2, 34, 0.185, 0.2, { textureKey: "limestone-ashlar", color: [0.54, 0.50, 0.45], repeatU: 12, repeatV: 2, sideWalk: true, label: "Library Plaza" }),
-        makeBox("lib-steps", "trim", -11.5, 0.18, -5.1, 11.5, 0.46, -4.0, { textureKey: "limestone-ashlar", color: [0.58, 0.54, 0.48], repeatU: 6, repeatV: 0.5 }),
-        makeBox("lib-facade", "wall", -34, 0.18, -7.2, 34, 7.6, -5.4, { textureKey: "limestone-ashlar", color: [0.50, 0.47, 0.42], repeatU: 8, repeatV: 1.4, label: "Public Library" }),
-        makeBox("lib-entablature", "trim", -12.5, 5.4, -5.6, 12.5, 6.2, -4.0, { textureKey: "limestone-ashlar", color: [0.60, 0.56, 0.50], repeatU: 6, repeatV: 0.5 })
+        makeBox("lib-facade", "wall", -34, 0.18, -7.2, 34, 7.6, -5.4, { textureKey: "limestone-ashlar", color: [0.50, 0.47, 0.42], repeatU: 8, repeatV: 1.4, label: "Public Library" })
       );
-      for (cp = -10; cp <= 10; cp += 4) {
-        meshes.push(makeBox("lib-col" + cp, "column", cp - 0.35, 0.46, -4.9, cp + 0.35, 5.4, -4.25, { textureKey: "limestone-ashlar", color: [0.62, 0.58, 0.52], repeatU: 1, repeatV: 2 }));
-      }
       standees.push(
+        { id: "lib-portico", key: "front-copley-portico", kind: "landmark", label: "Library Portico", x: 0, z: -4.85, height_m: 5.8, aspect: 2.023, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
+        { id: "lib-tree-w", key: "front-boston-tree", kind: "prop", x: -11.5, z: -3.5, height_m: 5.2, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+        { id: "lib-tree-e", key: "front-boston-tree", kind: "prop", x: 11.5, z: -3.5, height_m: 5.2, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
         { id: "lib-b1", key: "front-park-bench", kind: "prop", label: "Bench", x: -7.0, z: -2.6, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
         { id: "lib-b2", key: "front-park-bench", kind: "prop", label: "Bench", x: 7.0, z: -2.6, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
         { id: "lib-l1", key: "prop-lamp-post", kind: "prop", x: -11.2, z: -0.55, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
@@ -298,12 +327,11 @@
         makeBox("alley-walk-n", "sidewalk", -34, -0.30, -5.8, 34, 0.14, -4.6, { textureKey: "granite-curb", color: [0.48, 0.44, 0.41], repeatU: 18, repeatV: 0.8 }),
         makeBox("alley-wall-n", "wall", -34, 0.14, -7.2, 34, 7.4, -5.6, { textureKey: "plain-brick", color: [0.54, 0.25, 0.20], repeatU: 10, repeatV: 1.5, label: "Brick Tenements" }),
         makeBox("alley-cornice-n", "trim", -34, 7.2, -7.3, 34, 7.6, -5.3, { textureKey: "granite-curb", color: [0.42, 0.38, 0.35], repeatU: 20, repeatV: 0.4 }),
-        makeBox("alley-arch-w", "pillar", -4.8, 0.0, -5.6, -3.6, 5.2, -4.2, { textureKey: "plain-brick", color: [0.48, 0.22, 0.18], repeatU: 0.4, repeatV: 1.4 }),
-        makeBox("alley-arch-e", "pillar", 3.6, 0.0, -5.6, 4.8, 5.2, -4.2, { textureKey: "plain-brick", color: [0.48, 0.22, 0.18], repeatU: 0.4, repeatV: 1.4 }),
-        makeBox("alley-arch-lintel", "trim", -4.8, 4.6, -5.6, 4.8, 5.35, -4.1, { textureKey: "granite-curb", color: [0.48, 0.43, 0.38], repeatU: 4, repeatV: 0.4 }),
         makeBox("alley-wall-s", "wall", -34, 0.0, 7.6, 34, 0.88, 13.5, { textureKey: "granite-curb", color: [0.30, 0.25, 0.23], repeatU: 22, repeatV: 1.2 })
       );
       standees.push(
+        { id: "ne-arch", key: "front-north-end-arch", kind: "landmark", label: "North End Arch", x: 0, z: -5.0, height_m: 5.2, aspect: 0.982, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
+        { id: "ne-tree-w", key: "front-boston-tree", kind: "prop", x: -12.6, z: -3.55, height_m: 5.0, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
         { id: "ne-c1", key: "prop-salvage-crate", kind: "prop", label: "Crate", x: -7.8, z: -2.6, height_m: 0.85, aspect: 1.12, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.85 },
         { id: "ne-d1", key: "prop-fuel-drum", kind: "prop", label: "Drum", x: -5.4, z: -2.6, height_m: 0.95, aspect: 0.72, projection: "front_0deg", solidW_m: 0.72, solidD_m: 0.72 },
         { id: "ne-bar", key: "prop-jersey-barrier", kind: "prop", label: "Barrier", x: 5.2, z: 2.6, height_m: 1.0, aspect: 1.95, projection: "front_0deg", solidW_m: 2.0, solidD_m: 0.68 },
@@ -321,17 +349,16 @@
         makeBox("mall-walk-n", "ground", -34, -0.30, -5.2, 34, 0.0, -1.6, { textureKey: "sidewalk-brick", color: [0.56, 0.44, 0.38], repeatU: 16, repeatV: 1.5, label: "North Promenade" }),
         makeBox("mall-grass", "sidewalk", -34, -0.30, -1.6, 34, 0.12, 2.6, { textureKey: "park-grass", color: [0.68, 0.80, 0.64], repeatU: 12, repeatV: 2, label: "Park Mall +0.12m" }),
         makeBox("mall-walk-s", "ground", -34, -0.30, 2.6, 34, 0.0, 13.5, { textureKey: "sidewalk-brick", color: [0.54, 0.42, 0.36], repeatU: 16, repeatV: 3.2, label: "South Promenade" }),
-        makeBox("mall-wall-n", "wall", -34, 0.0, -7.2, 34, 6.0, -5.2, { textureKey: "brownstone-facade", color: [0.56, 0.31, 0.25], repeatU: 9.0, repeatV: 1.0, label: "Back Bay Rowhouses" }),
-        makeBox("mall-plinth-base", "trim", -1.35, 0.12, -0.65, 1.35, 0.34, 1.65, { textureKey: "granite-curb", color: [0.34, 0.33, 0.32], repeatU: 2, repeatV: 0.5 }),
-        makeBox("mall-plinth", "pillar", -1.0, 0.34, -0.3, 1.0, 1.55, 1.3, { textureKey: "limestone-ashlar", color: [0.38, 0.36, 0.33], repeatU: 1, repeatV: 1 }),
-        makeBox("mall-plinth-cap", "trim", -1.2, 1.55, -0.5, 1.2, 1.78, 1.5, { textureKey: "limestone-ashlar", color: [0.48, 0.40, 0.26], repeatU: 1, repeatV: 0.5 }),
-        makeBox("mall-statue-base", "pillar", -0.58, 1.78, 0.06, 0.58, 2.25, 0.94, { textureKey: "granite-curb", color: [0.24, 0.32, 0.28], repeatU: 1, repeatV: 0.6 }),
-        makeBox("mall-statue-shaft", "pillar", -0.34, 2.25, 0.24, 0.34, 3.65, 0.76, { textureKey: "granite-curb", color: [0.32, 0.42, 0.36], repeatU: 1, repeatV: 1 }),
-        makeBox("mall-statue-crown", "trim", -0.18, 3.65, 0.34, 0.18, 4.15, 0.66, { textureKey: "granite-curb", color: [0.76, 0.62, 0.30], repeatU: 1, repeatV: 0.5 }),
-        makeBox("mall-hedge-w", "wall", -9.6, 0.12, -1.2, -3.2, 0.92, -0.5, { textureKey: "park-hedge", color: [0.68, 0.82, 0.64], repeatU: 3, repeatV: 0.6 }),
-        makeBox("mall-hedge-e", "wall", 3.2, 0.12, -1.2, 9.6, 0.92, -0.5, { textureKey: "park-hedge", color: [0.68, 0.82, 0.64], repeatU: 3, repeatV: 0.6 })
+        makeBox("mall-wall-n", "wall", -34, 0.0, -7.2, 34, 6.0, -5.2, { textureKey: "brownstone-facade", color: [0.56, 0.31, 0.25], repeatU: 9.0, repeatV: 1.0, label: "Back Bay Rowhouses" })
       );
       standees.push(
+        { id: "mall-monument", key: "front-mall-monument", kind: "landmark", label: "Mall Memorial", x: 0, z: 0.5, height_m: 4.1, aspect: 0.562, projection: "front_0deg", solidW_m: 2.1, solidD_m: 1.35 },
+        { id: "mall-hedge-w", key: "front-park-hedge", kind: "prop", x: -6.2, z: -1.1, height_m: 1.45, aspect: 3.092, projection: "front_0deg", solidW_m: 4.1, solidD_m: 0.60 },
+        { id: "mall-hedge-e", key: "front-park-hedge", kind: "prop", x: 6.2, z: -1.1, height_m: 1.45, aspect: 3.092, projection: "front_0deg", solidW_m: 4.1, solidD_m: 0.60 },
+        { id: "mall-tree-w1", key: "front-boston-tree", kind: "prop", x: -13.4, z: -3.55, height_m: 5.3, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+        { id: "mall-tree-w2", key: "front-boston-tree", kind: "prop", x: -8.4, z: -3.55, height_m: 5.0, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+        { id: "mall-tree-e1", key: "front-boston-tree", kind: "prop", x: 8.4, z: -3.55, height_m: 5.0, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+        { id: "mall-tree-e2", key: "front-boston-tree", kind: "prop", x: 13.4, z: -3.55, height_m: 5.3, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
         { id: "mw-b1", key: "front-park-bench", kind: "prop", label: "Bench", x: -7.2, z: 0.5, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
         { id: "mw-b2", key: "front-park-bench", kind: "prop", label: "Bench", x: 7.2, z: 0.5, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
         { id: "mw-l1", key: "prop-lamp-post", kind: "prop", x: -11.0, z: -2.2, height_m: 3.4, aspect: 0.4, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
