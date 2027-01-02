@@ -52,7 +52,7 @@
       const gridRectW = rectW - towerPanelW;
       c.save();
       drawRoundTile(c, rectX, rectY, rectW, rectH, isExpanded ? 10 : 7);
-      c.fillStyle = isExpanded ? "rgba(8,12,22,0.94)" : "rgba(8,12,22,0.82)";
+      c.fillStyle = isExpanded ? "rgba(8,12,22,0.94)" : "rgba(8,12,22,0.70)";
       c.fill();
       c.strokeStyle = isExpanded ? "rgba(212,175,115,0.90)" : "rgba(125,211,252,0.85)";
       c.lineWidth = isExpanded ? 2.5 : 2;
@@ -337,10 +337,10 @@
     if (g.phase === "playing") {
       const touchActive = A.isTouchUiActive && A.isTouchUiActive() && !g.demoMode;
       const portraitNarrow = W <= 440 && H > W;
-      const mmMaxW = portraitNarrow ? Math.min(130, Math.round(W * 0.34)) : Math.min(228 * sc, W * 0.26, vh * 0.44);
-      const mmW = Math.round(Math.max(108, mmMaxW));
-      const mmHdr = Math.max(17, Math.round(22 * sc));
-      let mmH = Math.round(Math.max(100, Math.min(vh * 0.44, mmW * 0.92 + mmHdr)));
+      const mmMaxW = portraitNarrow ? Math.min(118, Math.round(W * 0.31)) : Math.min(162 * sc, W * 0.145, vh * 0.28);
+      const mmW = Math.round(Math.max(102, mmMaxW));
+      const mmHdr = Math.max(16, Math.round(20 * sc));
+      let mmH = Math.round(Math.max(92, Math.min(vh * 0.29, mmW * 0.84 + mmHdr)));
       let mmX = W - padR - mmW;
       const mmY = py + L.hudH + 6;
       // Row 119: Live Blink button & touch pad collision avoidance at every viewport size

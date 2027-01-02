@@ -472,22 +472,48 @@
       }
     }
 
-    // Batched projectile pass (zero per-projectile closures or depth-graph overhead)
-    const pr = 7 * sc;
+    // Batched multi-layer glowing energy projectile pass (outer halo + colored shell + white-hot core + wake)
+    const pr = 7.5 * sc;
     for (let pi = 0; pi < g.projs.length; pi += 1) {
       const p = g.projs[pi];
-      A.ctx.fillStyle = p.color;
-      A.ctx.beginPath();
-      A.ctx.arc(WX(p.x), WY(p.y), pr, 0, Math.PI * 2);
-      A.ctx.fill();
+      const px0 = WX(p.x), py0 = WY(p.y);
+      const pv = Math.hypot(p.vx || 0, p.vy || 0) || 1;
+      const dx = (p.vx || 0) / pv, dy = (p.vy || 0) / pv;
+      A.ctx.save();
+      A.ctx.globalAlpha = 0.28;
+      A.ctx.fillStyle = p.color || "#38bdf8";
+      A.ctx.beginPath(); A.ctx.arc(px0, py0, pr * 1.95, 0, Math.PI * 2); A.ctx.fill();
+      A.ctx.strokeStyle = p.color || "#38bdf8";
+      A.ctx.lineWidth = pr * 1.1; A.ctx.lineCap = "round";
+      A.ctx.beginPath(); A.ctx.moveTo(px0 - dx * pr * 2.6, py0 - dy * pr * 2.6); A.ctx.lineTo(px0, py0); A.ctx.stroke();
+      A.ctx.globalAlpha = 0.95;
+      A.ctx.beginPath(); A.ctx.arc(px0, py0, pr, 0, Math.PI * 2); A.ctx.fill();
+      A.ctx.fillStyle = "#ffffff";
+      A.ctx.beginPath(); A.ctx.arc(px0 + dx * pr * 0.15, py0 + dy * pr * 0.15, pr * 0.48, 0, Math.PI * 2); A.ctx.fill();
+      A.ctx.restore();
     }
     const epr = 9 * sc;
     for (let ei = 0; ei < g.eprojs.length; ei += 1) {
       const ep = g.eprojs[ei];
-      A.ctx.fillStyle = ep.color;
-      A.ctx.beginPath();
-      A.ctx.arc(WX(ep.x), WY(ep.y), epr, 0, Math.PI * 2);
-      A.ctx.fill();
+      const ex0 = WX(ep.x), ey0 = WY(ep.y);
+      const ev = Math.hypot(ep.vx || 0, ep.vy || 0) || 1;
+      const edx = (ep.vx || 0) / ev, edy = (ep.vy || 0) / ev;
+      const ecol = ep.color || "#f43f5e";
+      A.ctx.save();
+      A.ctx.globalAlpha = 0.30;
+      A.ctx.fillStyle = ecol;
+      A.ctx.beginPath(); A.ctx.arc(ex0, ey0, epr * 2.05, 0, Math.PI * 2); A.ctx.fill();
+      A.ctx.strokeStyle = ecol;
+      A.ctx.lineWidth = epr * 1.05; A.ctx.lineCap = "round";
+      A.ctx.beginPath(); A.ctx.moveTo(ex0 - edx * epr * 2.8, ey0 - edy * epr * 2.8); A.ctx.lineTo(ex0, ey0); A.ctx.stroke();
+      A.ctx.globalAlpha = 0.96;
+      A.ctx.beginPath(); A.ctx.arc(ex0, ey0, epr, 0, Math.PI * 2); A.ctx.fill();
+      A.ctx.strokeStyle = "rgba(255,255,255,0.68)";
+      A.ctx.lineWidth = Math.max(1.2, 1.8 * sc);
+      A.ctx.stroke();
+      A.ctx.fillStyle = "#fff7ed";
+      A.ctx.beginPath(); A.ctx.arc(ex0 + edx * epr * 0.14, ey0 + edy * epr * 0.14, epr * 0.45, 0, Math.PI * 2); A.ctx.fill();
+      A.ctx.restore();
     }
 
     // Live auto-highlighted Sky-Blink energy tether (shows when you can zip to a Sky-Anchor!)

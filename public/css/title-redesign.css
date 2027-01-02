@@ -101,14 +101,15 @@
 .bb-title-secondary-row .bb-hub-btn {
   min-height: clamp(36px, 5.6vh, 46px);
   min-width: 0;
-  padding: 0 4px;
-  font-size: clamp(0.68rem, 1.1vw, 0.86rem);
+  padding: 2px 6px;
+  font-size: clamp(0.62rem, 1.05vw, 0.84rem);
   font-weight: 800;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  white-space: normal;
+  text-align: center;
   overflow: hidden;
-  text-overflow: ellipsis;
-  opacity: 0.88;
+  opacity: 0.9;
 }
 
 .bb-title-nav-hub {
@@ -402,8 +403,8 @@
   .bb-hero-brief-unlocks { font-size: 0.58rem; }
   .bb-title-nav-hub { gap: 7px; padding: 10px 12px; }
   .bb-hub-btn { min-height: 40px; font-size: 0.9rem; }
-  .bb-title-secondary-row { gap: 6px; }
-  .bb-title-secondary-row .bb-hub-btn { min-height: 36px; padding: 0 4px; font-size: 0.64rem; letter-spacing: 0.02em; }
+  .bb-title-secondary-row { gap: 5px; }
+  .bb-title-secondary-row .bb-hub-btn { min-height: 36px; padding: 2px 5px; font-size: 0.59rem; letter-spacing: 0.01em; line-height: 1.08; }
 
   .bb-sub-panel {
     width: min(820px, calc(100vw - 16px));

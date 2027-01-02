@@ -54,11 +54,24 @@
     if (!str || typeof str !== "string") return null;
     try { return JSON.parse(str); } catch (e) { return null; }
   }
-  function electHost(localPeerId, connectedPeerIds) {
+  function electHost(localPeerId, connectedPeerIds, metaByPeerId) {
     var all = [String(localPeerId || "")];
     var list = Array.isArray(connectedPeerIds) ? connectedPeerIds : [];
     for (var i = 0; i < list.length; i += 1) if (list[i]) all.push(String(list[i]));
-    all.sort();
+    var meta = metaByPeerId && typeof metaByPeerId === "object" ? metaByPeerId : null;
+    all.sort(function (a, b) {
+      if (meta) {
+        var ma = meta[a] || {};
+        var mb = meta[b] || {};
+        var pa = ma.preferHost ? 0 : 1;
+        var pb = mb.preferHost ? 0 : 1;
+        if (pa !== pb) return pa - pb;
+        var ta = typeof ma.joinedAt === "number" ? ma.joinedAt : Number.MAX_SAFE_INTEGER;
+        var tb = typeof mb.joinedAt === "number" ? mb.joinedAt : Number.MAX_SAFE_INTEGER;
+        if (ta !== tb) return ta - tb;
+      }
+      return a < b ? -1 : (a > b ? 1 : 0);
+    });
     var hostId = all[0] || String(localPeerId || "");
     return { hostId: hostId, isHost: hostId === String(localPeerId || "") };
   }
@@ -183,6 +196,8 @@
     var peerId = o.peerId || makePeerId();
     var nonce = makePeerId();
     var displayName = String(o.displayName || "Player").slice(0, 20);
+    var preferHost = Boolean(o.preferHost);
+    var joinedAt = typeof o.joinedAt === "number" ? o.joinedAt : Date.now();
     var passphrase = String(o.passphrase || "");
     var waymarkAuth = o.waymarkAuth || null;
     var signal = o.signal || null;
@@ -213,7 +228,14 @@
       return out;
     }
     function updateElection() {
-      var res = electHost(peerId, connectedPeerIds());
+      var meta = {};
+      meta[peerId] = { preferHost: preferHost, joinedAt: joinedAt };
+      peers.forEach(function (pr, pid) {
+        if (pr.state === "connected") {
+          meta[pid] = { preferHost: Boolean(pr.preferHost), joinedAt: typeof pr.joinedAt === "number" ? pr.joinedAt : Number.MAX_SAFE_INTEGER };
+        }
+      });
+      var res = electHost(peerId, connectedPeerIds(), meta);
       var changed = res.isHost !== isHost || res.hostId !== hostId;
       isHost = res.isHost; hostId = res.hostId;
       if (changed) onHost(isHost, hostId);
@@ -261,16 +283,21 @@
         return;
       }
       if (pkt.type === MSG.PRESENCE) {
+        var remPrefer = Boolean(pkt.payload.preferHost);
+        var remJoined = typeof pkt.payload.joinedAt === "number" ? pkt.payload.joinedAt : Date.now();
         if (!pr) {
-          pr = { id: fromPeerId, name: String(pkt.payload.name || "Friend").slice(0, 20), nonce: pkt.payload.nonce || "", state: "connected", pc: null, rel: null, fast: null, rttMs: 1, lastSeen: Date.now(), connectionType: mode === "local" ? "local" : "direct" };
+          pr = { id: fromPeerId, name: String(pkt.payload.name || "Friend").slice(0, 20), nonce: pkt.payload.nonce || "", preferHost: remPrefer, joinedAt: remJoined, state: "connected", pc: null, rel: null, fast: null, rttMs: 1, lastSeen: Date.now(), connectionType: mode === "local" ? "local" : "direct" };
           peers.set(fromPeerId, pr);
           emitPeers();
         } else {
+          var metaChanged = Boolean(pr.preferHost) !== remPrefer || pr.joinedAt !== remJoined;
           pr.name = String(pkt.payload.name || pr.name).slice(0, 20);
+          pr.preferHost = remPrefer; pr.joinedAt = remJoined;
           pr.state = "connected";
+          if (metaChanged) emitPeers();
         }
         if (pkt.payload.reply && bc) {
-          bc.postMessage({ from: peerId, to: fromPeerId, raw: encodePacket(MSG.PRESENCE, { name: displayName, nonce: nonce, reply: false }) });
+          bc.postMessage({ from: peerId, to: fromPeerId, raw: encodePacket(MSG.PRESENCE, { name: displayName, nonce: nonce, preferHost: preferHost, joinedAt: joinedAt, reply: false }) });
         }
         return;
       }
@@ -338,7 +365,7 @@
           pr.state = "connected";
           emitStatus(pr.connectionType === "relay" ? "RELAY CO-OP" : "LIVE CO-OP", "");
           emitPeers();
-          sendTo(pid, MSG.PRESENCE, { name: displayName, nonce: nonce, reply: false }, false);
+          sendTo(pid, MSG.PRESENCE, { name: displayName, nonce: nonce, preferHost: preferHost, joinedAt: joinedAt, reply: false }, false);
           detectConnType(pr);
         }
       };
@@ -442,7 +469,7 @@
         var now = Date.now(), work = Promise.resolve();
         if (now - lastHeartbeat > HEART_MS) {
           lastHeartbeat = now;
-          var presJson = JSON.stringify({ peerId: peerId, name: displayName, nonce: nonce, ts: now });
+          var presJson = JSON.stringify({ peerId: peerId, name: displayName, nonce: nonce, preferHost: preferHost, joinedAt: joinedAt, ts: now });
           work = work.then(function () { return signal.writeCell(roomId, cellA1(mySlot, OFF_PRESENCE), presJson); });
         }
         for (var s = 0; s < slots.length; s += 1) {
@@ -491,7 +518,7 @@
           if (!d || d.from === peerId || (d.to && d.to !== "*" && d.to !== peerId)) return;
           handleIncoming(d.from, d.raw);
         };
-        bc.postMessage({ from: peerId, to: "*", raw: encodePacket(MSG.PRESENCE, { name: displayName, nonce: nonce, reply: true }) });
+        bc.postMessage({ from: peerId, to: "*", raw: encodePacket(MSG.PRESENCE, { name: displayName, nonce: nonce, preferHost: preferHost, joinedAt: joinedAt, reply: true }) });
         pingTimer = setInterval(function () {
           var now = Date.now();
           peers.forEach(function (pr, pid) { if (now - pr.lastSeen > 8000) closePeer(pid); else sendTo(pid, MSG.PING, { ts: now }, true); });

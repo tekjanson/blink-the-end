@@ -295,23 +295,23 @@
 
   function addStreetBase(meshes, decals, lights, opts) {
     var o = opts || {};
-    meshes.push(makeBox("road-main", "ground", -22, -0.30, 0.2, 22, 0.0, 5.4, { textureKey: "road-asphalt-dashes", color: [0.24, 0.25, 0.28], repeatU: 6, repeatV: 1, label: "Road 0.0m" }));
-    meshes.push(makeBox("sidewalk-north", "sidewalk", -22, -0.30, -5.2, 22, 0.18, 0.2, { textureKey: "sidewalk-brick", color: [0.56, 0.44, 0.37], repeatU: 11, repeatV: 1.5, sideWalk: true, label: "Sidewalk +0.18m" }));
-    meshes.push(makeBox("curb-north", "curb", -22, 0.0, 0.02, 22, 0.19, 0.24, { textureKey: "granite-curb", color: [0.64, 0.62, 0.59], repeatU: 18, repeatV: 1 }));
-    meshes.push(makeBox("sidewalk-south", "sidewalk", -22, -0.30, 5.4, 22, 0.18, 9.6, { textureKey: "sidewalk-brick", color: [0.52, 0.41, 0.34], repeatU: 11, repeatV: 1.2, sideWalk: true }));
-    meshes.push(makeBox("curb-south", "curb", -22, 0.0, 5.36, 22, 0.19, 5.58, { textureKey: "granite-curb", color: [0.62, 0.60, 0.57], repeatU: 18, repeatV: 1 }));
-    meshes.push(makeBox("wall-south-low", "wall", -22, 0.18, 8.6, 22, 0.72, 9.2, { textureKey: "granite-curb", color: [0.32, 0.27, 0.25], repeatU: 14, repeatV: 0.5 }));
+    meshes.push(makeBox("road-main", "ground", -34, -0.30, 0.2, 34, 0.0, 5.4, { textureKey: "road-asphalt-dashes", color: [0.24, 0.25, 0.28], repeatU: 9, repeatV: 1, label: "Road 0.0m" }));
+    meshes.push(makeBox("sidewalk-north", "sidewalk", -34, -0.30, -5.2, 34, 0.18, 0.2, { textureKey: "sidewalk-brick", color: [0.56, 0.44, 0.37], repeatU: 17, repeatV: 1.5, sideWalk: true, label: "Sidewalk +0.18m" }));
+    meshes.push(makeBox("curb-north", "curb", -34, 0.0, 0.02, 34, 0.19, 0.24, { textureKey: "granite-curb", color: [0.64, 0.62, 0.59], repeatU: 28, repeatV: 1 }));
+    meshes.push(makeBox("sidewalk-south", "sidewalk", -34, -0.30, 5.4, 34, 0.18, 9.6, { textureKey: "sidewalk-brick", color: [0.52, 0.41, 0.34], repeatU: 17, repeatV: 1.2, sideWalk: true }));
+    meshes.push(makeBox("curb-south", "curb", -34, 0.0, 5.36, 34, 0.19, 5.58, { textureKey: "granite-curb", color: [0.62, 0.60, 0.57], repeatU: 28, repeatV: 1 }));
+    meshes.push(makeBox("wall-south-low", "wall", -34, 0.18, 8.6, 34, 0.72, 9.2, { textureKey: "granite-curb", color: [0.32, 0.27, 0.25], repeatU: 22, repeatV: 0.5 }));
     // Tall North Boston brownstone facade wall (split open when doors & 1 crossing exists)
     if (!o.skipNorthWall) {
-      var nb = { textureKey: "brownstone-facade", color: [0.58, 0.30, 0.24], repeatU: 5.5, repeatV: 1.0, label: "Brownstone 6.0m" };
-      var nc = { textureKey: "granite-curb", color: [0.46, 0.43, 0.40], repeatU: 14, repeatV: 0.5 };
+      var nb = { textureKey: "brownstone-facade", color: [0.58, 0.30, 0.24], repeatU: 8.5, repeatV: 1.0, label: "Brownstone 6.0m" };
+      var nc = { textureKey: "granite-curb", color: [0.46, 0.43, 0.40], repeatU: 22, repeatV: 0.5 };
       if (o.openNorth) {
-        var nbW = Object.assign({}, nb, { repeatU: 2.3 }), ncW = Object.assign({}, nc, { repeatU: 6 });
-        meshes.push(makeBox("wall-north-w", "wall", -22, 0.18, -6.2, -3.4, 6.2, -5.0, nbW), makeBox("wall-north-e", "wall", 3.4, 0.18, -6.2, 22, 6.2, -5.0, nbW));
-        meshes.push(makeBox("cornice-w", "trim", -22, 6.05, -6.3, -3.4, 6.45, -4.78, ncW), makeBox("cornice-e", "trim", 3.4, 6.05, -6.3, 22, 6.45, -4.78, ncW));
+        var nbW = Object.assign({}, nb, { repeatU: 3.8 }), ncW = Object.assign({}, nc, { repeatU: 10 });
+        meshes.push(makeBox("wall-north-w", "wall", -34, 0.18, -6.2, -3.4, 6.2, -5.0, nbW), makeBox("wall-north-e", "wall", 3.4, 0.18, -6.2, 34, 6.2, -5.0, nbW));
+        meshes.push(makeBox("cornice-w", "trim", -34, 6.05, -6.3, -3.4, 6.45, -4.78, ncW), makeBox("cornice-e", "trim", 3.4, 6.05, -6.3, 34, 6.45, -4.78, ncW));
       } else {
-        meshes.push(makeBox("wall-north-brownstone", "wall", -22, 0.18, -6.2, 22, 6.2, -5.0, nb));
-        meshes.push(makeBox("wall-north-cornice", "trim", -22, 6.05, -6.3, 22, 6.45, -4.78, nc));
+        meshes.push(makeBox("wall-north-brownstone", "wall", -34, 0.18, -6.2, 34, 6.2, -5.0, nb));
+        meshes.push(makeBox("wall-north-cornice", "trim", -34, 6.05, -6.3, 34, 6.45, -4.78, nc));
       }
     }
     // Fallen autumn leaf patches along curbs

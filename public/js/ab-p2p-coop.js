@@ -224,6 +224,7 @@
         var sig = mode === "sheet" ? makeSheetSignalAdapter() : (mode === "room" ? makeRoomSignalAdapter() : null);
         session = netMod.createSession({
           mode: mode, roomId: roomInput || "COOP1", displayName: playerName, passphrase: passphraseInput,
+          preferHost: Boolean(o.preferHost),
           waymarkAuth: mode === "sheet" ? wa : null,
           signal: sig, iceServers: ice.iceServers, turnServers: ice.turnServers,
           onStatus: function (snap) { lastStatus = snap; syncButton(); renderDrawer(); },
@@ -273,7 +274,7 @@
               manualShareRequired: Boolean(d.manualShareRequired),
               warning: d.shareWarning || "",
             };
-            return connect({ mode: "sheet", roomId: d.spreadsheetId });
+            return connect({ mode: "sheet", roomId: d.spreadsheetId, preferHost: true });
           }
           lastStatus.lastError = "Could not create Waymark co-op sheet.";
           renderDrawer();
@@ -284,7 +285,7 @@
           return lastStatus;
         });
       }
-      if (mode === "local") return connect({ mode: "local", roomId: "party-" + String(Math.floor(100 + Math.random() * 899)) });
+      if (mode === "local") return connect({ mode: "local", roomId: "party-" + String(Math.floor(100 + Math.random() * 899)), preferHost: true });
       return (typeof fetch === "function"
         ? fetch("./api/coop/rooms", { method: "POST" }).then(function (r) { return r && r.ok ? r.json() : null; }).catch(function () { return null; })
         : Promise.resolve(null)
@@ -296,7 +297,7 @@
           renderDrawer();
           return lastStatus;
         }
-        return connect({ mode: "room", roomId: d.roomCode });
+        return connect({ mode: "room", roomId: d.roomCode, preferHost: true });
       });
     }
 
@@ -366,9 +367,10 @@
       var activeRoom = A.engine.curRoom();
       var vMap = activeRoom && activeRoom.visionMap;
       var vLightOn = Boolean(vMap && A.abHd2dLighting && A.abHd2dLighting.isEnabled && A.abHd2dLighting.isEnabled());
-      var idx = 2;
+      var hostPeerId = (session && session.getSnapshot) ? session.getSnapshot().hostId : "";
+      var guestIdx = 2;
       remoteStates.forEach(function (rp) {
-        var playerNum = idx++;
+        var playerNum = (hostPeerId && rp.peerId === hostPeerId) ? 1 : guestIdx++;
         var pos = rc.P3(rp.x, rp.y, rp.z || 0), gPos = rc.P3(rp.x, rp.y, 0);
         var sc = rc.sc || 1, depthSc = (vMap && A.abSpriteLighting && A.abSpriteLighting.computeDepthScale) ? A.abSpriteLighting.computeDepthScale(rp.y, vMap) : 1.0;
         var drawH = 92 * sc * depthSc;
@@ -400,7 +402,9 @@
             }
             var label = "P" + String(playerNum) + " · " + rp.name;
             ctx.font = "800 " + Math.max(10, Math.round(11 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
-            var tw = ctx.measureText(label).width + 12, bx = pos[0] - tw * 0.5, by = pos[1] - drawH * 0.78 - 22 * sc;
+            var tw = ctx.measureText(label).width + 12, bx = pos[0] - tw * 0.5;
+            var minLabelY = (rc.L && rc.L.hudH ? (rc.L.padY || 10) + rc.L.hudH + 10 : 62);
+            var by = Math.max(minLabelY, pos[1] - drawH * 0.78 - 22 * sc);
             ctx.fillStyle = "rgba(8, 12, 22, 0.86)"; ctx.strokeStyle = rp.color || "#34d399"; ctx.lineWidth = 1.5;
             ctx.fillRect(bx, by, tw, 18 * sc); ctx.strokeRect(bx, by, tw, 18 * sc);
             ctx.fillStyle = "#f8fafc"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, pos[0], by + 9 * sc);

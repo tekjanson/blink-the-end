@@ -26,7 +26,21 @@
 
     function spawnText(x, y, text, color, z) {
       if (g.texts.length >= 44) g.texts.shift();
-      g.texts.push({ x, y, z: z || 0, vy: -48, life: 0.9, text: String(text), color: color || "#f8fafc" });
+      let ty = y;
+      const tz = z || 0;
+      for (let pass = 0; pass < 5; pass += 1) {
+        let hit = false;
+        for (let i = 0; i < g.texts.length; i += 1) {
+          const ot = g.texts[i];
+          if (ot && ot.life > 0.15 && Math.abs(ot.x - x) < 126 && Math.abs((ot.y - ot.z) - (ty - tz)) < 24) {
+            hit = true;
+            break;
+          }
+        }
+        if (!hit) break;
+        ty -= 26;
+      }
+      g.texts.push({ x, y: ty, z: tz, vy: -48, life: 0.9, text: String(text), color: color || "#f8fafc" });
     }
     function spawnRing(x, y, maxR, color, dur, z) {
       if (g.rings.length >= 24) g.rings.shift();

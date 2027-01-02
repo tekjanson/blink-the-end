@@ -115,9 +115,14 @@
       const ps = pt.size * CAM_ZOOM;
       A.ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); A.ctx.fillStyle = pt.color; A.ctx.fillRect(ptx - ps * 0.5, pty - ps * 0.5, ps, ps);
     }
-    A.ctx.globalAlpha = 1; A.ctx.font = `700 ${Math.round(L.fXs * 1.25)}px ui-sans-serif, system-ui, sans-serif`;
+    A.ctx.globalAlpha = 1; A.ctx.font = `800 ${Math.round(L.fXs * 1.28)}px ui-sans-serif, system-ui, sans-serif`;
+    A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle";
     for (const ft of g.texts) {
       const [ftx, fty] = ft.z > 0 ? P3(ft.x, ft.y, ft.z) : [WX(ft.x), WY(ft.y)];
+      A.ctx.lineWidth = Math.max(2.5, 3.2 * sc);
+      A.ctx.strokeStyle = "rgba(8,10,18,0.92)";
+      A.ctx.lineJoin = "round";
+      A.ctx.strokeText(ft.text, ftx, fty);
       A.ctx.fillStyle = ft.color; A.ctx.fillText(ft.text, ftx, fty);
     }
     const prompt = A.engine.interactPrompt();
@@ -439,8 +444,9 @@
         A._lastBanterBottom = bY + bH;
         A.recordHudRect("bossBanter", bX, bY, bW, bH);
       } else {
-        bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, pex - bW * 0.5));
-        bY = Math.max(bMinY + (bossRef ? 62 : 0), Math.min(H - pb - bH - 18, pey - (bH + 64) * hudSc));
+        bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, padL + (hudW - bW) * 0.5));
+        const bottomSafe = (A.isTouchUiActive && A.isTouchUiActive() && L.isPortraitPhone) ? Math.max(pb + 210, H - (wy0 + vh) + 12) : (pb + 18);
+        bY = Math.max(bMinY + (bossRef ? 62 : 0), H - bottomSafe - bH);
         const mmV = A.lastMinimapRect;
         if (mmV && mmV.w > 20 && bX + bW > mmV.x - 8 && bX < mmV.x + mmV.w + 8 && bY + bH > mmV.y - 8 && bY < mmV.y + mmV.h + 8) {
           if (mmV.x - bW - 12 >= padL + 10) bX = mmV.x - bW - 12;

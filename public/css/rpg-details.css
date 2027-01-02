@@ -56,20 +56,20 @@
 }
 
 .bb-pillar-val {
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 900;
   color: #f8fafc;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.18;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .bb-pillar-sub {
-  font-size: 0.60rem;
+  font-size: 0.61rem;
   color: #94a3b8;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .bb-trait-bar {
