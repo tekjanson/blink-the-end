@@ -28,7 +28,11 @@
     "prop-transit-kiosk": "prop-transit-kiosk.png",
     "decal-crack-rubble": "decal-crack-rubble.png",
     "prop-portal-pad": "prop-portal-pad.png",
+    "prop-brass-jumppad": "prop-brass-jumppad.png",
     "prop-steam-vent": "prop-steam-vent.png",
     "prop-supply-locker": "prop-supply-locker.png"
+  },
+  "normals": {
+    "prop-brass-jumppad": "prop-brass-jumppad-normal.webp"
   }
 }

@@ -139,7 +139,7 @@
       var authTransport = (A.waymark && typeof A.waymark.createDriveTransport === "function") ? A.waymark.createDriveTransport() : null;
       worldStore = storeMod.createWorldStore({
         worldId: nextId,
-        engineVersion: "1.3.0",
+        engineVersion: "1.4.0",
         auth: authTransport,
         isHost: isCoopHost,
         getPeerId: getPeerId,

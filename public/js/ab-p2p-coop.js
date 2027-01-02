@@ -59,7 +59,7 @@
     var roomInput = "", joinInput = "", passphraseInput = "";
     var sheetShareInfo = { shared: false, shareUrl: "", waymarkUrl: "", manualShareRequired: false, warning: "" };
     var playerName = "Player " + String(10 + Math.floor(Math.random() * 89));
-    var peerList = [], remoteStates = new Map();
+    var peerList = [], remoteStates = new Map(), separatedRoomKey = "";
     var sendAccum = 0, snapAccum = 0, localTick = 0, snapBuf = null;
     if (root.B2eSimClock && typeof root.B2eSimClock.createSnapshotBuffer === "function") {
       snapBuf = root.B2eSimClock.createSnapshotBuffer({ interpDelayMs: 90, snapThreshold: 220, numericFields: ["x", "y", "z", "vx", "vy"] });
@@ -163,10 +163,23 @@
         if (A.syncPhaseOverlays) A.syncPhaseOverlays();
       }
     }
+    function separateGuestFromHost(hx, hy, forceRoom) {
+      if (!A.engine || !A.engine.state || (session && session.isHost && session.isHost())) return;
+      var g = A.engine.state, rm = A.engine.curRoom ? A.engine.curRoom() : null;
+      if (!Number.isFinite(hx) || !Number.isFinite(hy)) return;
+      var rKey = String(g.floorNum) + ":" + String(g.roomZ) + ":" + String(g.roomX) + ":" + String(g.roomY);
+      if (!forceRoom && separatedRoomKey === rKey) return;
+      if (Math.hypot((g.px || 0) - hx, (g.py || 0) - hy) >= 62) { separatedRoomKey = rKey; return; }
+      var wb = rm && rm.visionMap && rm.visionMap.walkBounds;
+      var minX = wb ? (wb.minX + 64) : 132, maxX = wb ? (wb.maxX - 64) : 1788;
+      var offX = (hx + 68 <= maxX) ? 68 : -68;
+      g.px = Math.max(minX, Math.min(maxX, Math.round(hx + offX)));
+      g.pvx = 0; g.pvy = 0; separatedRoomKey = rKey;
+    }
     function handlePacket(fromPeerId, type, payload) {
       if (!netMod || !payload) return;
       if (type === netMod.MSG.HERO_STATE) {
-        var cur = remoteStates.get(fromPeerId);
+        var cur = remoteStates.get(fromPeerId), isFirstSight = !cur;
         var tx = Number(payload.x) || 960, ty = Number(payload.y) || 620, tz = Number(payload.z) || 0;
         if (!cur) {
           cur = { peerId: fromPeerId, name: String(payload.name || "Friend").slice(0, 20), x: tx, y: ty, z: tz, tx: tx, ty: ty, tz: tz, vx: 0, vy: 0, facing: payload.facing || 1, heroIdx: Number(payload.heroIdx) || 0, hp: Number(payload.hp) || 0, maxHp: Number(payload.maxHp) || 0, sandboxHeroId: payload.sandboxHeroId || "", slashT: 0, blinkFlashT: 0, color: colorForPeer(fromPeerId), lastAt: Date.now() };
@@ -184,6 +197,7 @@
           if ((payload.blinkFlashT || 0) > 0) cur.blinkFlashT = payload.blinkFlashT;
           cur.lastAt = Date.now();
         }
+        if (isFirstSight && session && !session.isHost() && session.getSnapshot && session.getSnapshot().hostId === fromPeerId) separateGuestFromHost(tx, ty, false);
         if (snapBuf) {
           var ents = {};
           ents[fromPeerId] = { x: tx, y: ty, z: tz, vx: Number(payload.vx) || 0, vy: Number(payload.vy) || 0, facing: cur.facing };
@@ -201,7 +215,7 @@
         return;
       }
       if (combatSync && type === (netMod.MSG.RUN_SYNC || "run_sync") && session && !session.isHost()) {
-        combatSync.applyRunSyncPayload(payload, A);
+        if (combatSync.applyRunSyncPayload(payload, A)) separateGuestFromHost(payload.px, payload.py, true);
         return;
       }
       if (combatSync && type === (netMod.MSG.GUEST_HIT || "guest_hit") && session && session.isHost()) {
@@ -378,7 +392,9 @@
         var playerNum = (hostPeerId && rp.peerId === hostPeerId) ? 1 : guestIdx++;
         var pos = rc.P3(rp.x, rp.y, rp.z || 0), gPos = rc.P3(rp.x, rp.y, 0);
         var sc = rc.sc || 1, depthSc = (vMap && A.abSpriteLighting && A.abSpriteLighting.computeDepthScale) ? A.abSpriteLighting.computeDepthScale(rp.y, vMap) : 1.0;
-        var drawH = 92 * sc * depthSc;
+        var celId = rp.sandboxHeroId || heroCels[(Number(rp.heroIdx) || 0) % heroCels.length] || "hero-marcy";
+        var HS = root.BlinkHeightScale || null;
+        var drawH = (HS ? HS.heightMetersToPaintedPx(HS.getSpriteHeightM(celId, "biped"), sc) : 80 * sc) * depthSc;
         depthItems.push({
           kind: "entity", y: rp.y, z: rp.z || 0,
           sxMin: pos[0] - drawH * 0.6, sxMax: pos[0] + drawH * 0.6,
@@ -390,22 +406,22 @@
             if (vMap && A.abSpriteLighting && A.abSpriteLighting.drawProjectedShadow) A.abSpriteLighting.drawProjectedShadow(ctx, gPos[0], gPos[1] + 18 * sc, 29 * depthSc, rp.z || 0, sc, li);
             else { ctx.fillStyle = "rgba(2, 6, 23, 0.45)"; ctx.beginPath(); ctx.ellipse(gPos[0], gPos[1] + 18 * sc, 28 * sc, 9 * sc, 0, 0, Math.PI * 2); ctx.fill(); }
             var isRemoteHost = Boolean(hostPeerId && rp.peerId === hostPeerId);
-            var celId = rp.sandboxHeroId || heroCels[(Number(rp.heroIdx) || 0) % heroCels.length] || "hero-marcy";
             var ringCol = isRemoteHost ? "#facc15" : "#f472b6";
             ctx.strokeStyle = ringCol; ctx.lineWidth = Math.max(2.5, 3.2 * sc);
             ctx.beginPath(); ctx.ellipse(gPos[0], gPos[1] + 18 * sc, 32 * sc, 11.5 * sc, 0, 0, Math.PI * 2); ctx.stroke();
             if (rp.blinkFlashT > 0 && A.drawGlowOn) A.drawGlowOn(ctx, pos[0], pos[1] - 12 * sc, 54 * sc, ringCol, 0.55);
             var moving = Math.hypot(rp.vx, rp.vy) > 25, clip = rp.slashT > 0 ? "slash" : (moving ? "run" : "idle"), drew = false;
+            if (A.celPlayer && A.celPlayer.requestSheet) A.celPlayer.requestSheet(celId);
             if (A.celPlayer && A.celPlayer.isSheetReady && A.celPlayer.isSheetReady(celId) && A.celPlayer.getSheet) {
               var sheet = A.celPlayer.getSheet(celId);
               var sampled = A.celPlayer.sampleCelClip(sheet.meta, clip, tNow, { speedScale: 1 });
               var lighting = vLightOn ? { relighter: A.abSpriteLighting ? A.abSpriteLighting.relightSpriteFrame : null, normalImg: A.abVisionRoom.getSpriteNormal ? A.abVisionRoom.getSpriteNormal(celId) : null, wx: rp.x, wy: rp.y, wz: rp.z || 0, roomMap: vMap, timeSec: tNow, lightInfo: li } : null;
-              drew = A.celPlayer.drawCelFrame(ctx, sheet, sampled.frame, pos[0], pos[1] + 18 * sc, drawH, { facing: rp.facing < 0 ? -1 : 1, normalizeHeight: true, clipName: clip, lighting: lighting, depthExtrude: Boolean(vMap) });
+              drew = A.celPlayer.drawCelFrame(ctx, sheet, sampled.frame, pos[0], pos[1] + 28 * sc, drawH, { facing: rp.facing < 0 ? -1 : 1, normalizeHeight: true, paintedHeight: Boolean(HS), clipName: clip, lighting: lighting, depthExtrude: Boolean(vMap) });
             }
             if (!drew && A.sprites && A.sprites.drawAnimFrame) {
               var hero = HEROES[rp.heroIdx % HEROES.length] || HEROES[0];
               ctx.save(); ctx.translate(pos[0], pos[1] + 8 * sc); if (rp.facing < 0) ctx.scale(-1, 1);
-              A.sprites.drawAnimFrame(ctx, hero.spriteKey, moving ? Math.floor(tNow * 8) % 4 : 0, drawH * 0.85, false, false, 4); ctx.restore();
+              A.sprites.drawAnimFrame(ctx, hero.spriteKey, moving ? Math.floor(tNow * 8) % 4 : 0, drawH, false, false, 4); ctx.restore();
             }
             ctx.restore();
           },
@@ -436,36 +452,28 @@
         var drawH = 92 * sc * depthSc;
         var offLeft = pos[0] < -16, offRight = pos[0] > W + 16, offTop = pos[1] < 16, offBot = (pos[1] - drawH) > H - 10;
         ctx.font = "800 " + Math.max(10, Math.round(11 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
         if (offLeft || offRight || offTop || offBot) {
-          var arrow = offLeft ? "\u2190" : (offRight ? "\u2192" : (offTop ? "\u2191" : "\u2193"));
-          var tag = arrow + " P" + String(playerNum);
-          var aw = ctx.measureText(tag).width + 14;
-          var ah = Math.max(18, Math.round(20 * sc));
-          var ax = Math.max(aw * 0.5 + 12, Math.min(W - aw * 0.5 - 12, pos[0]));
-          var ay = Math.max(minLabelY + ah * 0.5 + 8, Math.min(H - ah * 0.5 - 16, pos[1]));
-          ctx.fillStyle = "rgba(8, 12, 22, 0.92)";
-          ctx.strokeStyle = rp.color || "#34d399";
-          ctx.lineWidth = 1.6;
-          ctx.fillRect(ax - aw * 0.5, ay - ah * 0.5, aw, ah);
-          ctx.strokeRect(ax - aw * 0.5, ay - ah * 0.5, aw, ah);
-          ctx.fillStyle = "#f8fafc";
-          ctx.fillText(tag, ax, ay);
+          var tag = (offLeft ? "\u2190" : (offRight ? "\u2192" : (offTop ? "\u2191" : "\u2193"))) + " P" + String(playerNum);
+          var aw = ctx.measureText(tag).width + 14, ah = Math.max(18, Math.round(20 * sc));
+          var ax = Math.max(aw * 0.5 + 12, Math.min(W - aw * 0.5 - 12, pos[0])), ay = Math.max(minLabelY + ah * 0.5 + 8, Math.min(H - ah * 0.5 - 16, pos[1]));
+          ctx.fillStyle = "rgba(8, 12, 22, 0.92)"; ctx.strokeStyle = rp.color || "#34d399"; ctx.lineWidth = 1.6;
+          ctx.fillRect(ax - aw * 0.5, ay - ah * 0.5, aw, ah); ctx.strokeRect(ax - aw * 0.5, ay - ah * 0.5, aw, ah);
+          ctx.fillStyle = "#f8fafc"; ctx.fillText(tag, ax, ay);
           return;
         }
-        var label = "P" + String(playerNum) + " · " + rp.name;
-        var tw = ctx.measureText(label).width + 12;
-        var th = Math.max(16, Math.round(18 * sc));
+        var label = "P" + String(playerNum) + " · " + rp.name, tw = ctx.measureText(label).width + 12, th = Math.max(16, Math.round(18 * sc));
         var bx = Math.max(8, Math.min(W - tw - 8, pos[0] - tw * 0.5));
-        var by = pos[1] - drawH * 0.78 - th - 4 * sc;
+        var aboveHeadY = Math.max(minLabelY + 10, pos[1] - drawH * 0.86 - th - 6 * sc);
+        var by = aboveHeadY;
         var nearBanner = (bannerActive || doorWaitActive) && Math.abs(pos[0] - W * 0.5) < 300 * sc && by < minLabelY + 92;
-        if (nearBanner || by < minLabelY + 12) by = Math.min(H - th - 8, pos[1] + 26 * sc);
-        if (bx < 340 && by + th > H - 148) {
-          var aboveY = pos[1] - drawH * 0.84 - th - 6 * sc;
-          if (aboveY >= minLabelY + 12 && !nearBanner) by = aboveY;
-          else bx = Math.min(W - tw - 8, Math.max(bx, 344));
+        var tutEl = (typeof document !== "undefined" && document.querySelector) ? document.querySelector(".b2e-tut-box:not(.hidden), .bb-tut-toast:not(.hidden), #coachBanner:not(.hidden)") : null;
+        var tutRect = (tutEl && tutEl.getBoundingClientRect) ? tutEl.getBoundingClientRect() : null;
+        if (nearBanner) by = Math.min(H - th - 8, pos[1] + 26 * sc);
+        if (tutRect && tutRect.width > 0 && bx < tutRect.right + 6 && bx + tw > tutRect.left - 6 && by < tutRect.bottom + 6 && by + th > tutRect.top - 6) {
+          by = Math.max(minLabelY + 10, tutRect.top - th - 8);
         }
+        if (bx < 340 && by + th > H - 148) { by = aboveHeadY; if (by + th > H - 148) bx = Math.min(W - tw - 8, Math.max(bx, 344)); }
         var badgeCol = (hostPeerId && rp.peerId === hostPeerId) ? "#facc15" : "#f472b6";
         ctx.fillStyle = "rgba(8, 12, 22, 0.90)"; ctx.strokeStyle = badgeCol; ctx.lineWidth = 1.6;
         ctx.fillRect(bx, by, tw, th); ctx.strokeRect(bx, by, tw, th);
@@ -618,12 +626,15 @@
       bindOpen("btnAbCoop", toggleDrawer); bindOpen("btnTitleCoop", openPartyDrawer); bindOpen("btnPauseCoop", openPartyDrawer);
     }
 
+    var synergy = (root.BlinkClient.CoopCombatSync && root.BlinkClient.CoopCombatSync.createSynergyAdapter) ? root.BlinkClient.CoopCombatSync.createSynergyAdapter() : null;
+    A.coopSynergy = synergy;
     A.abP2pCoop = {
       connect: connect, createQuickRoom: createQuickRoom, disconnect: disconnect,
       step: step, pushRemotePeers: pushRemotePeers, drawRemoteOverlays: drawRemoteOverlays, broadcastRoomSync: broadcastRoomSync, reportLocalHit: reportLocalHit,
       getPrimaryRemoteLight: getPrimaryRemoteLight, toggleDrawer: toggleDrawer,
-      openPartyDrawer: openPartyDrawer, buildInviteUrl: buildInviteUrl,
+      openPartyDrawer: openPartyDrawer, buildInviteUrl: buildInviteUrl, separateGuestFromHost: separateGuestFromHost,
       parseCoopQuery: parseCoopQuery, parseJoinInput: parseJoinInput,
+      getSynergy: function () { return synergy; },
       getStatus: function () { return Object.assign({}, lastStatus); },
       getPeerList: function () { return peerList.slice(); },
       getPeerCount: function () { return remoteStates.size; },

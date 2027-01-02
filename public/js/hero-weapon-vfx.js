@@ -243,16 +243,53 @@
     const oy = pey - 8 * sc + Math.sin(baseAng) * 6 * vsc;
 
     c.save();
-    // Contact is instantaneous. Leave a fading imprint of the actual hit surface.
-    if (swing.reach) {
-      c.save(); c.translate(pex, pey); c.rotate(baseAng);
-      c.strokeStyle = vg.edgeColor; c.lineWidth = Math.max(1, sc * 2);
-      c.globalAlpha = (1 - progress) * 0.65;
-      c.beginPath();
-      if (swing.beam) c.rect(-10 * sc, -swing.beamHalfW * sc, (10 + swing.reach) * sc, 2 * swing.beamHalfW * sc);
-      else c.arc(0, 0, swing.reach * sc, -swing.halfAngle, swing.halfAngle);
-      c.stroke(); c.restore();
+    const reachPx = (swing.reach || A.engine.getSlashReach()) * sc;
+    // Row 157: Painterly fx-slash-arc cel smear (replaces geometric protractor arc wireframe!)
+    if (A.celPlayer && typeof A.celPlayer.isSheetReady === "function" && A.celPlayer.isSheetReady("fx-slash-arc") && style !== "volt-lance" && style !== "arc-whip") {
+      const fxSheet = A.celPlayer.getSheet("fx-slash-arc");
+      const fxAge = Math.max(0, dur - g.slashT);
+      const fxSize = Math.max(88 * sc, reachPx * (isFin ? 1.72 : 1.48));
+      const fxDist = reachPx * 0.28;
+      const fxX = ox + Math.cos(baseAng) * fxDist;
+      const fxY = oy + Math.sin(baseAng) * fxDist;
+      const tintCol = style === "seismic-cleave" ? "#fb923c" : (isUpgraded ? edgeCol : "#f59e0b");
+      c.save();
+      c.translate(fxX, fxY);
+      c.rotate(baseAng);
+      if (dir < 0) c.scale(1, -1);
+      A.celPlayer.drawCelEffect(c, fxSheet, fxAge, 0, 0, fxSize, {
+        facing: 1, alpha: Math.min(1, alpha * 1.05), speedScale: 1.35,
+        tintColor: tintCol, tintAlpha: style === "seismic-cleave" ? 0.52 : 0.34,
+      });
+      if (isFin) {
+        c.scale(1, -1);
+        A.celPlayer.drawCelEffect(c, fxSheet, fxAge * 0.85, 4 * sc, 0, fxSize * 1.08, {
+          facing: 1, alpha: alpha * 0.78, speedScale: 1.25,
+          tintColor: "#fde047", tintAlpha: 0.45,
+        });
+      }
+      c.restore();
       if (A.reducedEffects) { c.restore(); return; }
+      // Subtle warm leading-edge spark glint for crisp hit confirmation without geometric rings
+      const tipAng = baseAng + dir * (swing.halfAngle || 1.05) * (0.25 + 0.70 * ease);
+      const tipX = ox + Math.cos(tipAng) * (reachPx * 0.92);
+      const tipY = oy + Math.sin(tipAng) * (reachPx * 0.92);
+      c.fillStyle = "#fef3c7";
+      c.globalAlpha = alpha * 0.82;
+      c.beginPath(); c.arc(tipX, tipY, Math.max(1.8, 3.2 * sc * (1 - progress * 0.4)), 0, Math.PI * 2); c.fill();
+      c.restore();
+      return;
+    }
+    if (A.reducedEffects) {
+      // Minimal calligraphic ink-and-amber arc fade when reducedEffects is enabled
+      c.save(); c.translate(ox, oy); c.rotate(baseAng);
+      const rSpan = swing.halfAngle || 1.05;
+      c.strokeStyle = isUpgraded ? edgeCol : "#f59e0b";
+      c.lineWidth = Math.max(1.6, 3.2 * sc * (1 - progress * 0.5));
+      c.lineCap = "round";
+      c.globalAlpha = (1 - progress) * 0.62;
+      c.beginPath(); c.arc(0, 0, reachPx * 0.92, -rSpan * 0.78, rSpan * 0.78); c.stroke();
+      c.restore(); c.restore(); return;
     }
     if (style === "volt-lance") {
       // Piercing Volt-Lance: razor-sharp forward plasma spear + concentric sonic rings (no circle!)
@@ -511,118 +548,83 @@
       return;
     }
 
-    // Default: "twin-crescent" (Marcy) — crisp tapered crescent, double X-cross on 3rd finisher + growth boundary!
-    const drawSingleCrescent = (cDir, radBoost, col, lineCol) => {
-      const halfSpan = swing.halfAngle || 1.14;
-      const startA = baseAng - cDir * halfSpan + cDir * (ease - 0.5) * 0.24;
-      const endA = baseAng + cDir * (halfSpan * (0.25 + 0.82 * ease));
-      const outerR = (swing.reach || A.engine.getSlashReach()) * sc;
-      const baseOuterR = outerR / reachScale;
-      const innerR = (74 + radBoost * 0.6) * vsc;
-      const inOffX = ox + Math.cos(baseAng) * (-16 * sc);
-      const inOffY = oy + Math.sin(baseAng) * (-16 * sc);
-      const ccw = cDir < 0;
+    // Default fallback: Calligraphic tapered sumi-ink & warm amber brushstroke smear (no geometric protractor wedge!)
+    const drawCalligraphicSmear = (cDir, radBoost, bodyCol, glowCol) => {
+      const halfSpan = (swing.halfAngle || 1.12) * 0.96;
+      const tailA = baseAng - cDir * halfSpan * (0.95 - progress * 0.42);
+      const leadA = baseAng + cDir * halfSpan * (0.18 + 0.86 * ease);
+      const outerR = Math.max(58 * sc, (swing.reach || A.engine.getSlashReach()) * sc + radBoost * sc * 0.35);
+      const steps = 14;
+      const thickMax = (isFin ? 22 : 16) * sc * (1 - progress * 0.35);
+      const outerPts = [], innerPts = [];
+      for (let i = 0; i <= steps; i += 1) {
+        const u = i / steps;
+        const a = tailA + (leadA - tailA) * u;
+        // Organic brushstroke taper: razor-thin at tail (u=0), swells near front (u=0.72), whips to point at tip (u=1)
+        const env = Math.pow(Math.sin(Math.pow(u, 0.78) * Math.PI), 1.15);
+        const wobble = Math.sin(u * 11.3 + progress * 5.0) * 1.6 * sc * env;
+        const rOut = outerR * (0.92 + 0.10 * Math.sin(u * Math.PI)) + wobble;
+        const rIn = Math.max(18 * sc, rOut - thickMax * env);
+        outerPts.push([ox + Math.cos(a) * rOut, oy + Math.sin(a) * rOut]);
+        innerPts.push([ox + Math.cos(a) * rIn, oy + Math.sin(a) * rIn]);
+      }
 
+      // 1. Deep sumi-ink under-stroke for painted Boston comic weight
       c.beginPath();
-      c.arc(ox, oy, outerR, startA, endA, ccw);
-      c.arc(inOffX, inOffY, innerR, endA, startA, !ccw);
+      c.moveTo(outerPts[0][0], outerPts[0][1]);
+      for (let i = 1; i < outerPts.length; i += 1) c.lineTo(outerPts[i][0], outerPts[i][1]);
+      for (let i = innerPts.length - 1; i >= 0; i -= 1) c.lineTo(innerPts[i][0], innerPts[i][1]);
       c.closePath();
-      c.fillStyle = col;
-      c.globalAlpha = alpha * 0.54;
+      c.fillStyle = "#1c1410";
+      c.globalAlpha = alpha * 0.56;
       c.fill();
 
+      // 2. Warm amber/blade body brushstroke nestled inside the ink edge
+      const bodyGrad = c.createLinearGradient(outerPts[0][0], outerPts[0][1], outerPts[steps][0], outerPts[steps][1]);
+      bodyGrad.addColorStop(0, "rgba(245, 158, 11, 0.0)");
+      bodyGrad.addColorStop(0.35, bodyCol);
+      bodyGrad.addColorStop(0.82, glowCol);
+      bodyGrad.addColorStop(1, "#fef3c7");
+      c.fillStyle = bodyGrad;
+      c.globalAlpha = alpha * 0.88;
+      c.fill();
+
+      // 3. Hot ivory calligraphic spine & dry-brush trailing bristle whisks
       c.beginPath();
-      c.arc(ox, oy, outerR - 1.5 * sc, startA, endA, ccw);
-      c.strokeStyle = lineCol;
-      c.lineWidth = Math.max(2.5, (5.5 - progress * 2.5) * sc);
+      for (let i = 3; i <= steps; i += 1) {
+        const mx = outerPts[i][0] * 0.72 + innerPts[i][0] * 0.28;
+        const my = outerPts[i][1] * 0.72 + innerPts[i][1] * 0.28;
+        if (i === 3) c.moveTo(mx, my); else c.lineTo(mx, my);
+      }
+      c.strokeStyle = "#fef9c3";
+      c.lineWidth = Math.max(1.4, (3.0 - progress * 1.4) * sc);
       c.lineCap = "round";
-      c.globalAlpha = alpha * 0.95;
+      c.globalAlpha = alpha * 0.94;
       c.stroke();
 
-      // Visible Boundary of Growth rim & radial delta ticks when reach exceeds base
-      if (reachScale > 1.03) {
-        c.save();
-        c.setLineDash([4 * sc, 5 * sc]);
+      // Dry-brush trailing ink/amber wisps at the sweep tail
+      for (let bi = 0; bi < 2; bi += 1) {
+        const rOff = (bi === 0 ? -4 : 5) * sc;
         c.beginPath();
-        c.arc(ox, oy, baseOuterR, startA, endA, ccw);
-        c.strokeStyle = "#e2e8f0";
-        c.lineWidth = Math.max(1.0, 1.3 * sc);
-        c.globalAlpha = alpha * 0.36;
-        c.stroke();
-        c.restore();
-
-        c.beginPath();
-        c.arc(ox, oy, outerR + 3 * sc, startA, endA, ccw);
-        c.strokeStyle = edgeCol;
-        c.lineWidth = Math.max(1.3, 2.0 * sc);
-        c.globalAlpha = alpha * 0.85;
-        c.stroke();
-
-        const tickCount = 3;
-        c.strokeStyle = "#fef9c3";
-        c.lineWidth = Math.max(1.0, 1.3 * sc);
-        c.globalAlpha = alpha * 0.65;
-        for (let ti = 1; ti <= tickCount; ti += 1) {
-          const frac = ti / (tickCount + 1);
-          const ta = startA + (endA - startA) * frac;
-          c.beginPath();
-          c.moveTo(ox + Math.cos(ta) * baseOuterR, oy + Math.sin(ta) * baseOuterR);
-          c.lineTo(ox + Math.cos(ta) * outerR, oy + Math.sin(ta) * outerR);
-          c.stroke();
+        for (let i = 1; i <= 7; i += 1) {
+          const u = i / steps;
+          const a = tailA + (leadA - tailA) * u;
+          const rb = outerR * (0.90 + 0.06 * u) + rOff;
+          const px = ox + Math.cos(a) * rb, py = oy + Math.sin(a) * rb;
+          if (i === 1) c.moveTo(px, py); else c.lineTo(px, py);
         }
-      }
-
-      if (speedScale > 1.06) {
-        const lagStart = startA - cDir * 0.14;
-        const lagEnd = endA - cDir * 0.22;
-        c.beginPath();
-        c.arc(ox, oy, outerR - 6 * sc, lagStart, lagEnd, ccw);
-        c.strokeStyle = edgeCol;
-        c.lineWidth = Math.max(1.2, 2.0 * sc);
-        c.globalAlpha = alpha * 0.42;
-        c.stroke();
-      }
-
-      const tipA = endA;
-      const trailA = endA - cDir * 0.52;
-      c.beginPath();
-      c.arc(ox, oy, outerR - 0.5 * sc, trailA, tipA, ccw);
-      c.strokeStyle = (vg.sidearmUpg >= 3 || vg.sidearmRar >= 3) ? "#fef08a" : "#fef9c3";
-      c.lineWidth = Math.max(1.8, (3.2 - progress * 1.4) * sc);
-      c.globalAlpha = alpha;
-      c.stroke();
-
-      const tipX = ox + Math.cos(tipA) * outerR;
-      const tipY = oy + Math.sin(tipA) * outerR;
-      const tanX = -Math.sin(tipA) * cDir;
-      const tanY = Math.cos(tipA) * cDir;
-      c.strokeStyle = isUpgraded ? edgeCol : "#fef9c3";
-      c.lineWidth = Math.max(1.2, 1.8 * sc);
-      for (let si = 0; si < 3; si += 1) {
-        const spread = (si - 1) * 0.38;
-        const sxDir = tanX * Math.cos(spread) - tanY * Math.sin(spread);
-        const syDir = tanX * Math.sin(spread) + tanY * Math.cos(spread);
-        const len = (10 + si * 4) * sc * (1 - progress * 0.45);
-        const off = (si * 4) * sc;
-        c.globalAlpha = alpha * (0.9 - si * 0.16);
-        c.beginPath();
-        c.moveTo(tipX + sxDir * off, tipY + syDir * off);
-        c.lineTo(tipX + sxDir * (off + len), tipY + syDir * (off + len));
+        c.strokeStyle = bi === 0 ? "#292018" : glowCol;
+        c.lineWidth = Math.max(0.9, 1.5 * sc * (1 - progress * 0.4));
+        c.globalAlpha = alpha * 0.52;
         c.stroke();
       }
     };
 
-    drawSingleCrescent(dir, 0, heroColor, isUpgraded ? edgeCol : "#fde047");
-    if (isFin && vg.weaponMod === "whirlwind-fin") {
-      drawSingleCrescent(-dir, 14, "#fb923c", "#fef9c3");
-      c.beginPath();
-      c.arc(ox, oy, 108 * vsc, 0, Math.PI * 2);
-      c.strokeStyle = edgeCol;
-      c.lineWidth = Math.max(2.0, (4.0 - progress * 2.0) * sc);
-      c.globalAlpha = alpha * 0.72;
-      c.stroke();
-    } else if (isFin) {
-      drawSingleCrescent(-dir, 14, "#67e8f9", "#fef9c3");
+    const smearBody = isUpgraded ? edgeCol : "#d97706";
+    const smearGlow = isUpgraded ? "#fde68a" : "#fbbf24";
+    drawCalligraphicSmear(dir, 0, smearBody, smearGlow);
+    if (isFin) {
+      drawCalligraphicSmear(-dir, 10, vg.weaponMod === "whirlwind-fin" ? "#fb923c" : "#f59e0b", "#fef3c7");
     }
     c.restore();
   }

@@ -35,8 +35,8 @@
     "uniform vec3 uActorPos;\n" +
     "uniform vec3 uAmbient;\n" +
     "uniform int uLightCount;\n" +
-    "uniform vec4 uLightPos[4];\n" +
-    "uniform vec4 uLightCol[4];\n" +
+    "uniform vec4 uLightPos[8];\n" +
+    "uniform vec4 uLightCol[8];\n" +
     "uniform float uRimStrength;\n" +
     "out vec4 fragColor;\n" +
     "void main() {\n" +
@@ -61,7 +61,7 @@
     "  vec3 specAccum = vec3(0.0);\n" +
     "  vec2 texStep = (uFrameUv.zw - uFrameUv.xy) * 0.016;\n" +
     "  float fresnel = pow(1.0 - clamp(n.z, 0.0, 1.0), 1.65);\n" +
-    "  for (int i = 0; i < 4; i++) {\n" +
+    "  for (int i = 0; i < 8; i++) {\n" +
     "    if (i >= uLightCount) break;\n" +
     "    vec3 toL = uLightPos[i].xyz - uActorPos;\n" +
     "    float rad = max(80.0, uLightPos[i].w);\n" +
@@ -84,7 +84,7 @@
     "  // Subtle vertical grounding AO near feet\n" +
     "  float footAo = mix(0.84, 1.0, smoothstep(1.0, 0.68, vUv.y));\n" +
     "  vec3 lit = base.rgb * clamp(accum, vec3(0.42), vec3(1.52)) * footAo + specAccum + rimAccum;\n" +
-    "  fragColor = vec4(lit, base.a);\n" +
+    "  fragColor = vec4(lit * base.a, base.a);\n" +
     "}\n";
 
   function hexToRgb01(hex) {
@@ -144,8 +144,8 @@
     var failed = false;
     var isSoftGl = false;
     var OUT_SZ = Number(relightOpts.size) === 512 ? 512 : 256;
-    var posArr = new Float32Array(16);
-    var colArr = new Float32Array(16);
+    var posArr = new Float32Array(32);
+    var colArr = new Float32Array(32);
     var MAX_CACHE = 48;
     var spriteCache = new Map();
     var cacheOrder = [];
@@ -197,7 +197,7 @@
         canvas = document.createElement("canvas");
         canvas.width = OUT_SZ;
         canvas.height = OUT_SZ;
-        gl = canvas.getContext("webgl2", { antialias: false, alpha: true, depth: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
+        gl = canvas.getContext("webgl2", { antialias: false, alpha: true, depth: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
         if (!gl) { failed = true; return false; }
         var vs = compile(gl.VERTEX_SHADER, S_VS);
         var fs = compile(gl.FRAGMENT_SHADER, S_FS);
@@ -263,7 +263,7 @@
         });
       }
       list.sort(function (a, b) { return a.d2 - b.d2; });
-      return list.slice(0, 4);
+      return list.slice(0, 8);
     }
 
     function relightSpriteFrame(sheetId, sheetImg, normalImg, sx, sy, sw, sh, opts) {
@@ -323,6 +323,7 @@
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.bindVertexArray(null);
+      gl.flush();
       return putCached(cacheKey, canvas);
     }
 
@@ -344,6 +345,7 @@
   }
 
   return {
+    MAX_LIGHTS: 8,
     createSpriteRelighter: createSpriteRelighter,
     attachAbSpriteLighting: attachAbSpriteLighting,
     drawProjectedShadow: drawProjectedShadow,

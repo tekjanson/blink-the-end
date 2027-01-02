@@ -3,6 +3,22 @@
   root.BlinkClient = root.BlinkClient || {};
   root.BlinkClient.attachWorldRendererPlatforms = function attachWorldRendererPlatforms(A) {
     const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
+  let brassJumpPadImg = null;
+  function getBrassJumpPadImg() {
+    const activeKit = (A._b2eModularRoomActive && A._b2eModularRoomActive.kitId) || "f1-courtyard";
+    const fromKit = (root.B2eModularRoom && root.B2eModularRoom.getKitImage)
+      ? (root.B2eModularRoom.getKitImage(activeKit, "prop-brass-jumppad") || root.B2eModularRoom.getKitImage("f1-courtyard", "prop-brass-jumppad"))
+      : null;
+    if (fromKit && fromKit.naturalWidth > 0) return fromKit;
+    const fromSprites = (A.sprites && A.sprites.get) ? A.sprites.get("prop-brass-jumppad") : null;
+    if (fromSprites && fromSprites.naturalWidth > 0) return fromSprites;
+    if (!brassJumpPadImg && typeof Image !== "undefined") {
+      brassJumpPadImg = new Image();
+      brassJumpPadImg.src = "./assets/modular-rooms/f1-courtyard/prop-brass-jumppad.png";
+    }
+    return (brassJumpPadImg && brassJumpPadImg.complete && brassJumpPadImg.naturalWidth > 0) ? brassJumpPadImg : null;
+  }
+
   function renderWorldPlatforms(rc) {
     const { g, L, W, H, wy0, rm, biome, sc, sxScale, syScale, WX, WY, P3, depthItems, getBoxScreenBounds, drawBoxShadow, drawQuadTex, drawFacetedBox3D, drawFacetedGem3D, rigAtlas } = rc;
     if (rc.isScene3dActive) return;
@@ -119,58 +135,78 @@
       });
     }
 
-    // Multi-Height Paper Mario Accordion Spring Pads
+    // Painted Weathered-Brass Pneumatic Jump Pads (Row 155: replaces raw navy/orange circles)
     if (rm.pads) {
       for (const pd of rm.pads) {
         const pdZ = pd.z || 0;
         const [pdx, pdy] = P3(pd.x, pd.y, pdZ);
         depthItems.push({
           kind: "entity", y: pd.y, z: pdZ + 2,
-          sxMin: pdx - pd.r * 1.4 * sc, sxMax: pdx + pd.r * 1.4 * sc,
-          syMin: pdy - pd.r * 1.4 * sc, syMax: pdy + pd.r * sc, order: orderSeq++,
+          sxMin: pdx - pd.r * 1.45 * sc, sxMax: pdx + pd.r * 1.45 * sc,
+          syMin: pdy - pd.r * 1.45 * sc, syMax: pdy + pd.r * 1.05 * sc, order: orderSeq++,
           draw: () => {
-            // Grounded recessed floor socket shadow + beveled metallic rim so ground pads sit firmly on pavement (distinct from floating sky-anchors)
-            const gRx = pd.r * 1.12 * sc, gRy = pd.r * 0.48 * sc;
-            A.ctx.save();
-            A.ctx.fillStyle = "rgba(4,7,14,0.68)";
-            A.ctx.beginPath(); A.ctx.ellipse(pdx, pdy + 6 * sc, gRx * 1.10, gRy * 1.12, 0, 0, Math.PI * 2); A.ctx.fill();
-            A.ctx.fillStyle = "#0f172a";
-            A.ctx.strokeStyle = "#64748b";
-            A.ctx.lineWidth = Math.max(1.8, 2.4 * sc);
-            A.ctx.beginPath(); A.ctx.ellipse(pdx, pdy + 3 * sc, gRx, gRy, 0, 0, Math.PI * 2); A.ctx.fill(); A.ctx.stroke();
-            A.ctx.strokeStyle = "rgba(226,232,240,0.45)";
-            A.ctx.lineWidth = Math.max(1.2, 1.6 * sc);
-            A.ctx.beginPath(); A.ctx.ellipse(pdx, pdy + 1.5 * sc, gRx * 0.94, gRy * 0.90, 0, Math.PI * 1.08, Math.PI * 1.92); A.ctx.stroke();
-            // 4 floor anchor bolts around metallic collar
-            A.ctx.fillStyle = "#cbd5e1";
-            for (let bi = 0; bi < 4; bi += 1) {
-              const ba = bi * (Math.PI * 0.5) + Math.PI * 0.25;
-              A.ctx.beginPath();
-              A.ctx.arc(pdx + Math.cos(ba) * gRx * 0.88, pdy + 3 * sc + Math.sin(ba) * gRy * 0.84, Math.max(1.5, 2.1 * sc), 0, Math.PI * 2);
-              A.ctx.fill();
+            const ctx = A.ctx;
+            const pulse = 0.88 + 0.12 * Math.sin(g.time * 5.2 + pd.x * 0.02);
+            const bounceFrac = pd.bounceT > 0 ? Math.sin((pd.bounceT / 0.28) * Math.PI) : 0;
+            const pop = bounceFrac * 13 * sc;
+            const topY = pdy - 4 * sc - pop;
+            const gRx = pd.r * 1.12 * sc, gRy = pd.r * 0.50 * sc;
+            const padImg = getBrassJumpPadImg();
+            ctx.save();
+            // Grounded contact shadow & subtle warm amber pneumatic glint
+            ctx.fillStyle = "rgba(6,8,14,0.56)";
+            ctx.beginPath(); ctx.ellipse(pdx, pdy + 7 * sc, gRx * 1.08, gRy * 1.08, 0, 0, Math.PI * 2); ctx.fill();
+            A.drawGlowOn(ctx, pdx, topY, pd.r * 1.24 * sc * pulse, "#f59e0b", 0.30 + bounceFrac * 0.28);
+            // Subtle rising pneumatic steam wisps
+            for (let si = 0; si < 3; si += 1) {
+              const ph = (g.time * 0.78 + si * 0.33 + pd.x * 0.01) % 1;
+              ctx.fillStyle = "rgba(232,224,205," + ((1 - ph) * (0.20 + bounceFrac * 0.22)).toFixed(3) + ")";
+              ctx.beginPath();
+              ctx.ellipse(pdx + Math.sin(g.time * 2.1 + si * 2.1) * 9 * sc, topY - 4 * sc - ph * 30 * sc, (7 + ph * 9) * sc, (2.6 + ph * 3.5) * sc, 0, 0, Math.PI * 2);
+              ctx.fill();
             }
-            A.ctx.restore();
-            if (A.worldBookProps && A.worldBookProps.drawBookSpringPad) {
-              A.worldBookProps.drawBookSpringPad(A.ctx, pdx, pdy, pd, g, sc);
-              return;
+            if (padImg) {
+              const asp = (padImg.naturalHeight || 1) / Math.max(1, padImg.naturalWidth || 1);
+              const dw = pd.r * 2.48 * sc * (1 + bounceFrac * 0.08);
+              const dh = dw * asp * (1 - bounceFrac * 0.04);
+              ctx.drawImage(padImg, pdx - dw * 0.5, topY - dh * 0.54, dw, dh);
+              // Subtle pulsing amber pressure ring shimmer
+              ctx.strokeStyle = "rgba(253,224,71," + (0.34 + 0.28 * pulse + bounceFrac * 0.32).toFixed(3) + ")";
+              ctx.lineWidth = Math.max(1.4, 2.2 * sc);
+              ctx.beginPath(); ctx.ellipse(pdx, topY - 2 * sc, dw * 0.27, dh * 0.25, 0, 0, Math.PI * 2); ctx.stroke();
+            } else {
+              // Cohesive weathered-brass & cast-iron painterly fallback while sprite loads
+              const rx = pd.r * 0.96 * sc, ry = pd.r * 0.46 * sc;
+              ctx.fillStyle = "#24201c";
+              ctx.strokeStyle = "#8c6b3f";
+              ctx.lineWidth = Math.max(1.8, 2.6 * sc);
+              ctx.beginPath(); ctx.ellipse(pdx, pdy + 3 * sc, rx * 1.08, ry * 1.10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              ctx.fillStyle = "#3a3228";
+              ctx.strokeStyle = "#c89b54";
+              ctx.lineWidth = Math.max(1.6, 2.2 * sc);
+              ctx.beginPath(); ctx.ellipse(pdx, topY, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              // Riveted brass collar bolts
+              ctx.fillStyle = "#e6be78";
+              for (let bi = 0; bi < 6; bi += 1) {
+                const ba = bi * (Math.PI / 3) + Math.PI / 6;
+                ctx.beginPath();
+                ctx.arc(pdx + Math.cos(ba) * rx * 0.86, topY + Math.sin(ba) * ry * 0.84, Math.max(1.5, 2.1 * sc), 0, Math.PI * 2);
+                ctx.fill();
+              }
+              // Recessed dark iron vent plate + warm amber pressure ring + embossed chevron
+              ctx.fillStyle = "#1c1916";
+              ctx.strokeStyle = "rgba(251,191,36," + (0.68 + 0.24 * pulse).toFixed(3) + ")";
+              ctx.lineWidth = Math.max(1.8, 2.6 * sc);
+              ctx.beginPath(); ctx.ellipse(pdx, topY, rx * 0.64, ry * 0.62, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              ctx.strokeStyle = "#fde68a";
+              ctx.lineWidth = Math.max(2, 2.8 * sc);
+              ctx.beginPath();
+              ctx.moveTo(pdx - 10 * sc, topY + 2.5 * sc);
+              ctx.lineTo(pdx, topY - 6.5 * sc);
+              ctx.lineTo(pdx + 10 * sc, topY + 2.5 * sc);
+              ctx.stroke();
             }
-            const pulse = 0.88 + 0.12 * Math.sin(g.time * 6);
-            const pop = pd.bounceT > 0 ? Math.sin((pd.bounceT / 0.28) * Math.PI) * 14 * sc : 0;
-            const topY = pdy - 6 * sc - pop;
-            A.drawGlowOn(A.ctx, pdx, topY, pd.r * 1.42 * sc * pulse, "#facc15", 0.52);
-            // Brass accordion spring coils
-            A.ctx.strokeStyle = "#fde047";
-            A.ctx.lineWidth = Math.max(1.5, 2.2 * sc);
-            A.ctx.beginPath();
-            A.ctx.ellipse(pdx, pdy + 3 * sc, pd.r * 0.62 * sc, pd.r * 0.24 * sc, 0, 0, Math.PI * 2);
-            A.ctx.stroke();
-            A.ctx.beginPath();
-            A.ctx.ellipse(pdx, (pdy + topY) * 0.5, pd.r * 0.72 * sc, pd.r * 0.28 * sc, 0, 0, Math.PI * 2);
-            A.ctx.stroke();
-            A.drawDiscOn(A.ctx, pdx, topY, pd.r * 0.82 * sc * pulse, "#f59e0b", 0.92);
-            A.drawRingOn(A.ctx, pdx, topY, pd.r * 0.92 * sc * pulse, "#fef08a", 0.98, Math.max(2, 4 * sc));
-            A.ctx.fillStyle = "#fef9c3";
-            A.ctx.fillText("▲ UP", pdx, topY);
+            ctx.restore();
           },
         });
       }
@@ -444,11 +480,13 @@
       });
     }
 
-    // Painted Crates & Pressurized Hazard Fuel Drums (replaces flat red "TNT" squares!)
+    // Painted Crates & Pressurized Hazard Fuel Drums (Row 135: diegetic brass/amber ground glint + crisp silhouette rim pop)
     for (const c of g.crates) {
       const cx = WX(c.x), cy = WY(c.y), s = 54 * sc;
+      const isGold = c.kind === CRATE_GOLD;
+      const isArmed = !isGold && c.fuseT > 0;
       // Row 24: clear lethal blast-radius telegraph when fuse is armed
-      if (c.kind !== CRATE_GOLD && c.fuseT > 0) {
+      if (isArmed) {
         const pulse = 0.5 + 0.5 * Math.sin(g.time * (c.fuseT < 0.6 ? 26 : 12));
         const br = 210 * sxScale;
         A.ctx.save();
@@ -462,59 +500,108 @@
       }
       depthItems.push({
         kind: "entity", y: c.y, z: 0,
-        sxMin: cx - s * 0.5, sxMax: cx + s * 0.5, syMin: cy - s * 0.5, syMax: cy + s * 0.5, order: orderSeq++,
+        sxMin: cx - s * 0.65, sxMax: cx + s * 0.65, syMin: cy - s * 0.85, syMax: cy + s * 0.55, order: orderSeq++,
         draw: () => {
+          const ctx = A.ctx;
           const pack = (biome && biome.pack) || (A.worldAtmo ? A.worldAtmo.packForFloor(g.floorNum) : "courtyard");
+          const glintPhase = 0.5 + 0.5 * Math.sin(g.time * (isGold ? 3.4 : 4.8) + c.x * 0.03 + c.y * 0.02);
+          // Diegetic brass/amber ground glint ring so interactive crates & barrels unmistakably pop from static props
+          A.drawGlowOn(ctx, cx, cy + 4 * sc, s * (0.94 + 0.12 * glintPhase), isGold ? "#f59e0b" : (isArmed ? "#ef4444" : "#f97316"), isArmed ? 0.46 : (isGold ? 0.30 : 0.28));
+          ctx.save();
+          ctx.strokeStyle = isGold
+            ? `rgba(253,224,71,${(0.34 + 0.24 * glintPhase).toFixed(3)})`
+            : `rgba(251,146,60,${(isArmed ? 0.78 : (0.36 + 0.24 * glintPhase)).toFixed(3)})`;
+          ctx.lineWidth = Math.max(1.4, 2.0 * sc);
+          if (!isGold) ctx.setLineDash([6 * sc, 4 * sc]);
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 12 * sc, s * (isGold ? 0.54 : 0.46), 11 * sc, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+          const drawDiegeticSpark = () => {
+            ctx.save();
+            if (isGold) {
+              const spX = cx + s * 0.28, spY = cy - s * 0.54;
+              const sr = (4.5 + 3.2 * glintPhase) * sc;
+              ctx.globalAlpha = 0.48 + 0.48 * glintPhase;
+              ctx.strokeStyle = "#fef08a";
+              ctx.lineWidth = Math.max(1.2, 1.8 * sc);
+              ctx.beginPath();
+              ctx.moveTo(spX - sr, spY); ctx.lineTo(spX + sr, spY);
+              ctx.moveTo(spX, spY - sr); ctx.lineTo(spX, spY + sr);
+              ctx.stroke();
+              ctx.fillStyle = "#ffffff";
+              ctx.beginPath(); ctx.arc(spX, spY, 1.8 * sc, 0, Math.PI * 2); ctx.fill();
+            } else {
+              const spX = cx, spY = cy - s * 0.64;
+              ctx.globalAlpha = isArmed ? 0.95 : (0.55 + 0.35 * glintPhase);
+              ctx.fillStyle = isArmed ? "#fecaca" : "#fbbf24";
+              ctx.beginPath(); ctx.arc(spX, spY, (isArmed ? 4.2 : 2.6 + glintPhase * 1.4) * sc, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+          };
+          const rimColor = isGold ? "rgba(253,224,71,0.68)" : (isArmed ? "rgba(248,113,113,0.92)" : "rgba(251,146,60,0.72)");
+          const rimBlur = Math.max(5, (isArmed ? 11 : 8) * sc);
           if (isModRoom && root.B2eModularRoom.getKitImage) {
-            const mkKey = c.kind === CRATE_GOLD ? "prop-salvage-crate" : "prop-fuel-drum";
+            const mkKey = isGold ? "prop-salvage-crate" : "prop-fuel-drum";
             const mkKit = (A._b2eModularRoomActive && A._b2eModularRoomActive.kitId) || "f1-courtyard";
             const mkImg = root.B2eModularRoom.getKitImage(mkKit, mkKey);
             if (mkImg) {
-              A.ctx.save();
-              A.ctx.fillStyle = "rgba(8,10,16,0.42)";
-              A.ctx.beginPath(); A.ctx.ellipse(cx, cy + 12 * sc, s * 0.42, 9 * sc, 0, 0, Math.PI * 2); A.ctx.fill();
-              const fastB = c.kind !== CRATE_GOLD && c.fuseT > 0 && Math.sin(g.time * (c.fuseT < 0.6 ? 34 : 16)) > 0.25;
-              if (c.hitFlash > 0 || fastB) A.ctx.filter = "brightness(2.2)";
+              ctx.save();
+              ctx.fillStyle = "rgba(8,10,16,0.44)";
+              ctx.beginPath(); ctx.ellipse(cx, cy + 12 * sc, s * 0.44, 9 * sc, 0, 0, Math.PI * 2); ctx.fill();
+              const fastB = isArmed && Math.sin(g.time * (c.fuseT < 0.6 ? 34 : 16)) > 0.25;
+              ctx.shadowColor = rimColor; ctx.shadowBlur = rimBlur; ctx.shadowOffsetY = -1 * sc;
+              if (c.hitFlash > 0 || fastB) ctx.filter = "brightness(2.2)";
               const ma = (mkImg.naturalHeight || 1) / Math.max(1, mkImg.naturalWidth || 1);
-              const mdw = c.kind === CRATE_GOLD ? s * 1.15 : s * 0.78;
+              const mdw = isGold ? s * 1.15 : s * 0.78;
               const mdh = mdw * ma;
-              A.ctx.drawImage(mkImg, cx - mdw * 0.5, cy - mdh * 0.80, mdw, mdh);
-              if (c.kind !== CRATE_GOLD && c.fuseT > 0) {
-                A.ctx.filter = "none"; A.ctx.font = `900 ${Math.max(11, Math.round(14 * sc))}px ui-sans-serif, system-ui, sans-serif`;
-                A.ctx.textAlign = "center"; A.ctx.fillStyle = c.fuseT < 0.6 ? "#fecaca" : "#fde047";
-                A.ctx.fillText(c.fuseT.toFixed(1) + "s", cx, cy - s * 0.92);
+              ctx.drawImage(mkImg, cx - mdw * 0.5, cy - mdh * 0.80, mdw, mdh);
+              ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+              if (isArmed) {
+                ctx.filter = "none"; ctx.font = `900 ${Math.max(11, Math.round(14 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+                ctx.textAlign = "center"; ctx.fillStyle = c.fuseT < 0.6 ? "#fecaca" : "#fde047";
+                ctx.fillText(c.fuseT.toFixed(1) + "s", cx, cy - s * 0.92);
               }
-              A.ctx.restore();
+              ctx.restore();
+              drawDiegeticSpark();
               return;
             }
           }
-          if (c.kind === CRATE_GOLD && A.worldBookProps && A.worldBookProps.drawBookSalvageCrate) {
-            A.worldBookProps.drawBookSalvageCrate(A.ctx, cx, cy, s, sc, pack, c.hitFlash, biome && biome.crateTag);
+          if (isGold && A.worldBookProps && A.worldBookProps.drawBookSalvageCrate) {
+            ctx.save();
+            ctx.shadowColor = rimColor; ctx.shadowBlur = rimBlur; ctx.shadowOffsetY = -1 * sc;
+            A.worldBookProps.drawBookSalvageCrate(ctx, cx, cy, s, sc, pack, c.hitFlash, biome && biome.crateTag);
+            ctx.restore();
+            drawDiegeticSpark();
             return;
           }
-          const sp = A.sprites.get(c.kind === CRATE_GOLD ? "prop-crate" : "prop-oil-drum");
-          A.ctx.save();
-          A.ctx.fillStyle = "rgba(8,10,16,0.38)";
-          A.ctx.beginPath(); A.ctx.ellipse(cx, cy + 14 * sc, s * 0.42, 8 * sc, 0, 0, Math.PI * 2); A.ctx.fill();
-          const fastBlink = c.kind !== CRATE_GOLD && c.fuseT > 0 && Math.sin(g.time * (c.fuseT < 0.6 ? 34 : 16)) > 0.25;
-          if (c.hitFlash > 0 || fastBlink) A.ctx.filter = "brightness(2.2)";
+          const sp = A.sprites.get(isGold ? "prop-crate" : "prop-oil-drum");
+          ctx.save();
+          ctx.fillStyle = "rgba(8,10,16,0.40)";
+          ctx.beginPath(); ctx.ellipse(cx, cy + 14 * sc, s * 0.44, 8.5 * sc, 0, 0, Math.PI * 2); ctx.fill();
+          const fastBlink = isArmed && Math.sin(g.time * (c.fuseT < 0.6 ? 34 : 16)) > 0.25;
+          ctx.shadowColor = rimColor; ctx.shadowBlur = rimBlur; ctx.shadowOffsetY = -1 * sc;
+          if (c.hitFlash > 0 || fastBlink) ctx.filter = "brightness(2.2)";
           if (sp) {
             const asp = (sp.naturalHeight || 1) / Math.max(1, sp.naturalWidth || 1);
-            const dw = c.kind === CRATE_GOLD ? s * 1.08 : s * 0.72;
+            const dw = isGold ? s * 1.08 : s * 0.72;
             const dh = dw * asp;
-            A.ctx.drawImage(sp, cx - dw * 0.5, cy - dh * 0.78, dw, dh);
+            ctx.drawImage(sp, cx - dw * 0.5, cy - dh * 0.78, dw, dh);
           } else {
-            A.ctx.fillStyle = c.kind === CRATE_GOLD ? "#a16207" : "#991b1b";
-            A.ctx.fillRect(cx - s * 0.4, cy - s * 0.4, s * 0.8, s * 0.8);
+            ctx.fillStyle = isGold ? "#a16207" : "#991b1b";
+            ctx.fillRect(cx - s * 0.4, cy - s * 0.4, s * 0.8, s * 0.8);
           }
-          if (c.kind !== CRATE_GOLD && c.fuseT > 0) {
-            A.ctx.filter = "none";
-            A.ctx.font = `900 ${Math.max(11, Math.round(14 * sc))}px ui-sans-serif, system-ui, sans-serif`;
-            A.ctx.textAlign = "center";
-            A.ctx.fillStyle = c.fuseT < 0.6 ? "#fecaca" : "#fde047";
-            A.ctx.fillText(c.fuseT.toFixed(1) + "s", cx, cy - s * 0.92);
+          ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+          if (isArmed) {
+            ctx.filter = "none";
+            ctx.font = `900 ${Math.max(11, Math.round(14 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+            ctx.textAlign = "center";
+            ctx.fillStyle = c.fuseT < 0.6 ? "#fecaca" : "#fde047";
+            ctx.fillText(c.fuseT.toFixed(1) + "s", cx, cy - s * 0.92);
           }
-          A.ctx.restore();
+          ctx.restore();
+          drawDiegeticSpark();
         },
       });
     }

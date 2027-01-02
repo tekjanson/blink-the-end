@@ -13,6 +13,12 @@
     function applyStaticStack(e, stacksToAdd, allowDischarge) {
       if (!e || e.hp <= 0 || e.spawnT > 0) return;
       e.shockStacks = Math.min(6, (e.shockStacks || 0) + stacksToAdd);
+      if (allowDischarge) {
+        const surf = typeof ctx.querySurfaceAt === "function" ? ctx.querySurfaceAt(e.x, e.y) : null;
+        if ((e.burnStacks || 0) > 0 || surf === "wet") {
+          evaluateAndApplyChemistry(e, "shock", surf, false);
+        }
+      }
       if (allowDischarge && e.shockStacks >= 3) {
         triggerTeslaChain(e);
       }
@@ -22,6 +28,10 @@
       if (!e || e.hp <= 0 || e.spawnT > 0) return;
       e.burnStacks = Math.min(6, (e.burnStacks || 0) + stacksToAdd);
       e.burnT = 4.5;
+      const surf = typeof ctx.querySurfaceAt === "function" ? ctx.querySurfaceAt(e.x, e.y) : null;
+      if (surf === "oil") {
+        evaluateAndApplyChemistry(e, "burn", "oil", false);
+      }
     }
 
     function triggerTeslaChain(origin) {
@@ -143,6 +153,34 @@
       return true;
     }
 
-    ctx.applyStaticStack = applyStaticStack; ctx.applyBurnStack = applyBurnStack; ctx.triggerTeslaChain = triggerTeslaChain; ctx.triggerAegisThorns = triggerAegisThorns; ctx.triggerSolarFlare = triggerSolarFlare; ctx.triggerRoomTrap = triggerRoomTrap;
+    function evaluateAndApplyChemistry(target, incomingTag, surfaceTag, wallSlam) {
+      const chem = (typeof globalThis !== "undefined" && globalThis.B2eCombatChemistry) ? globalThis.B2eCombatChemistry : null;
+      if (!chem || typeof chem.evaluateChemistry !== "function" || !target || target.hp <= 0) return null;
+      if ((target._chemAt || 0) > (g.time || 0) - 0.65) return null;
+      const tags = [];
+      if ((target.shockStacks || 0) > 0) tags.push("shock");
+      if ((target.burnStacks || 0) > 0) tags.push("burn");
+      if ((target.slowT || 0) > 0) tags.push("frost");
+      if ((target.exposedT || 0) > 0) tags.push("exposed");
+      const rx = chem.evaluateChemistry({ targetTags: tags, incomingTag, surfaceTag, wallSlam });
+      if (!rx || !rx.triggered) return rx;
+      target._chemAt = g.time || 0;
+      const baseDmg = Math.max(18, Math.round(28 * (1 + (g.floorNum - 1) * 0.22) * (rx.dmgMult || 1.4)));
+      ctx.spawnRing(target.x, target.y, rx.aoeRadius || 160, rx.color || "#38bdf8", 0.38);
+      ctx.spawnText(target.x, target.y - (target.radius || 28) - 42, rx.label + " " + baseDmg, rx.color || "#facc15");
+      if (typeof ctx.onChemistryReaction === "function") ctx.onChemistryReaction(rx, target);
+      for (const o of g.enemies.slice()) {
+        if (!o || o.hp <= 0 || o.spawnT > 0) continue;
+        if (Math.hypot(o.x - target.x, o.y - target.y) <= (rx.aoeRadius || 160) + (o.radius || 24)) {
+          if (rx.stunSec > 0 && ctx.applyEnemyStun) ctx.applyEnemyStun(o, rx.stunSec);
+          if (rx.extraStatus === "exposed") o.exposedT = Math.max(o.exposedT || 0, 3.5);
+          if (rx.extraStatus === "burn") applyBurnStack(o, 1);
+          ctx.damageEnemy(o, o === target ? baseDmg : Math.round(baseDmg * 0.55), rx.knockback || 180, Math.atan2(o.y - target.y, o.x - target.x), rx.id, false, target.x, target.y, false, false);
+        }
+      }
+      return rx;
+    }
+
+    ctx.applyStaticStack = applyStaticStack; ctx.applyBurnStack = applyBurnStack; ctx.triggerTeslaChain = triggerTeslaChain; ctx.triggerAegisThorns = triggerAegisThorns; ctx.triggerSolarFlare = triggerSolarFlare; ctx.triggerRoomTrap = triggerRoomTrap; ctx.evaluateAndApplyChemistry = evaluateAndApplyChemistry;
   };
 });

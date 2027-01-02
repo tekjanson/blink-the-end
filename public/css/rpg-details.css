@@ -32,8 +32,9 @@
 }
 
 .bb-pillar-card {
-  background: rgba(15, 23, 42, 0.94);
-  border: 1.5px solid rgba(100, 116, 139, 0.65);
+  background: linear-gradient(160deg, rgba(22, 29, 44, 0.94), rgba(13, 18, 29, 0.96));
+  border: 1.5px solid rgba(208, 168, 92, 0.48);
+  border-radius: 8px;
   padding: 5px 7px;
   display: flex;
   flex-direction: column;
@@ -41,10 +42,10 @@
   min-width: 0;
 }
 
-.bb-pillar-0 { border-color: rgba(239, 68, 68, 0.85); }
-.bb-pillar-1 { border-color: rgba(52, 211, 153, 0.85); }
-.bb-pillar-2 { border-color: rgba(56, 189, 248, 0.85); }
-.bb-pillar-3 { border-color: rgba(250, 204, 21, 0.85); }
+.bb-pillar-0 { border-color: rgba(220, 38, 38, 0.78); }
+.bb-pillar-1 { border-color: rgba(52, 211, 153, 0.72); }
+.bb-pillar-2 { border-color: rgba(125, 211, 252, 0.72); }
+.bb-pillar-3 { border-color: rgba(212, 169, 90, 0.85); }
 
 .bb-pillar-head {
   display: flex;
@@ -52,13 +53,13 @@
   justify-content: space-between;
   font-size: 0.66rem;
   font-weight: 800;
-  color: #cbd5e1;
+  color: #c8bca4;
 }
 
 .bb-pillar-val {
   font-size: 0.82rem;
   font-weight: 900;
-  color: #f8fafc;
+  color: #f3ead8;
   line-height: 1.18;
   white-space: normal;
   overflow-wrap: break-word;
@@ -66,7 +67,7 @@
 
 .bb-pillar-sub {
   font-size: 0.61rem;
-  color: #94a3b8;
+  color: #b7ab95;
   line-height: 1.2;
   white-space: normal;
   overflow-wrap: break-word;
@@ -74,11 +75,12 @@
 
 .bb-trait-bar {
   padding: 5px 8px;
-  background: rgba(14, 48, 74, 0.72);
-  border: 1.5px solid #38bdf8;
+  background: rgba(24, 30, 46, 0.84);
+  border: 1.5px solid rgba(208, 168, 92, 0.62);
+  border-radius: 7px;
   font-size: 0.72rem;
   font-weight: 700;
-  color: #e0f2fe;
+  color: #fef3c7;
 }
 
 .bb-glossary-bar {
@@ -429,16 +431,158 @@
   line-height: 1.25;
 }
 
-/* Uncaged painterly Title Screen: let title-hero.jpg shine through soft glassmorphic scrims */
+/* Uncaged painterly Title Screen: let title-hero.jpg shine through soft Boston Brass glass scrims */
 .bb-title-screen .bb-title-bg {
-  opacity: 0.82;
-  filter: saturate(1.06) brightness(0.88);
+  opacity: 0.92;
+  filter: saturate(1.06) brightness(0.92);
 }
 
 .bb-title-screen .bb-panel {
-  background: rgba(10, 14, 22, 0.68);
-  border-color: rgba(212, 175, 115, 0.55);
-  backdrop-filter: blur(4px);
+  background: radial-gradient(circle at 20% 10%, rgba(208, 168, 92, 0.13), rgba(14, 19, 31, 0.82) 58%);
+  border-color: rgba(208, 168, 92, 0.64);
+  backdrop-filter: blur(7px);
+}
+
+/* Row 150 + Row 160: Crisp Inline SVG Shop Tonics & Cohesive Boston Brass Modal Reskin */
+.bb-shop-svg-badge {
+  width: clamp(68px, 11vh, 96px);
+  height: clamp(68px, 11vh, 96px);
+  border-radius: 14px;
+  border: 1.5px solid rgba(208, 168, 92, 0.62);
+  background: radial-gradient(circle at 50% 42%, rgba(208, 168, 92, 0.18), rgba(11, 15, 24, 0.94) 72%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(3, 6, 14, 0.55), inset 0 1px 0 rgba(254, 243, 199, 0.16);
+}
+
+.bb-shop-tonic-svg {
+  width: 76%;
+  height: 76%;
+  display: block;
+}
+
+.bb-shop-card {
+  background: radial-gradient(circle at 50% 12%, rgba(208, 168, 92, 0.12), rgba(15, 20, 32, 0.94) 60%);
+  border: 1.5px solid rgba(208, 168, 92, 0.56);
+  border-radius: 12px;
+  color: #f3ead8;
+  box-shadow: 0 12px 28px rgba(3, 6, 14, 0.52), inset 0 1px 0 rgba(243, 234, 216, 0.12);
+}
+
+.bb-shop-card.bb-shop-sel {
+  background: radial-gradient(circle at 50% 14%, rgba(226, 190, 116, 0.24), rgba(34, 28, 18, 0.97) 68%);
+  border: 2.5px solid #e2be74;
+  box-shadow: 0 0 22px rgba(212, 169, 90, 0.34), inset 0 1px 0 rgba(254, 243, 199, 0.24);
+}
+
+.bb-shop-name {
+  font-family: "Georgia", "Palatino Linotype", "Book Antiqua", serif;
+  color: #fef3c7;
+}
+
+.bb-shop-price {
+  color: #e2be74;
+}
+
+.bb-shop-close {
+  background: linear-gradient(165deg, rgba(28, 35, 52, 0.95), rgba(14, 19, 31, 0.97));
+  border: 1.5px solid rgba(208, 168, 92, 0.68);
+  border-radius: 9px;
+  color: #fef3c7;
+  box-shadow: 0 8px 20px rgba(3, 6, 14, 0.45), inset 0 1px 0 rgba(243, 234, 216, 0.12);
+}
+
+.bb-shop-close.bb-shop-sel {
+  background: linear-gradient(165deg, #ecc97e, #c4923e);
+  border-color: #fef3c7;
+  color: #111521;
+  border-width: 2px;
+}
+
+.bb-tech-col,
+.bb-tech-metrics,
+.bb-hybrid-chip {
+  background: radial-gradient(circle at 20% 8%, rgba(208, 168, 92, 0.09), rgba(15, 20, 32, 0.94) 60%);
+  border: 1.5px solid rgba(208, 168, 92, 0.52);
+  border-radius: 10px;
+  color: #f3ead8;
+}
+
+.bb-tech-col-title,
+.bb-ctrl-title,
+.bb-codex-title,
+.bb-fb-title,
+.bb-prof-title,
+.bb-cs-title,
+.bb-journal-title,
+.bb-lore-detail-title,
+.bb-book-chapter-title {
+  font-family: "Georgia", "Palatino Linotype", "Book Antiqua", serif;
+  color: #fef3c7;
+}
+
+.bb-tech-node {
+  background: linear-gradient(160deg, rgba(22, 29, 44, 0.94), rgba(12, 17, 28, 0.96));
+  border: 1.5px solid rgba(208, 168, 92, 0.36);
+  border-radius: 8px;
+  color: #e6dcc8;
+}
+
+.bb-tech-node.bb-tech-avail {
+  border-color: #e2be74;
+  color: #fef3c7;
+}
+
+.bb-card-tile {
+  background: radial-gradient(circle at 50% 10%, rgba(208, 168, 92, 0.10), rgba(15, 20, 32, 0.95) 62%);
+  border: 1.5px solid rgba(208, 168, 92, 0.48);
+  border-radius: 9px;
+  color: #f3ead8;
+}
+
+.bb-card-tile.bb-card-sel {
+  border-color: #e2be74;
+  box-shadow: 0 0 14px rgba(212, 169, 90, 0.36);
+}
+
+.bb-preset-tab {
+  background: rgba(18, 24, 38, 0.94);
+  border: 1.5px solid rgba(208, 168, 92, 0.42);
+  border-radius: 7px;
+  color: #e2d8c5;
+}
+
+.bb-preset-tab.bb-preset-active {
+  background: linear-gradient(165deg, #ecc97e, #c4923e);
+  border-color: #fef3c7;
+  color: #111521;
+}
+
+.bb-cs-dialogue,
+.bb-journal-card,
+.bb-codex-panel,
+.bb-fb-panel,
+.bb-prof-panel,
+.bb-pause-panel {
+  background: radial-gradient(circle at 16% 10%, rgba(208, 168, 92, 0.12), rgba(14, 19, 31, 0.95) 56%);
+  border: 1.5px solid rgba(208, 168, 92, 0.64);
+  border-radius: 12px;
+  color: #f3ead8;
+  box-shadow: 0 20px 52px rgba(2, 5, 12, 0.68), inset 0 1px 0 rgba(254, 243, 199, 0.12);
+}
+
+.bb-cs-speaker {
+  border-color: rgba(208, 168, 92, 0.68);
+  background: rgba(34, 28, 18, 0.92);
+  color: #fef3c7;
+}
+
+.bb-mini-btn.bb-mini-gold {
+  background: linear-gradient(165deg, #ecc97e, #c4923e);
+  border-color: #fef3c7;
+  color: #111521;
+  font-weight: 900;
 }
 
 

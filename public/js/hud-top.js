@@ -84,11 +84,20 @@
       }
     }
     if (g.qte.active) {
-      A.drawRingOn(A.ctx, pex, pey, 68 * sc, "#facc15", 0.95, 7 * sc);
-      const qtxt = g.qte.btn === 0 ? "[A] PARRY!" : (g.qte.btn === 1 ? "[B] JUMP!" : "[LB] BLINK!");
-      A.ctx.fillStyle = "rgba(8,12,24,0.95)"; A.ctx.fillRect(pex - 115 * sc, pey - 122 * sc, 230 * sc, 46 * sc);
-      A.ctx.strokeStyle = "#facc15"; A.ctx.lineWidth = 3; A.ctx.strokeRect(pex - 115 * sc, pey - 122 * sc, 230 * sc, 46 * sc);
-      A.ctx.fillStyle = "#facc15"; A.ctx.font = `700 ${L.fSm}px ui-sans-serif, system-ui, sans-serif`; A.ctx.fillText(qtxt, pex, pey - 99 * sc);
+      A.drawRingOn(A.ctx, pex, pey, 68 * sc, "#e2be74", 0.95, 7 * sc);
+      const qPad = Boolean(A.padDirectConnected);
+      const qTouch = Boolean(A.isTouchUiActive && A.isTouchUiActive());
+      const qtxt = g.qte.btn === 0
+        ? (qTouch ? "TAP HIT: PARRY!" : (qPad ? "[A] PARRY!" : "[F / E] PARRY!"))
+        : (g.qte.btn === 1
+          ? (qTouch ? "TAP JUMP!" : (qPad ? "[B] JUMP!" : "[SPACE] JUMP!"))
+          : (qTouch ? "TAP BLINK!" : (qPad ? "[LB] BLINK!" : "[SHIFT] BLINK!")));
+      A.ctx.font = `700 ${L.fSm}px ui-sans-serif, system-ui, sans-serif`;
+      const qW = Math.max(190 * sc, A.ctx.measureText(qtxt).width + 34 * sc);
+      const qH = 44 * sc;
+      A.ctx.fillStyle = "rgba(11,15,24,0.94)"; A.ctx.fillRect(pex - qW * 0.5, pey - 122 * sc, qW, qH);
+      A.ctx.strokeStyle = "#d4a95a"; A.ctx.lineWidth = 2.5; A.ctx.strokeRect(pex - qW * 0.5, pey - 122 * sc, qW, qH);
+      A.ctx.fillStyle = "#fef3c7"; A.ctx.fillText(qtxt, pex, pey - 100 * sc);
     }
     for (const r of g.rings) {
       const [rxP, ryP] = r.z > 0 ? P3(r.x, r.y, r.z) : [WX(r.x), WY(r.y)];
@@ -135,15 +144,26 @@
     }
     A.ctx.globalAlpha = 1; A.ctx.font = `800 ${Math.round(L.fXs * 1.28)}px ui-sans-serif, system-ui, sans-serif`;
     A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle";
+    const hasBottomDialogue = Boolean(
+      g.bostonDialog || g.prologueDialog || g.dialog || g.bossBanter ||
+      (g.activeVignetteBark && g.activeVignetteBark.timer > 0)
+    );
+    const lbBottomH = (dirSnap && (dirSnap.letterbox || 0) > 0.02) ? Math.round(H * 0.11 * dirSnap.letterbox) : 0;
+    const textBottomLimit = hasBottomDialogue
+      ? Math.min(wy0 + vh - 138, H - 144 - lbBottomH)
+      : Math.min(wy0 + vh - 86, H - 86 - lbBottomH);
     const placedTexts = [];
     for (const ft of g.texts) {
       const [ftxRaw, ftyRaw] = ft.z > 0 ? P3(ft.x, ft.y, ft.z) : [WX(ft.x), WY(ft.y)];
+      const isDiscovery = String(ft.text || "").indexOf("DISCOVERED") >= 0;
       const ftx = Math.max(padL + 64, Math.min(W - padR - 64, ftxRaw));
-      let fty = Math.max(wy0 + 30, Math.min(wy0 + vh - 74, H - 74, ftyRaw));
+      const desiredY = isDiscovery ? (ftyRaw - 26 * sc) : ftyRaw;
+      const maxTextY = isDiscovery ? Math.min(textBottomLimit - 18, H - 148) : textBottomLimit;
+      let fty = Math.max(wy0 + 34, Math.min(maxTextY, desiredY));
       for (let pi = 0; pi < placedTexts.length; pi += 1) {
         const pt = placedTexts[pi];
         if (Math.abs(ftx - pt.x) < 160 && Math.abs(fty - pt.y) < 22) {
-          fty = Math.max(wy0 + 30, pt.y - 24);
+          fty = Math.max(wy0 + 34, pt.y - 24);
         }
       }
       placedTexts.push({ x: ftx, y: fty });
@@ -156,12 +176,19 @@
     const prompt = A.engine.interactPrompt();
     if (prompt) {
       const dispPrompt = A.formatInteractText(prompt.text);
-      const [pxp, pyp] = P3(prompt.x, prompt.y, prompt.z + 92);
-      const pw = Math.max(140 * sc, (dispPrompt.length * 8.2 + 24) * sc), ph = 28 * sc;
-      A.ctx.fillStyle = "rgba(15,12,36,0.92)"; A.ctx.fillRect(pxp - pw * 0.5, pyp - ph * 0.5, pw, ph);
-      A.ctx.strokeStyle = "#fde047"; A.ctx.lineWidth = 2; A.ctx.strokeRect(pxp - pw * 0.5, pyp - ph * 0.5, pw, ph);
-      A.ctx.fillStyle = "#fef08a"; A.ctx.font = `800 ${Math.max(10, Math.round(L.fXs * 1.1))}px ui-sans-serif, system-ui, sans-serif`;
-      A.ctx.fillText(dispPrompt, pxp, pyp + 1);
+      const [pxpRaw, pypRaw] = P3(prompt.x, prompt.y, prompt.z + 92);
+      const pFontPx = Math.max(10.5, Math.round(L.fXs * 1.12));
+      A.ctx.font = `800 ${pFontPx}px ui-sans-serif, system-ui, sans-serif`;
+      const measuredW = Math.ceil(A.ctx.measureText(dispPrompt).width);
+      const pw = Math.max(140 * sc, measuredW + Math.max(28, Math.round(32 * sc)));
+      const ph = Math.max(26, Math.round(28 * sc));
+      const pxp = Math.max(padL + pw * 0.5 + 8, Math.min(W - padR - pw * 0.5 - 8, pxpRaw));
+      const pyp = Math.max(wy0 + ph * 0.5 + 10, Math.min(H - pb - ph * 0.5 - 12, pypRaw));
+      A.ctx.fillStyle = "rgba(14,19,31,0.94)"; A.ctx.fillRect(pxp - pw * 0.5, pyp - ph * 0.5, pw, ph);
+      A.ctx.strokeStyle = "#d4a95a"; A.ctx.lineWidth = 1.8; A.ctx.strokeRect(pxp - pw * 0.5, pyp - ph * 0.5, pw, ph);
+      A.ctx.fillStyle = "#fef3c7";
+      A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle";
+      A.ctx.fillText(dispPrompt, pxp, pyp + 0.5);
     }
     A.ctx.restore(); // End world viewport clip before HUD & Compass
     // Always draw screen-space HUD in clean un-shaken identity DPR transform (never sheared during kill-cam!)
@@ -250,10 +277,10 @@
     };
     const drawGlassPill = (x, y, w, h, border) => {
       rrect(x, y, w, h, Math.min(8, h * 0.34));
-      A.ctx.fillStyle = "rgba(8,12,22,0.58)";
+      A.ctx.fillStyle = "rgba(13,18,30,0.78)";
       A.ctx.fill();
-      A.ctx.strokeStyle = border || "rgba(148,163,184,0.32)";
-      A.ctx.lineWidth = 1.0;
+      A.ctx.strokeStyle = border || "rgba(208,168,92,0.56)";
+      A.ctx.lineWidth = 1.2;
       A.ctx.stroke();
     };
     const bar = (x, y, w, h, frac, col) => {
@@ -309,14 +336,22 @@
     A.ctx.fillStyle = hasPts ? "#6ee7b7" : "#fef08a";
     A.ctx.fillText(rTxt, rightX + 16, rightY + rightH * 0.52);
 
+    // Sync body.bb-touch-active cleanly for mobile CSS docking rules (toasts, topbar)
+    const touchUiOn = Boolean(A.isTouchUiActive && A.isTouchUiActive());
+    if (typeof document !== "undefined" && document.body && A._lastTouchBodyCls !== touchUiOn) {
+      A._lastTouchBodyCls = touchUiOn;
+      document.body.classList.toggle("bb-touch-active", touchUiOn);
+    }
+    const mobFlaskEl = (typeof document !== "undefined" && document.getElementById) ? document.getElementById("btnMobFlask") : null;
+    const mobFlaskVisible = Boolean(mobFlaskEl && !mobFlaskEl.classList.contains("hidden"));
     // Row 57: Inline Salvage Flask pill inside the single top HUD band (skip when touch bar already shows flask!)
-    const touchHasFlask = Boolean(A.isTouchUiActive && A.isTouchUiActive());
+    const touchHasFlask = touchUiOn || mobFlaskVisible;
     const flaskActive = !touchHasFlask && g.phase === "playing" && ((g.flaskCharges || 0) > 0 || (g.flaskCharge || 0) > 0);
     let showInlineFlask = false;
     let centerStart = padL + leftW;
     if (flaskActive) {
       const fc = g.flaskCharges || 0;
-      const flLbl = showDesktopKeys && fc > 0 ? ("FLASK " + String(fc) + " [R]") : (W >= 780 ? ("FLASK " + String(fc)) : ("⚗" + String(fc)));
+      const flLbl = showDesktopKeys && fc > 0 ? ("FLASK " + String(fc) + " [R]") : (W >= 780 ? ("FLASK " + String(fc)) : ("FLK " + String(fc)));
       const flFont = `800 ${Math.max(8, Math.min(9.5, Math.round(leftH * 0.27)))}px ui-sans-serif, system-ui, sans-serif`;
       A.ctx.font = flFont;
       const flLblW = Math.ceil(tw(flLbl));
@@ -327,11 +362,11 @@
         const flY = rightY;
         const flH = rightH;
         const fFill = fc >= (g.flaskMaxCharges || 2) ? 1 : ((g.flaskCharge || 0) / 100);
-        drawGlassPill(flX, flY, flW, flH, fc > 0 ? "rgba(52,211,153,0.78)" : "rgba(148,163,184,0.38)");
+        drawGlassPill(flX, flY, flW, flH, fc > 0 ? "rgba(52,211,153,0.78)" : "rgba(208,168,92,0.45)");
         bar(flX + flLblW + 10, flY + flH * 0.5 - 2.5, Math.max(18, flW - flLblW - 16), 5, fFill, fc > 0 ? "#34d399" : "#6ee7b7");
         A.ctx.textAlign = "left"; A.ctx.textBaseline = "middle";
         A.ctx.font = flFont;
-        A.ctx.fillStyle = fc > 0 ? "#6ee7b7" : "#cbd5e1";
+        A.ctx.fillStyle = fc > 0 ? "#6ee7b7" : "#f3ead8";
         A.ctx.fillText(flLbl, flX + 6, flY + flH * 0.52);
         centerStart = flX + flW;
       }
@@ -381,10 +416,12 @@
     const armW = armTag ? (tw(armTag) + 5) : 0;
     const hpBarH = Math.max(8, Math.round(leftH * 0.30));
     const hpBarX = lx0 + hpLblW;
-    const hpBarW = Math.max(36, lxR - hpBarX - armW);
-    bar(hpBarX, row1Y - hpBarH * 0.5, hpBarW, hpBarH, hpFrac, hpFrac < 0.3 ? "#f43f5e" : "#ef4444");
-    A.ctx.textAlign = "center"; A.ctx.fillStyle = "#ffffff"; A.ctx.font = tagFont;
-    A.ctx.fillText(`${dispHp}/${Math.round(g.maxHp)}`, hpBarX + hpBarW * 0.5, row1Y + 0.5);
+    const hpBarW = Math.max(26, lxR - hpBarX - armW);
+    bar(hpBarX, row1Y - hpBarH * 0.5, hpBarW, hpBarH, hpFrac, hpFrac < 0.3 ? "#f43f5e" : "#dc2626");
+    A.ctx.textAlign = "center"; A.ctx.fillStyle = "#fef3c7"; A.ctx.font = tagFont;
+    const hpFullTxt = `${dispHp}/${Math.round(g.maxHp)}`;
+    const hpTxt = tw(hpFullTxt) <= hpBarW - 4 ? hpFullTxt : String(dispHp);
+    A.ctx.fillText(hpTxt, hpBarX + hpBarW * 0.5, row1Y + 0.5);
     if (armTag) {
       A.ctx.textAlign = "right"; A.ctx.fillStyle = "#7dd3fc";
       A.ctx.fillText(armTag, lxR, row1Y + 0.5);
@@ -392,16 +429,20 @@
     // Micro amber runner XP sliver along bottom inner edge of the left vitals glass pill
     const hMaxLv = A.content.MAX_HERO_LVL || 15;
     const hXpFrac = (g.heroLvl || 1) >= hMaxLv ? 1 : Math.max(0, Math.min(1, (g.heroXp || 0) / Math.max(1, g.heroXpNext || 100)));
-    bar(padL + 6, hudTopY + leftH - 2.6, leftW - 12, 1.8, hXpFrac, "#facc15");
+    bar(padL + 6, hudTopY + leftH - 2.6, leftW - 12, 1.8, hXpFrac, "#d4a95a");
 
     // Row 2: Clean Weapon Combo Pips + Blade LV/XP OR Blink Charge Dots + RECHARGE | XP
     const cLit = (g.slashComboT || 0) > 0 ? ((g.slashCombo || 0) + 1) : 0;
     const flowOn = g.flowStacks >= 2;
     A.ctx.textAlign = "left"; A.ctx.font = smFont; A.ctx.fillStyle = bladeCol;
-    const bLbl = fit(["BLADE", "BLD"], leftW * 0.20);
+    const bLbl = fit(["BLADE", "BLD"], Math.min(leftW * 0.24, 46));
+    const bLblW = Math.ceil(tw(bLbl));
     A.ctx.fillText(bLbl, lx0, row2Y);
-    const pipW = Math.max(5, Math.round(smFs * 0.72)), pipH = Math.max(4, Math.round(smFs * 0.52)), pipGap = 2.5;
-    let curX = lx0 + tw(bLbl) + 4;
+    const narrowPill = leftW <= 185 || W <= 420;
+    const pipW = Math.max(4, Math.round(smFs * (narrowPill ? 0.58 : 0.72)));
+    const pipH = Math.max(3.5, Math.round(smFs * 0.50));
+    const pipGap = narrowPill ? 2 : 2.5;
+    let curX = lx0 + bLblW + (narrowPill ? 3 : 4);
     for (let cp = 0; cp < 3; cp += 1) {
       const lit = cp < cLit;
       const ppx = curX + cp * (pipW + pipGap), ppy = row2Y - pipH * 0.5;
@@ -410,31 +451,36 @@
       A.ctx.strokeStyle = lit ? "#fef9c3" : "rgba(148,163,184,0.62)";
       A.ctx.lineWidth = 0.8; A.ctx.strokeRect(ppx, ppy, pipW, pipH);
     }
-    curX += 3 * (pipW + pipGap) + 5;
+    curX += 3 * (pipW + pipGap) + (narrowPill ? 4 : 5);
     if (!blinkUnlocked) {
       const bLv = g.bladeLvl || 1;
       const maxBLv = A.content.MAX_BLADE_LVL || 10;
       const bXpFrac = bLv >= maxBLv ? 1 : Math.max(0, Math.min(1, (g.bladeXp || 0) / Math.max(1, g.bladeXpNext || 60)));
-      const lvTxt = leftW >= 240 ? `BLADE L${bLv}` : `BLD L${bLv}`;
       A.ctx.textAlign = "right"; A.ctx.font = tagFont; A.ctx.fillStyle = "#fde68a";
+      const lvTxt = fit(leftW >= 240 ? [`LV ${bLv}`, `L${bLv}`] : [`L${bLv}`], Math.max(20, lxR - curX - 6));
+      const lvTxtW = Math.ceil(tw(lvTxt));
       A.ctx.fillText(lvTxt, lxR, row2Y);
-      const xpW = Math.max(16, lxR - tw(lvTxt) - 4 - curX);
-      bar(curX, row2Y - 2.2, xpW, 4.4, bXpFrac, "#f97316");
+      const xpW = Math.floor(lxR - lvTxtW - 5 - curX);
+      if (xpW >= 12) bar(curX, row2Y - 2.2, xpW, 4.4, bXpFrac, "#d97706");
     } else {
-      const dotR = 2.8, dotStep = dotR * 2 + 2.2;
-      const maxDots = Math.min(g.blinkMaxCharges, 5);
-      for (let p = 0; p < maxDots; p += 1) {
-        A.drawDiscOn(A.ctx, curX + dotR + p * dotStep, row2Y, dotR, p < g.blinkCharges ? EVO_COLORS[0] : "#334155", 1);
-      }
-      curX += maxDots * dotStep + 4;
-      const rMax = A.engine.getBlinkRechargeDur();
-      const rFrac = g.blinkCharges >= g.blinkMaxCharges ? 1 : (g.earnedBlink ? 0 : Math.max(0, 1 - g.blinkRechargeT / Math.max(0.01, rMax)));
       const rightMeta = flowOn ? `FLOW x${g.flowStacks}` : `BLK L${g.blinkLvl}`;
       A.ctx.textAlign = "right"; A.ctx.font = tagFont;
       A.ctx.fillStyle = flowOn ? "#34d399" : "#7dd3fc";
+      const metaW = Math.ceil(tw(rightMeta));
       A.ctx.fillText(rightMeta, lxR, row2Y);
-      const rW = lxR - tw(rightMeta) - 4 - curX;
-      if (rW >= 16) bar(curX, row2Y - 2.2, rW, 4.4, rFrac, rW > 42 && g.blinkCharges < g.blinkMaxCharges ? "#38bdf8" : EVO_COLORS[0]);
+      const maxDots = Math.min(g.blinkMaxCharges, 5);
+      const dotR = narrowPill ? 2.2 : 2.8;
+      const dotStep = dotR * 2 + (narrowPill ? 1.6 : 2.2);
+      const availForDots = lxR - metaW - 6 - curX;
+      const fitDots = Math.max(1, Math.min(maxDots, Math.floor((availForDots + 2) / dotStep)));
+      for (let p = 0; p < fitDots; p += 1) {
+        A.drawDiscOn(A.ctx, curX + dotR + p * dotStep, row2Y, dotR, p < g.blinkCharges ? EVO_COLORS[0] : "#334155", 1);
+      }
+      curX += fitDots * dotStep + 4;
+      const rMax = A.engine.getBlinkRechargeDur();
+      const rFrac = g.blinkCharges >= g.blinkMaxCharges ? 1 : (g.earnedBlink ? 0 : Math.max(0, 1 - g.blinkRechargeT / Math.max(0.01, rMax)));
+      const rW = Math.floor(lxR - metaW - 5 - curX);
+      if (rW >= 14) bar(curX, row2Y - 2.2, rW, 4.4, rFrac, rW > 42 && g.blinkCharges < g.blinkMaxCharges ? "#38bdf8" : EVO_COLORS[0]);
       // Subtle caption token for recharge strip audit parity when wide enough
       if (rW >= 72 && g.blinkCharges < g.blinkMaxCharges) {
         A.ctx.textAlign = "center"; A.ctx.fillStyle = "#e0f2fe";
@@ -442,22 +488,22 @@
       }
     }
     A.ctx.restore();
-    // Row 57: Ultra-narrow fallback only when inline pill didn't fit & touch topbar isn't showing flask
-    const touchShowsFlask = A.isTouchUiActive && A.isTouchUiActive();
-    if (flaskActive && !showInlineFlask && !touchShowsFlask) {
-      const fW = 34, fH = 13, fX = padL + leftW - fW - 4, fY = hudTopY + leftH - fH - 2;
+    // Row 57 & Row 149: Ultra-narrow fallback only when inline pill didn't fit & touch topbar isn't showing flask.
+    // Dock cleanly BELOW the left vitals pill so it NEVER collides with BLD L1 on 393x852 portrait!
+    if (flaskActive && !showInlineFlask && !touchHasFlask) {
+      const fW = 46, fH = 15, fX = padL, fY = hudTopY + leftH + 4;
       const fc = g.flaskCharges || 0;
       A.ctx.save();
-      rrect(fX, fY, fW, fH, 4);
-      A.ctx.fillStyle = "rgba(8,12,22,0.88)";
+      rrect(fX, fY, fW, fH, 5);
+      A.ctx.fillStyle = "rgba(13,18,30,0.90)";
       A.ctx.fill();
-      A.ctx.strokeStyle = fc > 0 ? "rgba(52,211,153,0.85)" : "rgba(148,163,184,0.45)";
+      A.ctx.strokeStyle = fc > 0 ? "rgba(52,211,153,0.85)" : "rgba(208,168,92,0.52)";
       A.ctx.lineWidth = 1;
       A.ctx.stroke();
       A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle";
       A.ctx.font = `800 8.5px ui-sans-serif, system-ui, sans-serif`;
-      A.ctx.fillStyle = fc > 0 ? "#6ee7b7" : "#94a3b8";
-      A.ctx.fillText("⚗" + String(fc), fX + fW * 0.5, fY + fH * 0.52);
+      A.ctx.fillStyle = fc > 0 ? "#6ee7b7" : "#f3ead8";
+      A.ctx.fillText("FLK " + String(fc), fX + fW * 0.5, fY + fH * 0.52);
       A.ctx.restore();
     }
     // Row 54, 63 & 81: diegetic word-wrapped speech bubble for vignette barks & Hero ↔ Boss intro banter
@@ -495,18 +541,20 @@
       if (!lines.length) lines.push("");
       const lineH = 14;
       const bH = 22 + lines.length * lineH + 8;
-      const bMinY = (A.isTouchUiActive && A.isTouchUiActive()) ? (py + leftH + 48) : (py + leftH + 14);
+      const bMinY = touchUiOn ? (py + leftH + 48) : (py + leftH + 14);
+      const lbH = (dirSnap && (dirSnap.letterbox || 0) > 0.02) ? Math.round(H * 0.11 * dirSnap.letterbox) : 0;
+      const lbTopClear = (lbH > 0 && dirSnap && dirSnap.mode !== "killCam" && (dirSnap.letterbox || 0) > 0.36) ? (lbH + 10) : 0;
       let bX, bY;
       if (anchorMode === "boss") {
         bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, padL + (hudW - bW) * 0.5));
-        bY = Math.max(bMinY + 86, py + L.hudH + Math.max(82, Math.round(88 * sc)));
+        bY = Math.max(bMinY + 86, py + L.hudH + Math.max(82, Math.round(88 * sc)), lbTopClear + 68);
         A._lastBanterBottom = bY + bH;
         A.recordHudRect("bossBanter", bX, bY, bW, bH);
       } else {
         bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, padL + (hudW - bW) * 0.5));
         const glEl = (typeof document !== "undefined" && document.getElementById) ? document.getElementById("groundLootCard") : null;
         const lootLift = (glEl && !glEl.classList.contains("hidden")) ? 84 : 0;
-        const bottomSafe = ((A.isTouchUiActive && A.isTouchUiActive() && L.isPortraitPhone) ? Math.max(pb + 210, H - (wy0 + vh) + 12) : (pb + 18)) + lootLift;
+        const bottomSafe = ((touchUiOn && L.isPortraitPhone) ? Math.max(pb + 210, H - (wy0 + vh) + 12) : (pb + 18)) + lootLift + (lbH > 0 ? (lbH + 12) : 0);
         bY = Math.max(bMinY + (bossRef ? 62 : 0), H - bottomSafe - bH);
         const mmV = A.lastMinimapRect;
         if (mmV && mmV.w > 20 && bX + bW > mmV.x - 8 && bX < mmV.x + mmV.w + 8 && bY + bH > mmV.y - 8 && bY < mmV.y + mmV.h + 8) {

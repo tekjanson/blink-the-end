@@ -316,7 +316,10 @@
         const rows = A.controlsList.querySelectorAll(".bb-ctrl-row-cfg, .bb-ctrl-row-touch");
         for (let i = 0; i < rows.length; i += 1) items.push(rows[i]);
       }
-      if (A.btnControlsClose) items.push(A.btnControlsClose);
+      if (A.btnControlsClose) {
+        A.btnControlsClose.textContent = (A.isTouchUiActive && A.isTouchUiActive()) ? "GOT IT! PLAY" : "GOT IT! PLAY [ESC]";
+        items.push(A.btnControlsClose);
+      }
       return items;
     };
 

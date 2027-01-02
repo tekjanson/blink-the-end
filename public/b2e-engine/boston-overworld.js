@@ -105,6 +105,7 @@
     var ARTHUR_HEIGHT_M = typeof d.ARTHUR_HEIGHT_M === "number" ? d.ARTHUR_HEIGHT_M : 1.80;
     var arch = archetype || "oak_home";
     var meshes = [], decals = [], standees = [], lights = [], groundZones = [];
+    var ramps = [], ledges = [], bounceVents = [], blinkGrates = [];
     var doors = 10;
     var walk = { minX: -16.8, maxX: 16.8, minZ: -4.1, maxZ: 6.4 };
     var title = "OAK STREET HOME";
@@ -120,13 +121,17 @@
         roadTex: "cobble-street", roadCol: [0.36, 0.34, 0.36], walkCol: [0.60, 0.44, 0.36],
       });
       if (hasN) addNorthGateArch(standees, lights, -4.92);
+      meshes.push(
+        makeBox("oak-door-pier", "wall", -10.95, 0.18, -5.05, -7.45, 6.08, -4.84, { textureKey: "plain-brick", color: [0.58, 0.29, 0.23], repeatU: 1.6, repeatV: 2.4, label: "Oak #14 Pier" }),
+        makeBox("oak-door-plinth", "trim", -11.05, 0.18, -4.92, -7.35, 0.34, -4.72, { textureKey: "granite-curb", color: [0.62, 0.60, 0.57], repeatU: 2.0, repeatV: 0.3 })
+      );
       standees.push(
-        { id: "oak-door", key: "front-oak-door", kind: "landmark", label: "Oak St #14", x: -9.2, z: -4.78, height_m: 3.55, aspect: 0.715, projection: "front_0deg", solidW_m: 2.4, solidD_m: 0.6, noShadow: true },
+        { id: "oak-door", key: "front-oak-door", kind: "landmark", label: "Oak St #14", x: -9.2, z: -4.78, height_m: 3.55, aspect: 0.714, projection: "front_0deg", solidW_m: 2.4, solidD_m: 0.6, noShadow: true },
         { id: "oak-pub-e", key: "front-new-england-pub", kind: "landmark", label: "Corner Bakery", x: 9.8, z: -4.82, height_m: 4.55, aspect: 1.207, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
         { id: "oak-tree-w", key: "prop-autumn-maple", kind: "prop", x: -13.6, z: -3.55, height_m: 5.3, aspect: 0.807, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
         { id: "oak-hedge-c", key: "front-park-hedge", kind: "prop", x: -5.4, z: -4.25, height_m: 1.35, aspect: 3.092, projection: "front_0deg", solidW_m: 2.6, solidD_m: 0.55 },
         { id: "oak-tree-e", key: "front-boston-tree", kind: "prop", x: 14.2, z: -3.55, height_m: 5.2, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
-        { id: "cookie-tin", key: "front-cookie-tin", kind: "prop", label: "Cookie Tin 0.4m", x: -8.9, z: -3.45, height_m: 0.42, aspect: 1.662, projection: "front_0deg", solidW_m: 0, solidD_m: 0 },
+        { id: "cookie-tin", key: "front-cookie-tin", kind: "prop", label: "Cookie Tin 0.36m", x: -8.25, z: -4.18, height_m: 0.36, aspect: 1.665, projection: "front_0deg", solidW_m: 0, solidD_m: 0 },
         { id: "home-bench", key: "front-park-bench", kind: "prop", label: "Bench 0.95m", x: 11.4, z: -2.25, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
         { id: "oak-cart", key: "front-flower-cart", kind: "prop", label: "Flower Cart", x: 6.2, z: -3.55, height_m: 1.75, aspect: 1.38, projection: "front_0deg", solidW_m: 1.85, solidD_m: 0.75 },
         { id: "lamp-nw", key: "prop-cobble-gaslamp", kind: "prop", label: "Gaslamp 3.5m", x: -3.6, z: -0.55, height_m: 3.50, aspect: 0.244, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
@@ -239,6 +244,9 @@
         { id: "glamp-3", key: "prop-cobble-gaslamp", kind: "prop", label: "Gaslamp 3.5m", x: 9.8, z: -0.55, height_m: 3.50, aspect: 0.244, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 }
       );
       lights.push({ x: 5.2, y: 3.2, z: -2.1, color: [1.0, 0.80, 0.44], radius: 12.0, intensity: 1.5 }, { x: 5.2, y: 8.6, z: -10.4, color: [0.32, 0.84, 1.0], radius: 18.0, intensity: 1.45 }, { x: 9.8, y: 3.1, z: -0.55, color: [1.0, 0.76, 0.38], radius: 10.0, intensity: 1.1 });
+      ramps.push({ id: "gate-approach-ramp", x0: 1.4, x1: 3.8, z0: 0.6, z1: 3.4, y0: 0, y1: 0.48, dir: "e", textureKey: "granite-curb", label: "Gate Approach" });
+      ledges.push({ id: "gate-approach-deck", x0: 3.8, x1: 7.4, z0: 0.6, z1: 3.4, y: 0.48, textureKey: "limestone-ashlar", label: "Gate Deck" });
+      blinkGrates.push({ id: "gate-grate-w", x0: -2.2, x1: -1.4, z0: 1.2, z1: 4.0, h: 1.8, blinkPassable: true });
       decals.push({ key: "decal-grate", x: 2.2, y: 0.015, z: 1.2, w: 1.9, d: 1.3, alpha: 0.9 });
     } else if (arch === "beacon_hill" || arch === "state_house") {
       var dome = arch === "state_house";
@@ -246,7 +254,7 @@
       doors = dome ? 12 : 6;
       groundZones = [{ x0: -34, x1: 34, z0: -14, z1: 0.2, y: 0.18 }, { x0: -34, x1: 34, z0: 5.4, z1: 12, y: 0.18 }];
       addStreetBase(makeBox, meshes, decals, lights, dome ? {
-        openNorth: hasN, openSouth: hasS,
+        skipNorthWall: true, openSouth: hasS,
         wallTex: "brownstone-carved", wallCol: [0.68, 0.56, 0.46],
         roadTex: "road-asphalt-dashes", roadCol: [0.26, 0.27, 0.30], walkTex: "limestone-ashlar", walkCol: [0.64, 0.60, 0.54],
       } : {
@@ -255,13 +263,18 @@
         roadTex: "cobble-street", roadCol: [0.38, 0.34, 0.36], walkTex: "sidewalk-brick", walkCol: [0.62, 0.38, 0.32],
       });
       if (dome) {
+        meshes.push(
+          makeBox("sh-wing-w", "wall", -34, 0.18, -6.2, -5.2, 5.1, -5.0, { textureKey: "brownstone-carved", color: [0.62, 0.46, 0.38], repeatU: 3.6, repeatV: 0.85, label: "Beacon Wing W" }),
+          makeBox("sh-wing-e", "wall", 5.2, 0.18, -6.2, 34, 5.1, -5.0, { textureKey: "brownstone-carved", color: [0.62, 0.46, 0.38], repeatU: 3.6, repeatV: 0.85, label: "Beacon Wing E" }),
+          makeBox("sh-plaza-apron", "ground", -6.2, -0.20, -6.4, 6.2, 0.185, -4.6, { textureKey: "limestone-ashlar", color: [0.66, 0.62, 0.56], repeatU: 3.2, repeatV: 0.6, sideWalk: true, label: "State House Apron" })
+        );
         standees.push(
-          { id: "state-house-facade", key: "front-state-house-dome", kind: "landmark", label: "State House", x: 0, z: -4.85, height_m: 6.2, aspect: 1.297, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
-          { id: "sh-kiosk", key: "front-beacon-kiosk", kind: "prop", label: "Capitol Bell", x: -9.0, z: -2.75, height_m: 2.35, aspect: 0.74, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.65 },
-          { id: "sh-hedge-w", key: "front-park-hedge", kind: "prop", x: -6.8, z: -3.75, height_m: 1.35, aspect: 3.092, projection: "front_0deg", solidW_m: 3.4, solidD_m: 0.55 },
-          { id: "sh-hedge-e", key: "front-park-hedge", kind: "prop", x: 6.8, z: -3.75, height_m: 1.35, aspect: 3.092, projection: "front_0deg", solidW_m: 3.4, solidD_m: 0.55 },
-          { id: "sh-tree-w", key: "prop-autumn-maple", kind: "prop", x: -12.0, z: -3.45, height_m: 5.4, aspect: 0.807, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
-          { id: "sh-tree-e", key: "front-boston-tree", kind: "prop", x: 12.0, z: -3.45, height_m: 5.3, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 }
+          { id: "state-house-facade", key: "front-state-house-dome", kind: "landmark", label: "Massachusetts State House", x: 0, z: -4.85, height_m: 7.4, aspect: 1.228, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
+          { id: "sh-kiosk", key: "front-beacon-kiosk", kind: "prop", label: "Capitol Bell", x: -9.8, z: -2.75, height_m: 2.35, aspect: 0.74, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.65 },
+          { id: "sh-hedge-w", key: "front-park-hedge", kind: "prop", x: -7.6, z: -3.75, height_m: 1.35, aspect: 3.092, projection: "front_0deg", solidW_m: 3.4, solidD_m: 0.55 },
+          { id: "sh-hedge-e", key: "front-park-hedge", kind: "prop", x: 7.6, z: -3.75, height_m: 1.35, aspect: 3.092, projection: "front_0deg", solidW_m: 3.4, solidD_m: 0.55 },
+          { id: "sh-tree-w", key: "prop-autumn-maple", kind: "prop", x: -12.6, z: -3.45, height_m: 5.4, aspect: 0.807, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 },
+          { id: "sh-tree-e", key: "front-boston-tree", kind: "prop", x: 12.6, z: -3.45, height_m: 5.3, aspect: 0.803, projection: "front_0deg", solidW_m: 0.75, solidD_m: 0.75 }
         );
       } else {
         standees.push(
@@ -403,10 +416,10 @@
     } else if (arch === "esplanade_dock") {
       doors = 14; title = "ESPLANADE TIMBER DOCK";
       walk = { minX: -16.8, maxX: 16.8, minZ: -3.2, maxZ: 5.6 };
+      groundZones = [{ x0: -34, x1: 34, z0: -16.0, z1: -12.0, y: 0.24 }];
       meshes.push(
         makeBox("esp-water", "water", -34, -1.8, -14, 34, -1.30, 14, { textureKey: "river-water", color: [0.14, 0.32, 0.44], repeatU: 12, repeatV: 5, wave: true, label: "Charles River" }),
         makeBox("esp-embankment", "wall", -34, -1.30, -14.2, 34, 0.28, -12.2, { textureKey: "granite-curb", color: [0.40, 0.39, 0.38], repeatU: 16, repeatV: 1 }),
-        makeBox("esp-skyline", "wall", -34, 0.28, -15.6, 34, 2.85, -14.0, { textureKey: "harbor-slate", color: [0.34, 0.36, 0.42], repeatU: 8.5, repeatV: 0.7 }),
         makeBox("esp-pier", "ground", -34, -0.45, -4.0, 34, 0.0, 12.8, { textureKey: "timber-deck", color: [0.68, 0.52, 0.38], repeatU: 10, repeatV: 5.2, label: "Timber Pier" }),
         makeBox("esp-rail-n", "railing", -34, 0.0, -4.15, 34, 0.96, -3.85, { textureKey: "iron-railing", color: [0.22, 0.25, 0.27], repeatU: 26, repeatV: 0.6 }),
         makeBox("esp-piling-w", "pillar", -10.5, -1.7, -4.2, -9.2, -0.45, 6.5, { textureKey: "granite-curb", color: [0.36, 0.30, 0.24], repeatU: 1, repeatV: 1 }),
@@ -414,6 +427,9 @@
         makeBox("esp-curb-south", "trim", -34, 0.0, 5.8, 34, 0.22, 6.25, { textureKey: "granite-curb", color: [0.40, 0.34, 0.28], repeatU: 20, repeatV: 0.4 })
       );
       standees.push(
+        { id: "esp-skyline-c", key: "front-charles-skyline", kind: "landmark", label: "Cambridge Skyline", x: 0, z: -13.6, height_m: 7.8, aspect: 3.015, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
+        { id: "esp-skyline-w", key: "front-charles-skyline", kind: "landmark", label: "Charles Skyline W", x: -22.2, z: -13.8, height_m: 7.2, aspect: 3.015, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true, flipX: true },
+        { id: "esp-skyline-e", key: "front-charles-skyline", kind: "landmark", label: "Charles Skyline E", x: 22.2, z: -13.8, height_m: 7.2, aspect: 3.015, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true, flipX: true },
         { id: "esp-boathouse", key: "front-harbor-boathouse", kind: "landmark", label: "Charles Boathouse", x: 5.8, z: -3.85, height_m: 4.4, aspect: 0.525, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
         { id: "esp-bol-w", key: "front-harbor-bollard", kind: "prop", label: "Bollard", x: -4.0, z: -3.3, height_m: 0.85, aspect: 1.219, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.65 },
         { id: "esp-bol-e", key: "front-harbor-bollard", kind: "prop", label: "Bollard", x: 4.0, z: -3.3, height_m: 0.85, aspect: 1.219, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.65 },
@@ -427,6 +443,8 @@
         { id: "esp-l3", key: "prop-cobble-gaslamp", kind: "prop", x: 11.0, z: -3.25, height_m: 3.5, aspect: 0.244, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 }
       );
       lights.push({ x: -10.8, y: 3.1, z: -3.25, color: [0.74, 0.90, 1.0], radius: 11, intensity: 1.2 }, { x: -8.6, y: 2.5, z: -2.2, color: [1.0, 0.82, 0.46], radius: 8.5, intensity: 1.05 }, { x: 0.2, y: 3.1, z: -3.25, color: [1.0, 0.82, 0.46], radius: 12, intensity: 1.3 }, { x: 11.0, y: 3.1, z: -3.25, color: [0.74, 0.90, 1.0], radius: 11, intensity: 1.15 });
+      ramps.push({ id: "esp-overlook-ramp", x0: -4.2, x1: -1.4, z0: 1.2, z1: 4.0, y0: 0, y1: 0.65, dir: "e", textureKey: "timber-deck", label: "Pier Ramp" });
+      ledges.push({ id: "esp-overlook-deck", x0: -1.4, x1: 3.8, z0: 1.2, z1: 4.0, y: 0.65, textureKey: "timber-deck", label: "River Overlook" });
       decals.push({ key: "decal-leaves", x: -3.5, y: 0.015, z: 1.2, w: 2.3, d: 1.5, alpha: 0.86 });
     } else if (arch === "copley_library") {
       doors = 3; title = "COPLEY LIBRARY PLAZA";
@@ -528,6 +546,10 @@
         { id: "mw-l5", key: "prop-cobble-gaslamp", kind: "prop", x: 9.8, z: 3.3, height_m: 3.5, aspect: 0.244, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 }
       );
       lights.push({ x: -11.0, y: 3.1, z: -2.2, color: [1, 0.82, 0.48], radius: 11, intensity: 1.0 }, { x: -4.4, y: 3.1, z: -2.2, color: [1, 0.84, 0.52], radius: 12, intensity: 0.95 }, { x: 11.0, y: 3.1, z: -2.2, color: [1, 0.82, 0.48], radius: 11, intensity: 1.0 });
+      ramps.push({ id: "mall-ramp-w", x0: -2.6, x1: -0.6, z0: 2.4, z1: 4.8, y0: 0, y1: 0.55, dir: "e", textureKey: "granite-curb", label: "Mall Ramp W" });
+      ramps.push({ id: "mall-ramp-e", x0: 3.6, x1: 5.6, z0: 2.4, z1: 4.8, y0: 0, y1: 0.55, dir: "w", textureKey: "granite-curb", label: "Mall Ramp E" });
+      ledges.push({ id: "mall-plaza-deck", x0: -0.6, x1: 3.6, z0: 2.4, z1: 4.8, y: 0.55, textureKey: "limestone-ashlar", label: "Mall Overlook" });
+      bounceVents.push({ id: "mall-vent", x: 1.5, z: 5.4, radiusM: 0.85, power: 680 });
       decals.push({ key: "decal-leaves", x: -4.2, y: 0.13, z: 0.6, w: 2.6, d: 1.6, alpha: 0.92 }, { key: "decal-leaves", x: 3.8, y: 0.13, z: 1.2, w: 2.5, d: 1.6, alpha: 0.90 }, { key: "decal-leaves", x: -8.5, y: 0.015, z: -3.4, w: 2.3, d: 1.4, alpha: 0.86 }, { key: "decal-grate", x: 2.8, y: 0.015, z: 3.8, w: 1.9, d: 1.3, alpha: 0.88 });
     }
 
@@ -545,6 +567,10 @@
       decals: decals,
       standees: standees,
       lights: lights,
+      ramps: ramps,
+      ledges: ledges,
+      bounceVents: bounceVents,
+      blinkGrates: blinkGrates,
       theme: {
         skyTop: isRiver ? [0.13, 0.22, 0.35] : (isWarm ? [0.14, 0.12, 0.22] : [0.18, 0.20, 0.30]),
         skyHorizon: isRiver ? [0.60, 0.45, 0.36] : (isWarm ? [0.54, 0.32, 0.22] : [0.60, 0.40, 0.28]),

@@ -125,6 +125,7 @@
         rm.visited = (i === 0);
         rm.plats = []; rm.ramps = []; rm.gaps = []; rm.pads = []; rm.skyAnchors = [];
         rm.pillars = [];
+        rm._vignettes = []; // Row 154: never inherit Floor 1 dungeon vignettes (e.g. Empty Butter-Cookie Tin) in Boston districts
         rm.bostonCache = BOSTON_CACHES[d.arch] ? {
           x: BOSTON_CACHES[d.arch].x,
           y: BOSTON_CACHES[d.arch].y,
@@ -267,6 +268,7 @@
 
     function populatePrologueRoom(rm) {
       if (!rm || !rm.isPrologue) return;
+      rm._vignettes = []; // Row 154: prevent Floor 1 dungeon vignettes from spawning in state_house or any Boston district
       g.enemies = [];
       g.crates = [];
       g.coachSlowMo = null;
@@ -369,6 +371,7 @@
 
     function getPrologueInteractPrompt(rm) {
       if (!rm || !rm.isPrologue) return null;
+      if (!Array.isArray(rm._vignettes) || rm._vignettes.length > 0) rm._vignettes = [];
       if (rm.archetype === "oak_home" && !g.prologueTinTaken && Math.hypot(g.px - 497, g.py - 361) < 175) {
         return { text: "[A] READ MOM'S COOKIE TIN", x: 497, y: 361, z: 24, kind: "prologueTin" };
       }

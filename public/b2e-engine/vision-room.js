@@ -520,24 +520,25 @@
         }
       }
 
-      // 2. Actor-gated foreground occluders (0 unlit pixels drawn when no actor is behind!)
+      // 2. Actor-gated foreground occluders (Row 147: suppress interior pillar occluders over living bosses)
       if (rec.occImg && Array.isArray(m.occluderBoxes)) {
-        var pg = rc.g || {}, ens = pg.enemies || [];
-        var acts = typeof pg.px === "number" ? [{ x: pg.px, y: pg.py }] : [];
-        for (var ei = 0; ei < ens.length; ei += 1) { if (ens[ei] && ens[ei].hp > 0) acts.push(ens[ei]); }
-        for (var oi = 0; oi < m.occluderBoxes.length; oi += 1) {
-          var ob = m.occluderBoxes[oi], syO = ob.sortY || (ob.y + ob.h), hit = false;
-          for (var ai = 0; ai < acts.length; ai += 1) {
-            var a = acts[ai];
-            if (a.x >= ob.x - 48 && a.x <= ob.x + ob.w + 48 && a.y <= syO + 12 && a.y >= ob.y - 36) { hit = true; break; }
+        var pg = rc.g || {}, ens = pg.enemies || [], rmOcc = rc.rm || (A.engine && A.engine.curRoom && A.engine.curRoom());
+        var bossAlive = false, bossActs = [], acts = typeof pg.px === "number" ? [{ x: pg.px, y: pg.py }] : [];
+        for (var ei = 0; ei < ens.length; ei += 1) {
+          var oe = ens[ei];
+          if (!oe || oe.hp <= 0) continue;
+          if ((A.engine && typeof A.engine.isBossKind === "function") ? A.engine.isBossKind(oe.kind) : (oe.kind >= 7 && oe.kind <= 10)) { bossAlive = true; bossActs.push(oe); }
+          acts.push(oe);
+        }
+        if (!(bossAlive && rmOcc && rmOcc.type === 7)) {
+          for (var oi = 0; oi < m.occluderBoxes.length; oi += 1) {
+            var ob = m.occluderBoxes[oi], syO = ob.sortY || (ob.y + ob.h), hit = false, overB = false;
+            for (var bi = 0; bi < bossActs.length; bi += 1) { var ba = bossActs[bi]; if (ba.x >= ob.x - 72 && ba.x <= ob.x + ob.w + 72 && ba.y <= syO + 48 && ba.y >= ob.y - 72) { overB = true; break; } }
+            if (overB) continue;
+            for (var ai = 0; ai < acts.length; ai += 1) { var a = acts[ai]; if (a.x >= ob.x - 48 && a.x <= ob.x + ob.w + 48 && a.y <= syO + 12 && a.y >= ob.y - 36) { hit = true; break; } }
+            if (!hit) continue;
+            (function (b, sY) { depthItems.push({ kind: "entity", y: sY, z: 40, sxMin: rc.WX(b.x), sxMax: rc.WX(b.x + b.w), syMin: rc.WY(b.y), syMax: rc.WY(b.y + b.h), order: seq++, draw: function () { A.ctx.drawImage(rec.occImg, b.x, b.y, b.w, b.h, rc.WX(b.x), rc.WY(b.y), b.w * rc.sxScale, b.h * rc.syScale); } }); })(ob, syO);
           }
-          if (!hit) continue;
-          (function (b, sY) {
-            depthItems.push({
-              kind: "entity", y: sY, z: 40, sxMin: rc.WX(b.x), sxMax: rc.WX(b.x + b.w), syMin: rc.WY(b.y), syMax: rc.WY(b.y + b.h), order: seq++,
-              draw: function () { A.ctx.drawImage(rec.occImg, b.x, b.y, b.w, b.h, rc.WX(b.x), rc.WY(b.y), b.w * rc.sxScale, b.h * rc.syScale); },
-            });
-          })(ob, syO);
         }
       }
 

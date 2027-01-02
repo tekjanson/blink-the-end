@@ -202,6 +202,12 @@
     return session.broadcast(msgType, payload, false);
   }
 
+  function createSynergyAdapter(opts) {
+    var mod = (typeof globalThis !== "undefined" && globalThis.B2eCoopSynergy) ? globalThis.B2eCoopSynergy : null;
+    if (!mod || typeof mod.createCoopSynergy !== "function") return null;
+    return mod.createCoopSynergy(opts || {});
+  }
+
   root.BlinkClient.CoopCombatSync = {
     buildHostRunSyncPayload: buildHostRunSyncPayload,
     applyRunSyncPayload: applyRunSyncPayload,
@@ -210,5 +216,6 @@
     applyGuestHitOnHost: applyGuestHitOnHost,
     sendGuestHit: sendGuestHit,
     broadcastRunSync: broadcastRunSync,
+    createSynergyAdapter: createSynergyAdapter,
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

@@ -178,9 +178,50 @@
       return dur;
     }
 
+    var BARK_MEM_KEY = "blink.barkMemory.v1";
+    var reactiveEngine = null;
+    if (typeof globalThis !== "undefined" && globalThis.B2eReactiveBarkEngine && typeof globalThis.B2eReactiveBarkEngine.createBarkEngine === "function") {
+      var savedMem = null;
+      try {
+        if (typeof localStorage !== "undefined" && localStorage.getItem) {
+          var rawMem = localStorage.getItem(BARK_MEM_KEY);
+          if (rawMem) savedMem = JSON.parse(rawMem);
+        }
+      } catch (e) {}
+      reactiveEngine = globalThis.B2eReactiveBarkEngine.createBarkEngine({ memory: savedMem });
+    }
+
+    function persistBarkMem() {
+      if (!reactiveEngine) return;
+      try {
+        if (typeof localStorage !== "undefined" && localStorage.setItem) {
+          localStorage.setItem(BARK_MEM_KEY, JSON.stringify(reactiveEngine.serializeMemory()));
+        }
+      } catch (e) {}
+    }
+
+    function triggerReactiveBark(triggerEvt) {
+      if (!reactiveEngine) return null;
+      var evt = triggerEvt && typeof triggerEvt === "object" ? triggerEvt : {};
+      if (evt.recordType || evt.trigger === "death" || evt.trigger === "run_start" || evt.trigger === "victory") {
+        reactiveEngine.recordEvent({ type: evt.recordType || evt.trigger, killedBy: evt.killedBy, floorNum: evt.floorNum, evolutionId: evt.evolutionId, landmarkId: evt.landmarkId });
+      }
+      var chosen = reactiveEngine.selectBark(evt);
+      persistBarkMem();
+      if (!chosen) return null;
+      if (A.audio && A.audio.duckForPriorityCue) A.audio.duckForPriorityCue("bark", 2600);
+      if (chosen.voiceClipKey && chosen.voiceClipKey.indexOf("/") > 0) {
+        var parts = chosen.voiceClipKey.split("/");
+        playBark(parts[0], parts[1], chosen.trigger);
+      }
+      return chosen;
+    }
+
     loadManifest();
     A.voiceBarkPlayer = {
       playBark: playBark,
+      triggerReactiveBark: triggerReactiveBark,
+      getReactiveEngine: function () { return reactiveEngine; },
       stop: stopCurrent,
       isReady: function () { return Boolean(manifest && manifest.clips); },
       getLastLog: function () { return lastVoiceLog; },

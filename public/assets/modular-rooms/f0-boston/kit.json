@@ -48,12 +48,15 @@
     "front-south-station-clock": "front-south-station-clock.png",
     "front-seaport-awning": "front-seaport-awning.png",
     "front-beacon-kiosk": "front-beacon-kiosk.png",
-    "front-flower-cart": "front-flower-cart.png"
+    "front-flower-cart": "front-flower-cart.png",
+    "front-charles-skyline": "front-charles-skyline.png"
   },
   "normals": {
     "front-north-gate-arch": "front-north-gate-arch-normal.webp",
     "front-boston-t-kiosk": "front-boston-t-kiosk-normal.webp",
     "front-new-england-pub": "front-new-england-pub-normal.webp",
+    "front-state-house-dome": "front-state-house-dome-normal.webp",
+    "front-charles-skyline": "front-charles-skyline-normal.webp",
     "prop-autumn-maple": "prop-autumn-maple-normal.webp",
     "prop-cobble-gaslamp": "prop-cobble-gaslamp-normal.webp"
   },
@@ -75,7 +78,8 @@
     "front-mall-monument": { "projection": "front_0deg", "height_m": 4.1 },
     "front-park-hedge": { "projection": "front_0deg", "height_m": 1.45 },
     "front-boston-tree": { "projection": "front_0deg", "height_m": 5.2 },
-    "front-state-house-dome": { "projection": "front_0deg", "height_m": 5.8 },
+    "front-state-house-dome": { "projection": "front_0deg", "height_m": 7.4 },
+    "front-charles-skyline": { "projection": "front_0deg", "height_m": 7.8 },
     "front-copley-portico": { "projection": "front_0deg", "height_m": 5.8 },
     "front-library-arch": { "projection": "front_0deg", "height_m": 4.8 },
     "front-north-end-arch": { "projection": "front_0deg", "height_m": 5.0 },

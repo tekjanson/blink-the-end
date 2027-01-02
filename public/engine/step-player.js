@@ -416,20 +416,23 @@
       frame.mk = mk;
       const ank = (hkMove && hkMove.animKit) || {};
       frame.ank = ank;
+      const mfApi = (typeof globalThis !== "undefined" && globalThis.B2eMotionFeel) || null;
+      const mf = (g._motionFeel) || (mfApi && mfApi.DEFAULT_FEEL) || null;
       const gz = ctx.groundZAt(rm, g.px, g.py, g.pz);
       frame.rm = rm;
       frame.gz = gz;
       if (g.pz <= gz + 1) {
-        g.coyoteT = 0.12;
+        g.coyoteT = mf ? mf.coyoteSec : 0.12;
         g.airJumpsLeft = mk.maxAirJumps || 0;
       } else {
         g.coyoteT = Math.max(0, g.coyoteT - rawDt);
       }
-      if (g.jumpReq) { g.jumpBufT = 0.14; g.jumpReq = false; } else g.jumpBufT = Math.max(0, g.jumpBufT - rawDt);
+      if (g.jumpReq) { g.jumpBufT = mf ? mf.jumpBufferSec : 0.14; g.jumpReq = false; } else g.jumpBufT = Math.max(0, g.jumpBufT - rawDt);
       if (g.jumpBufT > 0 && g.coyoteT > 0) {
         const jMult = mk.jumpMult || 1.0;
-        g.pvz = ((g.techs[4] ? 635 : 540) + (g.bonusJump || 0)) * jMult * (ctx.hasEnemyCard(5) ? 0.86 : 1.0);
-        g.pz = gz + 1.5; g.coyoteT = 0; g.jumpBufT = 0; g.squashY = 1.22; g.jumps += 1; onSfx("dash");
+        const baseJump = g.techs[4] ? 635 : (mf ? mf.jumpPower : 540);
+        g.pvz = (baseJump + (g.bonusJump || 0)) * jMult * (ctx.hasEnemyCard(5) ? 0.86 : 1.0);
+        g.pz = gz + 1.5; g.coyoteT = 0; g.jumpBufT = 0; g.squashY = mf ? mf.squashJumpY : 1.22; g.jumps += 1; onSfx("dash");
       } else if (g.jumpBufT > 0 && (g.airJumpsLeft || 0) > 0 && g.pz > gz + 4) {
         g.airJumpsLeft -= 1;
         g.jumpBufT = 0;
@@ -462,11 +465,17 @@
         if (g.pz > g.maxAirZ) g.maxAirZ = g.pz;
         const gravScale = g.skyGlideGraceT > 0 ? 0.48 : 1.0;
         const gravMult = mk.gravMult || 1.0;
-        g.pvz -= (g.gliding ? 150 : 1140 * gravMult) * gravScale * rawDt;
+        const airGrav = g.gliding ? (mf ? mf.glideGravity : 150) : (g.pvz > 0 ? (mf ? mf.riseGravity : 1140) : (mf ? mf.fallGravity : 1140)) * gravMult;
+        if (!g.jumpHeld && g.pvz > 130 && mf) {
+          g.pvz *= Math.pow(mf.jumpCutMult || 0.52, rawDt * 10);
+        }
+        g.pvz -= airGrav * gravScale * rawDt;
         if (g.gliding && g.pvz < -62) g.pvz = -62;
         g.pz += g.pvz * rawDt;
         const ngz = ctx.groundZAt(rm, g.px, g.py, g.pvz <= 0 ? prevZ : g.pz);
-        if (g.pz <= ngz && g.pvz <= 0) {
+        if (mf && g.pvz > -120 && ngz > g.pz && ngz - g.pz <= (mf.ledgeMantleMaxM || 0.95) * 32) {
+          g.pz = ngz; g.pvz = Math.max(0, g.pvz * 0.25); g.squashY = mf.squashLandY || 0.78;
+        } else if (g.pz <= ngz && g.pvz <= 0) {
           const dropH = Math.max(0, g.maxAirZ - ngz);
           if ((mk.stompRadius || 0) > 0 && dropH >= 24 && (g.stompCd || 0) <= 0) {
             g.stompCd = 0.45;

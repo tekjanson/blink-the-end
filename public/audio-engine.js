@@ -719,8 +719,15 @@
       return setMusicLevel(next);
     }
 
+    var stemCtrl = (typeof globalThis !== "undefined" && globalThis.B2eAudioStems && typeof globalThis.B2eAudioStems.createStemController === "function")
+      ? globalThis.B2eAudioStems.createStemController()
+      : null;
+
     function unlock() {
       var c = ensureContext();
+      if (c && stemCtrl && !stemCtrl.getState().attached) {
+        stemCtrl.attachAudioContext(c, bgmGain || masterGain || c.destination);
+      }
       if (c && desiredTrack && activeTrack !== desiredTrack && !muted && musicEnabled && musicLevel !== "off") {
         startTrackPlayback(desiredTrack);
       }
@@ -729,6 +736,16 @@
         syncMotifScheduler();
       }
       applyBgmGain(0.45);
+    }
+
+    function updateStemIntensity(state) {
+      if (!stemCtrl) return null;
+      return stemCtrl.setMix(state || {});
+    }
+
+    function duckForPriorityCue(cueKind, durationMs) {
+      if (!stemCtrl) return null;
+      return stemCtrl.duckForPriorityCue(cueKind, durationMs);
     }
 
     function throttle(name, minMs) {
@@ -885,6 +902,7 @@
         clearTimeout(fadeOutTimer);
         fadeOutTimer = null;
       }
+      if (stemCtrl) { stemCtrl.destroy(); }
     }
 
     return {
@@ -894,6 +912,9 @@
       setMusicEnabled: setMusicEnabled,
       setVolume: setVolume,
       setBeatIntensity: setBeatIntensity,
+      updateStemIntensity: updateStemIntensity,
+      duckForPriorityCue: duckForPriorityCue,
+      getStemState: function () { return stemCtrl ? stemCtrl.getState() : null; },
       getBeatIntensity: function () { return beatIntensity; },
       getPlaybackRate: targetPlaybackRate,
       setMusicTrack: setMusicTrack,

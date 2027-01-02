@@ -88,28 +88,140 @@
     };
   }
 
-  function defaultGroundY(zones, x, z) {
-    if (!zones || !zones.length) return 0;
-    for (var i = 0; i < zones.length; i += 1) {
-      var zn = zones[i];
-      if (x >= zn.x0 && x <= zn.x1 && z >= zn.z0 && z <= zn.z1) return zn.y;
+  function resolveMotionFeel() {
+    if (typeof globalThis !== "undefined" && globalThis.B2eMotionFeel) return globalThis.B2eMotionFeel;
+    if (typeof window !== "undefined" && window.B2eMotionFeel) return window.B2eMotionFeel;
+    if (typeof require === "function") {
+      try { return require("./motion-feel"); } catch (_err) { return null; }
     }
-    return 0;
+    return null;
+  }
+
+  function defaultGroundY(zones, x, z, ramps, ledges) {
+    var best = 0;
+    var i, zn;
+    if (zones && zones.length) {
+      for (i = 0; i < zones.length; i += 1) {
+        zn = zones[i];
+        if (x >= zn.x0 && x <= zn.x1 && z >= zn.z0 && z <= zn.z1 && zn.y >= best) best = zn.y;
+      }
+    }
+    if (ledges && ledges.length) {
+      for (i = 0; i < ledges.length; i += 1) {
+        zn = ledges[i];
+        if (x >= zn.x0 && x <= zn.x1 && z >= zn.z0 && z <= zn.z1 && zn.y >= best) best = zn.y;
+      }
+    }
+    if (ramps && ramps.length) {
+      var mf = resolveMotionFeel();
+      for (i = 0; i < ramps.length; i += 1) {
+        var r = ramps[i], ry = null;
+        if (mf && typeof mf.sampleRampY === "function") {
+          ry = mf.sampleRampY(r, x, z);
+        } else if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) {
+          var dir = String(r.dir || "e").toLowerCase();
+          var u = (dir === "w" || dir === "west") ? (r.x1 - x) / Math.max(0.01, r.x1 - r.x0)
+            : ((dir === "s" || dir === "south") ? (z - r.z0) / Math.max(0.01, r.z1 - r.z0)
+            : ((dir === "n" || dir === "north") ? (r.z1 - z) / Math.max(0.01, r.z1 - r.z0)
+            : (x - r.x0) / Math.max(0.01, r.x1 - r.x0)));
+          ry = (Number(r.y0) || 0) + ((Number(r.y1) || 0.6) - (Number(r.y0) || 0)) * Math.max(0, Math.min(1, u));
+        }
+        if (ry !== null && ry >= best) best = ry;
+      }
+    }
+    return best;
   }
 
   function compileMetricScene(spec) {
     var s = spec || {};
     var zones = Array.isArray(s.groundZones) ? s.groundZones.slice() : [];
-    var groundYAt = typeof s.groundYAt === "function"
-      ? s.groundYAt
-      : function (x, z) { return defaultGroundY(zones, x, z); };
-
+    var rawRamps = Array.isArray(s.ramps) ? s.ramps : [];
+    var rawLedges = Array.isArray(s.ledges) ? s.ledges : [];
+    var rawGaps = Array.isArray(s.jumpGaps) ? s.jumpGaps : [];
+    var rawGrates = Array.isArray(s.blinkGrates) ? s.blinkGrates : [];
+    var rawPlats = Array.isArray(s.movingPlatforms) ? s.movingPlatforms : [];
+    var rawVents = Array.isArray(s.bounceVents) ? s.bounceVents : [];
+    var ramps = [], ledges = [], jumpGaps = [], blinkGrates = [], movingPlatforms = [], bounceVents = [];
     var meshes = Array.isArray(s.meshes) ? s.meshes.slice() : [];
     var lights = Array.isArray(s.lights) ? s.lights.slice() : [];
     var decals = Array.isArray(s.decals) ? s.decals.slice() : [];
     var rawStandees = Array.isArray(s.standees) ? s.standees : [];
     var standees = [];
     var pillars = [];
+    var i, item;
+
+    for (i = 0; i < rawLedges.length; i += 1) {
+      item = rawLedges[i]; if (!item) continue;
+      var lg = {
+        id: item.id || ("ledge_" + i), x0: Math.min(Number(item.x0) || 0, Number(item.x1) || 2),
+        x1: Math.max(Number(item.x0) || 0, Number(item.x1) || 2), z0: Math.min(Number(item.z0) || 0, Number(item.z1) || 2),
+        z1: Math.max(Number(item.z0) || 0, Number(item.z1) || 2), y: typeof item.y === "number" ? item.y : 0.65,
+        textureKey: item.textureKey || "limestone-ashlar", color: item.color || [0.58, 0.54, 0.48], label: item.label || "Ledge",
+      };
+      ledges.push(lg);
+      zones.push({ x0: lg.x0, x1: lg.x1, z0: lg.z0, z1: lg.z1, y: lg.y });
+      meshes.push(makeBox(lg.id, "ledge", lg.x0, -0.25, lg.z0, lg.x1, lg.y, lg.z1, { textureKey: lg.textureKey, color: lg.color, repeatU: Math.max(1, (lg.x1 - lg.x0) / 3), repeatV: Math.max(1, (lg.z1 - lg.z0) / 2), label: lg.label }));
+    }
+    for (i = 0; i < rawRamps.length; i += 1) {
+      item = rawRamps[i]; if (!item) continue;
+      var rm = {
+        id: item.id || ("ramp_" + i), x0: Math.min(Number(item.x0) || 0, Number(item.x1) || 2),
+        x1: Math.max(Number(item.x0) || 0, Number(item.x1) || 2), z0: Math.min(Number(item.z0) || 0, Number(item.z1) || 2),
+        z1: Math.max(Number(item.z0) || 0, Number(item.z1) || 2), y0: Number(item.y0) || 0,
+        y1: typeof item.y1 === "number" ? item.y1 : 0.65, dir: String(item.dir || "e").toLowerCase(),
+        textureKey: item.textureKey || "granite-curb", color: item.color || [0.60, 0.55, 0.48], label: item.label || "Ramp",
+      };
+      ramps.push(rm);
+      var rBox = makeBox(rm.id, "ramp", rm.x0, -0.2, rm.z0, rm.x1, Math.max(rm.y0, rm.y1, 0.1), rm.z1, { textureKey: rm.textureKey, color: rm.color, repeatU: Math.max(1, (rm.x1 - rm.x0) / 2), repeatV: Math.max(1, (rm.z1 - rm.z0) / 2), label: rm.label });
+      rBox.rampSlope = { dir: rm.dir, y0: rm.y0, y1: rm.y1 };
+      meshes.push(rBox);
+    }
+    for (i = 0; i < rawGaps.length; i += 1) {
+      item = rawGaps[i]; if (!item) continue;
+      var gp = {
+        id: item.id || ("gap_" + i), x0: Math.min(Number(item.x0) || 0, Number(item.x1) || 2),
+        x1: Math.max(Number(item.x0) || 0, Number(item.x1) || 2), z0: Math.min(Number(item.z0) || 0, Number(item.z1) || 2),
+        z1: Math.max(Number(item.z0) || 0, Number(item.z1) || 2), requiresBlink: Boolean(item.requiresBlink),
+      };
+      jumpGaps.push(gp);
+      meshes.push(makeBox(gp.id + "-chasm", "gap", gp.x0, -1.6, gp.z0, gp.x1, -0.02, gp.z1, { color: [0.05, 0.07, 0.12], label: "Gap" }));
+    }
+    for (i = 0; i < rawGrates.length; i += 1) {
+      item = rawGrates[i]; if (!item) continue;
+      var bg = {
+        id: item.id || ("grate_" + i), x0: Math.min(Number(item.x0) || 0, Number(item.x1) || 1),
+        x1: Math.max(Number(item.x0) || 0, Number(item.x1) || 1), z0: Math.min(Number(item.z0) || 0, Number(item.z1) || 0.3),
+        z1: Math.max(Number(item.z0) || 0, Number(item.z1) || 0.3), h: Number(item.h) || 2.1, blinkPassable: true,
+      };
+      blinkGrates.push(bg);
+      var gBox = makeBox(bg.id, "blink_grate", bg.x0, 0.0, bg.z0, bg.x1, bg.h, bg.z1, { textureKey: "iron-railing", color: [0.28, 0.62, 0.78], repeatU: Math.max(1, (bg.x1 - bg.x0)), repeatV: 1.2, alpha: 0.9, label: "Blink Grate" });
+      gBox.blinkPassable = true;
+      meshes.push(gBox);
+    }
+    for (i = 0; i < rawPlats.length; i += 1) {
+      item = rawPlats[i]; if (!item) continue;
+      movingPlatforms.push({
+        id: item.id || ("mplat_" + i), x0: Number(item.x0) || 0, y0: typeof item.y0 === "number" ? item.y0 : 0.45, z0: Number(item.z0) || 0,
+        x1: typeof item.x1 === "number" ? item.x1 : (Number(item.x0) || 0) + 4, y1: typeof item.y1 === "number" ? item.y1 : (typeof item.y0 === "number" ? item.y0 : 0.45),
+        z1: typeof item.z1 === "number" ? item.z1 : (Number(item.z0) || 0), w: Number(item.w) || 2.6, d: Number(item.d) || 2.2,
+        h: Number(item.h) || 0.34, periodSec: Number(item.periodSec) || 4.0, phase: Number(item.phase) || 0,
+        textureKey: item.textureKey || "timber-deck", color: item.color || [0.78, 0.60, 0.34],
+      });
+    }
+    for (i = 0; i < rawVents.length; i += 1) {
+      item = rawVents[i]; if (!item) continue;
+      var bv = {
+        id: item.id || ("vent_" + i), x: Number(item.x) || 0, z: Number(item.z) || 0,
+        radiusM: Math.max(0.45, Number(item.radiusM) || 0.95), power: Math.max(250, Number(item.power) || 690),
+        color: item.color || [0.96, 0.78, 0.22],
+      };
+      bounceVents.push(bv);
+      meshes.push(makeBox(bv.id, "bounce_vent", bv.x - bv.radiusM * 0.7, 0.0, bv.z - bv.radiusM * 0.7, bv.x + bv.radiusM * 0.7, 0.14, bv.z + bv.radiusM * 0.7, { color: bv.color, emissive: 0.65, label: "Bounce Vent" }));
+    }
+
+    var groundYAt = typeof s.groundYAt === "function"
+      ? s.groundYAt
+      : function (x, z) { return defaultGroundY(zones, x, z, ramps, ledges); };
 
     var walk = s.walkBoundsM || { minX: -16.8, maxX: 16.8, minZ: -4.2, maxZ: 6.2 };
     var wb = {
@@ -122,12 +234,27 @@
     };
 
     var data = new Uint8Array(GRID_W * GRID_H);
-    var i;
     for (i = 0; i < data.length; i += 1) data[i] = 1;
     markGridRectWorld(data, 0, 0, WORLD_W, wb.minY, 0);
     markGridRectWorld(data, 0, wb.maxY, WORLD_W, WORLD_H, 0);
     markGridRectWorld(data, 0, 0, wb.minX, WORLD_H, 0);
     markGridRectWorld(data, wb.maxX, 0, WORLD_W, WORLD_H, 0);
+    for (i = 0; i < ledges.length; i += 1) {
+      var lp0 = metersToWorld(ledges[i].x0, 0, ledges[i].z0), lp1 = metersToWorld(ledges[i].x1, 0, ledges[i].z1);
+      markGridRectWorld(data, lp0.wx, lp0.wy, lp1.wx, lp1.wy, 2);
+    }
+    for (i = 0; i < ramps.length; i += 1) {
+      var rp0 = metersToWorld(ramps[i].x0, 0, ramps[i].z0), rp1 = metersToWorld(ramps[i].x1, 0, ramps[i].z1);
+      markGridRectWorld(data, rp0.wx, rp0.wy, rp1.wx, rp1.wy, 3);
+    }
+    for (i = 0; i < jumpGaps.length; i += 1) {
+      var gp0 = metersToWorld(jumpGaps[i].x0, 0, jumpGaps[i].z0), gp1 = metersToWorld(jumpGaps[i].x1, 0, jumpGaps[i].z1);
+      markGridRectWorld(data, gp0.wx, gp0.wy, gp1.wx, gp1.wy, 4);
+    }
+    for (i = 0; i < blinkGrates.length; i += 1) {
+      var bp0 = metersToWorld(blinkGrates[i].x0, 0, blinkGrates[i].z0), bp1 = metersToWorld(blinkGrates[i].x1, 0, blinkGrates[i].z1);
+      markGridRectWorld(data, bp0.wx, bp0.wy, bp1.wx, bp1.wy, 0);
+    }
 
     var doors = typeof s.doors === "number" ? s.doors : 0;
     if (doors & 1) markGridRectWorld(data, WORLD_W * 0.5 - 160, 12, WORLD_W * 0.5 + 160, wb.minY + 18, 1);
@@ -163,6 +290,9 @@
         flipX: Boolean(st.flipX),
         tint: st.tint || null,
         role: st.role || "",
+        windSway: typeof st.windSway === "number"
+          ? st.windSway
+          : (/maple|tree|foliage|banner|flag|shrub/i.test(String(st.key || "")) ? 0.075 : 0),
       };
       standees.push(compiledSt);
 
@@ -205,6 +335,13 @@
       standees: standees,
       pillars: pillars,
       lights: lights,
+      groundZones: zones,
+      ramps: ramps,
+      ledges: ledges,
+      jumpGaps: jumpGaps,
+      blinkGrates: blinkGrates,
+      movingPlatforms: movingPlatforms,
+      bounceVents: bounceVents,
       doors: doors,
       camera: s.camera || {
         pitchDeg: 28,
@@ -280,15 +417,23 @@
       }
     }
 
+    var mf = resolveMotionFeel();
+    var mReport = (mf && typeof mf.auditMotionability === "function") ? mf.auditMotionability(compiled) : null;
+    if (mReport) {
+      for (i = 0; i < mReport.errors.length; i += 1) errors.push(mReport.errors[i]);
+      for (i = 0; i < mReport.warnings.length; i += 1) warnings.push(mReport.warnings[i]);
+    }
     return {
       ok: errors.length === 0,
       errors: errors,
       warnings: warnings,
+      motionability: mReport,
       stats: {
         meshes: meshes.length,
         standees: standees.length,
         solids: solids.length,
         lights: Array.isArray(compiled.lights) ? compiled.lights.length : 0,
+        motionabilityScore: mReport ? mReport.score : null,
       },
     };
   }
@@ -364,6 +509,7 @@
   return {
     WORLD_W: WORLD_W, WORLD_H: WORLD_H, PX_PER_M: PX_PER_M, SCENE_W_M: SCENE_W_M, SCENE_D_M: SCENE_D_M,
     MARCY_HEIGHT_M: MARCY_HEIGHT_M, ARTHUR_HEIGHT_M: ARTHUR_HEIGHT_M, SWEEPER_HEIGHT_M: SWEEPER_HEIGHT_M,
+    makeBox: makeBox,
     worldToMeters: worldToMeters, metersToWorld: metersToWorld, normalizeLight: normalizeLight,
     normalizeRoomScene: normalizeRoomScene, compileMetricScene: compileMetricScene,
     auditMetricScene: auditMetricScene, buildFloor0BostonSpec: buildFloor0BostonSpec,

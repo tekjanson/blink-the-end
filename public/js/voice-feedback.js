@@ -51,14 +51,14 @@
     const btnSubmit = $("btnFeedbackSubmit"), btnSync = $("btnFeedbackSync"), formMsg = $("feedbackFormMsg"), recentList = $("feedbackRecentList");
     const btnTitleFb = $("btnTitleFeedback"), btnPauseFb = $("btnPauseFeedback");
 
-    function getVersion() { return (A.content && A.content.GAME_VERSION) || root.__BLINK_STATIC_VERSION__ || "3.0.82"; }
+    function getVersion() { return (A.content && A.content.GAME_VERSION) || root.__BLINK_STATIC_VERSION__ || "3.0.83"; }
 
     function captureGameSnapshot() {
       const g = (A.engine && A.engine.state) || {};
       const rm = (A.engine && typeof A.engine.curRoom === "function" && A.engine.curRoom()) || null;
       const heroes = (A.content && A.content.HEROES) || [];
       const hero = heroes[g.heroIdx] ? heroes[g.heroIdx].id || heroes[g.heroIdx].name : String(g.heroIdx || 0);
-      const roomPart = rm ? `F${g.floorNum || 1} L${(g.roomZ || 0) + 1} (${g.roomX || 0},${g.roomY || 0} t=${rm.type}${rm.cleared ? " clr" : ""})` : `F${g.floorNum || 1}`;
+      const roomPart = rm ? `F${g.floorNum === 0 ? 0 : (g.floorNum || 1)} L${(g.roomZ || 0) + 1} (${g.roomX || 0},${g.roomY || 0} t=${rm.type}${rm.cleared ? " clr" : ""})` : `F${g.floorNum === 0 ? 0 : (g.floorNum || 1)}`;
       const hpPart = Number.isFinite(g.hp) ? `${Math.round(g.hp)}/${Math.round(g.maxHp || 0)}` : "n/a";
       const fps = Number.isFinite(A.fpsSmoothed) ? Math.round(A.fpsSmoothed) : 0;
       const vw = root.innerWidth || 0;

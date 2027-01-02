@@ -69,6 +69,37 @@
     if (occupied) occupied.push({ x: obj.x, y: obj.y, r: r });
   }
 
+  function ensureBossClearOfPillars(A, rm, gs, targetId) {
+    if (!rm || !gs || !Array.isArray(gs.enemies)) return;
+    var isBossRm = rm.type === 7 || (A.content && rm.type === A.content.ROOM_BOSS);
+    if (!isBossRm) return;
+    var pillars = (rm.visionMap && Array.isArray(rm.visionMap.pillars)) ? rm.visionMap.pillars : (Array.isArray(rm.pillars) ? rm.pillars : []);
+    var occs = (rm.visionMap && Array.isArray(rm.visionMap.occluderBoxes)) ? rm.visionMap.occluderBoxes : [];
+    for (var i = 0; i < gs.enemies.length; i += 1) {
+      var en = gs.enemies[i];
+      if (!en || en.hp <= 0) continue;
+      var isBoss = (A.engine && typeof A.engine.isBossKind === "function") ? A.engine.isBossKind(en.kind) : (en.kind >= 7 && en.kind <= 10);
+      if (!isBoss) continue;
+      var inNorthCutout = targetId === "vision-glass-conservatory" && en.y < 430 && Math.abs(en.x - 960) < 160;
+      var hitsPillar = false;
+      for (var pi = 0; pi < pillars.length; pi += 1) {
+        var pl = pillars[pi], pad = (Number(en.radius) || 48) + 20;
+        if (en.x >= pl.x - pad && en.x <= pl.x + pl.w + pad && en.y >= pl.y - pad && en.y <= pl.y + pl.h + pad) { hitsPillar = true; break; }
+      }
+      if (!hitsPillar) {
+        for (var oi = 0; oi < occs.length; oi += 1) {
+          var ob = occs[oi];
+          if (en.x >= ob.x - 40 && en.x <= ob.x + ob.w + 40 && en.y >= ob.y - 24 && en.y <= (ob.sortY || ob.y + ob.h) + 24) { hitsPillar = true; break; }
+        }
+      }
+      if (inNorthCutout || hitsPillar) {
+        en.x = 960;
+        en.y = 480;
+        if (A.engine && typeof A.engine.resolveVisionGridPush === "function") A.engine.resolveVisionGridPush(rm, en, en.z || 0, (Number(en.radius) || 48) + 8);
+      }
+    }
+  }
+
   function sanitizeCampaignEntities(A, rm, gs, targetId) {
     if (!rm || !gs || !rm.visionMap || !rm.visionMap.walkBounds) return;
     var key = String(gs.floorNum || 1) + ":" + String(gs.roomZ || 0) + ":" + String(gs.roomX || 0) + ":" + String(gs.roomY || 0) + ":" + String(targetId || "") + ":" + String((gs.enemies || []).length) + ":" + String((gs.crates || []).length);
@@ -85,6 +116,7 @@
       if (rm.bossDrop && rm.bossDrop.active) objs.push({ ref: rm.bossDrop, r: 36 });
       if (rm.portal && rm.portal.active) objs.push({ ref: rm.portal, r: 48 });
       wg.dressRoomWithOntology(rm, rm.visionGrid, wb, { px: gs.px, py: gs.py, objectives: objs, crates: Array.isArray(gs.crates) ? gs.crates : [], enemies: Array.isArray(gs.enemies) ? gs.enemies : [] }, { safePlacement: root.B2eSafePlacement });
+      ensureBossClearOfPillars(A, rm, gs, targetId);
       return;
     }
     var occupied = [];
@@ -99,6 +131,7 @@
     if (rm.portal && rm.portal.active) placeEntitySafely(A, rm, rm.portal, wb, 48, defOpt, occupied);
     if (Array.isArray(gs.crates)) { for (var ci = 0; ci < gs.crates.length; ci += 1) { var cr = gs.crates[ci]; if (cr) placeEntitySafely(A, rm, cr, wb, Math.max(32, Number(cr.r) || 28), { marginPx: 16, groundOnly: true, avoidDoors: true, spacingPx: 22 }, occupied); } }
     if (Array.isArray(gs.enemies)) { for (var ei = 0; ei < gs.enemies.length; ei += 1) { var en = gs.enemies[ei]; if (en && !en.isFlying) placeEntitySafely(A, rm, en, wb, (Number(en.radius) || 22) + 6, { marginPx: 8, groundOnly: false, avoidDoors: false, spacingPx: 8 }, occupied); } }
+    ensureBossClearOfPillars(A, rm, gs, targetId);
   }
 
   function restoreRoomOrigGeom(rm) {
@@ -191,9 +224,30 @@
         if (!sc0) { sc0 = root.B2eSceneSpec.buildFloor0BostonSpec(arch0, rm.doors); f0SceneCache[sceneKey] = sc0; }
         if (sc0) {
           A._b2eVisionPending = false; A._b2eModularRoomActive = null; A._b2eScene3dActive = sc0; A._abVisionRoomMode = "scene-3d";
-          rm.plats = []; rm.ramps = []; rm.gaps = []; rm.pads = []; rm.skyAnchors = [];
+          var sp = root.B2eSceneSpec, pW = [];
+          var pR = [], pP = [];
+          var li0;
+          if (Array.isArray(sc0.ledges)) {
+            for (li0 = 0; li0 < sc0.ledges.length; li0 += 1) {
+              var lg0 = sc0.ledges[li0], q0 = sp.metersToWorld(lg0.x0, 0, lg0.z0), q1 = sp.metersToWorld(lg0.x1, 0, lg0.z1);
+              pW.push({ x: q0.wx, y: q0.wy, w: q1.wx - q0.wx, h: q1.wy - q0.wy, z: lg0.y * sp.PX_PER_M });
+            }
+          }
+          if (Array.isArray(sc0.ramps)) {
+            for (li0 = 0; li0 < sc0.ramps.length; li0 += 1) {
+              var rm0 = sc0.ramps[li0], rq0 = sp.metersToWorld(rm0.x0, 0, rm0.z0), rq1 = sp.metersToWorld(rm0.x1, 0, rm0.z1);
+              pR.push({ x: rq0.wx, y: rq0.wy, w: rq1.wx - rq0.wx, h: rq1.wy - rq0.wy, z0: rm0.y0 * sp.PX_PER_M, z1: rm0.y1 * sp.PX_PER_M, dir: rm0.dir });
+            }
+          }
+          if (Array.isArray(sc0.bounceVents)) {
+            for (li0 = 0; li0 < sc0.bounceVents.length; li0 += 1) {
+              var bv0 = sc0.bounceVents[li0], bq = sp.metersToWorld(bv0.x, 0, bv0.z);
+              pP.push({ x: bq.wx, y: bq.wy, r: bv0.radiusM * sp.PX_PER_M, power: bv0.power || 680, z: 0 });
+            }
+          }
+          rm.plats = pW; rm.ramps = pR; rm.gaps = []; rm.pads = pP; rm.skyAnchors = [];
           rm.pillars = sc0.pillars; rm.visionGrid = sc0.grid; rm.visionDoorBounds = true;
-          if (!rm.visionMap || rm._visionAppliedId !== "scene3d:" + sc0.id) rm.visionMap = { id: "scene3d:" + sc0.id, roomW: 1920, roomH: 1080, walkBounds: sc0.walkBounds, pillars: sc0.pillars, plats: [], ramps: [], lights: sc0.worldLights };
+          if (!rm.visionMap || rm._visionAppliedId !== "scene3d:" + sc0.id) rm.visionMap = { id: "scene3d:" + sc0.id, roomW: 1920, roomH: 1080, walkBounds: sc0.walkBounds, pillars: sc0.pillars, plats: pW, ramps: pR, lights: sc0.worldLights };
           rm._visionAppliedId = "scene3d:" + sc0.id;
           return true;
         }
@@ -348,28 +402,38 @@
           var hSamp = A.celPlayer.sampleCelClip(hs.meta, hs.meta.clips[hClip] ? hClip : "idle", hTime, { speedScale: 1 });
           var gearSig = (A.resolveHeroGearAppearance && g.equipped) ? A.resolveHeroGearAppearance(g.heroIdx, g.equipped).sig : "";
           var hKey = hCelId + ":" + hClip + ":" + hSamp.frame + ":" + Math.round(jLean * 20) + ":" + gearSig;
-          if (!A._s3dHeroCv) { A._s3dHeroCv = document.createElement("canvas"); A._s3dHeroCv.width = 240; A._s3dHeroCv.height = 256; }
+          if (!A._s3dHeroCv) { A._s3dHeroCv = document.createElement("canvas"); A._s3dHeroCv.width = 240; A._s3dHeroCv.height = 256; A._s3dHeroUploaded = false; }
           var hcv = A._s3dHeroCv;
-          hDirty = A._s3dHeroKey !== hKey;
+          hDirty = A._s3dHeroKey !== hKey || !A._s3dHeroUploaded;
           if (hDirty) {
-            var hcx = hcv.getContext("2d"); hcx.clearRect(0, 0, hcv.width, hcv.height);
-            hcx.save(); hcx.translate(120, 248);
+            var hcx = hcv.getContext("2d");
+            hcx.save();
+            hcx.globalAlpha = 1;
+            hcx.globalCompositeOperation = "source-over";
+            hcx.clearRect(0, 0, hcv.width, hcv.height);
+            hcx.translate(120, 248);
             if (jLean) hcx.rotate(jLean);
-            var drew = A.celPlayer.drawCelFrame(hcx, hs, hSamp.frame, 0, 0, 232, { facing: 1, normalizeHeight: true, clipName: hClip });
+            var drew = A.celPlayer.drawCelFrame(hcx, hs, hSamp.frame, 0, 0, 232, { facing: 1, alpha: 1, normalizeHeight: true, clipName: hClip });
             if (drew && typeof A.drawHeroGearOverlay === "function") {
-              try { A.drawHeroGearOverlay(hcx, 0, -116, 190, 232, 1, g, g.walkPhase || g.time); } catch (_ge) {}
+              try {
+                hcx.globalAlpha = 1;
+                hcx.globalCompositeOperation = "source-over";
+                A.drawHeroGearOverlay(hcx, 0, -116, 190, 232, 1, g, g.walkPhase || g.time);
+              } catch (_ge) {}
             }
             hcx.restore();
-            if (drew) A._s3dHeroKey = hKey;
+            if (drew) { A._s3dHeroKey = hKey; A._s3dHeroUploaded = false; }
+            else { A._s3dHeroKey = ""; A._s3dHeroUploaded = false; }
           }
           if (A._s3dHeroKey === hKey) { hImg = hcv; hTag = ":cel"; }
         }
       }
-      if (!hImg) hImg = A.sprites.get((HEROES[g.heroIdx] && HEROES[g.heroIdx].spriteKey) || "hero-glass-phantom");
+      if (!hImg) hImg = A.sprites.get((HEROES[g.heroIdx] && HEROES[g.heroIdx].spriteKey) || "hero-glass-phantom") || A.sprites.get("hero-glass-phantom");
       var baseHeroH = specApi.MARCY_HEIGHT_M * 1.12;
       var baseHeroW = baseHeroH * (hImg && (hImg.naturalWidth || hImg.width) && (hImg.naturalHeight || hImg.height) ? ((hImg.naturalWidth || hImg.width) / Math.max(1, hImg.naturalHeight || hImg.height)) : 0.90);
+      var heroNeedsUpload = hTag === ":cel" && (hDirty || !A._s3dHeroUploaded);
       dynStandees.push({
-        id: "hero-player", key: "dyn-hero", cacheTag: hTag, dynamic: hTag === ":cel" && hDirty,
+        id: "hero-player", key: "dyn-hero", cacheTag: hTag, dynamic: heroNeedsUpload,
         image: hImg, kind: "hero", label: "Marcy 1.65m",
         x: hm.x, y: hGy + heroJumpY, z: hm.z, groundY: hGy,
         height_m: baseHeroH * jScaleY, width_m: baseHeroW * jScaleX, shadowW: Math.min(1.42, baseHeroW * 0.85),
@@ -419,6 +483,7 @@
       ctx2d.save(); ctx2d.fillStyle = gradSky; ctx2d.fillRect(0, wy0, W, vh); ctx2d.restore();
       var ok = scene3d.renderFrame(ctx2d, compiled3d, { W: W, H: H, wy0: wy0, vh: vh, dpr: effDpr * Math.max(0.85, quality), focusWx: rc.renderPx, focusWy: rc.renderPy, timeSec: g.time, transparentSky: true, getImage: getF0Img, dynamicStandees: dynStandees });
       if (!ok) return false;
+      if (hTag === ":cel" && hImg === A._s3dHeroCv) A._s3dHeroUploaded = true;
 
       var lv = scene3d.getLastView();
       rc.WX = function (vx) { return scene3d.projectWorld(vx, rc.renderPy, 0).sx + shx; };
@@ -453,6 +518,17 @@
         ctx2d.restore();
       }
       if (typeof A.drawOverworldItemOverlays === "function") A.drawOverworldItemOverlays(ctx2d, rc, g, curRm3d);
+      if (A.decalBuffer && A.decalBuffer.renderRoomDecals) {
+        var rKey3d = g.floorNum + ":" + (g.roomZ || 0) + ":" + g.roomX + ":" + g.roomY;
+        A.decalBuffer.renderRoomDecals(ctx2d, rKey3d, function (wx, wy) { return rc.P3(wx, wy, 1); }, rc.sc, Date.now());
+      }
+      if (A.postProcess && A.postProcess.applyFrame && !A._postDisabled) {
+        A.postProcess.setBiome("boston-twilight");
+        A.postProcess.applyFrame(ctx2d, W, vh, {
+          wy0: wy0, vh: vh, useWebGL: false,
+          lights: [{ nx: Math.max(0.05, Math.min(0.95, ph.sx / Math.max(1, W))), ny: Math.max(0.05, Math.min(0.95, (ph.sy - wy0) / Math.max(1, vh))), radius: 0.38, intensity: 0.85, color: "#fde68a" }]
+        });
+      }
       for (var si = 0; si < (g.shocks || []).length; si += 1) { var sw = g.shocks[si], ps = rc.P3(sw.x, sw.y, 0); A.drawRingOn(ctx2d, ps[0], ps[1], sw.r * rc.sc, sw.color, 0.9, 10 * rc.sc); }
       if (curRm3d && curRm3d.isPrologue && curRm3d.bostonEvent && !curRm3d.bostonEvent.done) {
         var bev = curRm3d.bostonEvent, bp = rc.P3(bev.x, bev.y, 0), bm = rc.P3(bev.x, bev.y, 72 + 7 * Math.sin((g.time || 0) * 3.4));

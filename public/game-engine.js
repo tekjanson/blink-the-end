@@ -548,6 +548,12 @@
       unfuseBioForm: (lbl, x, y) => (ctx.unfuseBioForm ? ctx.unfuseBioForm(lbl, x, y) : false),
       setBioFusionListener: (fn) => { ctx.onBioFusionChange = typeof fn === "function" ? fn : null; },
       setRoomEnterHook: (fn) => { ctx.onRoomEnter = typeof fn === "function" ? fn : null; },
+      getActiveEvolutions: () => (ctx.getActiveEvolutions ? ctx.getActiveEvolutions() : { active: [], newlyUnlocked: [], modifiers: {} }),
+      setV14Hooks: (h) => {
+        ctx.onChemistryReaction = (h && typeof h.onChemistryReaction === "function") ? h.onChemistryReaction : null;
+        ctx.onEvolutionUnlock = (h && typeof h.onEvolutionUnlock === "function") ? h.onEvolutionUnlock : null;
+        ctx.querySurfaceAt = (h && typeof h.querySurfaceAt === "function") ? h.querySurfaceAt : null;
+      },
       areDoorsOpen: (rm) => (ctx.areDoorsOpen ? ctx.areDoorsOpen(rm) : Boolean(rm && rm.cleared)),
       buildCustomTestRoom: (spec) => (ctx.buildCustomTestRoom ? ctx.buildCustomTestRoom(ctx.curRoom(), spec) : null),
       _debug: () => g,

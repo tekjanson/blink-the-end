@@ -31,11 +31,14 @@
       return tbl[Math.min(tbl.length - 1, Math.max(0, floorNum - 1))];
     }
 
+    function clearRoomTransientState() {
+      g.bannerText = ""; g.bannerT = 0; g.rings = []; g.recentUnlock = null;
+      g.interactPrompt = null; g.activePrompt = null; g.vignetteDwellKey = ""; g.vignetteDwellT = 0;
+    }
+
     function generateFloor(floorNum, seed) {
-      if (floorNum === 0 && typeof ctx.generatePrologueFloor === "function") {
-        ctx.generatePrologueFloor(seed);
-        return;
-      }
+      clearRoomTransientState();
+      if (floorNum === 0 && typeof ctx.generatePrologueFloor === "function") { ctx.generatePrologueFloor(seed); return; }
       g.floorSeed = seed >>> 0;
       ctx.rng = makeRng(seed);
       ctx.vfxRng = makeRng((((seed || 1337) ^ 0x9e3779b9) >>> 0) || 1);
@@ -283,7 +286,7 @@
       g.camX = clamp(g.px - VIEW_W * 0.5, 0, ROOM_W - VIEW_W);
       g.camY = clamp(g.py - VIEW_H * 0.5, 0, ROOM_H - VIEW_H);
       g.enemies = []; g.projs = []; g.eprojs = []; g.shocks = []; g.pickups = []; g.cores = []; g.crates = [];
-      g.parts = []; g.rings = []; g.texts = [];
+      g.parts = []; g.texts = []; clearRoomTransientState();
       g.hitstopT = 0; g.shakeT = 0; g.parryWindowT = 0; g.parryCd = 0;
       g.activeVignetteBark = null;
       g.bloodDrops = []; g.bloodPuddles = [];
@@ -339,7 +342,8 @@
         e.radius = 54; e.speed = 140; e.hp = eb.finalBossHp * DANGER_HP[g.danger];
         e.dmg = Math.floor(eb.finalBossDmg * ddmg); e.gold = goldOf("finalBoss", 24); e.bossPhase = 1;
         e.attackT = ctx.hasEnemyCard(1) ? 1.20 : 1.60; e.shockT = 3.4; e.tntDropT = 6.5; e.hasShield = true;
-        e.x = ROOM_W * 0.5; e.y = ROOM_H * 0.3;
+        // Row 147: spawn Steward AI in open central conservatory floor clear of north-center pillar (y=286..362)
+        e.x = ROOM_W * 0.5; e.y = 480;
       }
       if (!e.isFlying) {
         ctx.resolvePillarPush(ctx.curRoom(), e, 44);
@@ -430,18 +434,13 @@
       }
       const rm = ctx.curRoom();
       rm.visited = true;
-      if (rm.type === ROOM_BOSS && !rm.cleared && rm.bossDefeated !== true) {
-        g.bossIntroPending = true;
-        g.bossBanter = null;
-      }
+      if (rm.type === ROOM_BOSS && !rm.cleared && rm.bossDefeated !== true) { g.bossIntroPending = true; g.bossBanter = null; }
       g.pickups.forEach((pk) => {
-        if (pk && pk.vacuum) {
-          if (pk.kind === 0) { g.gold += pk.val; g.totalGoldEarned += pk.val; }
-          else { g.hp = Math.min(g.maxHp, g.hp + pk.val); }
-        }
+        if (!pk || !pk.vacuum) return;
+        if (pk.kind === 0) { g.gold += pk.val; g.totalGoldEarned += pk.val; } else g.hp = Math.min(g.maxHp, g.hp + pk.val);
       });
       g.enemies = []; g.projs = []; g.eprojs = []; g.shocks = []; g.pickups = []; g.cores = []; g.crates = [];
-      g.parts = []; g.rings = []; g.texts = [];
+      g.parts = []; g.texts = []; clearRoomTransientState();
       g.hitstopT = 0; g.shakeT = 0; g.parryWindowT = 0; g.parryCd = 0;
       if (rm.isPrologue) g.activeVignetteBark = null;
       g.bloodDrops = []; g.bloodPuddles = [];
@@ -531,7 +530,7 @@
           ctx.spawnCrate(bb2x, bb2y, CRATE_TNT, true);
         }
         if (g.floorNum === MAX_FLOORS) {
-          spawnEnemy(10, ROOM_W * 0.5, ROOM_H * 0.3);
+          spawnEnemy(10, ROOM_W * 0.5, 480);
           g.strategistProto = PROTO_AEGIS;
           g.strategistProtoT = 7;
           if (!g.demoMode && !opts.skipCutscenes && !g.cutscenesSeen.includes(3)) {

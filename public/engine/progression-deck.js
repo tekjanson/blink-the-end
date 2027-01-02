@@ -509,8 +509,42 @@
       g.cardsDrawn += hand.length;
       g.enemyCardsFaced += eHand.length;
       if (g.roomFusion >= 0) g.fusionsTriggered += 1;
+      getActiveEvolutions();
     }
 
-    ctx.upgMult = upgMult; ctx.sumGear = sumGear; ctx.sumGearArmor = sumGearArmor; ctx.TECH_TUNING = TECH_TUNING; ctx.getBranchCount = getBranchCount; ctx.getTotalTechs = getTotalTechs; ctx.getBranchMasteryMult = getBranchMasteryMult; ctx.HYBRID_COMBOS = HYBRID_COMBOS; ctx.hasHybridCombo = hasHybridCombo; ctx.getActiveHybridCombos = getActiveHybridCombos; ctx.getMaxFlowStacks = getMaxFlowStacks; ctx.getCryoSourceCount = getCryoSourceCount; ctx.getSolarSourceCount = getSolarSourceCount; ctx.sumGearCrit = sumGearCrit; ctx.sumGearBlinkCdPct = sumGearBlinkCdPct; ctx.sumGearLifesteal = sumGearLifesteal; ctx.currentGunId = currentGunId; ctx.hasPhantomFlow = hasPhantomFlow; ctx.hasSafeBouncePerk = hasSafeBouncePerk; ctx.hasAegisThorns = hasAegisThorns; ctx.hasDominoSynergy = hasDominoSynergy; ctx.getActiveSynergies = getActiveSynergies; ctx.hasRoomCard = hasRoomCard; ctx.hasEnemyCard = hasEnemyCard; ctx.hasFusion = hasFusion; ctx.selectPreset = selectPreset; ctx.getEffectiveUnlockLevel = getEffectiveUnlockLevel; ctx.hasMechanic = hasMechanic; ctx.hasHeroTrait = hasHeroTrait; ctx.setWeeklyResetUnlocks = setWeeklyResetUnlocks; ctx.resetSeasonLoopNow = resetSeasonLoopNow; ctx.syncComplexityTier = syncComplexityTier; ctx.notifyProgression = notifyProgression; ctx.setProgression = setProgression; ctx.getProgression = getProgression; ctx.setDeckMode = setDeckMode; ctx.selectEternalDeck = selectEternalDeck; ctx.saveEternalDeck = saveEternalDeck; ctx.promoteSeasonToEternal = promoteSeasonToEternal; ctx.generateDraftChoices = generateDraftChoices; ctx.pickDraftCard = pickDraftCard; ctx.pickBossDraftCard = pickBossDraftCard; ctx.recordRoundEnded = recordRoundEnded; ctx.setDeckCard = setDeckCard; ctx.saveCustomPreset = saveCustomPreset; ctx.drawRoomHand = drawRoomHand;
+    function getActiveEvolutions() {
+      const chem = (typeof globalThis !== "undefined" && globalThis.B2eCombatChemistry) ? globalThis.B2eCombatChemistry : null;
+      if (!chem || typeof chem.evaluateBuildEvolutions !== "function") return { active: [], newlyUnlocked: [], modifiers: {} };
+      const snap = {
+        hasShockSource: currentGunId() === 2 || hasRoomCard(2) || Boolean(g.techs && g.techs[10]),
+        hasCryoSource: getCryoSourceCount() > 0,
+        hasSolarSource: getSolarSourceCount() > 0,
+        hasBlinkTech: Boolean(g.techs && (g.techs[0] || g.techs[2])),
+        phantomTechCount: getBranchCount(0),
+        skyTechCount: getBranchCount(1),
+        hasExecuteSynergy: Boolean(g.bladeLvl >= 3 || (g.techs && g.techs[3])),
+        bladeLvl: g.bladeLvl || 1,
+        hasTrapCard: Array.isArray(g.roomHand) && g.roomHand.some((id) => CARDS[id] && CARDS[id].type === content.CARD_TRAP),
+        maxFlowStacks: getMaxFlowStacks(),
+        blinkCdPct: sumGearBlinkCdPct(),
+        armor: g.armor || 0,
+        hasAegis: hasAegisThorns(),
+        shieldHp: g.roomShieldHp || 0,
+        hasDomino: hasDominoSynergy(),
+        bostonDiscoveries: g.bostonEventsDone ? Object.keys(g.bostonEventsDone).length : 0,
+        runnerLevel: g.runnerLevel || 1,
+      };
+      const prev = Array.isArray(g.unlockedEvolutions) ? g.unlockedEvolutions : [];
+      const res = chem.evaluateBuildEvolutions(snap, prev);
+      if (res.newlyUnlocked && res.newlyUnlocked.length > 0) {
+        g.unlockedEvolutions = res.active.map((ev) => ev.id);
+        if (typeof ctx.onEvolutionUnlock === "function") {
+          for (const ev of res.newlyUnlocked) ctx.onEvolutionUnlock(ev);
+        }
+      }
+      return res;
+    }
+
+    ctx.upgMult = upgMult; ctx.sumGear = sumGear; ctx.sumGearArmor = sumGearArmor; ctx.TECH_TUNING = TECH_TUNING; ctx.getBranchCount = getBranchCount; ctx.getTotalTechs = getTotalTechs; ctx.getBranchMasteryMult = getBranchMasteryMult; ctx.HYBRID_COMBOS = HYBRID_COMBOS; ctx.hasHybridCombo = hasHybridCombo; ctx.getActiveHybridCombos = getActiveHybridCombos; ctx.getMaxFlowStacks = getMaxFlowStacks; ctx.getCryoSourceCount = getCryoSourceCount; ctx.getSolarSourceCount = getSolarSourceCount; ctx.sumGearCrit = sumGearCrit; ctx.sumGearBlinkCdPct = sumGearBlinkCdPct; ctx.sumGearLifesteal = sumGearLifesteal; ctx.currentGunId = currentGunId; ctx.hasPhantomFlow = hasPhantomFlow; ctx.hasSafeBouncePerk = hasSafeBouncePerk; ctx.hasAegisThorns = hasAegisThorns; ctx.hasDominoSynergy = hasDominoSynergy; ctx.getActiveSynergies = getActiveSynergies; ctx.getActiveEvolutions = getActiveEvolutions; ctx.hasRoomCard = hasRoomCard; ctx.hasEnemyCard = hasEnemyCard; ctx.hasFusion = hasFusion; ctx.selectPreset = selectPreset; ctx.getEffectiveUnlockLevel = getEffectiveUnlockLevel; ctx.hasMechanic = hasMechanic; ctx.hasHeroTrait = hasHeroTrait; ctx.setWeeklyResetUnlocks = setWeeklyResetUnlocks; ctx.resetSeasonLoopNow = resetSeasonLoopNow; ctx.syncComplexityTier = syncComplexityTier; ctx.notifyProgression = notifyProgression; ctx.setProgression = setProgression; ctx.getProgression = getProgression; ctx.setDeckMode = setDeckMode; ctx.selectEternalDeck = selectEternalDeck; ctx.saveEternalDeck = saveEternalDeck; ctx.promoteSeasonToEternal = promoteSeasonToEternal; ctx.generateDraftChoices = generateDraftChoices; ctx.pickDraftCard = pickDraftCard; ctx.pickBossDraftCard = pickBossDraftCard; ctx.recordRoundEnded = recordRoundEnded; ctx.setDeckCard = setDeckCard; ctx.saveCustomPreset = saveCustomPreset; ctx.drawRoomHand = drawRoomHand;
   };
 });

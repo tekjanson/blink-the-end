@@ -18,24 +18,30 @@
       ctx.font = "600 10px ui-sans-serif, system-ui, sans-serif";
       w2 = ctx.measureText(sub).width;
     }
-    var pw = Math.max(w1, w2) + 22;
+    var pw = Math.max(w1, w2) + 26;
     var ph = sub ? 38 : 26;
     var rx = x - pw * 0.5;
     var ry = y - ph * 0.5;
-    ctx.fillStyle = "rgba(8, 12, 24, 0.88)";
-    ctx.strokeStyle = accent || "#fbbf24";
+    var r = 6;
+    ctx.fillStyle = "rgba(14, 19, 31, 0.92)";
+    ctx.strokeStyle = accent || "#d4a95a";
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.rect(rx, ry, pw, ph);
+    ctx.moveTo(rx + r, ry);
+    ctx.lineTo(rx + pw - r, ry); ctx.quadraticCurveTo(rx + pw, ry, rx + pw, ry + r);
+    ctx.lineTo(rx + pw, ry + ph - r); ctx.quadraticCurveTo(rx + pw, ry + ph, rx + pw - r, ry + ph);
+    ctx.lineTo(rx + r, ry + ph); ctx.quadraticCurveTo(rx, ry + ph, rx, ry + ph - r);
+    ctx.lineTo(rx, ry + r); ctx.quadraticCurveTo(rx, ry, rx + r, ry);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = accent || "#fde68a";
+    ctx.fillStyle = accent || "#fef3c7";
     ctx.font = "800 12px ui-sans-serif, system-ui, sans-serif";
     ctx.fillText(text, x, sub ? (ry + 13) : (ry + ph * 0.5));
     if (sub) {
-      ctx.fillStyle = "#e2e8f0";
+      ctx.fillStyle = "#f3ead8";
       ctx.font = "600 10px ui-sans-serif, system-ui, sans-serif";
       ctx.fillText(sub, x, ry + 27);
     }
@@ -97,11 +103,12 @@
       }
 
       function isGamepad() {
-        return Boolean(A.padDirectConnected) || ((rc.W || 1280) <= 700 && !isTouch());
+        return Boolean(A.padDirectConnected);
       }
       function moveHint() {
         return isTouch() ? "DRAG TO MOVE" : (isGamepad() ? "STICK / D-PAD" : "WASD / ARROWS");
       }
+      var coopPeerCount = (A.abP2pCoop && typeof A.abP2pCoop.getPeerCount === "function") ? A.abP2pCoop.getPeerCount() : 0;
 
       // Row 134: Concise plain-English 1-line bottom safe-edge onboarding guide for the first 5 minutes
       // Explains HP/Flask/Minimap, Blink/Parry/Execute, Caches/Gear Bag, and Boston -> Steward Tower goal.
@@ -127,25 +134,28 @@
           g.killCam || (g.killCamT || 0) > 0 || g.unlockBanner || g.recentUnlock ||
           (dir && (dir.active || (dir.letterbox || 0) > 0.02))
         );
-        if (hasDialogue || hasKillOrUnlock || (g.roomHand && g.roomHand.length > 0 && !rm.cleared)) return;
+        var hasDiscoveryFloat = Array.isArray(g.texts) && g.texts.some(function (ft) {
+          return ft && String(ft.text || "").indexOf("DISCOVERED") >= 0;
+        });
+        if (hasDialogue || hasKillOrUnlock || hasDiscoveryFloat || (g.roomHand && g.roomHand.length > 0 && !rm.cleared)) return;
         ctx.save();
         var fontPx = W < 820 ? 10 : 11.5;
         ctx.font = "700 " + String(fontPx) + "px ui-sans-serif, system-ui, sans-serif";
         var tw = ctx.measureText(lineText).width;
-        var pw = Math.min(maxW, Math.round(tw + 20));
+        var pw = Math.min(maxW, Math.round(tw + 24));
         var ph = W < 820 ? 22 : 25;
         var cx = leftClear + (maxW * 0.5);
         var rx = cx - pw * 0.5;
         var ry = yBase - ph * 0.5;
-        ctx.fillStyle = "rgba(8, 12, 22, 0.72)";
-        ctx.strokeStyle = accentCol || "rgba(250, 204, 21, 0.52)";
-        ctx.lineWidth = 1.1;
+        ctx.fillStyle = "rgba(14, 19, 31, 0.86)";
+        ctx.strokeStyle = accentCol || "rgba(208, 168, 92, 0.62)";
+        ctx.lineWidth = 1.2;
         ctx.fillRect(rx, ry, pw, ph);
         ctx.strokeRect(rx, ry, pw, ph);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "#f1f5f9";
-        ctx.fillText(lineText, cx, yBase + 0.5, pw - 12);
+        ctx.fillStyle = "#f3ead8";
+        ctx.fillText(lineText, cx, yBase + 0.5, pw - 14);
         ctx.restore();
       }
 
@@ -155,8 +165,8 @@
         var hitKey = touchOn ? "HIT" : (gpOn ? "[X]" : "[F]");
         var jumpKey = touchOn ? "JUMP" : (gpOn ? "[B]" : "[Space]");
         var blinkKey = touchOn ? "Hold BLINK" : (gpOn ? "Hold [LB]" : "Hold [Shift/RMB]");
-        var bagKey = touchOn ? "Tap 🛡 Bag" : (gpOn ? "[Select]" : "Press [I]");
-        var flaskKey = touchOn ? "Tap ⚗ Flask" : (gpOn ? "[Y]" : "Press [R]");
+        var bagKey = touchOn ? "Tap Gear Bag" : (gpOn ? "[Select]" : "Press [I]");
+        var flaskKey = touchOn ? "Tap Flask" : (gpOn ? "[Y]" : "Press [R]");
         var hasBlink = Boolean(A.engine && A.engine.hasMechanic && A.engine.hasMechanic("blink"));
         var hasBagLoot = Array.isArray(g.bag) && g.bag.length > 0;
         var hasGroundLoot = Array.isArray(rm.groundLoot) && rm.groundLoot.length > 0;
@@ -212,8 +222,10 @@
         } else if (rm.archetype === "oak_home") {
           if (A.engine.interactPrompt()) return;
           if (!movedDone) {
-            var mp = pt(g.px, g.py, 160);
-            drawKeyPill(ctx, mp[0], mp[1] + bob, moveHint(), "Walk east to Steward Tower", "#38bdf8", 0.92);
+            var mp = pt(g.px, g.py, coopPeerCount > 0 ? 235 : 160);
+            var minCoopY = (rc.wy0 || 0) + ((rc.L && rc.L.hudH) ? rc.L.hudH + 46 : 96);
+            var mpY = coopPeerCount > 0 ? Math.max(minCoopY, mp[1] - 42 * sc) : mp[1];
+            drawKeyPill(ctx, mp[0], mpY + bob, moveHint(), "Walk east to Steward Tower", "#e2be74", 0.94);
           } else {
             var ea = pt(Math.min(1760, g.px + 185), 540, 40);
             drawKeyPill(ctx, ea[0], ea[1] + bob * 0.4, "OAK ST →", "", "#fbbf24", 0.76);
@@ -273,8 +285,9 @@
 
       // First-time Floor 1 Courtyard subtle prompt (fades out once player moves & attacks)
       if (g.floorNum === 1 && !movedDone && rm.type === 1) {
-        var f1Y = Math.min((rc.wy0 || 0) + (rc.vh || rc.H || 720) - 56, Math.max((rc.wy0 || 0) + 84, WY(g.py - 142)));
-        drawKeyPill(ctx, WX(g.px), f1Y + bob * 0.5, moveHint(), "Explore open doorway", "#38bdf8", 0.88);
+        var baseF1Y = WY(g.py - (coopPeerCount > 0 ? 225 : 142));
+        var f1Y = Math.min((rc.wy0 || 0) + (rc.vh || rc.H || 720) - 56, Math.max((rc.wy0 || 0) + 92, baseF1Y));
+        drawKeyPill(ctx, WX(g.px), f1Y + bob * 0.5, moveHint(), "Explore open doorway", "#e2be74", 0.90);
       }
     }
 

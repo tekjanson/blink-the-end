@@ -1,39 +1,12 @@
 /* === v1.7.0: Animated Icons, Pure Mobile Touch Pad, Self-Serve Onboarding & 4-Pillar RPG UI === */
 
-@keyframes bbBloodPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.09); }
-}
-
-@keyframes bbGoldBounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-
-@keyframes bbIcoFloat {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-2px) scale(1.08); }
-}
-
-@keyframes bbIcoPulse {
-  0%, 100% { opacity: 0.82; transform: scale(0.95); }
-  50% { opacity: 1; transform: scale(1.12); }
-}
-
-@keyframes bbIcoDrip {
-  0%, 100% { transform: translateY(0); color: #ef4444; }
-  50% { transform: translateY(3px); color: #fca5a5; }
-}
-
-@keyframes bbIcoZap {
-  0%, 100% { transform: rotate(-6deg) scale(1); }
-  50% { transform: rotate(8deg) scale(1.14); }
-}
-
-@keyframes bbBadgePop {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.18); }
-}
+@keyframes bbBloodPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.09); } }
+@keyframes bbGoldBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes bbIcoFloat { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2px) scale(1.08); } }
+@keyframes bbIcoPulse { 0%, 100% { opacity: 0.82; transform: scale(0.95); } 50% { opacity: 1; transform: scale(1.12); } }
+@keyframes bbIcoDrip { 0%, 100% { transform: translateY(0); color: #ef4444; } 50% { transform: translateY(3px); color: #fca5a5; } }
+@keyframes bbIcoZap { 0%, 100% { transform: rotate(-6deg) scale(1); } 50% { transform: rotate(8deg) scale(1.14); } }
+@keyframes bbBadgePop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 
 /* Pure Mobile Top Quick-Bar (rotation-aware --bb-hud-left, Row 57) */
 .bb-mobile-topbar {
@@ -61,10 +34,10 @@
   min-width: 38px;
   height: 36px;
   padding: 0 9px;
-  background: rgba(8, 13, 28, 0.86);
-  border: 2px solid rgba(56, 189, 248, 0.72);
+  background: rgba(15, 20, 32, 0.90);
+  border: 1.5px solid rgba(208, 168, 92, 0.66);
   border-radius: 10px;
-  color: #f8fafc;
+  color: #f3ead8;
   font-size: 1rem;
   font-weight: 800;
   cursor: pointer;
@@ -72,15 +45,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 4px 12px rgba(4, 7, 14, 0.48), inset 0 1px 0 rgba(243, 234, 216, 0.14);
 }
 
 .bb-mob-pill:active {
-  background: rgba(14, 48, 74, 0.96);
-  border-color: #facc15;
+  background: rgba(54, 42, 20, 0.96);
+  border-color: #e2be74;
+}
+
+.bb-flask-svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 .bb-mob-flask {
-  border-color: rgba(148, 163, 184, 0.55);
+  border-color: rgba(208, 168, 92, 0.58);
   overflow: visible;
 }
 
@@ -130,17 +111,17 @@
   gap: 4px;
   max-width: min(68vw, 440px);
   padding: 3px 6px 3px 8px;
-  background: rgba(10, 16, 32, 0.86);
-  border: 1.5px solid rgba(250, 204, 21, 0.82);
+  background: rgba(15, 20, 32, 0.90);
+  border: 1.5px solid rgba(208, 168, 92, 0.74);
   border-radius: 999px;
-  color: #fef08a;
+  color: #fef3c7;
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.02em;
   line-height: 1.2;
   z-index: 8;
   pointer-events: auto;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
 }
 
 .bb-coach-pill.bb-coach-blood {
@@ -255,80 +236,21 @@
 }
 
 /* Row 35: Touch layout/size/gap/opacity presets come AFTER base & no-blink rules so they always win */
-.bb-touch-pad.bb-tpad-layout-swap .bb-tbtn-hit {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.bb-touch-pad.bb-tpad-layout-swap .bb-tbtn-jump {
-  grid-column: 2;
-  grid-row: 2;
-}
-
-.bb-touch-pad.bb-tpad-layout-blinkLow .bb-tbtn-blink {
-  grid-column: 2;
-  grid-row: 2;
-}
-
-.bb-touch-pad.bb-tpad-layout-blinkLow .bb-tbtn-hit {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.bb-touch-pad.bb-tpad-layout-blinkLow .bb-tbtn-jump {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.bb-touch-pad.bb-tpad-layout-lefty {
-  left: 14px;
-  left: max(14px, calc(env(safe-area-inset-left, 0px) + 8px));
-  right: auto;
-  justify-items: start;
-  transform-origin: bottom left;
-}
-
-.bb-touch-pad.bb-tpad-layout-lefty .bb-tbtn-hit {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.bb-touch-pad.bb-tpad-layout-lefty .bb-tbtn-jump {
-  grid-column: 2;
-  grid-row: 2;
-}
-
-.bb-touch-pad.bb-tpad-layout-lefty .bb-tbtn-blink {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.bb-touch-pad.bb-tpad-size-sm {
-  transform: scale(0.84);
-}
-
-.bb-touch-pad.bb-tpad-size-lg {
-  transform: scale(1.14);
-}
-
-.bb-touch-pad.bb-tpad-gap-tight {
-  column-gap: 14px;
-  row-gap: 14px;
-}
-
-.bb-touch-pad.bb-tpad-gap-wide {
-  column-gap: 40px;
-  row-gap: 40px;
-}
-
-.bb-touch-pad.bb-tpad-op-subtle .bb-tbtn {
-  opacity: 0.58;
-}
-
-.bb-touch-pad.bb-tpad-op-solid .bb-tbtn {
-  opacity: 1;
-  background: rgba(8, 13, 28, 0.78);
-}
+.bb-touch-pad.bb-tpad-layout-swap .bb-tbtn-hit { grid-column: 1; grid-row: 2; }
+.bb-touch-pad.bb-tpad-layout-swap .bb-tbtn-jump { grid-column: 2; grid-row: 2; }
+.bb-touch-pad.bb-tpad-layout-blinkLow .bb-tbtn-blink { grid-column: 2; grid-row: 2; }
+.bb-touch-pad.bb-tpad-layout-blinkLow .bb-tbtn-hit { grid-column: 2; grid-row: 1; }
+.bb-touch-pad.bb-tpad-layout-blinkLow .bb-tbtn-jump { grid-column: 1; grid-row: 2; }
+.bb-touch-pad.bb-tpad-layout-lefty { left: max(14px, calc(env(safe-area-inset-left, 0px) + 8px)); right: auto; justify-items: start; transform-origin: bottom left; }
+.bb-touch-pad.bb-tpad-layout-lefty .bb-tbtn-hit { grid-column: 1; grid-row: 2; }
+.bb-touch-pad.bb-tpad-layout-lefty .bb-tbtn-jump { grid-column: 2; grid-row: 2; }
+.bb-touch-pad.bb-tpad-layout-lefty .bb-tbtn-blink { grid-column: 1; grid-row: 1; }
+.bb-touch-pad.bb-tpad-size-sm { transform: scale(0.84); }
+.bb-touch-pad.bb-tpad-size-lg { transform: scale(1.14); }
+.bb-touch-pad.bb-tpad-gap-tight { column-gap: 14px; row-gap: 14px; }
+.bb-touch-pad.bb-tpad-gap-wide { column-gap: 40px; row-gap: 40px; }
+.bb-touch-pad.bb-tpad-op-subtle .bb-tbtn { opacity: 0.58; }
+.bb-touch-pad.bb-tpad-op-solid .bb-tbtn { opacity: 1; background: rgba(8, 13, 28, 0.78); }
 
 .bb-tbtn-pips {
   display: grid;
@@ -392,9 +314,9 @@
   max-width: min(92vw, 520px);
   padding: 8px 16px;
   border-radius: 10px;
-  border: 2px solid #facc15;
-  background: rgba(8, 12, 24, 0.96);
-  color: #fef08a;
+  border: 1.5px solid #d4a95a;
+  background: rgba(15, 20, 32, 0.96);
+  color: #fef3c7;
   font-size: 0.78rem;
   font-weight: 900;
   letter-spacing: 0.03em;
@@ -403,12 +325,41 @@
   pointer-events: none;
 }
 
+/* Row 148: Hide toasts completely during Boss intro letterbox & dim auxiliary touch pills */
+body.bb-boss-letterbox-active .bb-toast-stack {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 body.bb-boss-letterbox-active #btnMobGuide,
 body.bb-boss-letterbox-active #btnHudHelp,
 body.bb-boss-letterbox-active #coachBanner,
 body.bb-boss-letterbox-active #mobileTopBar {
-  opacity: 0.22;
+  opacity: 0.18;
+  pointer-events: none;
   transition: opacity 0.22s ease;
+}
+
+/* Row 149: On mobile touch viewports (portrait 393x852 & landscape 852x393/725x331), dock toasts top-center below mobile topbar so JUMP/HIT/BLINK are NEVER covered */
+body.bb-touch-active .bb-toast-stack {
+  top: calc(var(--bb-hud-bottom, 50px) + 52px);
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  align-items: center;
+  width: auto;
+  min-width: 0;
+  max-width: min(76vw, 316px);
+  pointer-events: none;
+}
+
+body.bb-touch-active .bb-toast,
+body.bb-touch-active .bb-toast-crystal {
+  padding: 4px 10px;
+  text-align: center;
+  justify-content: center;
+  max-width: 100%;
 }
 
 .bb-toast,
@@ -420,14 +371,14 @@ body.bb-boss-letterbox-active #mobileTopBar {
   gap: 5px;
   max-width: min(86vw, 400px);
   padding: 5px 12px;
-  border-radius: 12px;
-  border: 1.5px solid rgba(56, 189, 248, 0.72);
-  background: rgba(8, 13, 28, 0.90);
-  color: #f8fafc;
+  border-radius: 10px;
+  border: 1.5px solid rgba(208, 168, 92, 0.64);
+  background: rgba(15, 20, 32, 0.92);
+  color: #f3ead8;
   white-space: normal;
   word-break: break-word;
   text-align: right;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 6px 16px rgba(3, 6, 14, 0.52), inset 0 1px 0 rgba(243, 234, 216, 0.12);
 }
 
 .bb-crystal-dot {
@@ -612,6 +563,11 @@ body.bb-boss-letterbox-active #mobileTopBar {
     padding: 2px 6px;
     font-size: 0.60rem;
     max-width: min(56vw, 320px);
+  }
+  body.bb-touch-active .bb-toast-stack {
+    top: calc(var(--bb-hud-bottom, 36px) + 34px);
+    bottom: auto;
+    max-width: min(58vw, 280px);
   }
   .bb-touch-pad {
     right: max(6px, calc(env(safe-area-inset-right, 0px) + 4px));

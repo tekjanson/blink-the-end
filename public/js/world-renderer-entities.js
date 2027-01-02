@@ -185,32 +185,33 @@
             : ((e.windupT > 0 || e.bossBlinkWindup > 0) ? 2 : ((e.chargeT > 0 || e.hitFlash > 0 || execReady) ? 3 : ((foeSpeed > 16) ? (1 + (Math.floor(g.time * 5.2 + (e.uid || 0)) % 2)) : 0)));
           if (g.floorNum >= 2 && !e.isFlying && !A.engine.isBossKind(e.kind) && biome && biome.wallTrim) {
             A.ctx.save();
-            A.ctx.strokeStyle = biome.wallTrim;
-            A.ctx.globalAlpha = 0.28;
-            A.ctx.lineWidth = Math.max(1.5, 2.2 * sc);
-            A.ctx.beginPath(); A.ctx.ellipse(ex, ey + th * 0.24, e.radius * 0.92 * sc, e.radius * 0.34 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
+            A.ctx.fillStyle = "rgba(18, 12, 8, 0.22)";
+            A.ctx.strokeStyle = "rgba(217, 154, 78, 0.30)";
+            A.ctx.globalAlpha = 0.72;
+            A.ctx.lineWidth = Math.max(1.1, 1.6 * sc);
+            A.ctx.beginPath(); A.ctx.ellipse(0, th * 0.24, e.radius * 0.92 * sc, e.radius * 0.34 * sc, 0, 0, Math.PI * 2); A.ctx.fill(); A.ctx.stroke();
             A.ctx.restore();
           }
           const enemyCelMap = { 0: "enemy-swarmer", 1: "enemy-brute", 2: "enemy-charger", 3: "enemy-sniper", 4: "enemy-sky-striker", 5: "enemy-dive-hawk", 6: "enemy-transit-flanker", 7: "enemy-elite", 8: "enemy-orbiter", 9: "enemy-brute", 11: "enemy-sky-striker", 12: "enemy-orbiter", 13: "enemy-elite" };
           if (e.kind === 6) {
             A.ctx.save();
-            A.ctx.strokeStyle = "rgba(245,158,11,0.52)";
-            A.ctx.lineWidth = Math.max(1.5, 2.2 * sc);
+            A.ctx.strokeStyle = "rgba(217,154,78,0.34)";
+            A.ctx.lineWidth = Math.max(1.2, 1.8 * sc);
             A.ctx.beginPath(); A.ctx.ellipse(0, th * 0.24, e.radius * 0.96 * sc, e.radius * 0.36 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
             A.ctx.restore();
           } else if (e.kind === 11) {
             A.ctx.save();
-            A.ctx.fillStyle = "rgba(56,189,248,0.16)";
-            A.ctx.strokeStyle = "rgba(125,211,252,0.55)";
-            A.ctx.lineWidth = Math.max(1.4, 2.0 * sc);
-            A.ctx.beginPath(); A.ctx.ellipse(0, th * 0.28, e.radius * 1.15 * sc, e.radius * 0.44 * sc, 0, 0, Math.PI * 2); A.ctx.fill(); A.ctx.stroke();
+            A.ctx.fillStyle = "rgba(24,20,16,0.20)";
+            A.ctx.strokeStyle = "rgba(217,168,96,0.34)";
+            A.ctx.lineWidth = Math.max(1.2, 1.8 * sc);
+            A.ctx.beginPath(); A.ctx.ellipse(0, th * 0.28, e.radius * 1.08 * sc, e.radius * 0.40 * sc, 0, 0, Math.PI * 2); A.ctx.fill(); A.ctx.stroke();
             A.ctx.restore();
           } else if (e.kind === 13) {
             A.ctx.save();
-            A.ctx.strokeStyle = "rgba(249,115,22,0.72)";
-            A.ctx.lineWidth = Math.max(1.6, 2.4 * sc);
+            A.ctx.strokeStyle = "rgba(234,136,64,0.44)";
+            A.ctx.lineWidth = Math.max(1.3, 1.9 * sc);
             A.ctx.setLineDash([5 * sc, 4 * sc]);
-            A.ctx.beginPath(); A.ctx.ellipse(0, th * 0.24, e.radius * 1.05 * sc, e.radius * 0.38 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
+            A.ctx.beginPath(); A.ctx.ellipse(0, th * 0.24, e.radius * 1.02 * sc, e.radius * 0.36 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
             A.ctx.restore();
           }
           const sbFoe = (e._sbPack && e._sbPack.id) ? e._sbPack : (A._abSandboxFoe && A._abSandboxFoe.id ? A._abSandboxFoe : null);
@@ -370,11 +371,11 @@
           if (e.hasShield && e.shieldBrokenT <= 0 && !(A.engine.isBossKind(e.kind) && (g.bossIntroPending || g.bossBanter))) {
             const ang = e.facingAng || 0;
             A.ctx.save();
-            A.ctx.strokeStyle = "rgba(56,189,248,0.48)";
-            A.ctx.lineWidth = Math.max(1.8, 2.2 * sc);
+            A.ctx.strokeStyle = "rgba(217,168,92,0.32)";
+            A.ctx.lineWidth = Math.max(1.3, 1.8 * sc);
             A.ctx.beginPath(); A.ctx.ellipse(ex, ey + th * 0.22, (e.radius + 14) * sc, (e.radius + 14) * 0.36 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
             // Sleek directional shield front-arc (no stray flat cyan dot at boss feet!)
-            A.ctx.strokeStyle = "rgba(103,232,249,0.88)";
+            A.ctx.strokeStyle = "rgba(251,191,36,0.78)";
             A.ctx.lineWidth = Math.max(2.6, 3.6 * sc);
             A.ctx.beginPath();
             A.ctx.arc(ex, ey - th * 0.06, (e.radius + 12) * sc, ang - 0.65, ang + 0.65);
@@ -598,7 +599,9 @@
         A.ctx.restore();
         A.drawRingOn(A.ctx, htx, hty, (hAnc.r + 8) * sc, "#fde047", 0.92, Math.max(2, 3 * sc));
         A.ctx.fillStyle = "#fde047";
-        A.ctx.fillText("⚡ BLINK ZIP", htx, hty - 46 * sc);
+        const bzX = Math.max(72, Math.min(W - 180, htx));
+        const bzY = Math.max(wy0 + 74, hty - 46 * sc);
+        A.ctx.fillText("⚡ BLINK ZIP", bzX, bzY);
       }
     }
     if (g.skyChargeT > 0) {
@@ -609,6 +612,16 @@
 
     if (A.worldAtmo) {
       A.worldAtmo.drawAtmosphereOverlay(A.ctx, g, biome, wy0, W, H, sc);
+    }
+    if (A.postProcess && A.postProcess.applyFrame && !A._postDisabled) {
+      const bName = (rm && rm.biomePalette && rm.biomePalette.id) ? rm.biomePalette.id : (g.floorNum === 0 ? "boston-twilight" : (rm && rm.type === ROOM_BOSS ? "steward-boss" : "neutral"));
+      A.postProcess.setBiome(bName);
+      const giLights = [{ nx: Math.max(0.05, Math.min(0.95, pex / Math.max(1, W))), ny: Math.max(0.05, Math.min(0.95, (pey - wy0) / Math.max(1, vh))), radius: 0.34, intensity: 0.9, color: "#67e8f9" }];
+      if (rm.portal && rm.portal.active) {
+        const pp = P3(rm.portal.x, rm.portal.y, 12);
+        giLights.push({ nx: Math.max(0.05, Math.min(0.95, pp[0] / Math.max(1, W))), ny: Math.max(0.05, Math.min(0.95, (pp[1] - wy0) / Math.max(1, vh))), radius: 0.38, intensity: 1.1, color: "#c084fc" });
+      }
+      A.postProcess.applyFrame(A.ctx, W, vh, { wy0, vh, lights: giLights, useWebGL: false });
     }
     rc.orderSeq = orderSeq;
     rc.bossRef = bossRef;

@@ -105,6 +105,60 @@
   A.simClock = (window.B2eSimClock && typeof window.B2eSimClock.createFixedClock === "function")
     ? window.B2eSimClock.createFixedClock({ fixedDt: FIXED_DT, maxFrameDt: 0.05, maxSubSteps: 2 })
     : null;
+  A._postDisabled = Boolean(window.location && /[?&]post=off\b/i.test(String(window.location.search || "")));
+  A.postProcess = (window.B2ePostProcess && typeof window.B2ePostProcess.createPostProcessor === "function")
+    ? window.B2ePostProcess.createPostProcessor({ disableWebGL: true })
+    : null;
+  A.decalBuffer = (window.B2eDecalBuffer && typeof window.B2eDecalBuffer.createDecalBuffer === "function")
+    ? window.B2eDecalBuffer.createDecalBuffer()
+    : null;
+  A.telemetryClip = (window.B2eTelemetryClip && typeof window.B2eTelemetryClip.createTelemetryClip === "function")
+    ? window.B2eTelemetryClip.createTelemetryClip({ maxFrames: 60, fps: 10 })
+    : null;
+  A._lastTelemetryFlushMs = 0;
+  if (A.engine && A.engine.setV14Hooks) {
+    const getRmKey = () => {
+      const s = A.engine.state || {};
+      return (s.floorNum || 0) + ":" + (s.roomZ || 0) + ":" + (s.roomX || 0) + ":" + (s.roomY || 0);
+    };
+    A.engine.setV14Hooks({
+      querySurfaceAt: (x, y) => (A.decalBuffer && A.decalBuffer.querySurfaceAt ? A.decalBuffer.querySurfaceAt(getRmKey(), x, y, 20) : null),
+      onChemistryReaction: (rx, target) => {
+        const s = A.engine.state || {};
+        const rmKey = getRmKey();
+        if (A.decalBuffer && target) A.decalBuffer.stamp(rmKey, { kind: rx.decalKind || "scorch", x: target.x, y: target.y, radius: 42 });
+        if (A.postProcess && A.postProcess.pulseChroma) A.postProcess.pulseChroma(0.65, 0.22);
+        if (A.audio && A.audio.duckForPriorityCue) A.audio.duckForPriorityCue("resonance", 320);
+        if (A.telemetryClip && target) {
+          A.telemetryClip.recordEvent({
+            type: "chemistry", roomId: rmKey, floorNum: s.floorNum || 0,
+            nx: Math.max(0.02, Math.min(0.98, (target.x || 960) / 1920)),
+            ny: Math.max(0.02, Math.min(0.98, (target.y || 540) / 1080)),
+            heroId: (HEROES[s.heroIdx] && HEROES[s.heroIdx].id) || "marcy",
+            meta: { id: rx.id },
+          });
+        }
+      },
+      onEvolutionUnlock: (ev) => {
+        const s = A.engine.state || {};
+        const heroId = (HEROES[s.heroIdx] && HEROES[s.heroIdx].id) || "marcy";
+        if (A.engine.pushRewardToast) A.engine.pushRewardToast("EVOLUTION: " + ev.name, ev.summary, ev.color || "#38bdf8");
+        else if (A.engine.setBanner) A.engine.setBanner("EVOLUTION: " + ev.name.toUpperCase(), 2.6);
+        if (A.audio && A.audio.duckForPriorityCue) A.audio.duckForPriorityCue("evolution", 550);
+        if (A.voiceBarkPlayer && A.voiceBarkPlayer.triggerReactiveBark) {
+          A.voiceBarkPlayer.triggerReactiveBark({ trigger: "evolution_unlock", evolutionId: ev.id, heroId, floorNum: s.floorNum || 1 });
+        }
+        if (A.telemetryClip) {
+          A.telemetryClip.recordEvent({
+            type: "evolution", roomId: getRmKey(), floorNum: s.floorNum || 0,
+            nx: Math.max(0.02, Math.min(0.98, (s.px || 960) / 1920)),
+            ny: Math.max(0.02, Math.min(0.98, (s.py || 540) / 1080)),
+            heroId, meta: { id: ev.id },
+          });
+        }
+      },
+    });
+  }
   if (A.devMode && A.devMode.applyDom) A.devMode.applyDom();
   if (window.location && window.location.search) {
     const qsAll = String(window.location.search);
@@ -263,7 +317,36 @@
       A.renderLerpAlpha = 0;
     }
     if (A.engine.state.phase !== A.lastPhase) {
-      if (A.engine.state.phase === "inventory") A.invPreviewAccum = 0.05;
+      const nextPh = A.engine.state.phase;
+      const gsPh = A.engine.state;
+      if (nextPh === "inventory") A.invPreviewAccum = 0.05;
+      if (nextPh === "gameover" || nextPh === "victory") {
+        const heroMeta = HEROES[gsPh.heroIdx] || {};
+        const rmKey = gsPh.floorNum + ":" + (gsPh.roomZ || 0) + ":" + gsPh.roomX + ":" + gsPh.roomY;
+        if (A.telemetryClip) {
+          A.telemetryClip.recordEvent({
+            type: nextPh === "gameover" ? "death" : "boss_kill",
+            roomId: rmKey, floorNum: gsPh.floorNum || 0,
+            nx: Math.max(0.02, Math.min(0.98, (gsPh.px || 960) / 1920)),
+            ny: Math.max(0.02, Math.min(0.98, (gsPh.py || 540) / 1080)),
+            heroId: heroMeta.id || "marcy",
+          });
+          if (nextPh === "victory") {
+            window.__B2E_LAST_CLIP__ = A.telemetryClip.exportClutchClip({ reason: "victory", floorNum: gsPh.floorNum });
+          }
+        }
+        if (A.voiceBarkPlayer && A.voiceBarkPlayer.triggerReactiveBark) {
+          A.voiceBarkPlayer.triggerReactiveBark({
+            trigger: nextPh === "gameover" ? "death" : "victory",
+            heroId: heroMeta.id || "marcy",
+            floorNum: gsPh.floorNum || 1,
+            isCoop: Boolean(A.abP2pCoop && A.abP2pCoop.getPeerCount && A.abP2pCoop.getPeerCount() > 0),
+          });
+        }
+        if (nextPh === "gameover" && A.decalBuffer) {
+          A.decalBuffer.stamp(rmKey, { kind: "impact", x: gsPh.px || 960, y: gsPh.py || 540, radius: 42 });
+        }
+      }
       A.frozenBackdropPhase = "";
       A.syncPhaseOverlays();
     }
@@ -289,6 +372,27 @@
     if (nextAudioMode !== A.lastCombatAudioMode && A.audio && A.audio.setBeatIntensity) {
       A.lastCombatAudioMode = nextAudioMode;
       A.audio.setBeatIntensity(nextAudioMode);
+    }
+    if (A.audio && A.audio.updateStemIntensity && A.engine && A.engine.state) {
+      const gsSt = A.engine.state;
+      A.audio.updateStemIntensity({
+        inCombat: nextAudioMode !== "idle",
+        threatCount: (gsSt.enemies || []).length,
+        combo: gsSt.combo || 0,
+        hpRatio: (gsSt.hp || 0) / Math.max(1, gsSt.maxHp || 1),
+        bossPhase: nextAudioMode === "boss" ? 1 : 0,
+      });
+    }
+    if (A.postProcess && A.postProcess.step) A.postProcess.step(dt);
+    if (A.telemetryClip && A.engine && A.engine.state && A.engine.state.phase === "playing") {
+      A.telemetryClip.captureFrame(A.canvas, now);
+      if (now - (A._lastTelemetryFlushMs || 0) > 15000 && typeof fetch === "function") {
+        const batch = A.telemetryClip.drainFlushBatch();
+        if (batch.length > 0) {
+          A._lastTelemetryFlushMs = now;
+          fetch("./api/telemetry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ events: batch }) }).catch(() => {});
+        }
+      }
     }
     if (A.engine.state.phase === "inventory") {
       A.invPreviewAccum += dt;

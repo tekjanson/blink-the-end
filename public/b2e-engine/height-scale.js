@@ -16,11 +16,15 @@
   // Canonical standing / upright vertical height in meters for every sprite in the KG.
   // Anchored to hero-marcy = 1.65m (1.000x, hitRadius 28, 80 painted px at sc=1.0).
   var HEIGHT_M_REGISTRY = {
-    // Heroes & Humanoids
+    // Heroes & Humanoids (normalized proportionally to hero-marcy = 1.65m)
     "hero-marcy": 1.65,
+    "hero-glass-phantom": 1.65,
     "hero-lexi": 1.68,
+    "hero-auto-striker": 1.68,
     "hero-miller": 1.72,
+    "hero-data-breaker": 1.72,
     "hero-arthur": 1.85,
+    "hero-bonk-knight": 1.85,
     "glb-knight": 1.82,
     "glb-king": 1.85,
     "glb-swat": 1.80,

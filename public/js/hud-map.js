@@ -53,10 +53,10 @@
       c.save();
       if (!isExpanded) c.globalAlpha = 0.84;
       drawRoundTile(c, rectX, rectY, rectW, rectH, isExpanded ? 10 : 6);
-      c.fillStyle = isExpanded ? "rgba(8,12,22,0.94)" : "rgba(8,12,22,0.50)";
+      c.fillStyle = isExpanded ? "rgba(11,15,24,0.95)" : "rgba(13,18,30,0.68)";
       c.fill();
-      c.strokeStyle = isExpanded ? "rgba(212,175,115,0.90)" : "rgba(125,211,252,0.62)";
-      c.lineWidth = isExpanded ? 2.5 : 1.0;
+      c.strokeStyle = isExpanded ? "rgba(212,169,90,0.92)" : "rgba(208,168,92,0.66)";
+      c.lineWidth = isExpanded ? 2.2 : 1.2;
       c.stroke();
       // Hard clip inside rounded frame so local minimap cells can NEVER overrun borders
       drawRoundTile(c, rectX + 1, rectY + 1, rectW - 2, rectH - 2, isExpanded ? 9 : 5);
@@ -335,7 +335,17 @@
       return;
     }
 
-    if (g.phase === "playing") {
+    // Sync boss intro cinematic letterbox / banter state BEFORE minimap & Boss HP bar layout
+    const lbFrac = (dirSnap && typeof dirSnap.letterbox === "number") ? dirSnap.letterbox : 0;
+    const isKillCam = Boolean(dirSnap && (dirSnap.mode === "killCam" || lbFrac <= 0.36));
+    const bossLbActive = Boolean(g.phase === "playing" && ((dirSnap && (dirSnap.active || lbFrac > 0.02)) || g.bossIntroPending || g.bossBanter));
+    const topLetterboxH = (g.phase === "playing" && lbFrac > 0.02 && !isKillCam) ? Math.round(H * 0.11 * lbFrac) : 0;
+    if (typeof document !== "undefined" && document.body && A._lastBossLbActive !== bossLbActive) {
+      A._lastBossLbActive = bossLbActive;
+      document.body.classList.toggle("bb-boss-letterbox-active", bossLbActive);
+    }
+
+    if (g.phase === "playing" && !bossLbActive) {
       if (A.ctx && A.ctx.setTransform) A.ctx.setTransform(A.dpr || 1, 0, 0, A.dpr || 1, (A._abViewportOffsetX || 0) * (A.dpr || 1), 0);
       const touchActive = A.isTouchUiActive && A.isTouchUiActive() && !g.demoMode;
       const portraitNarrow = W <= 440 && H > W, shortLandscape = H <= 460 || (W <= 920 && W > H);
@@ -370,37 +380,63 @@
       }
       const mmBottom = Math.round(mmY + mmH);
       if (A.lastMmCssW !== mmW || A.lastMmCssBottom !== mmBottom) {
-        A.lastMmCssW = mmW;
-        A.lastMmCssBottom = mmBottom;
-        try {
-          const rs = document.documentElement.style;
-          rs.setProperty("--bb-mm-w", mmW + "px");
-          rs.setProperty("--bb-mm-bottom", mmBottom + "px");
-        } catch (e) {}
+        A.lastMmCssW = mmW; A.lastMmCssBottom = mmBottom;
+        try { const rs = document.documentElement.style; rs.setProperty("--bb-mm-w", mmW + "px"); rs.setProperty("--bb-mm-bottom", mmBottom + "px"); } catch (e) {}
       }
       A.lastMinimapRect.x = mmX; A.lastMinimapRect.y = mmY; A.lastMinimapRect.w = mmW; A.lastMinimapRect.h = mmH;
       if (A.recordHudRect) A.recordHudRect("minimap", mmX, mmY, mmW, mmH);
       drawFloorMapGrid(A.ctx, g, mmX, mmY, mmW, mmH, mmHdr, false);
+    } else if (g.phase === "playing" && bossLbActive) {
+      A.lastMinimapRect.x = 0; A.lastMinimapRect.y = 0; A.lastMinimapRect.w = 0; A.lastMinimapRect.h = 0;
     }
 
     const coachEl = typeof document !== "undefined" ? document.getElementById("coachBanner") : null;
     const coachVisible = Boolean(coachEl && !coachEl.classList.contains("hidden"));
     const coachBottom = coachVisible ? Math.max(0, Math.round(coachEl.getBoundingClientRect().bottom || 0)) : 0;
     let topStackY = Math.max(py + L.hudH + 8, coachBottom > 0 ? (coachBottom + 6) : 0);
+    if (topLetterboxH > 0) topStackY = Math.max(topStackY, topLetterboxH + 10);
 
     if (bossRef && g.phase === "playing") {
-      const bw = Math.min(innerW - 110, Math.max(180, W * 0.44)), bx = W * 0.5 - bw * 0.5;
-      const by = topStackY, bh = Math.max(12, Math.round(20 * sc)), lblH = Math.max(16, 22 * sc);
-      A.ctx.fillStyle = "#0f172a"; A.ctx.fillRect(bx, by, bw, bh);
-      A.ctx.fillStyle = bossRef.kind === 10 && bossRef.bossPhase === 3 ? "#facc15" : "#ec4899";
-      A.ctx.fillRect(bx, by, bw * (bossRef.hp / Math.max(1, bossRef.maxHp)), bh);
-      A.ctx.strokeStyle = "#f1f5f9"; A.ctx.lineWidth = 1.5; A.ctx.strokeRect(bx, by, bw, bh);
-      const bt = bossRef.kind === 10 ? (g.strategistProto === PROTO_SNARES ? "STEWARD AI [ANTI-BLINK]" : (g.strategistProto === PROTO_AEGIS ? "STEWARD AI [AEGIS]" : "STEWARD AI [SEISMIC]")) : BOSS_NAMES[g.floorNum - 1];
-      A.ctx.fillStyle = "rgba(6,10,22,0.88)"; A.ctx.fillRect(bx, by + bh + 2, bw, lblH);
-      A.ctx.textAlign = "center"; A.ctx.fillStyle = "#fff"; A.ctx.font = hFont;
-      A.ctx.fillText(bt, W * 0.5, by + bh + Math.max(10, 13 * sc));
-      if (A.recordHudRect) A.recordHudRect("bossHpCluster", bx, by, bw, bh + 2 + lblH);
-      topStackY = by + bh + 2 + lblH + 10;
+      const bw = Math.min(innerW - 88, Math.max(200, W * 0.46)), bx = Math.round(W * 0.5 - bw * 0.5);
+      const padX = Math.max(8, Math.round(10 * sc)), padY = Math.max(5, Math.round(6 * sc));
+      const lblH = Math.max(15, Math.round(18 * sc)), bh = Math.max(11, Math.round(15 * sc));
+      const plateH = padY * 2 + lblH + 4 + bh, by = topStackY;
+      const hpFrac = Math.max(0, Math.min(1, bossRef.hp / Math.max(1, bossRef.maxHp)));
+      const bt = bossRef.kind === 10
+        ? (g.strategistProto === PROTO_SNARES ? "STEWARD AI [ANTI-BLINK]" : (g.strategistProto === PROTO_AEGIS ? "STEWARD AI [AEGIS]" : "STEWARD AI [SEISMIC]"))
+        : (BOSS_NAMES[g.floorNum - 1] || "FLOOR WARDEN");
+      A.ctx.save();
+      // Boston Brass & Deep Slate bevel plate
+      drawRoundTile(A.ctx, bx, by, bw, plateH, 8);
+      A.ctx.fillStyle = "rgba(11, 15, 24, 0.92)"; A.ctx.fill();
+      A.ctx.strokeStyle = "#d4a95a"; A.ctx.lineWidth = 2; A.ctx.stroke();
+      drawRoundTile(A.ctx, bx + 2, by + 2, bw - 4, plateH - 4, 6);
+      A.ctx.strokeStyle = "rgba(254, 243, 199, 0.16)"; A.ctx.lineWidth = 1; A.ctx.stroke();
+      // Warm-ivory Boss Title with dark shadow for dark or bright arenas
+      const titleY = by + padY + lblH * 0.52, titleFs = Math.max(11, Math.min(16, Math.round(13.5 * sc)));
+      A.ctx.font = `800 ${titleFs}px Georgia, "Palatino Linotype", "Book Antiqua", serif`;
+      A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle"; A.ctx.lineWidth = 3; A.ctx.lineJoin = "round";
+      A.ctx.strokeStyle = "rgba(4, 6, 12, 0.96)"; A.ctx.strokeText(bt, bx + bw * 0.5, titleY, bw - padX * 2);
+      A.ctx.fillStyle = "#fef3c7"; A.ctx.fillText(bt, bx + bw * 0.5, titleY, bw - padX * 2);
+      // Crimson-to-Scarlet HP fill inside brass-trimmed track
+      const barX = bx + padX, barY = by + padY + lblH + 4, barW = bw - padX * 2, fillW = Math.max(0, Math.round(barW * hpFrac));
+      drawRoundTile(A.ctx, barX, barY, barW, bh, 4);
+      A.ctx.fillStyle = "rgba(20, 14, 18, 0.96)"; A.ctx.fill();
+      if (fillW > 1) {
+        const hpGrad = A.ctx.createLinearGradient(barX, barY, barX + barW, barY);
+        hpGrad.addColorStop(0, "#991b1b");
+        hpGrad.addColorStop(0.55, bossRef.kind === 10 && bossRef.bossPhase === 3 ? "#d97706" : "#dc2626");
+        hpGrad.addColorStop(1, bossRef.kind === 10 && bossRef.bossPhase === 3 ? "#fde047" : "#f87171");
+        drawRoundTile(A.ctx, barX + 1, barY + 1, Math.max(2, fillW - 2), bh - 2, 3);
+        A.ctx.fillStyle = hpGrad; A.ctx.fill();
+        A.ctx.fillStyle = "rgba(254, 243, 199, 0.20)";
+        A.ctx.fillRect(barX + 2, barY + 1.5, Math.max(0, fillW - 4), Math.max(2, (bh - 3) * 0.36));
+      }
+      drawRoundTile(A.ctx, barX, barY, barW, bh, 4);
+      A.ctx.strokeStyle = "rgba(212, 169, 90, 0.72)"; A.ctx.lineWidth = 1.2; A.ctx.stroke();
+      A.ctx.restore();
+      if (A.recordHudRect) A.recordHudRect("bossHpCluster", bx, by, bw, plateH);
+      topStackY = by + plateH + 10;
     }
     if (A._lastBanterBottom && g.bossBanter && g.phase === "playing") topStackY = Math.max(topStackY, A._lastBanterBottom + 8);
     const cleanUnlockCopy = (s) => String(s || "").replace(/GLIDER HARNESSES/gi, "GLIDE HARNESS");
@@ -432,34 +468,21 @@
       if (dispBanner !== A.lastBanner) { A.lastBanner = dispBanner; A.srBanner.textContent = dispBanner; }
       topStackY = bY + Math.round(bH * 0.7);
     }
-    // Sync DOM ? help button & mobile bar dimming cleanly with boss intro letterbox / banter
-    const bossLbActive = Boolean(g.phase === "playing" && ((dirSnap && (dirSnap.letterbox || 0) > 0.02) || g.bossBanter));
-    if (typeof document !== "undefined" && document.body && A._lastBossLbActive !== bossLbActive) {
-      A._lastBossLbActive = bossLbActive;
-      document.body.classList.toggle("bb-boss-letterbox-active", bossLbActive);
-    }
-    // PaperDirector cinematic letterbox bars & boss/multi-kill title card (never slice top HUD or crush "DOWN!" text!)
-    if (dirSnap && (dirSnap.letterbox || 0) > 0.02) {
-      const lbH = Math.round(H * 0.11 * dirSnap.letterbox);
-      const isKillCam = dirSnap.mode === "killCam" || dirSnap.letterbox <= 0.36;
-      A.ctx.save();
-      A.ctx.fillStyle = "rgba(4,7,15,0.92)";
+    if (dirSnap && lbFrac > 0.02) {
+      const lbH = Math.round(H * 0.11 * lbFrac);
+      A.ctx.save(); A.ctx.fillStyle = "rgba(4,7,15,0.92)";
       if (!isKillCam) A.ctx.fillRect(0, 0, W, lbH);
       A.ctx.fillRect(0, H - lbH, W, lbH);
       if (dirSnap.titleCard && dirSnap.titleCard.alpha > 0.04) {
         A.ctx.globalAlpha = Math.max(0, Math.min(1, dirSnap.titleCard.alpha));
-        A.ctx.textAlign = "center";
-        A.ctx.textBaseline = "middle";
+        A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle";
         const titleY = isKillCam ? Math.min(H - 68, H - Math.max(54, lbH + 22)) : Math.min(H - 44, H - lbH * 0.56);
         A.ctx.font = `900 ${Math.max(18, Math.round(34 * hudSc))}px ui-sans-serif, system-ui, sans-serif`;
-        A.ctx.lineWidth = Math.max(3, 4.5 * hudSc);
-        A.ctx.strokeStyle = "rgba(4,7,15,0.94)";
+        A.ctx.lineWidth = Math.max(3, 4.5 * hudSc); A.ctx.strokeStyle = "rgba(4,7,15,0.94)";
         A.ctx.strokeText(dirSnap.titleCard.title, W * 0.5, titleY);
-        A.ctx.fillStyle = dirSnap.titleCard.accent || "#f97316";
-        A.ctx.fillText(dirSnap.titleCard.title, W * 0.5, titleY);
+        A.ctx.fillStyle = dirSnap.titleCard.accent || "#f97316"; A.ctx.fillText(dirSnap.titleCard.title, W * 0.5, titleY);
         if (dirSnap.titleCard.sub) {
-          A.ctx.fillStyle = "#f8fafc";
-          A.ctx.font = `700 ${Math.max(10, Math.round(14 * hudSc))}px ui-sans-serif, system-ui, sans-serif`;
+          A.ctx.fillStyle = "#f8fafc"; A.ctx.font = `700 ${Math.max(10, Math.round(14 * hudSc))}px ui-sans-serif, system-ui, sans-serif`;
           A.ctx.fillText(dirSnap.titleCard.sub, W * 0.5, Math.min(H - 20, titleY + Math.max(20, 26 * hudSc)));
         }
       }
@@ -575,42 +598,26 @@
       A.ctx.fillText(L.compact ? `DEMO | ${HEROES[g.heroIdx].name} | Any btn -> Menu` : `LIVE DEMO  |  ${HEROES[g.heroIdx].name}  |  Press any button or move stick for Menu`, W * 0.5, dy + dh * 0.54);
     }
 
-    // Floating Virtual Touch Joystick (canvas-drawn, zero inline styles, iPhone-ready!)
     if (g.phase === "playing" && !g.demoMode && A.isTouchUiActive()) {
       if (A.touchStick.active) {
-        const jx = A.touchStick.ox, jy = A.touchStick.oy;
-        const kx = A.touchStick.ox + A.touchStick.mx * 62;
-        const ky = A.touchStick.oy + A.touchStick.my * 62;
+        const jx = A.touchStick.ox, jy = A.touchStick.oy, kx = jx + A.touchStick.mx * 62, ky = jy + A.touchStick.my * 62;
         A.ctx.save();
-        A.ctx.fillStyle = "rgba(8,13,28,0.34)";
-        A.ctx.strokeStyle = g.blinkAiming ? "#facc15" : "rgba(56,189,248,0.82)";
-        A.ctx.lineWidth = 3;
+        A.ctx.fillStyle = "rgba(8,13,28,0.34)"; A.ctx.strokeStyle = g.blinkAiming ? "#facc15" : "rgba(56,189,248,0.82)"; A.ctx.lineWidth = 3;
         A.ctx.beginPath(); A.ctx.arc(jx, jy, 62, 0, Math.PI * 2); A.ctx.fill(); A.ctx.stroke();
-        A.ctx.fillStyle = g.blinkAiming ? "rgba(250,204,21,0.88)" : "rgba(56,189,248,0.82)";
-        A.ctx.strokeStyle = "#f8fafc";
-        A.ctx.lineWidth = 2;
+        A.ctx.fillStyle = g.blinkAiming ? "rgba(250,204,21,0.88)" : "rgba(56,189,248,0.82)"; A.ctx.strokeStyle = "#f8fafc"; A.ctx.lineWidth = 2;
         A.ctx.beginPath(); A.ctx.arc(kx, ky, 26, 0, Math.PI * 2); A.ctx.fill(); A.ctx.stroke();
         A.ctx.restore();
       } else {
-        const showHint = !A.coachState.moved;
-        const stickR = L.isPortraitPhone && H < 700 ? 36 : 42;
+        const showHint = !A.coachState.moved, stickR = L.isPortraitPhone && H < 700 ? 36 : 42;
         const minDeckY = L.isPortraitPhone ? (L.playY0 + L.playH + stickR + 10) : 120;
-        const gx = Math.max(stickR + 22, Math.min(W * 0.22, 108));
-        const gy = Math.max(minDeckY, H - Math.max(stickR + 26, Math.min(H * 0.16, 112)));
+        const gx = Math.max(stickR + 22, Math.min(W * 0.22, 108)), gy = Math.max(minDeckY, H - Math.max(stickR + 26, Math.min(H * 0.16, 112)));
         const gp = 0.5 + 0.5 * Math.sin(g.time * 5);
         A.ctx.save();
-        A.ctx.globalAlpha = showHint ? (0.45 + gp * 0.35) : 0.30;
-        A.ctx.strokeStyle = "#38bdf8";
-        A.ctx.lineWidth = showHint ? 2.5 : 2;
-        A.ctx.setLineDash([7, 6]);
-        A.ctx.beginPath(); A.ctx.arc(gx, gy, showHint ? (stickR + gp * 4) : stickR, 0, Math.PI * 2); A.ctx.stroke();
-        A.ctx.setLineDash([]);
-        A.ctx.fillStyle = "rgba(56,189,248,0.42)";
-        A.ctx.beginPath(); A.ctx.arc(gx, gy, showHint ? 15 : 13, 0, Math.PI * 2); A.ctx.fill();
+        A.ctx.globalAlpha = showHint ? (0.45 + gp * 0.35) : 0.30; A.ctx.strokeStyle = "#38bdf8"; A.ctx.lineWidth = showHint ? 2.5 : 2;
+        A.ctx.setLineDash([7, 6]); A.ctx.beginPath(); A.ctx.arc(gx, gy, showHint ? (stickR + gp * 4) : stickR, 0, Math.PI * 2); A.ctx.stroke(); A.ctx.setLineDash([]);
+        A.ctx.fillStyle = "rgba(56,189,248,0.42)"; A.ctx.beginPath(); A.ctx.arc(gx, gy, showHint ? 15 : 13, 0, Math.PI * 2); A.ctx.fill();
         if (showHint) {
-          A.ctx.textAlign = "center";
-          A.ctx.fillStyle = "#bae6fd";
-          A.ctx.font = "800 10.5px ui-sans-serif, system-ui, sans-serif";
+          A.ctx.textAlign = "center"; A.ctx.fillStyle = "#bae6fd"; A.ctx.font = "800 10.5px ui-sans-serif, system-ui, sans-serif";
           A.ctx.fillText("DRAG TO MOVE", gx, Math.min(H - 12, gy + stickR + 16));
         }
         A.ctx.restore();

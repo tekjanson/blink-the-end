@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const GAME_VERSION = "3.0.82";
+  const GAME_VERSION = "3.0.83";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;
@@ -253,14 +253,14 @@
 
   // 12-Node 3-Branch Flexible Wetware Tech Tree (id = branch*4 + tier, driven by TECH_TUNING single source of truth)
   const TECHS = [
-    { id: 0,  branch: 0, tier: 0, name: "Long Lunge",        badge: "PHANTOM T1", iconKey: "reach",   line1: "+" + TECH_TUNING.shadowReachRange + "px Blink range",            line2: "+" + TECH_TUNING.shadowReachExecPct + "% Exec (+" + TECH_TUNING.shadowReachFlowPct + "%/FLOW)", plainDesc: "Extends horizontal Blink dash reach and sharpens Execute output." },
+    { id: 0,  branch: 0, tier: 0, name: "Long Lunge",        badge: "PHANTOM T1", iconKey: "reach",   line1: "Extended Blink dash reach",    line2: "+" + TECH_TUNING.shadowReachExecPct + "% Exec (+" + TECH_TUNING.shadowReachFlowPct + "%/FLOW)", plainDesc: "Extends horizontal Blink dash reach and sharpens Execute output." },
     { id: 1,  branch: 0, tier: 1, name: "Precision Fold",    badge: "PHANTOM T2", iconKey: "bounce",  line1: "Variable-distance Blink via stick", line2: "Safe bounce + Chilling Decoy", plainDesc: "Pull stick partway to short-hop Blink, and bounces safely with stun on Exec miss." },
     { id: 2,  branch: 0, tier: 2, name: "Kinetic Loop",      badge: "PHANTOM T3", iconKey: "flow",    line1: "+1 Charge, -20% CD, FLOW x8",  line2: "Full refill on Exec kill", plainDesc: "Refunds Blink charge on clean Executes to chain through rooms." },
     { id: 3,  branch: 0, tier: 3, name: "Cascade Fault",     badge: "PHANTOM T4", iconKey: "reaper",  line1: "Exec kill Exposes nearby",     line2: TECH_TUNING.mastery4Mult + "x Branch Mastery (" + TECH_TUNING.mastery3Mult + "x at 3)", plainDesc: "Chain execution propagates a diagnostic Expose to nearby frames." },
     { id: 4,  branch: 1, tier: 0, name: "Updraft Rig",       badge: "SKY T1",     iconKey: "wings",   line1: "+18% Jump height",             line2: "+10% Glide speed", plainDesc: "Boosts vertical launch from floor vents and stabilizes glides." },
-    { id: 5,  branch: 1, tier: 1, name: "Drop Fracture",     badge: "SKY T2",     iconKey: "meteor",  line1: "Landing (z>=45) shockwave",    line2: "30+ DMG + Exposes foes", plainDesc: "Downward landings crack red leaks open across nearby chassis." },
-    { id: 6,  branch: 1, tier: 2, name: "Shockwave Slam",    badge: "SKY T3",     iconKey: "gust",    line1: "+75% KB & Domino Wall-Slam",   line2: "145px chain shockwave", plainDesc: "Aerial slams knock hijacked rigs into concrete walls in chains." },
-    { id: 7,  branch: 1, tier: 3, name: "High-Wire Mastery", badge: "SKY T4",     iconKey: "crown",   line1: "+35% Air DMG & Obj speed",     line2: TECH_TUNING.mastery4Mult + "x Branch Mastery (" + TECH_TUNING.mastery3Mult + "x at 3)", plainDesc: "Extends hang-time control and speeds up hacker-locked relays." },
+    { id: 5,  branch: 1, tier: 1, name: "Drop Fracture",     badge: "SKY T2",     iconKey: "meteor",  line1: "High-drop landing shockwave",  line2: "30+ DMG + Exposes foes", plainDesc: "Downward landings crack red leaks open across nearby chassis." },
+    { id: 6,  branch: 1, tier: 2, name: "Shockwave Slam",    badge: "SKY T3",     iconKey: "gust",    line1: "+75% KB & Domino Wall-Slam",   line2: "Wide chain shockwave", plainDesc: "Aerial slams knock hijacked rigs into concrete walls in chains." },
+    { id: 7,  branch: 1, tier: 3, name: "High-Wire Mastery", badge: "SKY T4",     iconKey: "crown",   line1: "+35% Air DMG & Objective speed", line2: TECH_TUNING.mastery4Mult + "x Branch Mastery (" + TECH_TUNING.mastery3Mult + "x at 3)", plainDesc: "Extends hang-time control and speeds up hacker-locked relays." },
     { id: 8,  branch: 2, tier: 0, name: "Calibrated Rounds", badge: "TACTIC T1",  iconKey: "ammo",    line1: "+35% Sidearm damage",          line2: "+1 Bolt pierce", plainDesc: "Stabilizes salvaged sidearm punch and punches through plating." },
     { id: 9,  branch: 2, tier: 1, name: "Reactive Plating",  badge: "TACTIC T2",  iconKey: "shield",  line1: "+28 Max HP & +3 Armor",        line2: "Aegis Thorns on parry", plainDesc: "Bolted composite barrier that punishes sudden bursts on parry." },
     { id: 10, branch: 2, tier: 2, name: "M-09 Tether",       badge: "TACTIC T3",  iconKey: "turret",  line1: "3D Drone applies STATIC",      line2: "Feeds Tesla Chain bursts", plainDesc: "Anchors M-09 \"Moth\" to provide sputtering suppression arcs." },
@@ -325,19 +325,19 @@
     { id: 4,  type: 0, tag: 4, iconCol: 4, iconRow: 0, name: "Bridge Loader",   shortDesc: "+20 HP, +2 ARM & Thorns",     triggerDesc: "Blocks 1 shot / 4.5s" },
     { id: 5,  type: 0, tag: 5, iconCol: 5, iconRow: 0, name: "Flare Beacon",    shortDesc: "Nova applies BURN stacks",    triggerDesc: "Core Flash fuel (2.4s)" },
     // Overwrites / Spells (Row 1)
-    { id: 6,  type: 1, tag: 0, iconCol: 0, iconRow: 1, name: "Blink Overclock", shortDesc: "+1 Charge, +90px, -25% CD",   triggerDesc: "Active all room" },
+    { id: 6,  type: 1, tag: 0, iconCol: 0, iconRow: 1, name: "Blink Overclock", shortDesc: "+1 Charge, Longer Reach, -25% CD", triggerDesc: "Active all room" },
     { id: 7,  type: 1, tag: 1, iconCol: 1, iconRow: 1, name: "Cryo Manifold",   shortDesc: "All hits chill -> Shatter",   triggerDesc: "Active all room" },
     { id: 8,  type: 1, tag: 2, iconCol: 2, iconRow: 1, name: "Inverter Twin",   shortDesc: "+30% Sidearm & +1 pierce",    triggerDesc: "Active all room" },
-    { id: 9,  type: 1, tag: 3, iconCol: 3, iconRow: 1, name: "Harbor Updraft",  shortDesc: "+8% Glide & +30% Obj spd",    triggerDesc: "Active all room" },
+    { id: 9,  type: 1, tag: 3, iconCol: 3, iconRow: 1, name: "Harbor Updraft",  shortDesc: "+8% Glide & +30% Objective speed", triggerDesc: "Active all room" },
     { id: 10, type: 1, tag: 4, iconCol: 4, iconRow: 1, name: "Bulkhead Ward",   shortDesc: "+28 Room Shield & +2 ARM",    triggerDesc: "Refreshes each room" },
     { id: 11, type: 1, tag: 5, iconCol: 5, iconRow: 1, name: "Thermal Execute", shortDesc: "FLOW x2, +25% Exec & Burn",   triggerDesc: "Active all room" },
     // Traps / Hacker Loops (Row 2)
     { id: 12, type: 2, tag: 0, iconCol: 0, iconRow: 2, name: "Blindside Wire",  shortDesc: "On Exec: AoE + Expose",       triggerDesc: "Re-arms every 8s" },
-    { id: 13, type: 2, tag: 1, iconCol: 1, iconRow: 2, name: "Frost Valve",     shortDesc: "Foe <140px: Freeze & Expose", triggerDesc: "Re-arms every 8s" },
+    { id: 13, type: 2, tag: 1, iconCol: 1, iconRow: 2, name: "Frost Valve",     shortDesc: "Close Foe: Freeze & Expose",  triggerDesc: "Re-arms every 8s" },
     { id: 14, type: 2, tag: 2, iconCol: 2, iconRow: 2, name: "Feedback Loop",   shortDesc: "On Hit/QTE: Reflect wave",    triggerDesc: "Re-arms every 8s" },
     { id: 15, type: 2, tag: 3, iconCol: 3, iconRow: 2, name: "Turnstile Pad",   shortDesc: "On Land: Shockwave + Expose", triggerDesc: "Re-arms every 8s" },
-    { id: 16, type: 2, tag: 4, iconCol: 4, iconRow: 2, name: "Patch Barrier",   shortDesc: "HP<65%: +25 Shield & stun",   triggerDesc: "Re-arms every 8s" },
-    { id: 17, type: 2, tag: 5, iconCol: 5, iconRow: 2, name: "Short Circuit",   shortDesc: "Obj>=50%/P2: Solar + Burn",   triggerDesc: "Re-arms every 8s" },
+    { id: 16, type: 2, tag: 4, iconCol: 4, iconRow: 2, name: "Patch Barrier",   shortDesc: "Low HP: +25 Shield & stun",   triggerDesc: "Re-arms every 8s" },
+    { id: 17, type: 2, tag: 5, iconCol: 5, iconRow: 2, name: "Short Circuit",   shortDesc: "Halfway / Boss Phase 2: Solar + Burn", triggerDesc: "Re-arms every 8s" },
   ];
 
   // 7 System Fusions (6 matching-tag configurations + Wetware Synthesis)
@@ -392,7 +392,7 @@
     { id: 5, name: "Servo-Weave Boots",   desc: "+20 Move Speed & +8 Blink DMG",           color: "#22d3ee", blinkCharges: 0, blinkDmg: 8,  hp: 0,  armor: 0, gunDmg: 0, crit: 0, spd: 20, jump: 25, glide: 0.10, swingSpdPct: 3, slashReach: 0, fullHeal: false },
     { id: 6, name: "Filament Core",       desc: "+12 Blink DMG, +4 Blade DMG & +5% Crit",  color: "#f97316", blinkCharges: 0, blinkDmg: 12, hp: 0,  armor: 0, gunDmg: 4, crit: 5, spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 0, slashReach: 4, fullHeal: false },
     { id: 7, name: "Relay Wing Charm",    desc: "+1 Blink Charge & +12% Glide",            color: "#e879f9", blinkCharges: 1, blinkDmg: 0,  hp: 0,  armor: 0, gunDmg: 0, crit: 0, spd: 8,  jump: 22, glide: 0.12, swingSpdPct: 0, slashReach: 0, fullHeal: false },
-    { id: 8, name: "Last-Cell Lantern",   desc: "+7 Blade DMG, +8px Reach & +1 Armor",     color: "#fb7185", blinkCharges: 0, blinkDmg: 0,  hp: 10, armor: 1, gunDmg: 7, crit: 4, spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 4, slashReach: 8, fullHeal: false },
+    { id: 8, name: "Last-Cell Lantern",   desc: "+7 Blade DMG, Longer Reach & +1 Armor",   color: "#fb7185", blinkCharges: 0, blinkDmg: 0,  hp: 10, armor: 1, gunDmg: 7, crit: 4, spd: 0,  jump: 0,  glide: 0,    swingSpdPct: 4, slashReach: 8, fullHeal: false },
     { id: 9, name: "Wetware Sovereign",   desc: "+1 Charge, +14 HP & +7 Blade DMG",        color: "#fde047", blinkCharges: 1, blinkDmg: 9,  hp: 14, armor: 1, gunDmg: 7, crit: 6, spd: 12, jump: 24, glide: 0.12, swingSpdPct: 5, slashReach: 7, fullHeal: false },
   ];
 
@@ -1397,14 +1397,14 @@
     ],
     "bonk-knight": [
       { name: "Cryo-Weighted Wrench",  shortTag: "FROST SLAM",    mod: "frost-cleave",  iconKind: "pipe-wrench", color: "#67e8f9", cdMult: 0.96, reachBonus: 8,  desc: "Heavy pipe-wrench chills & slows crowds" },
-      { name: "Seismic Breaker Wrench",shortTag: "SHOCKWAVE",     mod: "earthshaker",   iconKind: "pipe-wrench", color: "#fb923c", cdMult: 1.00, reachBonus: 14, desc: "Finisher unleashes 190px shockwave" },
+      { name: "Seismic Breaker Wrench",shortTag: "SHOCKWAVE",     mod: "earthshaker",   iconKind: "pipe-wrench", color: "#fb923c", cdMult: 1.00, reachBonus: 14, desc: "Finisher unleashes wide shockwave" },
       { name: "Arc-Welded Pipe Wrench",shortTag: "SHIELD BREAK",  mod: "arc-cleave",    iconKind: "pipe-wrench", color: "#38bdf8", cdMult: 0.94, reachBonus: 10, desc: "Shatters shields + arcs Static" },
       { name: "Furnace Breaker Wrench",shortTag: "SLAG WAVE",     mod: "slag-burst",    iconKind: "pipe-wrench", color: "#f97316", cdMult: 0.98, reachBonus: 18, desc: "Finisher blasts molten Burn wave" },
     ],
     "data-breaker": [
       { name: "Cryo-Conduit Gauntlets",   shortTag: "FROST CHAIN",  mod: "frost-chain",   iconKind: "gauntlets",   color: "#67e8f9", cdMult: 0.95, reachBonus: 10, desc: "+1 Chain hop · Chills linked foes" },
       { name: "Kinetic Relay Gauntlets",  shortTag: "REPULSOR",     mod: "repulsor-lash", iconKind: "gauntlets",   color: "#fb923c", cdMult: 0.96, reachBonus: 16, desc: "Wide repulsor pulse blasts foes back" },
-      { name: "Tesla Coil Gauntlets",     shortTag: "TRIPLE CHAIN", mod: "tesla-chain",   iconKind: "gauntlets",   color: "#38bdf8", cdMult: 0.94, reachBonus: 12, desc: "+2 Chain hops at +45px range" },
+      { name: "Tesla Coil Gauntlets",     shortTag: "TRIPLE CHAIN", mod: "tesla-chain",   iconKind: "gauntlets",   color: "#38bdf8", cdMult: 0.94, reachBonus: 12, desc: "+2 Chain hops with extended arc" },
       { name: "Solar Arc Gauntlets",      shortTag: "CONDUIT ORB",  mod: "prismatic-orb", iconKind: "gauntlets",   color: "#facc15", cdMult: 0.95, reachBonus: 14, desc: "Finisher fires piercing conduit orb" },
     ],
   };

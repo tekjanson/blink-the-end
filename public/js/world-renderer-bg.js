@@ -65,9 +65,11 @@
         const r = 140 * sc;
         A.ctx.drawImage(violetStamp, cx - r, cy - r, r * 2, r * 2);
       }
-      A.ctx.globalCompositeOperation = "source-over";
-      A.drawRingOn(A.ctx, cx, cy, (220 + Math.sin(t * 1.8) * 18) * sc, "#facc15", 0.14, 6 * sc);
-      A.ctx.globalCompositeOperation = "lighter";
+      if (A._abVisionRoomMode !== "vision-hd2d" && !A._b2eModularRoomActive) {
+        A.ctx.globalCompositeOperation = "source-over";
+        A.drawRingOn(A.ctx, cx, cy, (220 + Math.sin(t * 1.8) * 18) * sc, "#facc15", 0.14, 6 * sc);
+        A.ctx.globalCompositeOperation = "lighter";
+      }
     }
     if (moteStamp) {
       for (let i = 0; i < g.motes.length; i += 1) {
@@ -589,6 +591,10 @@
     if (rm.portal && rm.portal.active) {
       drawBoxShadow(rm.portal.x - 66, rm.portal.y - 26, 28, 52);
       drawBoxShadow(rm.portal.x + 38, rm.portal.y - 26, 28, 52);
+    }
+    if (A.decalBuffer && A.decalBuffer.renderRoomDecals) {
+      const rKey = g.floorNum + ":" + (g.roomZ || 0) + ":" + g.roomX + ":" + g.roomY;
+      A.decalBuffer.renderRoomDecals(A.ctx, rKey, (wx, wy) => [WX(wx), WY(wy)], sc, Date.now());
     }
   }
     A.drawLivingBg = drawLivingBg;
