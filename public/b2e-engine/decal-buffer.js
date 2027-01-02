@@ -12,8 +12,8 @@
     scorch: { color: "#1c1917", alpha: 0.52, defaultRadius: 34, surfaceTag: null },
     slash: { color: "#e2e8f0", alpha: 0.30, defaultRadius: 28, surfaceTag: null },
     oil: { color: "#292524", alpha: 0.62, defaultRadius: 56, surfaceTag: "oil" },
-    puddle: { color: "#0284c7", alpha: 0.42, defaultRadius: 62, surfaceTag: "wet" },
-    frost: { color: "#67e8f9", alpha: 0.46, defaultRadius: 48, surfaceTag: "frost" },
+    puddle: { color: "#0f2942", alpha: 0.20, defaultRadius: 42, surfaceTag: "wet" },
+    frost: { color: "#38bdf8", alpha: 0.26, defaultRadius: 38, surfaceTag: "frost" },
     splinter: { color: "#78350f", alpha: 0.58, defaultRadius: 24, surfaceTag: null },
     impact: { color: "#0f172a", alpha: 0.44, defaultRadius: 30, surfaceTag: null },
     footprint: { color: "#334155", alpha: 0.22, defaultRadius: 10, surfaceTag: null }
@@ -153,25 +153,25 @@
       } else if (d.kind === "scorch" || d.kind === "impact") {
         ctx2d.fillStyle = d.color;
         ctx2d.beginPath();
-        ctx2d.ellipse(0, 0, r, r * 0.56, d.angle * 0.15, 0, Math.PI * 2);
+        ctx2d.ellipse(0, 0, r, r * 0.38, 0, 0, Math.PI * 2);
         ctx2d.fill();
-        ctx2d.globalAlpha = d.alpha * 0.45;
+        ctx2d.globalAlpha = d.alpha * 0.38;
         ctx2d.strokeStyle = d.kind === "scorch" ? "#f97316" : "#475569";
-        ctx2d.lineWidth = Math.max(1, 1.5 * sc);
+        ctx2d.lineWidth = Math.max(1, 1.4 * sc);
         ctx2d.beginPath();
-        ctx2d.ellipse(0, 0, r * 0.72, r * 0.40, 0, 0, Math.PI * 2);
+        ctx2d.ellipse(0, 0, r * 0.72, r * 0.27, 0, 0, Math.PI * 2);
         ctx2d.stroke();
       } else {
         ctx2d.fillStyle = d.color;
         ctx2d.beginPath();
-        ctx2d.ellipse(0, 0, r, r * 0.52, d.angle * 0.2, 0, Math.PI * 2);
+        ctx2d.ellipse(0, 0, r, r * 0.36, 0, 0, Math.PI * 2);
         ctx2d.fill();
         if (d.kind === "puddle" || d.kind === "frost" || d.kind === "oil") {
-          ctx2d.strokeStyle = d.kind === "frost" ? "#cffafe" : (d.kind === "puddle" ? "#7dd3fc" : "#57534e");
-          ctx2d.globalAlpha = Math.min(0.65, d.alpha + 0.15);
-          ctx2d.lineWidth = Math.max(1, 1.4 * sc);
+          ctx2d.strokeStyle = d.kind === "frost" ? "#bae6fd" : (d.kind === "puddle" ? "#38bdf8" : "#44403c");
+          ctx2d.globalAlpha = Math.min(0.28, d.alpha * 0.7);
+          ctx2d.lineWidth = Math.max(1, 1.2 * sc);
           ctx2d.beginPath();
-          ctx2d.ellipse(-r * 0.18, -r * 0.08, r * 0.48, r * 0.22, -0.1, 0, Math.PI * 2);
+          ctx2d.ellipse(-r * 0.14, -r * 0.05, r * 0.42, r * 0.15, 0, 0, Math.PI * 2);
           ctx2d.stroke();
         }
       }

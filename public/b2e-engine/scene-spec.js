@@ -253,7 +253,7 @@
     }
     for (i = 0; i < blinkGrates.length; i += 1) {
       var bp0 = metersToWorld(blinkGrates[i].x0, 0, blinkGrates[i].z0), bp1 = metersToWorld(blinkGrates[i].x1, 0, blinkGrates[i].z1);
-      markGridRectWorld(data, bp0.wx, bp0.wy, bp1.wx, bp1.wy, 0);
+      markGridRectWorld(data, bp0.wx, bp0.wy, bp1.wx, bp1.wy, 5);
     }
 
     var doors = typeof s.doors === "number" ? s.doors : 0;
@@ -356,6 +356,7 @@
 
   function isHumanoid(st) {
     if (!st) return false;
+    if (st.kind === "landmark" || st.kind === "prop" || st.kind === "gate") return false;
     if (st.kind === "humanoid" || st.kind === "npc" || st.kind === "hero") return true;
     var tag = (String(st.id || "") + " " + String(st.key || "")).toLowerCase();
     return /marcy|arthur|lexi|miller/.test(tag);

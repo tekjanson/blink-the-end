@@ -32,7 +32,7 @@
     { id: "rs_streak", trigger: "run_start", minStreak: 2, priority: 86, cooldownRuns: 1, speaker: "ARTHUR", text: "Two clean clears back to back. Keep the blades warm.", voiceClipKey: "arthur/run_start_streak" },
     { id: "rs_after_death", trigger: "run_start", minDeaths: 1, priority: 72, cooldownRuns: 1, speaker: "MARCY", text: "Fresh run, sharper eyes. Let's beat the last floor.", voiceClipKey: "marcy/run_start_retry" },
     { id: "rs_coop", trigger: "run_start", isCoop: true, priority: 88, cooldownRuns: 1, speaker: "LEXI", text: "Eyes on each other. Tag 'em, blink through, clean sweep.", voiceClipKey: "lexi/run_start_coop" },
-    { id: "rs_gen", trigger: "run_start", priority: 35, cooldownRuns: 1, speaker: "MILLER", text: "Telemetry online. Tower beacon is humming hot today.", voiceClipKey: "miller/run_start_gen" },
+    { id: "rs_gen", trigger: "run_start", minFloor: 1, priority: 35, cooldownRuns: 1, speaker: "MILLER", text: "Telemetry online. Tower beacon is humming hot today.", voiceClipKey: "miller/run_start_gen" },
     { id: "bi_f1", trigger: "boss_intro", minFloor: 1, maxFloor: 1, once: true, priority: 98, speaker: "STEWARD", text: "Curb-Warden 01 online. Pedestrian clearance revoked.", voiceClipKey: "steward/boss_f1" },
     { id: "bi_f1_marcy", trigger: "boss_intro", minFloor: 1, maxFloor: 1, heroId: "marcy", priority: 91, cooldownRuns: 1, speaker: "MARCY", text: "Curb-Warden 01 — snowplow steel and a blown siren. Let's take its Blink core.", voiceClipKey: "marcy/boss_f1_retry" },
     { id: "bi_f2_gust", trigger: "boss_intro", minFloor: 2, maxFloor: 2, once: true, priority: 98, speaker: "STEWARD", text: "Gust Interceptor airborne. Clearing upper overpass airspace.", voiceClipKey: "steward/boss_f2" },

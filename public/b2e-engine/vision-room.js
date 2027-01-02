@@ -92,6 +92,7 @@
     var rooms = {}; // id -> { id, label, map, bgImg, normalImg, elevImg, occImg, ready, loading }
     var props = {}; // propId -> { id, label, img, normalImg, ready }
     var spriteNormals = {}; // celId -> Image
+    var spriteNormalLoading = {}; // celId -> 1
     var activeRoomId = DEFAULT_ROOM_ORDER[0], qaOverlay = false, roomFadeT = 0, lastFadeMs = 0;
     var navPaths = new Map(), regPromise = null, extrasStarted = false;
 
@@ -100,25 +101,16 @@
       extrasStarted = true;
       var reg = registry;
       if (reg.normals && typeof reg.normals === "object") {
-        var nKeys = Object.keys(reg.normals);
-        for (var i = 0; i < nKeys.length; i += 1) {
-          (function (cid, rel) {
-            loadImg(BASE_URL + "/" + rel).then(function (im) { if (im) spriteNormals[cid] = im; });
-          })(nKeys[i], reg.normals[nKeys[i]]);
-        }
+        Object.keys(reg.normals).forEach(function (cid) { loadImg(BASE_URL + "/" + reg.normals[cid]).then(function (im) { if (im) spriteNormals[cid] = im; }); });
       }
       if (reg.props && typeof reg.props === "object") {
-        var pKeys = Object.keys(reg.props);
-        for (var j = 0; j < pKeys.length; j += 1) {
-          (function (pid, meta) {
-            var rec = { id: pid, label: meta.label || pid, cadProjectId: meta.cadProjectId || "", printCheck: meta.printCheck || "", img: null, normalImg: null, ready: false };
-            props[pid] = rec;
-            Promise.all([
-              meta.file ? loadImg(BASE_URL + "/" + meta.file) : Promise.resolve(null),
-              meta.normalFile ? loadImg(BASE_URL + "/" + meta.normalFile) : Promise.resolve(null),
-            ]).then(function (arr) { rec.img = arr[0]; rec.normalImg = arr[1]; rec.ready = Boolean(arr[0]); });
-          })(pKeys[j], reg.props[pKeys[j]]);
-        }
+        Object.keys(reg.props).forEach(function (pid) {
+          var meta = reg.props[pid];
+          var rec = { id: pid, label: meta.label || pid, cadProjectId: meta.cadProjectId || "", printCheck: meta.printCheck || "", img: null, normalImg: null, ready: false };
+          props[pid] = rec;
+          Promise.all([meta.file ? loadImg(BASE_URL + "/" + meta.file) : Promise.resolve(null), meta.normalFile ? loadImg(BASE_URL + "/" + meta.normalFile) : Promise.resolve(null)])
+            .then(function (arr) { rec.img = arr[0]; rec.normalImg = arr[1]; rec.ready = Boolean(arr[0]); });
+        });
       }
     }
 
@@ -227,7 +219,7 @@
         return !bit || Boolean(rm.doors & bit);
       }) });
       rm.visionGrid = (A.engine.decodeVisionGrid ? A.engine.decodeVisionGrid(m) : decodeLocalGrid(m));
-      rm.visionDoorBounds = true;
+      rm.visionDoorBounds = true; rm._scene3dMetric = false; rm.blinkGrates = [];
       rm._visionAppliedId = activeRoomId;
       if (o.keepCleared !== false) rm.cleared = true;
       var g = A.engine.state;
@@ -388,7 +380,8 @@
       A.ctx.drawImage(src, rc.WX(0), rc.WY(0), rw * rc.sxScale, rh * rc.syScale);
       // The painted four-way background includes lintels and spill. Continue the
       // adjacent wall across unused thresholds before rendering actors/occluders.
-      if (room && typeof room.doors === "number") {
+      var isBespoke = m && m.compilerMode === "bespoke-boss-v1";
+      if (!isBespoke && room && typeof room.doors === "number") {
         var kx = src.width / rw, ky = src.height / rh;
         function patch(bit, x, y, w, h, sx, sy, sw, sh) {
           if (room.doors & bit) return;
@@ -400,15 +393,14 @@
         patch(8, 0, 355, 109, 340, 0, 205, 109, 140);
         patch(2, 1811, 355, 109, 340, 1811, 205, 109, 140);
       }
-      if (m && m.walkBounds) {
+      if (!isBespoke && m && m.walkBounds) {
         var wb = m.walkBounds, dm = (room && typeof room.doors === "number") ? room.doors : 15;
-        var ny = rc.WY(wb.minY), nShH = 18 * rc.syScale, drawNS = function (x0, x1) {
+        var ny = rc.WY(wb.minY), nShH = 26 * rc.syScale, drawNS = function (x0, x1) {
           if (x1 <= x0) return;
           var sx0 = rc.WX(x0), sw0 = (x1 - x0) * rc.sxScale;
-          var ng = A.ctx.createLinearGradient(0, ny, 0, ny + nShH);
-          ng.addColorStop(0, "rgba(6,8,14,0.34)"); ng.addColorStop(1, "rgba(6,8,14,0)");
-          A.ctx.fillStyle = ng; A.ctx.fillRect(sx0, ny, sw0, nShH);
-          A.ctx.fillStyle = "rgba(12,10,14,0.44)"; A.ctx.fillRect(sx0, ny - 1, sw0, Math.max(1.5, 2 * rc.syScale));
+          var ng = A.ctx.createLinearGradient(0, ny - nShH * 0.25, 0, ny + nShH);
+          ng.addColorStop(0, "rgba(6,8,14,0)"); ng.addColorStop(0.28, "rgba(6,8,14,0.16)"); ng.addColorStop(1, "rgba(6,8,14,0)");
+          A.ctx.fillStyle = ng; A.ctx.fillRect(sx0, ny - nShH * 0.25, sw0, nShH * 1.25);
         };
         if (dm & 1) { drawNS(wb.minX, 840); drawNS(1080, wb.maxX); } else drawNS(wb.minX, wb.maxX);
       }
@@ -629,7 +621,15 @@
       drawVisionDoorways: drawVisionDoorways,
       drawVisionPlatforms: drawVisionPlatforms,
       pushVisionWorldItems: pushVisionWorldItems,
-      getSpriteNormal: function (celId) { return spriteNormals[celId] || null; },
+      getSpriteNormal: function (celId) {
+        if (!celId) return null;
+        if (spriteNormals[celId]) return spriteNormals[celId];
+        if (!spriteNormalLoading[celId] && typeof Image === "function") {
+          spriteNormalLoading[celId] = 1;
+          loadImg("./assets/cel-sheets/" + celId + "-cel12-normal.webp").then(function (im) { if (im) spriteNormals[celId] = im; });
+        }
+        return null;
+      },
       getProp: function (propId) { return props[propId] || null; },
       getNormalizedScene: function (rm) {
         var r = getActiveRoom();

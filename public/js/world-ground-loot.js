@@ -426,7 +426,8 @@
           if (cid !== lastCodexId) {
             lastCodexId = cid;
             const tierRoman = cn.tier >= 3 ? "III" : (cn.tier === 2 ? "II" : "I");
-            codexPill.textContent = "Codex updated · " + cn.name + (cn.tier > 1 ? " (T" + tierRoman + ")" : "");
+            const shortNm = String(cn.name || "Unit").slice(0, 22);
+            codexPill.textContent = "Codex · " + shortNm + (cn.tier > 1 ? " (T" + tierRoman + ")" : "");
           }
           codexPill.classList.remove("hidden");
         } else { lastCodexId = -1; codexPill.classList.add("hidden"); }

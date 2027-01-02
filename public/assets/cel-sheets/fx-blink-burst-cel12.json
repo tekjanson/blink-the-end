@@ -19,7 +19,7 @@
   },
   "baseScale": 1.31551,
   "sourceSeedHash": "",
-  "luminanceFactor": 1.0,
+  "luminanceFactor": 1,
   "clips": {
     "play": {
       "frames": [
@@ -485,7 +485,7 @@
       "w": 429,
       "h": 424,
       "comX": 253.28,
-      "comY": 252.0,
+      "comY": 252,
       "opaque": 8498,
       "landmarks": {
         "bodyLengthNorm": 0.8379,
@@ -611,5 +611,6 @@
       "idx": 11,
       "slot": "fx_11"
     }
-  ]
+  ],
+  "normalAtlas": "fx-blink-burst-cel12-normal.webp"
 }

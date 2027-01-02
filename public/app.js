@@ -112,6 +112,30 @@
   A.decalBuffer = (window.B2eDecalBuffer && typeof window.B2eDecalBuffer.createDecalBuffer === "function")
     ? window.B2eDecalBuffer.createDecalBuffer()
     : null;
+  A.stampBattleDecal = function stampBattleDecal(kind, x, y, decalOpts) {
+    if (!A.decalBuffer || !A.engine || !A.engine.state) return null;
+    const s = A.engine.state;
+    const rmKey = (s.floorNum || 0) + ":" + (s.roomZ || 0) + ":" + (s.roomX || 0) + ":" + (s.roomY || 0);
+    return A.decalBuffer.stamp(rmKey, Object.assign({ kind: kind || "impact", x: Number(x) || 960, y: Number(y) || 540 }, decalOpts || {}));
+  };
+  A.seedRoomAmbientDecals = function seedRoomAmbientDecals(rm, gs) {
+    if (!A.decalBuffer || !rm || !gs) return 0;
+    const rmKey = (gs.floorNum || 0) + ":" + (gs.roomZ || 0) + ":" + (gs.roomX || 0) + ":" + (gs.roomY || 0);
+    if (A.decalBuffer.getRoomDecals(rmKey).length > 0) return 0;
+    const fl = gs.floorNum || 0, arch = String(rm.archetype || rm.biome || "").toLowerCase();
+    const isCryo = fl === 4 || fl === 9 || /cryo|frost/.test(arch);
+    const isFoundry = fl === 3 || fl === 8 || /foundry|boiler/.test(arch);
+    if (isCryo || isFoundry) {
+      const wb = (rm.visionMap && rm.visionMap.walkBounds) || { minX: 280, maxX: 1640, minY: 280, maxY: 820 };
+      const cx = (wb.minX + wb.maxX) * 0.5, cy = (wb.minY + wb.maxY) * 0.5;
+      A.decalBuffer.stamp(rmKey, { kind: isCryo ? "frost" : "oil", x: cx + (isCryo ? -180 : 160), y: cy + 60, radius: 30, alpha: isCryo ? 0.20 : 0.26, angle: 0 });
+    }
+    const crates = Array.isArray(gs.crates) ? gs.crates : [];
+    for (let ci = 0; ci < crates.length && ci < 2; ci += 1) {
+      if (crates[ci] && crates[ci].kind === content.CRATE_TNT) A.decalBuffer.stamp(rmKey, { kind: "oil", x: crates[ci].x, y: crates[ci].y + 10, radius: 28, alpha: 0.28, angle: 0 });
+    }
+    return A.decalBuffer.getRoomDecals(rmKey).length;
+  };
   A.telemetryClip = (window.B2eTelemetryClip && typeof window.B2eTelemetryClip.createTelemetryClip === "function")
     ? window.B2eTelemetryClip.createTelemetryClip({ maxFrames: 60, fps: 10 })
     : null;
@@ -128,6 +152,7 @@
     };
     A.engine.setV14Hooks({
       querySurfaceAt: (x, y) => (A.decalBuffer && A.decalBuffer.querySurfaceAt ? A.decalBuffer.querySurfaceAt(getRmKey(), x, y, 20) : null),
+      onDecal: A.stampBattleDecal,
       onChemistryReaction: (rx, target) => {
         const s = A.engine.state || {};
         const rmKey = getRmKey();
@@ -234,6 +259,7 @@
       A.mouse.active = false;
     }
     const isPlayingNow = A.engine.state.phase === "playing";
+    const inMenuNow = !isPlayingNow || Boolean(A.b2eMenu && A.b2eMenu.getState && A.b2eMenu.getState().open) || Boolean(A.bookState && A.bookState.open) || Boolean(A.feedbackState && A.feedbackState.open);
     let mx = (A.isKbActionDown("right", A.keys) || (!A.kbBoundToAction("arrowright") && A.keys.has("arrowright")) ? 1 : 0) - (A.isKbActionDown("left", A.keys) || (!A.kbBoundToAction("arrowleft") && A.keys.has("arrowleft")) ? 1 : 0);
     let my = (A.isKbActionDown("down", A.keys) || (!A.kbBoundToAction("arrowdown") && A.keys.has("arrowdown")) ? 1 : 0) - (A.isKbActionDown("up", A.keys) || (!A.kbBoundToAction("arrowup") && A.keys.has("arrowup")) ? 1 : 0);
     if (Math.abs(gp.mx) > Math.abs(mx)) mx = gp.mx;
@@ -242,14 +268,14 @@
       mx = A.touchStick.mx;
       my = A.touchStick.my;
     }
-    const padAttackEdge = isPlayingNow ? A.isPadActionEdge("attack", gp.rawEdges) : gp.acceptEdge;
-    const padInteractEdge = isPlayingNow ? A.isPadActionEdge("interact", gp.rawEdges) : false;
-    const padJumpEdge = isPlayingNow ? A.isPadActionEdge("jump", gp.rawEdges) : gp.backEdge;
-    const padJumpHeld = isPlayingNow ? A.isPadActionDown("jump", gp.rawButtons) : gp.anyB;
-    const padBlinkHeld = isPlayingNow ? A.isPadActionDown("blink", gp.rawButtons) : (gp.anyLb || gp.anyX);
-    const padInvEdge = isPlayingNow ? A.isPadActionEdge("inventory", gp.rawEdges) : gp.invEdge;
-    const padPauseEdge = isPlayingNow ? A.isPadActionEdge("pause", gp.rawEdges) : gp.pauseEdge;
-    const padGuideEdge = isPlayingNow ? A.isPadActionEdge("guide", gp.rawEdges) : gp.ctrlEdge;
+    const padAttackEdge = !inMenuNow ? A.isPadActionEdge("attack", gp.rawEdges) : gp.acceptEdge;
+    const padInteractEdge = !inMenuNow ? A.isPadActionEdge("interact", gp.rawEdges) : false;
+    const padJumpEdge = !inMenuNow ? A.isPadActionEdge("jump", gp.rawEdges) : gp.backEdge;
+    const padJumpHeld = !inMenuNow ? A.isPadActionDown("jump", gp.rawButtons) : gp.anyB;
+    const padBlinkHeld = !inMenuNow ? A.isPadActionDown("blink", gp.rawButtons) : (gp.anyLb || gp.anyX);
+    const padInvEdge = !inMenuNow ? A.isPadActionEdge("inventory", gp.rawEdges) : gp.invEdge;
+    const padPauseEdge = !inMenuNow ? A.isPadActionEdge("pause", gp.rawEdges) : gp.pauseEdge;
+    const padGuideEdge = !inMenuNow ? A.isPadActionEdge("guide", gp.rawEdges) : gp.ctrlEdge;
     const blinkHeldNow = A.isKbActionDown("blink", A.keys) || A.keys.has("mouse-blink") || A.touchBlinkHeld || padBlinkHeld;
     const prevBlink = A.engine.state.blinkHeld;
     if (A.engine.state.demoMode && A.engine.state.phaseLockMs <= 0 && (Math.hypot(mx, my) > 0.72 || gp.navDir || gp.lrDir)) {
@@ -375,6 +401,7 @@
       if (A.engine.state.phase === "playing") {
         A.syncGameMusic();
         if (A.b2eCampaignVision && A.b2eCampaignVision.sync) A.b2eCampaignVision.sync(A.engine.state);
+        if (A.seedRoomAmbientDecals) A.seedRoomAmbientDecals(A.engine.curRoom ? A.engine.curRoom() : null, A.engine.state);
         try { if (A.saveMidRun && A.engine.state.roomCount > 0) A.saveMidRun(); } catch (e) {}
         try {
           if (A.b2eWorldStore && A.b2eWorldStore.saveAutoCheckpoint && A.engine.state.roomCount > 0) {

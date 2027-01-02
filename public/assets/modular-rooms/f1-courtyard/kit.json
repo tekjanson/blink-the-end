@@ -39,7 +39,9 @@
     "prop-foundry-furnace": "prop-foundry-furnace.png",
     "prop-cryo-pod": "prop-cryo-pod.png",
     "prop-conservatory-planter": "prop-conservatory-planter.png",
-    "prop-steward-pylon": "prop-steward-pylon.png"
+    "prop-steward-pylon": "prop-steward-pylon.png",
+    "front-skybridge-horizon": "front-skybridge-horizon.png",
+    "front-foundry-smelter": "front-foundry-smelter.png"
   },
   "normals": {
     "prop-brass-jumppad": "prop-brass-jumppad-normal.webp",
@@ -51,7 +53,9 @@
     "prop-foundry-furnace": "prop-foundry-furnace-normal.webp",
     "prop-cryo-pod": "prop-cryo-pod-normal.webp",
     "prop-conservatory-planter": "prop-conservatory-planter-normal.webp",
-    "prop-steward-pylon": "prop-steward-pylon-normal.webp"
+    "prop-steward-pylon": "prop-steward-pylon-normal.webp",
+    "front-skybridge-horizon": "front-skybridge-horizon-normal.webp",
+    "front-foundry-smelter": "front-foundry-smelter-normal.webp"
   },
   "meta": {
     "prop-curfew-barricade": {
@@ -89,6 +93,14 @@
     "prop-steward-pylon": {
       "projection": "front_0deg",
       "height_m": 4.2
+    },
+    "front-skybridge-horizon": {
+      "projection": "front_0deg",
+      "height_m": 10.6
+    },
+    "front-foundry-smelter": {
+      "projection": "front_0deg",
+      "height_m": 10.4
     }
   }
 }

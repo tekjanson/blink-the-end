@@ -427,11 +427,10 @@
         if (!e.isFlying) {
           ctx.resolvePillarPush(rm, e, e.radius);
           ctx.resolvePlatformWalls(rm, e, e.z || 0, e.radius);
-          if (ctx.resolveVisionGridPush) {
-            ctx.resolveVisionGridPush(rm, e, e.z || 0, e.radius);
-            const egz = ctx.groundZAt(rm, e.x, e.y, e.z || 0);
-            if ((e.z || 0) <= egz + 28) e.z = egz;
-          }
+          if (ctx.resolveVisionGridPush) ctx.resolveVisionGridPush(rm, e, e.z || 0, e.radius);
+          const egz = ctx.groundZAt(rm, e.x, e.y, e.z || 0);
+          if ((e.z || 0) <= egz + 28) e.z = egz;
+          else e.z = Math.max(egz, (e.z || 0) - 380 * dt);
         }
         if (!e.isFlying && (e.x !== bpx || e.y !== bpy) && kbs > 210) sl = true;
         if (!e.isFlying && kbs < 60) {

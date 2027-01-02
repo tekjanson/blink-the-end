@@ -384,12 +384,14 @@
       try { nextRun[key] = !storage || storage.getItem("bb.trial." + key) !== "0"; } catch (err) { nextRun[key] = true; }
     });
     function snapshotCurrentPrefs() {
-      var musicLv = (A.audio && A.audio.getMusicLevel) ? A.audio.getMusicLevel() : "on";
+      var rawMusic = (A.audio && A.audio.getMusicLevel) ? A.audio.getMusicLevel() : "on";
+      var musicLv = rawMusic === "normal" ? "on" : rawMusic;
       return {
         reducedEffects: !!A.reducedEffects,
         exploreBoston: nextRun.exploreBoston, merchantOnly: nextRun.merchantOnly, earnedBlink: nextRun.earnedBlink,
         visionLighting: A.visionLightingPref !== "off",
         musicLevel: musicLv,
+        sfxLevel: (A.audio && A.audio.getSfxLevel) ? A.audio.getSfxLevel() : "normal",
         tipsMode: mapCoachToDisplay(A.coachTipsMode || "on"),
         touchMode: String(A.touchModePref || "auto"),
         orientation: String(A.orientPref || "landscape"),
@@ -417,12 +419,14 @@
         A.setVisionLightingPref(val ? "on" : "off");
       } else if (key === "musicLevel" && A.audio && A.audio.cycleMusicLevel) {
         var guardM = 0;
-        while (A.audio.getMusicLevel && A.audio.getMusicLevel() !== val && guardM < 4) {
+        while (A.audio.getMusicLevel && A.audio.getMusicLevel() !== val && !(val === "on" && A.audio.getMusicLevel() === "normal") && guardM < 4) {
           A.audio.cycleMusicLevel();
           guardM += 1;
         }
         if (A.syncPauseMusicLabel) A.syncPauseMusicLabel();
         if (A.syncGameMusic) A.syncGameMusic();
+      } else if (key === "sfxLevel" && A.audio && A.audio.setSfxLevel) {
+        A.audio.setSfxLevel(val);
       } else if (key === "tipsMode" && A.setCoachTipsMode) {
         A.setCoachTipsMode(mapDisplayToCoach(val));
         syncCoachMode(mapDisplayToCoach(val));

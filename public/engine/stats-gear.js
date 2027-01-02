@@ -584,7 +584,7 @@
       if (perk.heal) g.hp = Math.min(g.maxHp, g.hp + perk.heal);
       if (ctx.syncBlinkCaps) { ctx.syncBlinkCaps(); if (perk.bonusBlinkCharges) g.blinkCharges = g.blinkMaxCharges; }
       g.lastPickedPerk = { id: perk.id, name: perk.name, at: g.time || 0 };
-      if (ctx.spawnText) ctx.spawnText(g.px, g.py - 124, "PERK: " + perk.name.toUpperCase(), perk.color || "#facc15");
+      if (ctx.spawnText) ctx.spawnText(g.px, g.py - 124, "PERK: " + perk.name.toUpperCase() + (perk.shortDesc ? " · " + perk.shortDesc : ""), perk.color || "#facc15");
       if (ctx.spawnRing) ctx.spawnRing(g.px, g.py, 155, perk.color || "#facc15", 0.42);
       onSfx("levelUp");
       return perk;

@@ -1104,5 +1104,6 @@
       "idx": 21,
       "slot": "idle_3"
     }
-  ]
+  ],
+  "normalAtlas": "enemy-transit-flanker-cel12-normal.webp"
 }

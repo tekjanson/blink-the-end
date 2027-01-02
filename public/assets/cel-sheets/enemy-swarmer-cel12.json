@@ -28,7 +28,7 @@
         14,
         15
       ],
-      "fps": 5.0,
+      "fps": 5,
       "loop": true,
       "preset": "idle-4"
     },
@@ -41,7 +41,7 @@
         20,
         21
       ],
-      "fps": 10.0,
+      "fps": 10,
       "loop": true,
       "preset": "walk-6"
     },
@@ -103,7 +103,7 @@
       ],
       "w": 490,
       "h": 410,
-      "comX": 252.0,
+      "comX": 252,
       "comY": 220.99,
       "opaque": 85478,
       "landmarks": {
@@ -1104,5 +1104,6 @@
       "idx": 21,
       "slot": "walk_5"
     }
-  ]
+  ],
+  "normalAtlas": "enemy-swarmer-cel12-normal.webp"
 }

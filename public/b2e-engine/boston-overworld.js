@@ -101,7 +101,7 @@
       harborwalk: { r: [-9.8, -7.4, 1.4, 3.8, 0.52, "e", "timber-deck"], l: [-7.4, -3.8, 1.4, 3.8, 0.52, "timber-deck"], v: [6.4, 3.2], g: [11.4, 12.1, 1.2, 3.6] },
       south_station: { r: [4.0, 6.4, 1.4, 3.8, 0.52, "e", "granite-curb"], l: [6.4, 10.2, 1.4, 3.8, 0.52, "limestone-ashlar"], v: [-7.2, 3.4], p: [11.6, -2.5] },
       seaport_market: { r: [-10.2, -7.8, 1.4, 3.8, 0.52, "e", "timber-deck"], l: [-7.8, -4.2, 1.4, 3.8, 0.52, "timber-deck"], v: [10.6, 3.4], g: [-13.4, -12.7, 1.2, 3.6] },
-      esplanade_dock: { v: [7.8, 3.4], g: [-11.8, -11.1, 1.2, 3.6] },
+      esplanade_dock: { g: [-11.8, -11.1, 1.2, 3.6] },
       copley_library: { r: [4.2, 6.6, 1.4, 3.8, 0.52, "e", "granite-curb"], l: [6.6, 10.4, 1.4, 3.8, 0.52, "limestone-ashlar"], v: [-7.8, 3.2] },
       north_end_alley: { r: [-10.2, -7.8, 1.4, 3.8, 0.50, "e", "granite-curb"], l: [-7.8, -4.2, 1.4, 3.8, 0.50, "limestone-ashlar"], v: [9.6, 3.4], g: [-13.2, -12.5, 1.2, 3.4] },
       commonwealth_mall: { p: [12.4, 0.65] },
@@ -271,8 +271,8 @@
         );
       }
       standees.push(
-        { id: "steward-spire", key: "front-steward-spire", kind: "landmark", label: "Steward Spire", x: 5.2, z: -9.4, height_m: 11.4, aspect: 0.376, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
-        { id: "steward-gate", key: "front-tower-gate", kind: "gate", label: "Gate 3.85m", x: 5.2, z: -2.40, height_m: 4.15, aspect: 1.084, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
+        { id: "steward-spire", key: "front-steward-spire", kind: "landmark", label: "Steward Spire", x: 5.2, z: -9.4, height_m: 12.2, aspect: 0.376, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
+        { id: "steward-gate", key: "front-tower-gate", kind: "gate", label: "Steward Gate", x: 5.2, z: -2.40, height_m: 4.85, aspect: 1.084, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
         { id: "gate-kiosk", key: "front-beacon-kiosk", kind: "prop", label: "Gate Comm", x: -7.6, z: -1.85, height_m: 2.35, aspect: 0.74, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.65 },
         { id: "gate-bench", key: "front-park-bench", kind: "prop", label: "Bench 0.95m", x: -5.0, z: -1.85, height_m: 0.95, aspect: 1.719, projection: "front_0deg", solidW_m: 1.75, solidD_m: 0.65 },
         { id: "glamp-1", key: "prop-cobble-gaslamp", kind: "prop", label: "Gaslamp 3.5m", x: -9.8, z: -0.55, height_m: 3.50, aspect: 0.244, projection: "front_0deg", solidW_m: 0.45, solidD_m: 0.45 },
@@ -585,7 +585,7 @@
       ramps.push({ id: "mall-ramp-w", x0: -2.6, x1: -0.6, z0: 2.4, z1: 4.8, y0: 0, y1: 0.55, dir: "e", textureKey: "granite-curb", label: "Mall Ramp W" });
       ramps.push({ id: "mall-ramp-e", x0: 3.6, x1: 5.6, z0: 2.4, z1: 4.8, y0: 0, y1: 0.55, dir: "w", textureKey: "granite-curb", label: "Mall Ramp E" });
       ledges.push({ id: "mall-plaza-deck", x0: -0.6, x1: 3.6, z0: 2.4, z1: 4.8, y: 0.55, textureKey: "limestone-ashlar", label: "Mall Overlook" });
-      bounceVents.push({ id: "mall-vent", x: 1.5, z: 5.4, radiusM: 0.85, power: 680 });
+      bounceVents.push({ id: "mall-vent", x: 7.4, z: 4.8, radiusM: 0.85, power: 680 });
       decals.push({ key: "decal-leaves", x: -4.2, y: 0.13, z: 0.6, w: 2.6, d: 1.6, alpha: 0.92 }, { key: "decal-leaves", x: 3.8, y: 0.13, z: 1.2, w: 2.5, d: 1.6, alpha: 0.90 }, { key: "decal-leaves", x: -8.5, y: 0.015, z: -3.4, w: 2.3, d: 1.4, alpha: 0.86 }, { key: "decal-grate", x: 2.8, y: 0.015, z: 3.8, w: 1.9, d: 1.3, alpha: 0.88 });
     } else if (arch === "marcy_house") {
       doors = 4; title = "OAK ST #14 — MARCY'S PARLOR";

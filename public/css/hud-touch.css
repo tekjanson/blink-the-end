@@ -325,19 +325,15 @@
   pointer-events: none;
 }
 
-/* Row 148: Hide toasts completely during Boss intro letterbox & dim auxiliary touch pills */
-body.bb-boss-letterbox-active .bb-toast-stack {
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-
+/* Row 148 + Lap 9: Hide toasts & top/bottom HUD chrome completely during Boss intro letterbox (zero bleed) */
+body.bb-boss-letterbox-active .bb-toast-stack,
 body.bb-boss-letterbox-active #btnMobGuide,
 body.bb-boss-letterbox-active #btnHudHelp,
 body.bb-boss-letterbox-active #coachBanner,
 body.bb-boss-letterbox-active #mobileTopBar {
-  opacity: 0.18;
-  pointer-events: none;
-  transition: opacity 0.22s ease;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 /* Row 149: On mobile touch viewports (portrait 393x852 & landscape 852x393/725x331), dock toasts top-center below mobile topbar so JUMP/HIT/BLINK are NEVER covered */

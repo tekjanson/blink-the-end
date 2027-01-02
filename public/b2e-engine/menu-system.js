@@ -26,7 +26,9 @@
     ".b2e-menu-subtitle{margin:0;font-size:13px;color:var(--b2e-menu-muted,var(--muted,#94a3b8));line-height:1.35;}",
     ".b2e-menu-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(245,158,11,0.18);color:var(--b2e-menu-accent,var(--accent,#fbbf24));text-transform:uppercase;letter-spacing:0.05em;}",
     ".b2e-menu-icon-btn{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--b2e-menu-border,var(--border,rgba(148,163,184,0.28)));background:transparent;color:inherit;font-size:18px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}",
-    ".b2e-menu-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,0.5) transparent;padding:10px 14px 20px;display:flex;flex-direction:column;gap:10px;}",
+    ".b2e-menu-body-wrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;}",
+    ".b2e-menu-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,0.5) transparent;padding:10px 14px 28px;display:flex;flex-direction:column;gap:10px;}",
+    ".b2e-menu-scroll-hint{position:absolute;left:0;right:0;bottom:0;height:36px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;background:linear-gradient(to bottom,rgba(15,23,42,0),rgba(15,23,42,0.96) 72%);color:var(--b2e-menu-accent,var(--accent,#fbbf24));font-size:11px;font-weight:800;letter-spacing:0.06em;pointer-events:none;}",
     ".b2e-menu-section{display:flex;flex-direction:column;gap:6px;}.b2e-menu-sec-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--b2e-menu-muted,var(--muted,#94a3b8));padding:0 2px;}",
     ".b2e-menu-sec-stack{display:flex;flex-direction:column;gap:6px;}.b2e-menu-sec-row{display:flex;flex-wrap:wrap;gap:8px;}.b2e-menu-sec-row>.b2e-menu-item{flex:1 1 120px;}",
     ".b2e-menu-sec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}@media (max-width:380px){.b2e-menu-sec-grid{grid-template-columns:1fr;}}",
@@ -116,7 +118,15 @@
     return out;
   }
   function optionValue(opt) { return opt && typeof opt === "object" ? opt.value : opt; }
-  function optionLabel(opt) { return opt && typeof opt === "object" ? String(opt.label !== undefined ? opt.label : opt.value) : String(opt); }
+  function normalizePillCase(s) {
+    var txt = String(s === undefined || s === null ? "" : s).trim();
+    if (!txt) return "";
+    if (/^[A-Z0-9]+$/.test(txt) && txt.length >= 2 && txt !== "ON" && txt !== "OFF" && txt !== "AUTO" && txt !== "SOFT" && txt !== "NORMAL" && txt !== "COMPACT") return txt;
+    return txt.replace(/\b([a-zA-Z])([a-zA-Z]*)\b/g, function (_m, a, b) {
+      return a.toUpperCase() + b.toLowerCase();
+    });
+  }
+  function optionLabel(opt) { return normalizePillCase(opt && typeof opt === "object" ? (opt.label !== undefined ? opt.label : opt.value) : opt); }
 
   function createMenuController(opts) {
     var o = opts || {};
@@ -193,9 +203,9 @@
           var disabled = Boolean(resolveMaybeFn(it.disabled, callCtx));
           var locked = Boolean(resolveMaybeFn(it.locked, callCtx));
           var val = resolveItemValue(it), displayVal = "";
-          if (kind === ITEM_KINDS.TOGGLE) displayVal = val ? "ON" : "OFF";
+          if (kind === ITEM_KINDS.TOGGLE) displayVal = val ? "On" : "Off";
           else if (kind === ITEM_KINDS.CYCLE && it.options) {
-            displayVal = String(val);
+            displayVal = normalizePillCase(val);
             for (var oi = 0; oi < it.options.length; oi += 1) {
               if (optionValue(it.options[oi]) === val) { displayVal = optionLabel(it.options[oi]); break; }
             }
@@ -399,8 +409,8 @@
       if (!isOpen) return false;
       if (t === "up") return moveFocus(-1);
       if (t === "down") return moveFocus(1);
-      if (t === "left") return adjust(-1);
-      if (t === "right") return adjust(1);
+      if (t === "left") return adjust(-1) || moveFocus(-1);
+      if (t === "right") return adjust(1) || moveFocus(1);
       if (t === "accept") return Boolean(activate().ok);
       if (t === "back") return pop();
       if (t === "close") return close();
@@ -507,10 +517,15 @@
       listEl.appendChild(btn);
     }
 
+    var lastScreenId = "", lastScrollTop = 0;
     function render() {
       var st = menu.getState();
+      var prevBody = backdrop.querySelector ? backdrop.querySelector(".b2e-menu-body") : null;
+      if (prevBody && st.screen && st.screen.id === lastScreenId) lastScrollTop = prevBody.scrollTop || 0;
+      else lastScrollTop = 0;
       clearChildren(backdrop);
-      if (!st.open || !st.screen) { backdrop.className = "b2e-menu-backdrop b2e-menu-hidden"; return; }
+      if (!st.open || !st.screen) { lastScreenId = ""; backdrop.className = "b2e-menu-backdrop b2e-menu-hidden"; return; }
+      lastScreenId = st.screen.id;
       backdrop.className = "b2e-menu-backdrop";
       var panel = mkEl(doc, "div", "b2e-menu-panel b2e-menu-layout-" + st.screen.layout);
       panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true");
@@ -543,6 +558,7 @@
       btnClose.addEventListener("click", function () { menu.close(); }); head.appendChild(btnClose);
       panel.appendChild(head);
 
+      var bodyWrap = mkEl(doc, "div", "b2e-menu-body-wrap");
       var body = mkEl(doc, "div", "b2e-menu-body");
       for (var si = 0; si < st.sections.length; si += 1) {
         var sec = st.sections[si], secEl = mkEl(doc, "section", "b2e-menu-section");
@@ -551,7 +567,17 @@
         for (var ii = 0; ii < sec.items.length; ii += 1) renderItem(listEl, sec.items[ii], st.focusedId);
         secEl.appendChild(listEl); body.appendChild(secEl);
       }
-      panel.appendChild(body);
+      var scrollHint = mkEl(doc, "div", "b2e-menu-scroll-hint b2e-menu-hidden", "\u25bc More");
+      scrollHint.setAttribute("aria-hidden", "true");
+      function syncScrollHint() {
+        var sh = Number(body.scrollHeight) || 0, ch = Number(body.clientHeight) || 0, top = Number(body.scrollTop) || 0;
+        var hasMore = sh > ch + 10 && (sh - ch - top) > 10;
+        scrollHint.className = "b2e-menu-scroll-hint" + (hasMore ? "" : " b2e-menu-hidden");
+      }
+      if (typeof body.addEventListener === "function") body.addEventListener("scroll", syncScrollHint);
+      bodyWrap.appendChild(body);
+      bodyWrap.appendChild(scrollHint);
+      panel.appendChild(bodyWrap);
 
       if (st.pendingConfirm) {
         var cWrap = mkEl(doc, "div", "b2e-menu-confirm"); cWrap.setAttribute("role", "alertdialog");
@@ -565,6 +591,11 @@
         cActs.appendChild(bCan); cActs.appendChild(bOk); cWrap.appendChild(cActs); panel.appendChild(cWrap);
       }
       backdrop.appendChild(panel);
+      if (lastScrollTop > 0) body.scrollTop = lastScrollTop;
+      var foc = body.querySelector ? body.querySelector(".b2e-menu-item-focused") : null;
+      if (foc && typeof foc.scrollIntoView === "function") { try { foc.scrollIntoView({ block: "nearest" }); } catch (_e) {} }
+      syncScrollHint();
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(syncScrollHint);
     }
 
     var unsub = menu.on("change", render);

@@ -204,9 +204,10 @@
             id: "display-audio",
             label: "Audio & Visuals",
             items: [
-              { id: "s-vision", kind: "toggle", label: "Dynamic lighting & shadows", key: "visionLighting", value: true },
-              { id: "s-effects", kind: "toggle", label: "Reduce combat effects", key: "reducedEffects", value: false },
-              { id: "s-music", kind: "cycle", label: "Music", key: "musicLevel", options: [{ value: "on", label: "On" }, { value: "soft", label: "Soft" }, { value: "off", label: "Off" }], value: "on" },
+              { id: "s-vision", kind: "toggle", label: "Dynamic Lighting & Shadows", key: "visionLighting", value: true },
+              { id: "s-effects", kind: "toggle", label: "Reduce Combat Effects", key: "reducedEffects", value: false },
+              { id: "s-music", kind: "cycle", label: "Music", key: "musicLevel", options: [{ value: "on", label: "Normal" }, { value: "soft", label: "Soft" }, { value: "off", label: "Off" }], value: "on" },
+              { id: "s-sfx", kind: "cycle", label: "Sound Effects", key: "sfxLevel", options: [{ value: "normal", label: "Normal" }, { value: "soft", label: "Soft" }, { value: "off", label: "Off" }], value: "normal" },
               { id: "s-voices", kind: "toggle", label: "Character Voices", key: "voices", value: false },
               { id: "s-cutscenes", kind: "toggle", label: "Story Cutscenes", key: "cutscenes", value: true },
             ],
@@ -222,11 +223,11 @@
             ],
           },
           {
-            id: "experiments", label: "Run rules · next run",
+            id: "experiments", label: "Run Rules · Next Run",
             items: [
-              { id: "s-explore", kind: "toggle", key: "exploreBoston", label: "Boston open streets", description: "Explore past Steward Tower & Beacon Hill", value: true },
-              { id: "s-sell", kind: "toggle", key: "merchantOnly", label: "Sell only at merchants", description: "Discard gives no gold elsewhere", value: true },
-              { id: "s-earn", kind: "toggle", key: "earnedBlink", label: "Earn Blink charges", description: "Kills refund a charge. Empty charges recover automatically.", value: true },
+              { id: "s-explore", kind: "toggle", key: "exploreBoston", label: "Boston Open Streets", description: "Explore past Steward Tower & Beacon Hill", value: true },
+              { id: "s-sell", kind: "toggle", key: "merchantOnly", label: "Sell Only at Merchants", description: "Discard gives no gold elsewhere", value: true },
+              { id: "s-earn", kind: "toggle", key: "earnedBlink", label: "Earn Blink Charges", description: "Kills refund a charge. Empty charges recover automatically.", value: true },
             ],
           },
           {

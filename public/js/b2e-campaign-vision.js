@@ -137,7 +137,7 @@
     var sp = root.B2eSceneSpec;
     if (!rm || !sc || !sp) return;
     if (!rm._origGeom) rm._origGeom = { plats: rm.plats, ramps: rm.ramps, pillars: rm.pillars, gaps: rm.gaps, pads: rm.pads, skyAnchors: rm.skyAnchors };
-    var pW = [], pR = [], pP = [], li;
+    var pW = [], pR = [], pP = [], pG = [], pJ = [], li;
     if (Array.isArray(sc.ledges)) {
       for (li = 0; li < sc.ledges.length; li += 1) {
         var lg = sc.ledges[li], q0 = sp.metersToWorld(lg.x0, 0, lg.z0), q1 = sp.metersToWorld(lg.x1, 0, lg.z1);
@@ -156,13 +156,45 @@
         pP.push({ x: bq.wx, y: bq.wy, r: bv.radiusM * sp.PX_PER_M, power: bv.power || 685, z: 0 });
       }
     }
-    rm.plats = pW; rm.ramps = pR; rm.gaps = []; rm.pads = pP; rm.skyAnchors = [];
+    if (Array.isArray(sc.blinkGrates)) {
+      for (li = 0; li < sc.blinkGrates.length; li += 1) {
+        var bg = sc.blinkGrates[li], gq0 = sp.metersToWorld(bg.x0, 0, bg.z0), gq1 = sp.metersToWorld(bg.x1, 0, bg.z1);
+        pG.push({ x: gq0.wx, y: gq0.wy, w: gq1.wx - gq0.wx, h: gq1.wy - gq0.wy, blinkPassable: true });
+      }
+    }
+    if (Array.isArray(sc.jumpGaps)) {
+      for (li = 0; li < sc.jumpGaps.length; li += 1) {
+        var jg = sc.jumpGaps[li], jq0 = sp.metersToWorld(jg.x0, 0, jg.z0), jq1 = sp.metersToWorld(jg.x1, 0, jg.z1);
+        pJ.push({ x: jq0.wx, y: jq0.wy, w: jq1.wx - jq0.wx, h: jq1.wy - jq0.wy });
+      }
+    }
+    rm.plats = pW; rm.ramps = pR; rm.gaps = pJ; rm.pads = pP; rm.skyAnchors = [];
+    rm.blinkGrates = pG; rm._scene3dMetric = true;
     rm.pillars = sc.pillars; rm.visionGrid = sc.grid; rm.visionDoorBounds = true;
     var appliedKey = "scene3d:" + sc.id;
     if (!rm.visionMap || rm._visionAppliedId !== appliedKey) {
       rm.visionMap = { id: appliedKey, roomW: 1920, roomH: 1080, walkBounds: sc.walkBounds, pillars: sc.pillars, plats: pW, ramps: pR, lights: sc.worldLights };
     }
     rm._visionAppliedId = appliedKey;
+  }
+
+  function ensureEnteredInBounds(A, rm, sc, gs) {
+    if (!rm || !sc || !sc.walkBounds || !gs) return;
+    var ek = String(gs.floorNum || 0) + ":" + String(gs.roomZ || 0) + ":" + String(gs.roomX || 0) + ":" + String(gs.roomY || 0) + ":" + String(gs.doorsTraversed || 0);
+    if (rm._scene3dEnteredKey === ek) return;
+    rm._scene3dEnteredKey = ek;
+    var wb = sc.walkBounds;
+    var outside = gs.px < wb.minX + 44 || gs.px > wb.maxX - 44 || gs.py < wb.minY + 44 || gs.py > wb.maxY - 44;
+    if (gs.portalCd > 0 || outside) {
+      gs.px = clampVal(gs.px, wb.minX + 58, wb.maxX - 58);
+      gs.py = clampVal(gs.py, wb.minY + 58, wb.maxY - 58);
+      var pRef = { x: gs.px, y: gs.py };
+      if (A.engine && A.engine.resolvePillarPush) A.engine.resolvePillarPush(rm, pRef, 22);
+      if (A.engine && A.engine.resolvePlatformWalls) A.engine.resolvePlatformWalls(rm, pRef, gs.pz || 0, 22);
+      if (A.engine && A.engine.resolveVisionGridPush) A.engine.resolveVisionGridPush(rm, pRef, gs.pz || 0, 22);
+      gs.px = pRef.x; gs.py = pRef.y;
+      gs.lastSafeX = gs.px; gs.lastSafeY = gs.py;
+    }
   }
 
   function restoreRoomOrigGeom(rm) {
@@ -172,6 +204,7 @@
       rm.gaps = rm._origGeom.gaps; rm.pads = rm._origGeom.pads; rm.skyAnchors = rm._origGeom.skyAnchors;
       delete rm._origGeom;
     }
+    delete rm._scene3dMetric; delete rm.blinkGrates; delete rm._scene3dEnteredKey;
     delete rm.visionMap; delete rm.visionGrid; delete rm.visionDoorBounds; delete rm._visionAppliedId; delete rm._visionSanitizedKey;
   }
 
@@ -278,6 +311,7 @@
         if (sc0) {
           A._b2eVisionPending = false; A._b2eModularRoomActive = null; A._b2eScene3dActive = sc0; A._abVisionRoomMode = "scene-3d";
           applyScene3dToRoom(rm, sc0);
+          ensureEnteredInBounds(A, rm, sc0, gs);
           return true;
         }
       }
@@ -298,6 +332,7 @@
         if (scD) {
           A._b2eVisionPending = false; A._b2eModularRoomActive = null; A._b2eScene3dActive = scD; A._abVisionRoomMode = "scene-3d";
           applyScene3dToRoom(rm, scD);
+          ensureEnteredInBounds(A, rm, scD, gs);
           sanitizeCampaignEntities(A, rm, gs, "scene3d:" + scD.id);
           return true;
         }
@@ -313,6 +348,7 @@
           A._b2eVisionPending = false; A._b2eModularRoomActive = baked; A._abVisionRoomMode = "vision-hd2d";
           if (!rm._origGeom) rm._origGeom = { plats: rm.plats, ramps: rm.ramps, pillars: rm.pillars, gaps: rm.gaps, pads: rm.pads, skyAnchors: rm.skyAnchors };
           rm.plats = []; rm.ramps = []; rm.gaps = []; rm.pads = []; rm.skyAnchors = [];
+          delete rm._scene3dMetric; delete rm.blinkGrates;
           rm.pillars = baked.pillars; rm.visionGrid = baked.grid; rm.visionDoorBounds = true;
           if (!rm.visionMap || rm._visionAppliedId !== "modular:" + baked.key) rm.visionMap = { id: "modular:" + baked.key, roomW: 1920, roomH: 1080, walkBounds: baked.walkBounds, pillars: baked.pillars, plats: [], ramps: [], lights: baked.lights, ambient: baked.ambient || "#3b4760", ambientStrength: typeof baked.ambientStrength === "number" ? baked.ambientStrength : 0.48 };
           rm._visionAppliedId = "modular:" + baked.key;

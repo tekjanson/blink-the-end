@@ -248,6 +248,7 @@
 
       if (e.hp <= 0) {
         e.hp = 0; g.kills += 1; g.combo = Math.min(5, g.combo + 1);
+        if (ctx.stampDecal) ctx.stampDecal(e._sbPack && e._sbPack.family !== "mech" ? "impact" : "oil", e.x, e.y, { radius: ctx.isBossKind(e.kind) ? 58 : 34 });
         if (ctx.recordEnemyKill) ctx.recordEnemyKill(e.kind);
         if (g.earnedBlink && ctx.hasMechanic("blink") && g.blinkCharges < g.blinkMaxCharges) {
           g.blinkCharges += 1; g.blinkRechargeT = ctx.getBlinkRechargeDur();
@@ -440,6 +441,7 @@
       if (idx < 0) return;
       const R = 210;
       g.crates.splice(idx, 1); g.tntDetonations += 1; g.cratesSmashed += 1; g.shake = 18; g.hitstop = 0.055;
+      if (ctx.stampDecal) ctx.stampDecal("scorch", c.x, c.y, { radius: 76, alpha: 0.66 });
       ctx.spawnRing(c.x, c.y, R, "#f97316", 0.45); ctx.spawnParts(c.x, c.y, "#fb923c", 28, 320);
       ctx.spawnText(c.x, c.y - 28, "BOOM!", "#facc15"); onSfx("explosion");
       for (const e of [...g.enemies]) if (e.hp > 0 && e.spawnT <= 0 && Math.hypot(e.x - c.x, e.y - c.y) < R + e.radius) {
@@ -488,6 +490,7 @@
           ctx.markPrologueCrateOpened(c, curRmCrate);
         }
         const idx = g.crates.indexOf(c); if (idx >= 0) g.crates.splice(idx, 1);
+        if (ctx.stampDecal) ctx.stampDecal("splinter", c.x, c.y, { angle: randInt(628) / 100, radius: 28 });
         g.cratesSmashed += 1; ctx.spawnParts(c.x, c.y, "#d99b52", 12, 180); const ECc = ctx.BAL.economy || {}; ctx.spawnPickup(c.x, c.y, 0, (ECc.goldCrateMin != null ? ECc.goldCrateMin : 5) + randInt(ECc.goldCrateSpread || 5));
         if (ctx.gainHeroXp) ctx.gainHeroXp(5, "SALVAGE");
         if (ctx.addFlaskCharge) ctx.addFlaskCharge(8);

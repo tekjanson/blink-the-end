@@ -71,6 +71,7 @@
       onCutsceneSeen: typeof opts.onCutsceneSeen === "function" ? opts.onCutsceneSeen : () => {},
       onProgressionChange: typeof opts.onProgressionChange === "function" ? opts.onProgressionChange : () => {},
       onRoomEnter: typeof opts.onRoomEnter === "function" ? opts.onRoomEnter : null,
+      onDecal: typeof opts.onDecal === "function" ? opts.onDecal : null,
       capturedSfx: [],
       nextGearUid: 1,
       nextToastUid: 1,
@@ -81,6 +82,9 @@
       ctx.capturedSfx.push({ t: 0, sfx: name });
       if (ctx.capturedSfx.length > 64) ctx.capturedSfx.shift();
       rawOnSfx(name);
+    };
+    ctx.stampDecal = (kind, x, y, decalOpts) => {
+      if (typeof ctx.onDecal === "function") ctx.onDecal(kind, x, y, decalOpts || null);
     };
     ctx.rand = () => ctx.rng();
     ctx.randInt = (n) => Math.floor(ctx.rng() * n);
@@ -553,6 +557,7 @@
         ctx.onChemistryReaction = (h && typeof h.onChemistryReaction === "function") ? h.onChemistryReaction : null;
         ctx.onEvolutionUnlock = (h && typeof h.onEvolutionUnlock === "function") ? h.onEvolutionUnlock : null;
         ctx.querySurfaceAt = (h && typeof h.querySurfaceAt === "function") ? h.querySurfaceAt : null;
+        ctx.onDecal = (h && typeof h.onDecal === "function") ? h.onDecal : null;
       },
       areDoorsOpen: (rm) => (ctx.areDoorsOpen ? ctx.areDoorsOpen(rm) : Boolean(rm && rm.cleared)),
       buildCustomTestRoom: (spec) => (ctx.buildCustomTestRoom ? ctx.buildCustomTestRoom(ctx.curRoom(), spec) : null),

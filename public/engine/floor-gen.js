@@ -486,6 +486,12 @@
         return [fallbackX, fallbackY];
       };
       if (rm.isPrologue && typeof ctx.populatePrologueRoom === "function") {
+        if (rm.visionMap && rm.visionMap.walkBounds) {
+          const wb = rm.visionMap.walkBounds;
+          g.px = clamp(g.px, wb.minX + 58, wb.maxX - 58);
+          g.py = clamp(g.py, wb.minY + 58, wb.maxY - 58);
+          g.lastSafeX = g.px; g.lastSafeY = g.py;
+        }
         ctx.populatePrologueRoom(rm);
         if (typeof ctx.onRoomEnter === "function") ctx.onRoomEnter(rm, fromDir, prevRm);
         return;
@@ -550,8 +556,8 @@
       else if (rm.type === ROOM_HEAL) ctx.setBanner(!rm.rewardTaken ? "FIRST-AID KIOSK — PRESS [A] TO HEAL" : "FIRST-AID KIOSK — USED", 2.4);
       if (rm.visionMap && rm.visionMap.walkBounds) {
         const wb = rm.visionMap.walkBounds;
-        g.px = clamp(g.px, wb.minX + 56, wb.maxX - 56);
-        g.py = clamp(g.py, wb.minY + 56, wb.maxY - 56);
+        g.px = clamp(g.px, wb.minX + 58, wb.maxX - 58);
+        g.py = clamp(g.py, wb.minY + 58, wb.maxY - 58);
         g.lastSafeX = g.px; g.lastSafeY = g.py;
       }
       if (typeof ctx.onRoomEnter === "function") ctx.onRoomEnter(rm, fromDir, prevRm);

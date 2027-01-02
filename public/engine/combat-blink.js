@@ -230,6 +230,7 @@
       }
       g.habitBlinks += 1;
       for (let s = 0; s < 4; s += 1) ctx.spawnGhost(ox + (tx - ox) * (s / 4), oy + (ty - oy) * (s / 4), oz, "#38bdf8");
+      if (ctx.stampDecal) { ctx.stampDecal("scorch", ox, oy, { radius: 24, alpha: 0.44 }); ctx.stampDecal("scorch", tx, ty, { radius: 32, alpha: 0.52 }); }
       g.px = tx; g.py = ty; g.invuln = Math.max(g.invuln, ctx.BAL.blinkTransitInvuln || 0.14); g.blinkFlashT = 0.22;
       if (!isFree) g.blinkCharges = Math.max(0, g.blinkCharges - 1);
       const tz = ctx.groundZAt(rmNowBlink, g.px, g.py, Math.max(g.pz + 42, 80));

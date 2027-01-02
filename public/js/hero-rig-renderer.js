@@ -430,7 +430,7 @@
         pvx: g.pvx || 0, pvy: g.pvy || 0, pz: g.pz || 0, groundZ: g.groundZ || 0,
         gliding: Boolean(gliding), moving: Boolean(moving), airborne: Boolean(isAirborne),
         slashing: Boolean(slashing), slashT: g.slashT || 0, slashDur: g.slashDur || 0.18,
-        slashDir: g.slashDir || 1, blinkAiming: Boolean(aimingBlink),
+        slashDir: g.slashDir || 1, blinkAiming: Boolean(aimingBlink), isPreview: c === A.pCtx,
       }, g.walkPhase || 0);
     }
     c.restore();
@@ -488,70 +488,42 @@
     }
   }
 
-  // HiDPI inventory paperdoll: enlarged 280x230 logical space for unmistakable hero & gear visibility
-  const PW = 280, PH = 230;
+  // HiDPI inventory paperdoll: enlarged 280x248 stage for unmistakable hero & elemental gear showcase
+  const PW = 280, PH = 248;
   function fitPreviewBacking() {
-    const cv = A.previewCanvas;
-    const cssW = cv.clientWidth || PW, cssH = cv.clientHeight || PH;
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
-    const bw = Math.max(1, Math.round(cssW * dpr)), bh = Math.max(1, Math.round(cssH * dpr));
+    const cv = A.previewCanvas, cssW = cv.clientWidth || PW, cssH = cv.clientHeight || PH;
+    const dpr = Math.min(3, window.devicePixelRatio || 1), bw = Math.max(1, Math.round(cssW * dpr)), bh = Math.max(1, Math.round(cssH * dpr));
     if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
-    A.pCtx.setTransform(1, 0, 0, 1, 0, 0);
-    A.pCtx.fillStyle = "#060a16";
-    A.pCtx.fillRect(0, 0, bw, bh);
+    A.pCtx.setTransform(1, 0, 0, 1, 0, 0); A.pCtx.fillStyle = "#060a16"; A.pCtx.fillRect(0, 0, bw, bh);
     const s = Math.min(bw / PW, bh / PH);
     A.pCtx.setTransform(s, 0, 0, s, Math.round((bw - PW * s) * 0.5), Math.round((bh - PH * s) * 0.5));
-    A.pCtx.imageSmoothingEnabled = true;
-    A.pCtx.imageSmoothingQuality = "high";
+    A.pCtx.imageSmoothingEnabled = true; A.pCtx.imageSmoothingQuality = "high";
   }
 
   function renderInvPreview() {
     if (!A.pCtx) return;
     fitPreviewBacking();
-    const hero = HEROES[A.engine.state.heroIdx] || HEROES[0];
-    const heroColor = hero.color || "#38bdf8";
-    const vg = A.getHeroVisualGrowth(A.engine.state);
-    A.pCtx.fillStyle = "#060a16";
-    A.pCtx.fillRect(0, 0, PW, PH);
-    const arm = A.engine.state.equipped[SLOT_ARMOR];
-    const rarColor = RARITY_COLORS[(arm && arm.rarity) || 0];
-    // Clip preview cleanly inside 280x230 box so hero, weapon arcs, and rings never overflow (Row 123)
-    A.pCtx.save();
-    A.pCtx.beginPath();
-    A.pCtx.rect(0, 0, PW, PH);
-    A.pCtx.clip();
-    A.drawGlowOn(A.pCtx, PW * 0.5, PH * 0.56, 76, heroColor, 0.30);
-    // Live swing reach "Boundary of Growth" arc preview on armory pedestal
+    const st = A.engine.state, hero = HEROES[st.heroIdx] || HEROES[0], heroColor = hero.color || "#38bdf8", vg = A.getHeroVisualGrowth(st);
+    const eq = st.equipped || [], arm = eq[SLOT_ARMOR], rarColor = RARITY_COLORS[(arm && arm.rarity) || 0];
+    const elem = A.classifyElementAura ? A.classifyElementAura(eq[SLOT_SIDEARM], arm, eq[SLOT_BOOTS]) : { col: heroColor, glow: "#fef9c3", rim: heroColor };
+    A.pCtx.fillStyle = "#060a16"; A.pCtx.fillRect(0, 0, PW, PH);
+    A.pCtx.save(); A.pCtx.beginPath(); A.pCtx.rect(0, 0, PW, PH); A.pCtx.clip();
+    A.drawGlowOn(A.pCtx, PW * 0.5, PH * 0.56, 108, elem.col || heroColor, 0.36);
+    A.drawGlowOn(A.pCtx, PW * 0.5, PH * 0.84, 72, rarColor || heroColor, 0.24);
     if (vg.reachScale > 1.03 || vg.sidearmRar >= 1 || vg.sidearmUpg >= 1) {
-      const baseR = 44;
-      const growR = Math.min(76, baseR * vg.reachScale);
-      A.pCtx.save();
-      A.pCtx.strokeStyle = "#cbd5e1";
-      A.pCtx.setLineDash([3, 4]);
-      A.pCtx.lineWidth = 1.2;
-      A.pCtx.globalAlpha = 0.34;
-      A.pCtx.beginPath();
-      A.pCtx.arc(PW * 0.5, PH * 0.56, baseR, -0.95, 0.85);
-      A.pCtx.stroke();
-      A.pCtx.setLineDash([]);
-      A.pCtx.strokeStyle = vg.edgeColor;
-      A.pCtx.lineWidth = 2.4;
-      A.pCtx.globalAlpha = 0.72;
-      A.pCtx.beginPath();
-      A.pCtx.arc(PW * 0.5, PH * 0.56, growR, -0.98, 0.88);
-      A.pCtx.stroke();
-      A.pCtx.restore();
+      const baseR = 54, growR = Math.min(92, baseR * vg.reachScale);
+      A.pCtx.save(); A.pCtx.strokeStyle = "#cbd5e1"; A.pCtx.setLineDash([3, 4]); A.pCtx.lineWidth = 1.2; A.pCtx.globalAlpha = 0.32;
+      A.pCtx.beginPath(); A.pCtx.arc(PW * 0.5, PH * 0.58, baseR, -0.95, 0.85); A.pCtx.stroke();
+      A.pCtx.setLineDash([]); A.pCtx.strokeStyle = elem.col || vg.edgeColor; A.pCtx.lineWidth = 2.6; A.pCtx.globalAlpha = 0.78;
+      A.pCtx.beginPath(); A.pCtx.arc(PW * 0.5, PH * 0.58, growR, -0.98, 0.88); A.pCtx.stroke(); A.pCtx.restore();
     }
-    // Lit armory pedestal ellipse tinted by active hero (+ armor rarity outer ring)
-    A.pCtx.strokeStyle = heroColor;
-    A.pCtx.lineWidth = 2.5;
-    A.pCtx.beginPath(); A.pCtx.ellipse(PW * 0.5, PH * 0.84, 54, 12, 0, 0, Math.PI * 2); A.pCtx.stroke();
+    A.pCtx.strokeStyle = elem.rim || heroColor; A.pCtx.lineWidth = 2.6;
+    A.pCtx.beginPath(); A.pCtx.ellipse(PW * 0.5, PH * 0.88, 66, 14, 0, 0, Math.PI * 2); A.pCtx.stroke();
     if (arm && arm.rarity > 0) {
-      A.pCtx.strokeStyle = rarColor;
-      A.pCtx.lineWidth = 1.5;
-      A.pCtx.beginPath(); A.pCtx.ellipse(PW * 0.5, PH * 0.84, 60, 15, 0, 0, Math.PI * 2); A.pCtx.stroke();
+      A.pCtx.strokeStyle = rarColor; A.pCtx.lineWidth = 1.8;
+      A.pCtx.beginPath(); A.pCtx.ellipse(PW * 0.5, PH * 0.88, 74, 18, 0, 0, Math.PI * 2); A.pCtx.stroke();
     }
-    renderHeroRig(A.pCtx, A.engine.state, PW * 0.5, PH * 0.56, 1.52, 1, 0, false, false, true, PH * 0.84, 0, 1);
+    renderHeroRig(A.pCtx, st, PW * 0.5, PH * 0.58, 1.88, 1, 0, false, false, true, PH * 0.88, 0, 1);
     A.pCtx.restore();
   }
 

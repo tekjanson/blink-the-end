@@ -53,6 +53,7 @@
     function spawnShockwave(x, y, maxR, speed, dmg, color) {
       if (g.shocks.length >= 12) g.shocks.shift();
       g.shocks.push({ x, y, windup: 0.23, r: 28, maxR, speed, thickness: 24, dmg, jumpedOver: false, hitPlayer: false, color: color || "#facc15" });
+      if (ctx.stampDecal) ctx.stampDecal("impact", x, y, { radius: Math.min(54, Math.max(26, (maxR || 120) * 0.28)) });
       onSfx("wallSlam");
     }
     function spawnParts(x, y, color, n, spd, z) {

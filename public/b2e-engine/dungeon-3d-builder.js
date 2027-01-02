@@ -146,6 +146,7 @@
     2: {
       name: "SKYBRIDGE STEEL",
       openNorthSky: true,
+      northBackdrop: { key: "front-skybridge-horizon", z: -10.6, height_m: 10.6, aspect: 2.1, spanX: 21.8, label: "Skybridge Horizon" },
       floorTex: "foundry-steel-grate", wallTex: "dungeon-slate-tile", trimTex: "foundry-steel-grate",
       floorCol: [0.42, 0.48, 0.56], wallCol: [0.36, 0.42, 0.52],
       skyTop: [0.07, 0.12, 0.24], skyHorizon: [0.28, 0.36, 0.50], fogColor: [0.16, 0.22, 0.34],
@@ -154,7 +155,9 @@
     },
     3: {
       name: "BAY 3 FOUNDRY",
-      floorTex: "foundry-steel-grate", wallTex: "dungeon-brick-moss", trimTex: "granite-curb",
+      openNorthSky: true,
+      northBackdrop: { key: "front-foundry-smelter", z: -10.2, height_m: 10.4, aspect: 2.117, spanX: 21.8, label: "Foundry Smelter Wall" },
+      floorTex: "foundry-steel-grate", wallTex: "dungeon-brick-moss", trimTex: "foundry-steel-grate",
       floorCol: [0.50, 0.35, 0.28], wallCol: [0.48, 0.26, 0.19],
       skyTop: [0.16, 0.08, 0.07], skyHorizon: [0.48, 0.20, 0.10], fogColor: [0.26, 0.14, 0.10],
       ambSky: [0.52, 0.34, 0.28], ambGnd: [0.28, 0.15, 0.11], keyLight: [1.0, 0.52, 0.18],
@@ -324,16 +327,16 @@
     }
   }
 
-  function addVerticality(layoutIdx, isSpecial, trTex, ledges, ramps, bounceVents, blinkGrates) {
-    var lgCol = [0.40, 0.38, 0.37], rmCol = [0.36, 0.35, 0.35];
+  function addVerticality(layoutIdx, isSpecial, flTex, flCol, ledges, ramps, bounceVents, blinkGrates) {
+    var lgCol = mulCol(flCol, [0.80, 0.81, 0.85]), rmCol = mulCol(flCol, [0.74, 0.76, 0.80]);
     if (isSpecial) {
       ledges.push(
-        { id: "sp-lg-nw", x0: -13.6, x1: -9.6, z0: -5.4, z1: -2.8, y: 0.58, textureKey: trTex, color: lgCol, label: "West Overlook" },
-        { id: "sp-lg-se", x0: 9.6, x1: 13.6, z0: 2.8, z1: 5.4, y: 0.58, textureKey: trTex, color: lgCol, label: "East Overlook" }
+        { id: "sp-lg-nw", x0: -13.6, x1: -9.6, z0: -5.4, z1: -2.8, y: 0.50, textureKey: flTex, color: lgCol, label: "West Overlook" },
+        { id: "sp-lg-se", x0: 9.6, x1: 13.6, z0: 2.8, z1: 5.4, y: 0.50, textureKey: flTex, color: lgCol, label: "East Overlook" }
       );
       ramps.push(
-        { id: "sp-rm-nw", x0: -9.6, x1: -7.2, z0: -5.4, z1: -2.8, y0: 0, y1: 0.58, dir: "w", textureKey: trTex, color: rmCol, label: "West Ramp" },
-        { id: "sp-rm-se", x0: 7.2, x1: 9.6, z0: 2.8, z1: 5.4, y0: 0, y1: 0.58, dir: "e", textureKey: trTex, color: rmCol, label: "East Ramp" }
+        { id: "sp-rm-nw", x0: -9.6, x1: -7.0, z0: -5.4, z1: -2.8, y0: 0, y1: 0.50, dir: "w", textureKey: flTex, color: rmCol, label: "West Ramp" },
+        { id: "sp-rm-se", x0: 7.0, x1: 9.6, z0: 2.8, z1: 5.4, y0: 0, y1: 0.50, dir: "e", textureKey: flTex, color: rmCol, label: "East Ramp" }
       );
       bounceVents.push({ id: "sp-v1", x: -10.8, z: 4.4, radiusM: 0.90, power: 685 });
       blinkGrates.push({ id: "sp-bg1", x0: 13.6, x1: 14.2, z0: -5.2, z1: -2.8, h: 1.8, blinkPassable: true });
@@ -341,12 +344,12 @@
     }
     if (layoutIdx === 0) {
       ledges.push(
-        { id: "v0-lg-nw", x0: -12.8, x1: -8.6, z0: -5.4, z1: -2.8, y: 0.62, textureKey: trTex, color: lgCol, label: "NW Terrace" },
-        { id: "v0-lg-se", x0: 8.6, x1: 12.8, z0: 2.8, z1: 5.4, y: 0.62, textureKey: trTex, color: lgCol, label: "SE Terrace" }
+        { id: "v0-lg-nw", x0: -12.8, x1: -8.6, z0: -5.4, z1: -2.8, y: 0.52, textureKey: flTex, color: lgCol, label: "NW Terrace" },
+        { id: "v0-lg-se", x0: 8.6, x1: 12.8, z0: 2.8, z1: 5.4, y: 0.52, textureKey: flTex, color: lgCol, label: "SE Terrace" }
       );
       ramps.push(
-        { id: "v0-rm-nw", x0: -8.6, x1: -6.2, z0: -5.4, z1: -2.8, y0: 0, y1: 0.62, dir: "w", textureKey: trTex, color: rmCol, label: "NW Ramp" },
-        { id: "v0-rm-se", x0: 6.2, x1: 8.6, z0: 2.8, z1: 5.4, y0: 0, y1: 0.62, dir: "e", textureKey: trTex, color: rmCol, label: "SE Ramp" }
+        { id: "v0-rm-nw", x0: -8.6, x1: -6.0, z0: -5.4, z1: -2.8, y0: 0, y1: 0.52, dir: "w", textureKey: flTex, color: rmCol, label: "NW Ramp" },
+        { id: "v0-rm-se", x0: 6.0, x1: 8.6, z0: 2.8, z1: 5.4, y0: 0, y1: 0.52, dir: "e", textureKey: flTex, color: rmCol, label: "SE Ramp" }
       );
       bounceVents.push(
         { id: "v0-v1", x: 10.6, z: -4.2, radiusM: 0.90, power: 690 },
@@ -355,12 +358,12 @@
       blinkGrates.push({ id: "v0-bg", x0: -14.2, x1: -13.6, z0: 2.6, z1: 5.0, h: 1.85, blinkPassable: true });
     } else if (layoutIdx === 1) {
       ledges.push(
-        { id: "v1-lg-ne", x0: 8.6, x1: 12.8, z0: -5.4, z1: -2.8, y: 0.64, textureKey: trTex, color: lgCol, label: "NE Terrace" },
-        { id: "v1-lg-sw", x0: -12.8, x1: -8.6, z0: 2.8, z1: 5.4, y: 0.64, textureKey: trTex, color: lgCol, label: "SW Terrace" }
+        { id: "v1-lg-ne", x0: 8.6, x1: 12.8, z0: -5.4, z1: -2.8, y: 0.54, textureKey: flTex, color: lgCol, label: "NE Terrace" },
+        { id: "v1-lg-sw", x0: -12.8, x1: -8.6, z0: 2.8, z1: 5.4, y: 0.54, textureKey: flTex, color: lgCol, label: "SW Terrace" }
       );
       ramps.push(
-        { id: "v1-rm-ne", x0: 6.2, x1: 8.6, z0: -5.4, z1: -2.8, y0: 0, y1: 0.64, dir: "e", textureKey: trTex, color: rmCol, label: "NE Ramp" },
-        { id: "v1-rm-sw", x0: -8.6, x1: -6.2, z0: 2.8, z1: 5.4, y0: 0, y1: 0.64, dir: "w", textureKey: trTex, color: rmCol, label: "SW Ramp" }
+        { id: "v1-rm-ne", x0: 6.0, x1: 8.6, z0: -5.4, z1: -2.8, y0: 0, y1: 0.54, dir: "e", textureKey: flTex, color: rmCol, label: "NE Ramp" },
+        { id: "v1-rm-sw", x0: -8.6, x1: -6.0, z0: 2.8, z1: 5.4, y0: 0, y1: 0.54, dir: "w", textureKey: flTex, color: rmCol, label: "SW Ramp" }
       );
       bounceVents.push(
         { id: "v1-v1", x: -10.6, z: -4.2, radiusM: 0.90, power: 690 },
@@ -369,12 +372,12 @@
       blinkGrates.push({ id: "v1-bg", x0: 13.6, x1: 14.2, z0: 2.6, z1: 5.0, h: 1.85, blinkPassable: true });
     } else if (layoutIdx === 2) {
       ledges.push(
-        { id: "v2-lg-w", x0: -12.6, x1: -8.4, z0: -5.3, z1: -2.7, y: 0.60, textureKey: trTex, color: lgCol, label: "North Gallery W" },
-        { id: "v2-lg-e", x0: 8.4, x1: 12.6, z0: -5.3, z1: -2.7, y: 0.60, textureKey: trTex, color: lgCol, label: "North Gallery E" }
+        { id: "v2-lg-w", x0: -12.6, x1: -8.4, z0: -5.3, z1: -2.7, y: 0.50, textureKey: flTex, color: lgCol, label: "North Gallery W" },
+        { id: "v2-lg-e", x0: 8.4, x1: 12.6, z0: -5.3, z1: -2.7, y: 0.50, textureKey: flTex, color: lgCol, label: "North Gallery E" }
       );
       ramps.push(
-        { id: "v2-rm-w", x0: -8.4, x1: -6.0, z0: -5.3, z1: -2.7, y0: 0, y1: 0.60, dir: "w", textureKey: trTex, color: rmCol, label: "Gallery Ramp W" },
-        { id: "v2-rm-e", x0: 6.0, x1: 8.4, z0: -5.3, z1: -2.7, y0: 0, y1: 0.60, dir: "e", textureKey: trTex, color: rmCol, label: "Gallery Ramp E" }
+        { id: "v2-rm-w", x0: -8.4, x1: -5.8, z0: -5.3, z1: -2.7, y0: 0, y1: 0.50, dir: "w", textureKey: flTex, color: rmCol, label: "Gallery Ramp W" },
+        { id: "v2-rm-e", x0: 5.8, x1: 8.4, z0: -5.3, z1: -2.7, y0: 0, y1: 0.50, dir: "e", textureKey: flTex, color: rmCol, label: "Gallery Ramp E" }
       );
       bounceVents.push(
         { id: "v2-v1", x: -9.8, z: 4.3, radiusM: 0.90, power: 690 },
@@ -383,12 +386,12 @@
       blinkGrates.push({ id: "v2-bg", x0: -14.2, x1: -13.6, z0: 2.4, z1: 4.8, h: 1.85, blinkPassable: true });
     } else {
       ledges.push(
-        { id: "v3-lg-w", x0: -13.2, x1: -8.6, z0: -4.8, z1: -2.0, y: 0.62, textureKey: trTex, color: lgCol, label: "West Deck" },
-        { id: "v3-lg-e", x0: 8.8, x1: 12.8, z0: 2.2, z1: 5.0, y: 0.56, textureKey: trTex, color: lgCol, label: "East Deck" }
+        { id: "v3-lg-w", x0: -13.2, x1: -8.6, z0: -4.8, z1: -2.0, y: 0.52, textureKey: flTex, color: lgCol, label: "West Deck" },
+        { id: "v3-lg-e", x0: 8.8, x1: 12.8, z0: 2.2, z1: 5.0, y: 0.48, textureKey: flTex, color: lgCol, label: "East Deck" }
       );
       ramps.push(
-        { id: "v3-rm-w", x0: -8.6, x1: -6.2, z0: -4.8, z1: -2.0, y0: 0, y1: 0.62, dir: "w", textureKey: trTex, color: rmCol, label: "West Deck Ramp" },
-        { id: "v3-rm-e", x0: 6.4, x1: 8.8, z0: 2.2, z1: 5.0, y0: 0, y1: 0.56, dir: "e", textureKey: trTex, color: rmCol, label: "East Deck Ramp" }
+        { id: "v3-rm-w", x0: -8.6, x1: -6.0, z0: -4.8, z1: -2.0, y0: 0, y1: 0.52, dir: "w", textureKey: flTex, color: rmCol, label: "West Deck Ramp" },
+        { id: "v3-rm-e", x0: 6.2, x1: 8.8, z0: 2.2, z1: 5.0, y0: 0, y1: 0.48, dir: "e", textureKey: flTex, color: rmCol, label: "East Deck Ramp" }
       );
       bounceVents.push(
         { id: "v3-v1", x: 10.6, z: -4.4, radiusM: 0.92, power: 700 },
@@ -447,9 +450,17 @@
     );
 
     addPerimeterWalls(makeBox, meshes, standees, lights, doors, doorsOpen, lockedMask, wlTex, trTex, wlCol, flCol, plCol, keyLight, bm.accent, fNum, Boolean(ft.openNorthSky));
+    if (ft.northBackdrop) {
+      var nb = ft.northBackdrop;
+      standees.push(
+        { id: "nb-c", key: nb.key, kind: "landmark", label: nb.label, x: 0, z: nb.z, height_m: nb.height_m, aspect: nb.aspect, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
+        { id: "nb-w", key: nb.key, kind: "landmark", label: nb.label + " W", x: -nb.spanX, z: nb.z - 0.25, height_m: nb.height_m - 0.3, aspect: nb.aspect, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true, flipX: true },
+        { id: "nb-e", key: nb.key, kind: "landmark", label: nb.label + " E", x: nb.spanX, z: nb.z - 0.25, height_m: nb.height_m - 0.3, aspect: nb.aspect, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true, flipX: true }
+      );
+    }
 
     var layoutIdx = Math.floor(hash3(rSeed, 11, 17) * 4) % 4;
-    addVerticality(layoutIdx, isSpecial, trTex, ledges, ramps, bounceVents, blinkGrates);
+    addVerticality(layoutIdx, isSpecial, flTex, flCol, ledges, ramps, bounceVents, blinkGrates);
 
     // Safe non-overlapping standee placement helper (avoids doorways, spawn center, ramps, ledges, vents, other solids)
     var solidsPlaced = [];
@@ -533,7 +544,7 @@
       // Tactical cover matched to floor era (curfew barricades on F1 Boston courtyards; industrial barriers/pylons on F2+)
       var coverA = (fNum === 1) ? "prop-curfew-barricade" : "prop-jersey-barrier";
       var coverB = (fNum >= 2 || biomeKey === "security_concourse" || biomeKey === "transit_vault") ? "prop-jersey-barrier" : "prop-curfew-barricade";
-      tryAddStandee("cov-curf-1", coverA, flip * 5.2, -0.4, coverA === "prop-jersey-barrier" ? 0.98 : 1.15, coverA === "prop-jersey-barrier" ? 1.95 : 1.631, 1.72, 0.62, { label: "Tactical Cover" });
+      tryAddStandee("cov-curf-1", coverA, flip * 5.2, -1.75, coverA === "prop-jersey-barrier" ? 0.98 : 1.15, coverA === "prop-jersey-barrier" ? 1.95 : 1.631, 1.72, 0.62, { label: "Tactical Cover" });
       tryAddStandee("cov-curf-2", coverB, -flip * 5.2, 1.6, coverB === "prop-jersey-barrier" ? 0.98 : 1.15, coverB === "prop-jersey-barrier" ? 1.95 : 1.631, 1.75, 0.62);
       if (fNum >= 2) tryAddStandee("cov-pylon", "prop-steward-pylon", flip * 11.4, -5.8, 2.55, 0.54, 0.80, 0.70);
       tryAddStandee("dec-crate", "prop-salvage-crate", -flip * 14.8, -4.2, 0.85, 1.12, 0.92, 0.82);

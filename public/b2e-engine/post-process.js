@@ -11,75 +11,75 @@
   var BIOME_GRADES = {
     "boston-twilight": {
       label: "Boston Twilight",
-      tint: [0.98, 0.94, 1.06],
-      shadowLift: [0.02, 0.03, 0.07],
-      contrast: 1.06,
-      saturation: 1.08,
-      warmth: 0.06,
-      ambientBounce: [0.18, 0.24, 0.38]
+      tint: [1.01, 0.96, 1.05],
+      shadowLift: [0.02, 0.03, 0.08],
+      contrast: 1.07,
+      saturation: 1.10,
+      warmth: 0.08,
+      ambientBounce: [0.24, 0.22, 0.36]
     },
     "sunken-atrium": {
       label: "Sunken Atrium",
-      tint: [0.90, 1.04, 1.06],
-      shadowLift: [0.01, 0.05, 0.06],
-      contrast: 1.05,
-      saturation: 1.04,
-      warmth: -0.05,
-      ambientBounce: [0.14, 0.34, 0.38]
+      tint: [0.91, 1.04, 1.06],
+      shadowLift: [0.01, 0.05, 0.07],
+      contrast: 1.06,
+      saturation: 1.06,
+      warmth: -0.04,
+      ambientBounce: [0.16, 0.35, 0.40]
     },
     "brick-arcade": {
       label: "Brick Arcade",
-      tint: [1.06, 0.96, 0.88],
-      shadowLift: [0.04, 0.02, 0.01],
+      tint: [1.07, 0.97, 0.89],
+      shadowLift: [0.04, 0.02, 0.02],
       contrast: 1.08,
-      saturation: 1.12,
-      warmth: 0.12,
-      ambientBounce: [0.36, 0.22, 0.14]
+      saturation: 1.13,
+      warmth: 0.14,
+      ambientBounce: [0.40, 0.25, 0.14]
     },
     "transit-vault": {
       label: "Transit Vault",
-      tint: [0.95, 0.99, 1.08],
-      shadowLift: [0.02, 0.03, 0.06],
+      tint: [0.96, 0.99, 1.08],
+      shadowLift: [0.02, 0.03, 0.07],
       contrast: 1.09,
-      saturation: 0.96,
-      warmth: -0.04,
-      ambientBounce: [0.20, 0.26, 0.40]
+      saturation: 1.00,
+      warmth: -0.03,
+      ambientBounce: [0.24, 0.27, 0.42]
     },
     "flooded-boiler": {
       label: "Flooded Boiler",
-      tint: [1.04, 0.92, 0.86],
+      tint: [1.06, 0.93, 0.85],
       shadowLift: [0.05, 0.02, 0.02],
       contrast: 1.10,
-      saturation: 1.10,
-      warmth: 0.15,
-      ambientBounce: [0.42, 0.20, 0.12]
+      saturation: 1.12,
+      warmth: 0.17,
+      ambientBounce: [0.46, 0.23, 0.12]
     },
     "overgrown-courtyard": {
       label: "Overgrown Courtyard",
-      tint: [0.94, 1.06, 0.94],
+      tint: [0.95, 1.06, 0.94],
       shadowLift: [0.02, 0.04, 0.02],
-      contrast: 1.04,
-      saturation: 1.10,
-      warmth: 0.02,
-      ambientBounce: [0.18, 0.34, 0.20]
+      contrast: 1.05,
+      saturation: 1.11,
+      warmth: 0.04,
+      ambientBounce: [0.20, 0.35, 0.22]
     },
     "security-concourse": {
       label: "Security Concourse",
-      tint: [0.92, 0.98, 1.10],
-      shadowLift: [0.01, 0.03, 0.07],
-      contrast: 1.10,
-      saturation: 1.02,
-      warmth: -0.08,
-      ambientBounce: [0.16, 0.28, 0.44]
+      tint: [0.93, 0.98, 1.10],
+      shadowLift: [0.01, 0.03, 0.08],
+      contrast: 1.09,
+      saturation: 1.04,
+      warmth: -0.07,
+      ambientBounce: [0.18, 0.30, 0.46]
     },
     "steward-boss": {
       label: "Steward Boss",
-      tint: [1.10, 0.90, 0.94],
-      shadowLift: [0.06, 0.01, 0.03],
-      contrast: 1.14,
-      saturation: 1.16,
-      warmth: 0.08,
-      ambientBounce: [0.46, 0.14, 0.22]
+      tint: [1.09, 0.92, 0.94],
+      shadowLift: [0.05, 0.01, 0.04],
+      contrast: 1.12,
+      saturation: 1.15,
+      warmth: 0.10,
+      ambientBounce: [0.48, 0.18, 0.24]
     },
     "neutral": {
       label: "Neutral",
@@ -95,17 +95,17 @@
   var DEFAULT_CONFIG = {
     enabled: true,
     tiltShiftEnabled: true,
-    focalY: 0.56,
-    focalWidth: 0.24,
-    maxBlurPx: 3.5,
+    focalY: 0.54,
+    focalWidth: 0.28,
+    maxBlurPx: 2.8,
     bloomEnabled: true,
-    bloomThreshold: 0.72,
-    bloomIntensity: 0.34,
+    bloomThreshold: 0.68,
+    bloomIntensity: 0.38,
     giEnabled: true,
-    giIntensity: 0.30,
-    giCascades: 3,
-    vignette: 0.22,
-    chromaMaxPx: 4.5,
+    giIntensity: 0.16,
+    giCascades: 4,
+    vignette: 0.19,
+    chromaMaxPx: 3.8,
     activeGrade: "boston-twilight"
   };
 
@@ -428,7 +428,7 @@
       giCtx.putImageData(imgData, 0, 0);
       ctx2d.save();
       ctx2d.globalCompositeOperation = "lighter";
-      ctx2d.globalAlpha = clampNum(cfg.giIntensity * 0.55, 0, 0.55, 0.16);
+      ctx2d.globalAlpha = clampNum(cfg.giIntensity * 0.38, 0, 0.24, 0.08);
       ctx2d.imageSmoothingEnabled = true;
       ctx2d.drawImage(giCanvas, x0, y0, w, h);
       ctx2d.restore();
@@ -441,7 +441,7 @@
         var tg = Math.round(clampNum(grade.ambientBounce[1] * 255, 0, 255, 55));
         var tb = Math.round(clampNum(grade.ambientBounce[2] * 255, 0, 255, 85));
         ctx2d.globalCompositeOperation = "soft-light";
-        ctx2d.globalAlpha = 0.20;
+        ctx2d.globalAlpha = 0.08;
         ctx2d.fillStyle = "rgb(" + tr + "," + tg + "," + tb + ")";
         ctx2d.fillRect(x0, y0, w, h);
       }

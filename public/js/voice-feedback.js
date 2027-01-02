@@ -51,7 +51,7 @@
     const btnSubmit = $("btnFeedbackSubmit"), btnSync = $("btnFeedbackSync"), formMsg = $("feedbackFormMsg"), recentList = $("feedbackRecentList");
     const btnTitleFb = $("btnTitleFeedback"), btnPauseFb = $("btnPauseFeedback");
 
-    function getVersion() { return (A.content && A.content.GAME_VERSION) || root.__BLINK_STATIC_VERSION__ || "3.0.84"; }
+    function getVersion() { return (A.content && A.content.GAME_VERSION) || root.__BLINK_STATIC_VERSION__ || "3.0.85"; }
 
     function captureGameSnapshot() {
       const g = (A.engine && A.engine.state) || {};

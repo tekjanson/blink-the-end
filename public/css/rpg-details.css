@@ -252,19 +252,27 @@
   margin-bottom: 6px;
 }
 
-/* Row 13: Mobile-First Zero-Scroll 2x4 Backpack Grid & Prominent Hero Preview */
+/* Row 13 + Lap 9: Mobile-First Zero-Scroll 2x4 Backpack Grid & Enlarged Elemental Hero Preview */
 .bb-inv-top .bb-preview-canvas {
-  width: min(280px, 46vw);
+  width: min(304px, 48vw);
+  min-height: 224px;
   height: auto;
-  aspect-ratio: 280 / 230;
+  aspect-ratio: 280 / 248;
+  box-shadow: 0 10px 26px rgba(2, 6, 16, 0.65), inset 0 0 24px rgba(56, 189, 248, 0.14);
 }
 
 @media (max-height: 460px) and (orientation: landscape) {
   .bb-inv-top .bb-preview-canvas {
-    height: min(148px, 38vh);
+    min-height: 0;
+    height: min(168px, 42vh);
     width: auto;
   }
 }
+
+.bb-stat-pill.bb-pill-rar-1 { border-color: rgba(56, 189, 248, 0.72); color: #bae6fd; background: rgba(14, 48, 74, 0.72); }
+.bb-stat-pill.bb-pill-rar-2 { border-color: rgba(192, 132, 252, 0.78); color: #f3e8ff; background: rgba(59, 20, 94, 0.72); }
+.bb-stat-pill.bb-pill-rar-3 { border-color: rgba(250, 204, 21, 0.85); color: #fef08a; background: rgba(78, 52, 12, 0.76); }
+.bb-shop-sell-card.bb-shop-sel { border: 2px solid #facc15; background: rgba(58, 42, 16, 0.96); box-shadow: 0 0 12px rgba(250, 204, 21, 0.32); }
 
 .bb-bag-grid-compact {
   display: grid !important;

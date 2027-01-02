@@ -28,7 +28,7 @@
         14,
         15
       ],
-      "fps": 5.0,
+      "fps": 5,
       "loop": true,
       "preset": "idle-4"
     },
@@ -41,7 +41,7 @@
         20,
         21
       ],
-      "fps": 10.0,
+      "fps": 10,
       "loop": true,
       "preset": "walk-6"
     },
@@ -1104,5 +1104,6 @@
       "idx": 21,
       "slot": "walk_5"
     }
-  ]
+  ],
+  "normalAtlas": "enemy-elite-cel12-normal.webp"
 }

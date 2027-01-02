@@ -322,14 +322,9 @@
     }
 
     if (g.phase === "playing" && A.mapExpanded) {
-      A.ctx.save();
-      A.ctx.fillStyle = "rgba(2,6,14,0.92)";
-      A.ctx.fillRect(0, 0, W, H);
-      A.ctx.restore();
-      const ew = Math.max(280, innerW - 12);
-      const eh = Math.max(220, H - py - pb - 12);
-      const ex = Math.round(padL + (innerW - ew) * 0.5);
-      const ey = Math.round(py + (H - py - pb - eh) * 0.5);
+      A.ctx.save(); A.ctx.fillStyle = "rgba(2,6,14,0.92)"; A.ctx.fillRect(0, 0, W, H); A.ctx.restore();
+      const ew = Math.max(280, innerW - 12), eh = Math.max(220, H - py - pb - 12);
+      const ex = Math.round(padL + (innerW - ew) * 0.5), ey = Math.round(py + (H - py - pb - eh) * 0.5);
       A.lastExpandedMapRect.x = ex; A.lastExpandedMapRect.y = ey; A.lastExpandedMapRect.w = ew; A.lastExpandedMapRect.h = eh;
       drawFloorMapGrid(A.ctx, g, ex, ey, ew, eh, 34, true);
       return;
@@ -338,8 +333,9 @@
     // Sync boss intro cinematic letterbox / banter state BEFORE minimap & Boss HP bar layout
     const lbFrac = (dirSnap && typeof dirSnap.letterbox === "number") ? dirSnap.letterbox : 0;
     const isKillCam = Boolean(dirSnap && (dirSnap.mode === "killCam" || lbFrac <= 0.36));
-    const bossLbActive = Boolean(g.phase === "playing" && ((dirSnap && (dirSnap.active || lbFrac > 0.02)) || g.bossIntroPending || g.bossBanter));
-    const topLetterboxH = (g.phase === "playing" && lbFrac > 0.02 && !isKillCam) ? Math.round(H * 0.11 * lbFrac) : 0;
+    const inBossScene = Boolean(bossRef || (rm && rm.type === ROOM_BOSS) || g.bossIntroPending || g.bossBanter);
+    const bossLbActive = Boolean(g.phase === "playing" && inBossScene && ((dirSnap && (dirSnap.active || lbFrac > 0.02)) || g.bossIntroPending || g.bossBanter));
+    const topLetterboxH = (g.phase === "playing" && inBossScene && lbFrac > 0.02 && !isKillCam) ? Math.round(H * 0.11 * lbFrac) : 0;
     if (typeof document !== "undefined" && document.body && A._lastBossLbActive !== bossLbActive) {
       A._lastBossLbActive = bossLbActive;
       document.body.classList.toggle("bb-boss-letterbox-active", bossLbActive);
@@ -379,16 +375,11 @@
         }
       }
       const mmBottom = Math.round(mmY + mmH);
-      if (A.lastMmCssW !== mmW || A.lastMmCssBottom !== mmBottom) {
-        A.lastMmCssW = mmW; A.lastMmCssBottom = mmBottom;
-        try { const rs = document.documentElement.style; rs.setProperty("--bb-mm-w", mmW + "px"); rs.setProperty("--bb-mm-bottom", mmBottom + "px"); } catch (e) {}
-      }
+      if (A.lastMmCssW !== mmW || A.lastMmCssBottom !== mmBottom) { A.lastMmCssW = mmW; A.lastMmCssBottom = mmBottom; try { const rs = document.documentElement.style; rs.setProperty("--bb-mm-w", mmW + "px"); rs.setProperty("--bb-mm-bottom", mmBottom + "px"); } catch (e) {} }
       A.lastMinimapRect.x = mmX; A.lastMinimapRect.y = mmY; A.lastMinimapRect.w = mmW; A.lastMinimapRect.h = mmH;
       if (A.recordHudRect) A.recordHudRect("minimap", mmX, mmY, mmW, mmH);
       drawFloorMapGrid(A.ctx, g, mmX, mmY, mmW, mmH, mmHdr, false);
-    } else if (g.phase === "playing" && bossLbActive) {
-      A.lastMinimapRect.x = 0; A.lastMinimapRect.y = 0; A.lastMinimapRect.w = 0; A.lastMinimapRect.h = 0;
-    }
+    } else if (g.phase === "playing" && bossLbActive) { A.lastMinimapRect.x = 0; A.lastMinimapRect.y = 0; A.lastMinimapRect.w = 0; A.lastMinimapRect.h = 0; }
 
     const coachEl = typeof document !== "undefined" ? document.getElementById("coachBanner") : null;
     const coachVisible = Boolean(coachEl && !coachEl.classList.contains("hidden"));
@@ -467,26 +458,6 @@
       if (A.recordHudRect) A.recordHudRect("centerBanner", center - bm * 0.5, bY - bH * 0.52, bm, bH);
       if (dispBanner !== A.lastBanner) { A.lastBanner = dispBanner; A.srBanner.textContent = dispBanner; }
       topStackY = bY + Math.round(bH * 0.7);
-    }
-    if (dirSnap && lbFrac > 0.02) {
-      const lbH = Math.round(H * 0.11 * lbFrac);
-      A.ctx.save(); A.ctx.fillStyle = "rgba(4,7,15,0.92)";
-      if (!isKillCam) A.ctx.fillRect(0, 0, W, lbH);
-      A.ctx.fillRect(0, H - lbH, W, lbH);
-      if (dirSnap.titleCard && dirSnap.titleCard.alpha > 0.04) {
-        A.ctx.globalAlpha = Math.max(0, Math.min(1, dirSnap.titleCard.alpha));
-        A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle";
-        const titleY = isKillCam ? Math.min(H - 68, H - Math.max(54, lbH + 22)) : Math.min(H - 44, H - lbH * 0.56);
-        A.ctx.font = `900 ${Math.max(18, Math.round(34 * hudSc))}px ui-sans-serif, system-ui, sans-serif`;
-        A.ctx.lineWidth = Math.max(3, 4.5 * hudSc); A.ctx.strokeStyle = "rgba(4,7,15,0.94)";
-        A.ctx.strokeText(dirSnap.titleCard.title, W * 0.5, titleY);
-        A.ctx.fillStyle = dirSnap.titleCard.accent || "#f97316"; A.ctx.fillText(dirSnap.titleCard.title, W * 0.5, titleY);
-        if (dirSnap.titleCard.sub) {
-          A.ctx.fillStyle = "#f8fafc"; A.ctx.font = `700 ${Math.max(10, Math.round(14 * hudSc))}px ui-sans-serif, system-ui, sans-serif`;
-          A.ctx.fillText(dirSnap.titleCard.sub, W * 0.5, Math.min(H - 20, titleY + Math.max(20, 26 * hudSc)));
-        }
-      }
-      A.ctx.restore();
     }
 
     // Trap Sprung Flash Banner
@@ -622,6 +593,37 @@
         }
         A.ctx.restore();
       }
+    }
+    // Opaque boss cinematic letterbox bars (#05070d, alpha 1.0) painted strictly OVER top/bottom chrome
+    if (dirSnap && lbFrac > 0.02 && (isKillCam || inBossScene)) {
+      const lbH = Math.round(H * 0.11 * lbFrac);
+      A.ctx.save(); A.ctx.globalAlpha = 1; A.ctx.fillStyle = "#05070d";
+      if (!isKillCam) A.ctx.fillRect(0, 0, W, lbH);
+      A.ctx.fillRect(0, H - lbH, W, lbH);
+      if (dirSnap.titleCard && dirSnap.titleCard.alpha > 0.04 && (isKillCam || (bossRef && rm.type === ROOM_BOSS))) {
+        A.ctx.globalAlpha = Math.max(0, Math.min(1, dirSnap.titleCard.alpha));
+        A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle";
+        let titleY = isKillCam ? Math.min(H - 98, H - Math.max(84, lbH + 48)) : (H - lbH * 0.62);
+        const hasBotDlg = Boolean(g.bostonDialog || g.prologueDialog || g.dialog || g.bossBanter || (g.activeVignetteBark && g.activeVignetteBark.timer > 0));
+        if (isKillCam && hasBotDlg) {
+          let dlgTop = H - lbH - 86;
+          const rects = A._hudRects || [];
+          for (let ri = 0; ri < rects.length; ri += 1) {
+            if ((rects[ri].id === "vignetteBark" || rects[ri].id === "bossBanter") && rects[ri].y > H * 0.45) dlgTop = Math.min(dlgTop, rects[ri].y);
+          }
+          titleY = Math.max(py + L.hudH + 46, Math.min(titleY, dlgTop - Math.max(48, Math.round(56 * hudSc))));
+        }
+        A.ctx.font = `900 ${Math.max(18, Math.round(30 * hudSc))}px ui-sans-serif, system-ui, sans-serif`;
+        A.ctx.lineWidth = Math.max(3, 4.5 * hudSc); A.ctx.strokeStyle = "#05070d";
+        A.ctx.strokeText(dirSnap.titleCard.title, W * 0.5, titleY);
+        A.ctx.fillStyle = dirSnap.titleCard.accent || "#f97316"; A.ctx.fillText(dirSnap.titleCard.title, W * 0.5, titleY);
+        if (dirSnap.titleCard.sub) {
+          A.ctx.fillStyle = "#f8fafc"; A.ctx.font = `700 ${Math.max(10, Math.round(13 * hudSc))}px ui-sans-serif, system-ui, sans-serif`;
+          const subY = isKillCam ? Math.min(H - lbH - 12, titleY + Math.max(20, 24 * hudSc)) : (H - lbH * 0.22);
+          A.ctx.fillText(dirSnap.titleCard.sub, W * 0.5, subY);
+        }
+      }
+      A.ctx.restore();
     }
   }
   function renderCanvas() {

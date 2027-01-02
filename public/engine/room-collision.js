@@ -10,6 +10,62 @@
   return function attach_roomCollision(ctx) {
     const { g, content, opts, director, paperMathMod, paperDirMod, PI, clamp, makeRng, compactInPlace, onSfx, onLoreUnlock, onCutsceneSeen, onProgressionChange } = ctx;
     const { GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, MAX_FLOORS, ROOM_COMBAT, ROOM_TREASURE, ROOM_BOSS, DX, DY } = content;
+    const STEP_UP_MAX = 28;
+
+    function pushCircleOutOfBox(obj, bx0, by0, bx1, by1, rad) {
+      const cx = clamp(obj.x, bx0, bx1);
+      const cy = clamp(obj.y, by0, by1);
+      const dx = obj.x - cx;
+      const dy = obj.y - cy;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= rad * rad) return false;
+      if (d2 < 0.01) {
+        const dl = Math.abs(obj.x - bx0), dr = Math.abs(bx1 - obj.x);
+        const dt = Math.abs(obj.y - by0), db = Math.abs(by1 - obj.y);
+        const m = Math.min(dl, dr, dt, db);
+        if (m === dl) obj.x = bx0 - rad;
+        else if (m === dr) obj.x = bx1 + rad;
+        else if (m === dt) obj.y = by0 - rad;
+        else obj.y = by1 + rad;
+      } else {
+        const d = Math.sqrt(d2);
+        obj.x = cx + (dx / d) * rad;
+        obj.y = cy + (dy / d) * rad;
+      }
+      return true;
+    }
+
+    function singleRampZ(r, x, y, padLow, padHigh, padSide) {
+      const dir = String(r.dir || "").toUpperCase();
+      const isW = dir === "W" || dir === "WEST";
+      const isE = dir === "E" || dir === "EAST";
+      const isN = dir === "N" || dir === "NORTH";
+      const isS = dir === "S" || dir === "SOUTH";
+      const xMin = isE ? r.x - padLow : (isW ? r.x - padHigh : r.x - padSide);
+      const xMax = isE ? r.x + r.w + padHigh : (isW ? r.x + r.w + padLow : r.x + r.w + padSide);
+      const yMin = isS ? r.y - padLow : (isN ? r.y - padHigh : r.y - padSide);
+      const yMax = isS ? r.y + r.h + padHigh : (isN ? r.y + r.h + padLow : r.y + r.h + padSide);
+      if (x < xMin || x > xMax || y < yMin || y > yMax) return -1;
+      let t = 0;
+      if (isW) t = clamp((r.x + r.w - x) / Math.max(1, r.w), 0, 1);
+      else if (isE) t = clamp((x - r.x) / Math.max(1, r.w), 0, 1);
+      else if (isN) t = clamp((r.y + r.h - y) / Math.max(1, r.h), 0, 1);
+      else if (isS) t = clamp((y - r.y) / Math.max(1, r.h), 0, 1);
+      return r.z0 + t * (r.z1 - r.z0);
+    }
+
+    function isOnConnectedRamp(rm, x, y, z, pl) {
+      if (!rm || !rm.ramps || !rm.ramps.length || !pl) return false;
+      for (let i = 0; i < rm.ramps.length; i += 1) {
+        const r = rm.ramps[i];
+        if (!r || Math.abs(r.z1 - pl.z) > 14) continue;
+        const touches = r.x + r.w + 14 >= pl.x && r.x - 14 <= pl.x + pl.w && r.y + r.h + 14 >= pl.y && r.y - 14 <= pl.y + pl.h;
+        if (!touches) continue;
+        const rz = singleRampZ(r, x, y, 10, 14, 14);
+        if (rz >= 0 && z >= rz - STEP_UP_MAX && rz >= r.z1 - STEP_UP_MAX) return true;
+      }
+      return false;
+    }
 
     function decodeBase64Bytes(b64) {
       if (!b64 || typeof b64 !== "string") return null;
@@ -56,21 +112,30 @@
     function isVisionCellBlocked(grid, gx, gy, effZ, rm) {
       if (gx < 0 || gy < 0 || gx >= grid.width || gy >= grid.height) return true;
       const cell = grid.data[gy * grid.width + gx];
-      if (cell === 0) return true;
+      if (cell === 0 || cell === 5) return true;
       if (rm && rm._scene3dMetric) {
-        const wx = gx * grid.cellSize + grid.cellSize * 0.5;
-        const wy = gy * grid.cellSize + grid.cellSize * 0.5;
-        if (rampZAt(rm, wx, wy) >= 0) return false;
-        if (Array.isArray(rm.plats) && rm.plats.length) {
+        if (cell === 2 || cell === 3 || cell === 4) return false;
+        return false;
+      }
+      const wx = gx * grid.cellSize + grid.cellSize * 0.5;
+      const wy = gy * grid.cellSize + grid.cellSize * 0.5;
+      if (cell === 2 || cell === 3) {
+        const rz = rampZAt(rm, wx, wy);
+        if (rz >= 0) return (effZ + STEP_UP_MAX) < rz;
+      }
+      if (cell === 2) {
+        if (rm && Array.isArray(rm.plats)) {
           for (let pi = 0; pi < rm.plats.length; pi += 1) {
             const pl = rm.plats[pi];
-            if (wx >= pl.x && wx <= pl.x + pl.w && wy >= pl.y && wy <= pl.y + pl.h) return (effZ + 24) < pl.z;
+            if (wx >= pl.x && wx <= pl.x + pl.w && wy >= pl.y && wy <= pl.y + pl.h) {
+              if (isOnConnectedRamp(rm, wx, wy, effZ, pl)) return false;
+              return (effZ + STEP_UP_MAX) < pl.z;
+            }
           }
-          return false;
         }
+        return (effZ + STEP_UP_MAX) < 64;
       }
-      if (cell === 2) return (effZ + 24) < 64;
-      if (cell === 3) return (effZ + 24) < 128;
+      if (cell === 3) return (effZ + STEP_UP_MAX) < 128;
       return false;
     }
 
@@ -80,14 +145,7 @@
       for (let i = 0; i < rm.ramps.length; i += 1) {
         const r = rm.ramps[i];
         if (!r) continue;
-        if (x < r.x - 6 || x > r.x + r.w + 6 || y < r.y - 6 || y > r.y + r.h + 6) continue;
-        const dir = String(r.dir || "").toUpperCase();
-        let t = 0;
-        if (dir === "W" || dir === "WEST") t = clamp((r.x + r.w - x) / Math.max(1, r.w), 0, 1);
-        else if (dir === "E" || dir === "EAST") t = clamp((x - r.x) / Math.max(1, r.w), 0, 1);
-        else if (dir === "N" || dir === "NORTH") t = clamp((r.y + r.h - y) / Math.max(1, r.h), 0, 1);
-        else if (dir === "S" || dir === "SOUTH") t = clamp((y - r.y) / Math.max(1, r.h), 0, 1);
-        const z = r.z0 + t * (r.z1 - r.z0);
+        const z = singleRampZ(r, x, y, 10, 14, 6);
         if (z > best) best = z;
       }
       return best;
@@ -98,7 +156,7 @@
       if (!rm || !rm.plats) return null;
       for (let i = 0; i < rm.plats.length; i += 1) {
         const pl = rm.plats[i];
-        if (x >= pl.x - 6 && x <= pl.x + pl.w + 6 && y >= pl.y - 6 && y <= pl.y + pl.h + 6 && curZ >= pl.z - 22) {
+        if (x >= pl.x - 6 && x <= pl.x + pl.w + 6 && y >= pl.y - 6 && y <= pl.y + pl.h + 6 && curZ >= pl.z - STEP_UP_MAX) {
           if (!best || pl.z > best.z) best = pl;
         }
       }
@@ -110,11 +168,11 @@
       const pl = supportPlatformAt(rm, x, y, zNow);
       let best = pl ? pl.z : 0;
       const rz = rampZAt(rm, x, y);
-      if (rz >= 0 && zNow >= rz - 28 && rz > best) best = rz;
+      if (rz >= 0 && zNow >= rz - STEP_UP_MAX && rz > best) best = rz;
       if (rm && rm.visionGrid && !rm._scene3dMetric) {
         const cell = visionCellAt(rm.visionGrid, x, y);
         const gz = cell === 3 ? 128 : (cell === 2 ? 64 : 0);
-        if (gz > best && zNow >= gz - 22) best = gz;
+        if (gz > best && zNow >= gz - STEP_UP_MAX) best = gz;
       }
       return best;
     }
@@ -155,8 +213,9 @@
       const r = rad || 22;
       const doorPass = inVisionDoorAperture(rm, obj.x, obj.y);
       if (!doorPass) clampToWalkBounds(rm, obj, r);
+      if (rm._scene3dMetric) return;
       const rz = rampZAt(rm, obj.x, obj.y);
-      const effZ = rz >= 0 ? Math.max(z || 0, rz) : (z || 0);
+      const effZ = (rz >= 0 && (z || 0) >= rz - STEP_UP_MAX) ? Math.max(z || 0, rz) : (z || 0);
       for (let pass = 0; pass < 2; pass += 1) {
         const gx0 = Math.max(0, Math.floor((obj.x - r) / cs));
         const gx1 = Math.min(grid.width - 1, Math.floor((obj.x + r) / cs));
@@ -166,7 +225,18 @@
           for (let gy = gy0; gy <= gy1; gy += 1) {
             for (let gx = gx0; gx <= gx1; gx += 1) {
               if (!isVisionCellBlocked(grid, gx, gy, effZ, rm)) continue;
-              if (doorPass && inVisionDoorAperture(rm, gx * cs + cs * 0.5, gy * cs + cs * 0.5)) continue;
+              const cxMid = gx * cs + cs * 0.5, cyMid = gy * cs + cs * 0.5;
+              if (doorPass && inVisionDoorAperture(rm, cxMid, cyMid)) continue;
+              if (grid.data[gy * grid.width + gx] === 2 && Array.isArray(rm.plats)) {
+                let skipLedge = false;
+                for (let pi = 0; pi < rm.plats.length; pi += 1) {
+                  const pl = rm.plats[pi];
+                  if (cxMid >= pl.x && cxMid <= pl.x + pl.w && cyMid >= pl.y && cyMid <= pl.y + pl.h && isOnConnectedRamp(rm, obj.x, obj.y, effZ, pl)) {
+                    skipLedge = true; break;
+                  }
+                }
+                if (skipLedge) continue;
+              }
               const bx0 = gx * cs;
               const by0 = gy * cs;
               const bx1 = bx0 + cs;
@@ -174,27 +244,7 @@
               const faceAligned = (obj.x >= bx0 && obj.x <= bx1) || (obj.y >= by0 && obj.y <= by1);
               if (mode === 0 && !faceAligned) continue;
               if (mode === 1 && faceAligned) continue;
-              const cx = clamp(obj.x, bx0, bx1);
-              const cy = clamp(obj.y, by0, by1);
-              const dx = obj.x - cx;
-              const dy = obj.y - cy;
-              const d2 = dx * dx + dy * dy;
-              if (d2 >= r * r) continue;
-              if (d2 < 0.01) {
-                const dl = Math.abs(obj.x - bx0);
-                const dr = Math.abs(bx1 - obj.x);
-                const dt = Math.abs(obj.y - by0);
-                const db = Math.abs(by1 - obj.y);
-                const m = Math.min(dl, dr, dt, db);
-                if (m === dl) obj.x = bx0 - r;
-                else if (m === dr) obj.x = bx1 + r;
-                else if (m === dt) obj.y = by0 - r;
-                else obj.y = by1 + r;
-              } else {
-                const d = Math.sqrt(d2);
-                obj.x = cx + (dx / d) * r;
-                obj.y = cy + (dy / d) * r;
-              }
+              pushCircleOutOfBox(obj, bx0, by0, bx1, by1, r);
             }
           }
         }
@@ -205,56 +255,39 @@
     function resolvePillarPush(rm, obj, rad) {
       if (!rm || !rm.pillars) return;
       for (const pl of rm.pillars) {
-        const cx = clamp(obj.x, pl.x, pl.x + pl.w);
-        const cy = clamp(obj.y, pl.y, pl.y + pl.h);
-        const dx = obj.x - cx;
-        const dy = obj.y - cy;
-        const d2 = dx * dx + dy * dy;
-        if (d2 < rad * rad) {
-          if (d2 < 0.01) {
-            const dl = Math.abs(obj.x - pl.x), dr = Math.abs(pl.x + pl.w - obj.x);
-            const dt = Math.abs(obj.y - pl.y), db = Math.abs(pl.y + pl.h - obj.y);
-            const m = Math.min(dl, dr, dt, db);
-            if (m === dl) obj.x = pl.x - rad;
-            else if (m === dr) obj.x = pl.x + pl.w + rad;
-            else if (m === dt) obj.y = pl.y - rad;
-            else obj.y = pl.y + pl.h + rad;
-          } else {
-            const d = Math.sqrt(d2);
-            obj.x = cx + (dx / d) * rad;
-            obj.y = cy + (dy / d) * rad;
-          }
-        }
+        pushCircleOutOfBox(obj, pl.x, pl.y, pl.x + pl.w, pl.y + pl.h, rad);
       }
     }
 
     function resolvePlatformWalls(rm, obj, z, rad) {
-      if (!rm || !rm.plats) return;
-      const rz = rampZAt(rm, obj.x, obj.y);
-      const effZ = rz >= 0 ? Math.max(z || 0, rz) : (z || 0);
-      for (const pl of rm.plats) {
-        if (pl.floating) continue;
-        if (effZ + 20 >= pl.z) continue;
-        const cx = clamp(obj.x, pl.x, pl.x + pl.w);
-        const cy = clamp(obj.y, pl.y, pl.y + pl.h);
-        const dx = obj.x - cx;
-        const dy = obj.y - cy;
-        const d2 = dx * dx + dy * dy;
-        if (d2 < rad * rad) {
-          if (d2 < 0.01) {
-            const dl = Math.abs(obj.x - pl.x), dr = Math.abs(pl.x + pl.w - obj.x);
-            const dt = Math.abs(obj.y - pl.y), db = Math.abs(pl.y + pl.h - obj.y);
-            const m = Math.min(dl, dr, dt, db);
-            if (m === dl) obj.x = pl.x - rad;
-            else if (m === dr) obj.x = pl.x + pl.w + rad;
-            else if (m === dt) obj.y = pl.y - rad;
-            else obj.y = pl.y + pl.h + rad;
-          } else {
-            const d = Math.sqrt(d2);
-            obj.x = cx + (dx / d) * rad;
-            obj.y = cy + (dy / d) * rad;
+      if (!rm) return;
+      const curZ = z || 0;
+      if (rm.blinkGrates) {
+        for (let gi = 0; gi < rm.blinkGrates.length; gi += 1) {
+          const bg = rm.blinkGrates[gi];
+          if (bg) pushCircleOutOfBox(obj, bg.x, bg.y, bg.x + bg.w, bg.y + bg.h, rad);
+        }
+      }
+      if (rm.ramps) {
+        for (let ri = 0; ri < rm.ramps.length; ri += 1) {
+          const r = rm.ramps[ri];
+          if (!r) continue;
+          const cx = clamp(obj.x, r.x, r.x + r.w);
+          const cy = clamp(obj.y, r.y, r.y + r.h);
+          const edgeZ = singleRampZ(r, cx, cy, 0, 0, 0);
+          if (edgeZ > curZ + STEP_UP_MAX) {
+            pushCircleOutOfBox(obj, r.x, r.y, r.x + r.w, r.y + r.h, rad);
           }
         }
+      }
+      if (!rm.plats) return;
+      const rz = rampZAt(rm, obj.x, obj.y);
+      const effZ = (rz >= 0 && curZ >= rz - STEP_UP_MAX) ? Math.max(curZ, rz) : curZ;
+      for (const pl of rm.plats) {
+        if (pl.floating) continue;
+        if (effZ + STEP_UP_MAX >= pl.z) continue;
+        if (isOnConnectedRamp(rm, obj.x, obj.y, effZ, pl)) continue;
+        pushCircleOutOfBox(obj, pl.x, pl.y, pl.x + pl.w, pl.y + pl.h, rad);
       }
     }
 
@@ -282,10 +315,36 @@
           lastY = sy;
         }
       }
-      const destCell = visionCellAt(grid, pt.x, pt.y);
-      const destZ = destCell === 3 ? 128 : (destCell === 2 ? 64 : 0);
+      // Never leave the player trapped inside a Blink Grate — nudge forward past it along blink vector
+      const inGrate = (x, y) => {
+        if (visionCellAt(grid, x, y) === 5) return true;
+        if (rm.blinkGrates) {
+          for (let gi = 0; gi < rm.blinkGrates.length; gi += 1) {
+            const bg = rm.blinkGrates[gi];
+            if (bg && x > bg.x - r && x < bg.x + bg.w + r && y > bg.y - r && y < bg.y + bg.h + r) return true;
+          }
+        }
+        return false;
+      };
+      if (inGrate(pt.x, pt.y) && dist > 1) {
+        const ux = dx / dist, uy = dy / dist;
+        for (let step = 12; step <= 140; step += 12) {
+          const tx = pt.x + ux * step, ty = pt.y + uy * step;
+          if (visionCellAt(grid, tx, ty) === 0) break;
+          if (!inGrate(tx, ty)) {
+            pt.x = tx; pt.y = ty;
+            break;
+          }
+        }
+        clampToWalkBounds(rm, pt, r);
+      }
+      const destZ = rm._scene3dMetric
+        ? groundZAt(rm, pt.x, pt.y, Math.max(curZ || 0, 128))
+        : (visionCellAt(grid, pt.x, pt.y) === 3 ? 128 : (visionCellAt(grid, pt.x, pt.y) === 2 ? 64 : 0));
+      const effZ = Math.max(curZ || 0, destZ);
       resolvePillarPush(rm, pt, r);
-      resolveVisionGridPush(rm, pt, Math.max(curZ || 0, destZ), r);
+      resolvePlatformWalls(rm, pt, effZ, r);
+      resolveVisionGridPush(rm, pt, effZ, r);
     }
 
     function pointInPillar(rm, x, y, pad) {

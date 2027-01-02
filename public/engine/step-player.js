@@ -245,6 +245,7 @@
             }
             const wasAlive = e.hp > 0;
             ctx.damageEnemy(e, sdmg, sKb, Math.atan2(sdy, sdx), slashLbl, false, g.px, g.py, isPlunge);
+            if (ctx.stampDecal) ctx.stampDecal("slash", e.x, e.y, { angle: g.slashAng, radius: isFinisher ? 34 : 26 });
             slashHits += 1;
             if (wasAlive && e.hp <= 0) slashKills += 1;
           }
@@ -481,6 +482,7 @@
             g.stompCd = 0.45;
             g.squashY = 0.66;
             g.shake = Math.max(g.shake, 6);
+            if (ctx.stampDecal) ctx.stampDecal("impact", g.px, g.py, { radius: 38 });
             ctx.spawnRing(g.px, g.py, mk.stompRadius, "#f97316", 0.32, ngz);
             ctx.spawnParts(g.px, g.py, "#fdba74", 7, 130, ngz);
             const stompDmg = Math.round(ctx.getSlashDmg() * 0.62);
@@ -494,6 +496,7 @@
           if (g.techs[5] && dropH >= 45) {
             const mDmg = Math.round(30 * (1 + (g.floorNum - 1) * 0.22) * ctx.getBranchMasteryMult(1));
             ctx.spawnRing(g.px, g.py, 160, "#f97316", 0.36, ngz); g.shake = 8;
+            if (ctx.stampDecal) ctx.stampDecal("impact", g.px, g.py, { radius: 42 });
             for (const e of g.enemies.slice()) if (e && e.hp > 0 && e.spawnT <= 0 && Math.hypot(e.x - g.px, e.y - g.py) < 160 + e.radius) {
               e.exposedT = 4.0;
               ctx.damageEnemy(e, mDmg, 360, Math.atan2(e.y - g.py, e.x - g.px), "METEOR!", false, g.px, g.py, true);

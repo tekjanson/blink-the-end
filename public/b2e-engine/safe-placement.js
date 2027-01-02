@@ -100,7 +100,7 @@
       return cached;
     }
     var groundDist = computeChamferField(w, h, cs, grid.data, function (v) { return v === 1; });
-    var walkDist = computeChamferField(w, h, cs, grid.data, function (v) { return v !== 0; });
+    var walkDist = computeChamferField(w, h, cs, grid.data, function (v) { return v !== 0 && v !== 4 && v !== 5; });
     var field = {
       width: w,
       height: h,

@@ -48,11 +48,12 @@
       return;
     }
     if (A.b2eMenu && A.b2eMenu.getState && A.b2eMenu.getState().open) {
-      if (navDir < 0) A.b2eMenu.handleInput("up");
-      else if (navDir > 0) A.b2eMenu.handleInput("down");
+      if (navDir < 0 || lbEdge) A.b2eMenu.handleInput("up");
+      else if (navDir > 0 || rbEdge) A.b2eMenu.handleInput("down");
       else if (lrDir < 0) A.b2eMenu.handleInput("left");
       else if (lrDir > 0) A.b2eMenu.handleInput("right");
       else if (acceptEdge) A.b2eMenu.handleInput("accept");
+      else if (pauseEdge && g.phase === "pause") A.b2eMenu.close();
       else if (backEdge || pauseEdge) A.b2eMenu.handleInput("back");
       return;
     }
@@ -179,14 +180,15 @@
       if (A.titleSubmenu) {
         if (backEdge || pauseEdge) {
           if (A.closeTitleSubmenu) A.closeTitleSubmenu();
-        } else if (A.titleSubmenu === "character" && lrDir) {
-          g.heroIdx = (g.heroIdx + lrDir + 4) % 4;
+        } else if (A.titleSubmenu === "character" && (lrDir || lbEdge || rbEdge)) {
+          const stepH = lrDir || (rbEdge ? 1 : -1);
+          g.heroIdx = (g.heroIdx + stepH + 4) % 4;
           A.syncTitleDom();
           if (A.syncTitleSubmenus) A.syncTitleSubmenus();
         } else if (A.titleSubmenu === "character" && acceptEdge) {
-          if (A.closeTitleSubmenu) A.closeTitleSubmenu();
-          A.engine.startRun({ instantBoss: false });
-          A.syncPhaseOverlays();
+          const bcs = document.getElementById("btnCharStart");
+          if (bcs && typeof bcs.click === "function") bcs.click();
+          else { if (A.closeTitleSubmenu) A.closeTitleSubmenu(); A.engine.startRun({ instantBoss: false }); A.syncPhaseOverlays(); }
         }
         return;
       }
@@ -204,9 +206,10 @@
           g.menuSel = (cur + navDir + count) % count;
           A.syncTitleDom();
         }
-        if (lrDir) {
-          if (A.cycleTitleHero) A.cycleTitleHero(lrDir);
-          else { g.heroIdx = (g.heroIdx + lrDir + 4) % 4; A.syncTitleDom(); }
+        if (lrDir || lbEdge || rbEdge) {
+          const stepT = lrDir || (rbEdge ? 1 : -1);
+          if (A.cycleTitleHero) A.cycleTitleHero(stepT);
+          else { g.heroIdx = (g.heroIdx + stepT + 4) % 4; A.syncTitleDom(); }
         }
         if (acceptEdge) {
           const sel = Math.max(0, Math.min(count - 1, g.menuSel));
@@ -422,20 +425,36 @@
       }
       if (ctrlEdge || backEdge || pauseEdge) A.engine.setPhase(g.overlayOrigin || (g.runActive ? "playing" : "title"));
     } else if (g.phase === "inventory") {
-      if (lrDir || lbEdge || rbEdge) {
+      if (lbEdge || rbEdge) {
         A.uiFocus.invMobileTab = A.uiFocus.invMobileTab === "bag" ? "hero" : "bag";
+        A.syncInventoryDom();
+      } else if (lrDir) {
+        if (g.bag.length > 0 && (!A.isCompactViewport() || A.uiFocus.invMobileTab === "bag")) {
+          A.uiFocus.invMobileTab = "bag";
+          g.invSel = (g.invSel + lrDir + g.bag.length) % g.bag.length;
+        } else {
+          A.uiFocus.invMobileTab = A.uiFocus.invMobileTab === "bag" ? "hero" : "bag";
+        }
         A.syncInventoryDom();
       }
       if (navDir && g.bag.length > 0) {
         A.uiFocus.invMobileTab = "bag";
-        g.invSel = (g.invSel + navDir + g.bag.length) % g.bag.length;
+        const step = g.bag.length > 2 ? (navDir * 2) : navDir;
+        g.invSel = (g.invSel + step + g.bag.length * 2) % g.bag.length;
         A.syncInventoryDom();
       }
       if (acceptEdge) {
-        if (g.bag.length > 0) { A.engine.equipBagItem(g.invSel); A.syncInventoryDom(); }
-        else A.engine.setPhase("playing");
+        if (g.bag.length > 0) {
+          A.engine.equipBagItem(g.invSel);
+          g.invSel = Math.max(0, Math.min(g.invSel, Math.max(0, g.bag.length - 1)));
+          A.syncInventoryDom();
+        } else A.engine.setPhase("playing");
       }
-      if (xEdge && g.bag.length > 0) { A.engine.salvageBagItem(g.invSel); A.syncInventoryDom(); }
+      if (xEdge && g.bag.length > 0) {
+        A.engine.salvageBagItem(g.invSel);
+        g.invSel = Math.max(0, Math.min(g.invSel, Math.max(0, g.bag.length - 1)));
+        A.syncInventoryDom();
+      }
       if (invEdge || backEdge || pauseEdge) A.engine.setPhase("playing");
     } else if (g.phase === "forge") {
       if (A.isCompactViewport()) {
@@ -503,40 +522,54 @@
       }
       if (techEdge || backEdge || pauseEdge) A.closeTechTree();
     } else if (g.phase === "shop") {
-      if (A.isCompactViewport()) {
-        if (lrDir && g.menuSel < 4) {
-          const row = Math.floor(g.menuSel / 2);
-          const col = g.menuSel % 2;
-          g.menuSel = row * 2 + ((col + lrDir + 2) % 2);
-          A.uiFocus.shopLastCard = g.menuSel;
-          A.syncShopDom();
-        } else if (navDir) {
-          if (g.menuSel === 4) {
-            g.menuSel = navDir < 0 ? (2 + (A.uiFocus.shopLastCard % 2)) : (A.uiFocus.shopLastCard % 2);
-          } else {
-            const row = Math.floor(g.menuSel / 2);
-            const col = g.menuSel % 2;
-            if (navDir > 0) g.menuSel = row === 0 ? (2 + col) : 4;
-            else g.menuSel = row === 1 ? col : 4;
-            if (g.menuSel < 4) A.uiFocus.shopLastCard = g.menuSel;
-          }
+      const hasSell = Array.isArray(g.bag) && g.bag.length > 0;
+      if (!hasSell && A.uiFocus.shopZone === "sell") A.uiFocus.shopZone = "buy";
+      if ((lbEdge || rbEdge) && hasSell) {
+        A.uiFocus.shopZone = A.uiFocus.shopZone === "sell" ? "buy" : "sell";
+        A.uiFocus.shopSellSel = Math.max(0, Math.min(A.uiFocus.shopSellSel || 0, g.bag.length - 1));
+        A.syncShopDom();
+      } else if (A.uiFocus.shopZone === "sell" && hasSell) {
+        if (lrDir) { A.uiFocus.shopSellSel = ((A.uiFocus.shopSellSel || 0) + lrDir + g.bag.length) % g.bag.length; A.syncShopDom(); }
+        else if (navDir < 0) { A.uiFocus.shopZone = "buy"; g.menuSel = A.uiFocus.shopLastCard || 0; A.syncShopDom(); }
+        else if (navDir > 0) { A.uiFocus.shopZone = "buy"; g.menuSel = 4; A.syncShopDom(); }
+        if (acceptEdge) {
+          if (A.engine.salvageBagItem) A.engine.salvageBagItem(A.uiFocus.shopSellSel || 0);
+          if (!g.bag.length) { A.uiFocus.shopZone = "buy"; g.menuSel = A.uiFocus.shopLastCard || 0; }
+          else A.uiFocus.shopSellSel = Math.max(0, Math.min(A.uiFocus.shopSellSel || 0, g.bag.length - 1));
           A.syncShopDom();
         }
       } else {
-        if (lrDir && g.menuSel < 4) {
-          g.menuSel = (g.menuSel + lrDir + 4) % 4;
-          A.uiFocus.shopLastCard = g.menuSel;
-          A.syncShopDom();
-        } else if (navDir) {
-          g.menuSel = navDir > 0 ? 4 : A.uiFocus.shopLastCard;
-          A.syncShopDom();
+        if (A.isCompactViewport()) {
+          if (lrDir && g.menuSel < 4) {
+            const row = Math.floor(g.menuSel / 2), col = g.menuSel % 2;
+            g.menuSel = row * 2 + ((col + lrDir + 2) % 2);
+            A.uiFocus.shopLastCard = g.menuSel; A.syncShopDom();
+          } else if (navDir) {
+            if (g.menuSel === 4) {
+              if (navDir < 0 && hasSell) { A.uiFocus.shopZone = "sell"; A.uiFocus.shopSellSel = 0; }
+              else g.menuSel = navDir < 0 ? (2 + (A.uiFocus.shopLastCard % 2)) : (A.uiFocus.shopLastCard % 2);
+            } else {
+              const row = Math.floor(g.menuSel / 2), col = g.menuSel % 2;
+              if (navDir > 0 && row === 1 && hasSell) { A.uiFocus.shopZone = "sell"; A.uiFocus.shopSellSel = 0; }
+              else { g.menuSel = navDir > 0 ? (row === 0 ? 2 + col : 4) : (row === 1 ? col : 4); if (g.menuSel < 4) A.uiFocus.shopLastCard = g.menuSel; }
+            }
+            A.syncShopDom();
+          }
+        } else {
+          if (lrDir && g.menuSel < 4) { g.menuSel = (g.menuSel + lrDir + 4) % 4; A.uiFocus.shopLastCard = g.menuSel; A.syncShopDom(); }
+          else if (navDir) {
+            if (navDir > 0 && g.menuSel < 4 && hasSell) { A.uiFocus.shopZone = "sell"; A.uiFocus.shopSellSel = 0; }
+            else if (navDir < 0 && g.menuSel === 4 && hasSell) { A.uiFocus.shopZone = "sell"; A.uiFocus.shopSellSel = 0; }
+            else g.menuSel = navDir > 0 ? 4 : A.uiFocus.shopLastCard;
+            A.syncShopDom();
+          }
         }
+        if (acceptEdge) { if (g.menuSel === 4) A.engine.setPhase("playing"); else { A.engine.buyShopSlot(g.menuSel); A.syncShopDom(); } }
       }
-      if (acceptEdge) { if (g.menuSel === 4) A.engine.setPhase("playing"); else { A.engine.buyShopSlot(g.menuSel); A.syncShopDom(); } }
       if (backEdge || pauseEdge) A.engine.setPhase("playing");
     } else if (g.phase === "pause") {
       const pBtns = A.getPauseButtons();
-      if (navDir && pBtns.length > 0) { g.menuSel = (g.menuSel + navDir + pBtns.length) % pBtns.length; A.syncPauseDom(); }
+      if ((navDir || lrDir) && pBtns.length > 0) { g.menuSel = (g.menuSel + (navDir || lrDir) + pBtns.length) % pBtns.length; A.syncPauseDom(); }
       if (acceptEdge && pBtns[g.menuSel]) { pBtns[g.menuSel].click(); }
       if (backEdge || pauseEdge) A.engine.setPhase("playing");
     } else if (g.phase === "bossDraft") {

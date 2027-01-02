@@ -75,6 +75,7 @@
       g.squashY += (1 - g.squashY) * Math.min(1, rawDt * 12);
       g.capeLagX += (-g.pvx * 0.045 - g.capeLagX) * Math.min(1, rawDt * 8);
       g.capeLagY += (-g.pvy * 0.03 - g.capeLagY) * Math.min(1, rawDt * 8);
+      const prevX = g.px, prevY = g.py;
       g.px += g.pvx * rawDt; g.py += g.pvy * rawDt;
       const pRef = { x: g.px, y: g.py };
       ctx.resolvePillarPush(rm, pRef, 22);
@@ -84,13 +85,16 @@
 
       // Refresh grounding after horizontal move so render/HUD always see exact platform/ramp height
       const prevGz = g.groundZ || 0;
+      const prevOnRamp = ctx.rampZAt ? ctx.rampZAt(rm, prevX, prevY) >= 0 : false;
       g.groundZ = ctx.groundZAt(rm, g.px, g.py, g.pz);
-      if (g.pvz <= 0 && g.pz <= prevGz + 8) {
+      if (g.pvz <= 0 && g.pz <= prevGz + 10) {
         const onRamp = ctx.rampZAt ? ctx.rampZAt(rm, g.px, g.py) >= 0 : false;
         if (g.groundZ > g.pz && g.groundZ - g.pz <= 28) {
-          g.pz = g.groundZ;
-        } else if (onRamp && g.pz - g.groundZ <= 26) {
-          g.pz = g.groundZ;
+          const stepDiff = g.groundZ - g.pz;
+          g.pz = stepDiff <= 10 ? g.groundZ : Math.min(g.groundZ, g.pz + Math.max(10, 620 * rawDt));
+        } else if ((onRamp || prevOnRamp) && g.pz > g.groundZ && g.pz - g.groundZ <= 28) {
+          const dropDiff = g.pz - g.groundZ;
+          g.pz = dropDiff <= 10 ? g.groundZ : Math.max(g.groundZ, g.pz - Math.max(10, 620 * rawDt));
         }
       }
       g.airHeight = Math.max(0, g.pz - g.groundZ);

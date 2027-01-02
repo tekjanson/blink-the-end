@@ -6,26 +6,19 @@
   "use strict";
 
   // WebView 74 safe: ES5-compatible syntax only.
-  // Column-T 5-row-per-peer WebRTC P2P engine supporting:
-  //   - "room": Fast LAN/server signaling via /api/coop/signal (1s poll)
-  //   - "sheet": Waymark Google Sheets Column-T (T2:T41) signaling (5s poll)
-  //   - "local": Zero-login same-browser BroadcastChannel relay
-  //   - Automatic TURN relay fallback on ICE failure + active candidateType telemetry
+  // Column-T 5-row-per-peer WebRTC P2P engine supporting "room", "sheet", "local",
+  // automatic ICE restart with exponential backoff, and TURN relay fallback.
 
-  var STUN_SERVERS = [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-  ];
+  var STUN_SERVERS = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
   var SIG_COL = 19, SIG_RANGE = "T2:T41", BLOCK_SIZE = 5, MAX_SLOTS = 8;
   var OFF_PRESENCE = 0, OFF_OFFERS = 1, OFF_ANSWERS = 2;
-  var SHEET_POLL_MS = 5000, ROOM_POLL_MS = 1000, HEART_MS = 12000, ALIVE_TTL = 50000;
-  var ICE_WAIT_MS = 2000, RELAY_RETRY_DELAY_MS = 4000;
+  var SHEET_POLL_MS = 5000, ROOM_POLL_MS = 1000, HEART_MS = 12000, ALIVE_TTL = 50000, ICE_WAIT_MS = 2000;
+  var DEFAULT_ICE_RESTART_MAX_ATTEMPTS = 4, DEFAULT_ICE_RESTART_BASE_DELAY_MS = 1000, DEFAULT_ICE_RESTART_MAX_DELAY_MS = 16000;
   var HANDSHAKE_ENC_PREFIX = "\uD83D\uDD10HND:";
   var MSG = {
     PRESENCE: "presence", HERO_STATE: "hero_state", WORLD_SNAP: "world_snap",
     ROOM_SYNC: "room_sync", RUN_SYNC: "run_sync", GUEST_HIT: "guest_hit",
-    DOOR_SYNC: "door_sync", LOOT_SYNC: "loot_sync",
-    PING: "ping", PONG: "pong", BYE: "bye",
+    DOOR_SYNC: "door_sync", LOOT_SYNC: "loot_sync", PING: "ping", PONG: "pong", BYE: "bye",
   };
 
   function makePeerId() {
@@ -54,17 +47,25 @@
     if (!str || typeof str !== "string") return null;
     try { return JSON.parse(str); } catch (e) { return null; }
   }
+  function computeIceBackoffMs(attempt, opts) {
+    var o = opts && typeof opts === "object" ? opts : {};
+    var base = typeof o.iceRestartBaseDelayMs === "number" && o.iceRestartBaseDelayMs > 0
+      ? o.iceRestartBaseDelayMs
+      : (typeof o.baseDelayMs === "number" && o.baseDelayMs > 0 ? o.baseDelayMs : DEFAULT_ICE_RESTART_BASE_DELAY_MS);
+    var maxDelay = typeof o.iceRestartMaxDelayMs === "number" && o.iceRestartMaxDelayMs >= base
+      ? o.iceRestartMaxDelayMs
+      : (typeof o.maxDelayMs === "number" && o.maxDelayMs >= base ? o.maxDelayMs : Math.max(base, DEFAULT_ICE_RESTART_MAX_DELAY_MS));
+    var idx = Math.max(0, Math.floor(Number(attempt) || 0));
+    return Math.min(maxDelay, Math.round(base * Math.pow(2, Math.min(idx, 20))));
+  }
   function electHost(localPeerId, connectedPeerIds, metaByPeerId) {
-    var all = [String(localPeerId || "")];
-    var list = Array.isArray(connectedPeerIds) ? connectedPeerIds : [];
+    var all = [String(localPeerId || "")], list = Array.isArray(connectedPeerIds) ? connectedPeerIds : [];
     for (var i = 0; i < list.length; i += 1) if (list[i]) all.push(String(list[i]));
     var meta = metaByPeerId && typeof metaByPeerId === "object" ? metaByPeerId : null;
     all.sort(function (a, b) {
       if (meta) {
-        var ma = meta[a] || {};
-        var mb = meta[b] || {};
-        var pa = ma.preferHost ? 0 : 1;
-        var pb = mb.preferHost ? 0 : 1;
+        var ma = meta[a] || {}, mb = meta[b] || {};
+        var pa = ma.preferHost ? 0 : 1, pb = mb.preferHost ? 0 : 1;
         if (pa !== pb) return pa - pb;
         var ta = typeof ma.joinedAt === "number" ? ma.joinedAt : Number.MAX_SAFE_INTEGER;
         var tb = typeof mb.joinedAt === "number" ? mb.joinedAt : Number.MAX_SAFE_INTEGER;
@@ -85,8 +86,7 @@
       var pres = safeJsonParse(presRaw);
       var alive = Boolean(pres && pres.peerId && typeof pres.ts === "number" && (now - pres.ts) < ALIVE_TTL);
       slots.push({
-        slot: s, rowStart: 2 + base, presence: pres, alive: alive,
-        offersRaw: offRaw, answersRaw: ansRaw,
+        slot: s, rowStart: 2 + base, presence: pres, alive: alive, offersRaw: offRaw, answersRaw: ansRaw,
         offers: offRaw.indexOf(HANDSHAKE_ENC_PREFIX) === 0 ? null : (safeJsonParse(offRaw) || {}),
         answers: ansRaw.indexOf(HANDSHAKE_ENC_PREFIX) === 0 ? null : (safeJsonParse(ansRaw) || {}),
       });
@@ -100,7 +100,6 @@
     return -1;
   }
   function cellA1(slotIdx, offset) { return "T" + String(2 + slotIdx * BLOCK_SIZE + offset); }
-
   function bytesToB64(bytes) {
     var bin = "";
     for (var i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
@@ -125,8 +124,7 @@
       }).catch(function () { return null; });
   }
   function encryptSignal(key, obj) {
-    var json = JSON.stringify(obj);
-    var c = typeof globalThis !== "undefined" ? globalThis.crypto : null;
+    var json = JSON.stringify(obj), c = typeof globalThis !== "undefined" ? globalThis.crypto : null;
     if (!key || !c || !c.subtle) return Promise.resolve(json);
     var iv = c.getRandomValues(new Uint8Array(12));
     return c.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(json))
@@ -180,12 +178,8 @@
   function normalizeIceConfig(iceServers, turnServers) {
     var turn = Array.isArray(turnServers) ? turnServers.filter(isTurnEntry) : [];
     var base = Array.isArray(iceServers) && iceServers.length ? iceServers.slice() : STUN_SERVERS.slice();
-    for (var i = 0; i < base.length; i += 1) {
-      if (isTurnEntry(base[i]) && turn.indexOf(base[i]) < 0) turn.push(base[i]);
-    }
-    for (var j = 0; j < turn.length; j += 1) {
-      if (base.indexOf(turn[j]) < 0) base.push(turn[j]);
-    }
+    for (var i = 0; i < base.length; i += 1) if (isTurnEntry(base[i]) && turn.indexOf(base[i]) < 0) turn.push(base[i]);
+    for (var j = 0; j < turn.length; j += 1) if (base.indexOf(turn[j]) < 0) base.push(turn[j]);
     return { iceServers: base, turnServers: turn };
   }
 
@@ -193,18 +187,16 @@
     var o = opts || {};
     var mode = o.mode === "sheet" ? "sheet" : (o.mode === "room" ? "room" : "local");
     var roomId = mode === "sheet" ? extractSheetId(o.roomId) : (mode === "room" ? normalizeQuickCode(o.roomId) : sanitizeRoomCode(o.roomId));
-    var peerId = o.peerId || makePeerId();
-    var nonce = makePeerId();
+    var peerId = o.peerId || makePeerId(), nonce = makePeerId();
     var displayName = String(o.displayName || "Player").slice(0, 20);
-    var preferHost = Boolean(o.preferHost);
-    var joinedAt = typeof o.joinedAt === "number" ? o.joinedAt : Date.now();
-    var passphrase = String(o.passphrase || "");
-    var waymarkAuth = o.waymarkAuth || null;
-    var signal = o.signal || null;
-    if (mode === "sheet" && !signal && waymarkAuth && typeof waymarkAuth.createSheetSignalAdapter === "function") {
-      signal = waymarkAuth.createSheetSignalAdapter();
-    }
+    var preferHost = Boolean(o.preferHost), joinedAt = typeof o.joinedAt === "number" ? o.joinedAt : Date.now();
+    var passphrase = String(o.passphrase || ""), waymarkAuth = o.waymarkAuth || null, signal = o.signal || null;
+    if (mode === "sheet" && !signal && waymarkAuth && typeof waymarkAuth.createSheetSignalAdapter === "function") signal = waymarkAuth.createSheetSignalAdapter();
     var iceCfg = normalizeIceConfig(o.iceServers, o.turnServers);
+    var iceRestartMaxAttempts = typeof o.iceRestartMaxAttempts === "number" && o.iceRestartMaxAttempts >= 0 ? Math.floor(o.iceRestartMaxAttempts) : DEFAULT_ICE_RESTART_MAX_ATTEMPTS;
+    var iceRestartBaseDelayMs = typeof o.iceRestartBaseDelayMs === "number" && o.iceRestartBaseDelayMs > 0 ? o.iceRestartBaseDelayMs : DEFAULT_ICE_RESTART_BASE_DELAY_MS;
+    var iceRestartMaxDelayMs = typeof o.iceRestartMaxDelayMs === "number" && o.iceRestartMaxDelayMs >= iceRestartBaseDelayMs ? o.iceRestartMaxDelayMs : Math.max(iceRestartBaseDelayMs, DEFAULT_ICE_RESTART_MAX_DELAY_MS);
+    var RTCPeerCtor = typeof o.RTCPeerConnection === "function" ? o.RTCPeerConnection : (typeof RTCPeerConnection === "function" ? RTCPeerConnection : null);
     var onStatus = typeof o.onStatus === "function" ? o.onStatus : function () {};
     var onPeers = typeof o.onPeers === "function" ? o.onPeers : function () {};
     var onHost = typeof o.onHost === "function" ? o.onHost : function () {};
@@ -215,7 +207,7 @@
     var statusText = "READY", lastError = "", isHost = true, hostId = peerId;
     var connectionType = mode === "local" ? "local" : "direct";
     var myOffers = {}, myAnswers = {}, peers = new Map();
-    var relayTried = {}, discTimers = {};
+    var relayTried = {}, iceRestartTimers = {}, iceRestartAttempts = {};
 
     function emitStatus(text, err) {
       statusText = text;
@@ -231,9 +223,7 @@
       var meta = {};
       meta[peerId] = { preferHost: preferHost, joinedAt: joinedAt };
       peers.forEach(function (pr, pid) {
-        if (pr.state === "connected") {
-          meta[pid] = { preferHost: Boolean(pr.preferHost), joinedAt: typeof pr.joinedAt === "number" ? pr.joinedAt : Number.MAX_SAFE_INTEGER };
-        }
+        if (pr.state === "connected") meta[pid] = { preferHost: Boolean(pr.preferHost), joinedAt: typeof pr.joinedAt === "number" ? pr.joinedAt : Number.MAX_SAFE_INTEGER };
       });
       var res = electHost(peerId, connectedPeerIds(), meta);
       var changed = res.isHost !== isHost || res.hostId !== hostId;
@@ -252,8 +242,9 @@
       onStatus(getSnapshot());
     }
     function getSnapshot() {
-      var conn = 0, bestRtt = 0, anyRelay = false;
-      peers.forEach(function (pr) {
+      var conn = 0, bestRtt = 0, anyRelay = false, totalRestarts = 0;
+      peers.forEach(function (pr, pid) {
+        totalRestarts += iceRestartAttempts[pid] || 0;
         if (pr.state === "connected") {
           conn += 1;
           if (pr.connectionType === "relay") anyRelay = true;
@@ -266,6 +257,7 @@
         isHost: isHost, hostId: hostId, slot: mySlot, connectedCount: conn,
         rttMs: bestRtt, status: statusText, lastError: lastError,
         connectionType: effType, hasTurn: iceCfg.turnServers.length > 0, hasWaymarkAuth: Boolean(waymarkAuth),
+        iceRestartAttempts: totalRestarts,
       };
     }
 
@@ -276,24 +268,18 @@
       if (pr) pr.lastSeen = Date.now();
       if (pkt.type === MSG.PING) { sendTo(fromPeerId, MSG.PONG, { ts: pkt.payload.ts }, true); return; }
       if (pkt.type === MSG.PONG) {
-        if (pr && typeof pkt.payload.ts === "number") {
-          pr.rttMs = Math.max(0, Math.round(Date.now() - pkt.payload.ts));
-          emitStatus(statusText);
-        }
+        if (pr && typeof pkt.payload.ts === "number") { pr.rttMs = Math.max(0, Math.round(Date.now() - pkt.payload.ts)); emitStatus(statusText); }
         return;
       }
       if (pkt.type === MSG.PRESENCE) {
-        var remPrefer = Boolean(pkt.payload.preferHost);
-        var remJoined = typeof pkt.payload.joinedAt === "number" ? pkt.payload.joinedAt : Date.now();
+        var remPrefer = Boolean(pkt.payload.preferHost), remJoined = typeof pkt.payload.joinedAt === "number" ? pkt.payload.joinedAt : Date.now();
         if (!pr) {
           pr = { id: fromPeerId, name: String(pkt.payload.name || "Friend").slice(0, 20), nonce: pkt.payload.nonce || "", preferHost: remPrefer, joinedAt: remJoined, state: "connected", pc: null, rel: null, fast: null, rttMs: 1, lastSeen: Date.now(), connectionType: mode === "local" ? "local" : "direct" };
-          peers.set(fromPeerId, pr);
-          emitPeers();
+          peers.set(fromPeerId, pr); emitPeers();
         } else {
           var metaChanged = Boolean(pr.preferHost) !== remPrefer || pr.joinedAt !== remJoined;
           pr.name = String(pkt.payload.name || pr.name).slice(0, 20);
-          pr.preferHost = remPrefer; pr.joinedAt = remJoined;
-          pr.state = "connected";
+          pr.preferHost = remPrefer; pr.joinedAt = remJoined; pr.state = "connected";
           if (metaChanged) emitPeers();
         }
         if (pkt.payload.reply && bc) {
@@ -327,16 +313,16 @@
       });
       return sent;
     }
-    function clearDiscTimer(pid) { if (discTimers[pid]) { clearTimeout(discTimers[pid]); delete discTimers[pid]; } }
+    function clearIceRestartTimer(pid) { if (iceRestartTimers[pid]) { clearTimeout(iceRestartTimers[pid]); delete iceRestartTimers[pid]; } }
     function closePeer(pid) {
-      clearDiscTimer(pid);
+      clearIceRestartTimer(pid);
+      delete iceRestartAttempts[pid];
       var pr = peers.get(pid);
       if (!pr) return;
       try { if (pr.rel) pr.rel.close(); } catch (e) {}
       try { if (pr.fast) pr.fast.close(); } catch (e) {}
       try { if (pr.pc) pr.pc.close(); } catch (e) {}
-      peers.delete(pid);
-      emitPeers();
+      peers.delete(pid); emitPeers();
     }
     function detectConnType(pr) {
       if (!pr || !pr.pc || typeof pr.pc.getStats !== "function") return;
@@ -350,8 +336,7 @@
         if (!pair) return;
         var loc = cands[pair.localCandidateId], rem = cands[pair.remoteCandidateId];
         var isRelay = (loc && loc.candidateType === "relay") || (rem && rem.candidateType === "relay");
-        pr.connectionType = isRelay ? "relay" : "direct";
-        connectionType = isRelay ? "relay" : "direct";
+        pr.connectionType = isRelay ? "relay" : "direct"; connectionType = isRelay ? "relay" : "direct";
         emitStatus(isRelay ? "RELAY CO-OP" : "LIVE CO-OP");
       }).catch(function () {});
     }
@@ -361,8 +346,7 @@
       pr[kind] = dc;
       dc.onopen = function () {
         if (kind === "rel") {
-          clearDiscTimer(pid);
-          pr.state = "connected";
+          clearIceRestartTimer(pid); iceRestartAttempts[pid] = 0; pr.state = "connected";
           emitStatus(pr.connectionType === "relay" ? "RELAY CO-OP" : "LIVE CO-OP", "");
           emitPeers();
           sendTo(pid, MSG.PRESENCE, { name: displayName, nonce: nonce, preferHost: preferHost, joinedAt: joinedAt, reply: false }, false);
@@ -375,20 +359,16 @@
     function waitIceComplete(pc) {
       if (pc.iceGatheringState === "complete") return Promise.resolve();
       return new Promise(function (resolve) {
-        var done = false;
-        var finish = function () { if (!done) { done = true; resolve(); } };
+        var done = false, finish = function () { if (!done) { done = true; resolve(); } };
         var timer = setTimeout(finish, ICE_WAIT_MS);
-        pc.onicegatheringstatechange = function () {
-          if (pc.iceGatheringState === "complete") { clearTimeout(timer); finish(); }
-        };
+        pc.onicegatheringstatechange = function () { if (pc.iceGatheringState === "complete") { clearTimeout(timer); finish(); } };
       });
     }
     function handleIceFailure(target, isInitiator) {
       var pid = target.peerId;
-      clearDiscTimer(pid);
+      clearIceRestartTimer(pid);
       if (iceCfg.turnServers.length > 0 && !relayTried[pid]) {
-        relayTried[pid] = true;
-        closePeer(pid);
+        relayTried[pid] = true; closePeer(pid);
         emitStatus("RETRYING RELAY...", "Trying relay server for " + (target.name || pid) + "...");
         if (isInitiator) createOfferFor(target, true);
         return;
@@ -396,24 +376,55 @@
       emitStatus("NETWORK BLOCKED", "Direct link blocked by network firewall. Use same Wi-Fi or add a Relay (TURN) server in Advanced.");
       closePeer(pid);
     }
+    function performIceRestart(target, isInitiator) {
+      var pid = target.peerId, pr = peers.get(pid);
+      if (!active || !pr || !pr.pc) return;
+      var attempt = iceRestartAttempts[pid] || 0;
+      if (attempt >= iceRestartMaxAttempts) { handleIceFailure(target, isInitiator); return; }
+      iceRestartAttempts[pid] = attempt + 1;
+      emitStatus("ICE RESTARTING...", "Restarting ICE for " + (target.name || pid) + " (" + String(attempt + 1) + "/" + String(iceRestartMaxAttempts) + ")");
+      try { if (typeof pr.pc.restartIce === "function") pr.pc.restartIce(); } catch (e) {}
+      if (!isInitiator || typeof pr.pc.createOffer !== "function") return;
+      pr.pc.createOffer({ iceRestart: true })
+        .then(function (offer) { return pr.pc.setLocalDescription(offer); })
+        .then(function () { return waitIceComplete(pr.pc); })
+        .then(function () {
+          myOffers[pid] = { sdp: pr.pc.localDescription.sdp, type: "offer", ts: Date.now(), nonce: nonce, relay: pr.connectionType === "relay", iceRestart: true };
+          return encryptSignal(hndKey, myOffers);
+        })
+        .then(function (encVal) { if (signal && mySlot >= 0) return signal.writeCell(roomId, cellA1(mySlot, OFF_OFFERS), encVal); })
+        .catch(function (err) { emitStatus("SIGNAL ERR", err && err.message ? err.message : String(err)); });
+    }
+    function scheduleIceRestart(target, isInitiator) {
+      var pid = target.peerId;
+      if (!active || iceRestartTimers[pid]) return;
+      var attempt = iceRestartAttempts[pid] || 0;
+      if (attempt >= iceRestartMaxAttempts) { handleIceFailure(target, isInitiator); return; }
+      var delayMs = computeIceBackoffMs(attempt, { iceRestartBaseDelayMs: iceRestartBaseDelayMs, iceRestartMaxDelayMs: iceRestartMaxDelayMs });
+      var timerId = setTimeout(function () { delete iceRestartTimers[pid]; performIceRestart(target, isInitiator); }, delayMs);
+      if (timerId && typeof timerId.unref === "function") timerId.unref();
+      iceRestartTimers[pid] = timerId;
+    }
     function watchPeerState(pc, target, isInitiator) {
       var pid = target.peerId;
       var onState = function () {
-        var st = pc.connectionState || pc.iceConnectionState || "";
-        if (st === "failed") handleIceFailure(target, isInitiator);
-        else if (st === "disconnected") {
-          if (!discTimers[pid]) discTimers[pid] = setTimeout(function () { handleIceFailure(target, isInitiator); }, RELAY_RETRY_DELAY_MS);
-        } else if (st === "connected" || st === "completed") clearDiscTimer(pid);
-        else if (st === "closed") closePeer(pid);
+        var iceSt = pc.iceConnectionState || "", connSt = pc.connectionState || "";
+        if (iceSt === "connected" || iceSt === "completed" || connSt === "connected") {
+          clearIceRestartTimer(pid); iceRestartAttempts[pid] = 0;
+        } else if (iceSt === "failed" || connSt === "failed") {
+          if (iceCfg.turnServers.length > 0 && !relayTried[pid]) handleIceFailure(target, isInitiator);
+          else scheduleIceRestart(target, isInitiator);
+        } else if (iceSt === "disconnected" || connSt === "disconnected") {
+          scheduleIceRestart(target, isInitiator);
+        } else if (connSt === "closed" || iceSt === "closed") { closePeer(pid); }
       };
-      pc.onconnectionstatechange = onState;
-      pc.oniceconnectionstatechange = onState;
+      pc.onconnectionstatechange = onState; pc.oniceconnectionstatechange = onState;
     }
 
     function createOfferFor(target, relayOnly) {
-      if (typeof RTCPeerConnection !== "function") { emitStatus("NO WEBRTC", "Browser does not support live co-op."); return Promise.resolve(); }
+      if (!RTCPeerCtor) { emitStatus("NO WEBRTC", "Browser does not support live co-op."); return Promise.resolve(); }
       var cfg = relayOnly ? { iceServers: iceCfg.turnServers, iceTransportPolicy: "relay" } : { iceServers: iceCfg.iceServers };
-      var pc = new RTCPeerConnection(cfg);
+      var pc = new RTCPeerCtor(cfg);
       var pr = { id: target.peerId, name: target.name || "Friend", nonce: target.nonce || "", state: "connecting", pc: pc, rel: null, fast: null, rttMs: 0, lastSeen: Date.now(), connectionType: relayOnly ? "relay" : "direct" };
       peers.set(target.peerId, pr);
       watchPeerState(pc, target, true);
@@ -422,36 +433,38 @@
       return pc.createOffer()
         .then(function (offer) { return pc.setLocalDescription(offer); })
         .then(function () { return waitIceComplete(pc); })
-        .then(function () {
-          myOffers[target.peerId] = { sdp: pc.localDescription.sdp, type: "offer", ts: Date.now(), nonce: nonce, relay: Boolean(relayOnly) };
-          return encryptSignal(hndKey, myOffers);
-        })
+        .then(function () { myOffers[target.peerId] = { sdp: pc.localDescription.sdp, type: "offer", ts: Date.now(), nonce: nonce, relay: Boolean(relayOnly) }; return encryptSignal(hndKey, myOffers); })
         .then(function (encVal) { return signal.writeCell(roomId, cellA1(mySlot, OFF_OFFERS), encVal); })
         .catch(function (err) { emitStatus("SIGNAL ERR", err && err.message ? err.message : String(err)); });
     }
     function handleRemoteOffer(remote, offerObj) {
-      if (!offerObj || !offerObj.sdp || typeof RTCPeerConnection !== "function") return Promise.resolve();
+      if (!offerObj || !offerObj.sdp || !RTCPeerCtor) return Promise.resolve();
       var existing = peers.get(remote.peerId);
-      if (existing && existing.state === "connected" && existing.nonce === remote.nonce && !offerObj.relay) return Promise.resolve();
       if (existing && existing.lastOfferTs === offerObj.ts) return Promise.resolve();
+      if (existing && existing.pc && offerObj.iceRestart && existing.nonce === remote.nonce) {
+        existing.lastOfferTs = offerObj.ts || 0;
+        return existing.pc.setRemoteDescription({ type: "offer", sdp: offerObj.sdp })
+          .then(function () { return existing.pc.createAnswer(); })
+          .then(function (ans) { return existing.pc.setLocalDescription(ans); })
+          .then(function () { return waitIceComplete(existing.pc); })
+          .then(function () { myAnswers[remote.peerId] = { sdp: existing.pc.localDescription.sdp, type: "answer", ts: Date.now(), nonce: nonce, iceRestart: true }; return encryptSignal(hndKey, myAnswers); })
+          .then(function (encVal) { return signal.writeCell(roomId, cellA1(mySlot, OFF_ANSWERS), encVal); })
+          .catch(function (err) { emitStatus("SIGNAL ERR", err && err.message ? err.message : String(err)); });
+      }
+      if (existing && existing.state === "connected" && existing.nonce === remote.nonce && !offerObj.relay) return Promise.resolve();
       if (existing) closePeer(remote.peerId);
       var relayOnly = Boolean(offerObj.relay && iceCfg.turnServers.length > 0);
       var cfg = relayOnly ? { iceServers: iceCfg.turnServers, iceTransportPolicy: "relay" } : { iceServers: iceCfg.iceServers };
-      var pc = new RTCPeerConnection(cfg);
+      var pc = new RTCPeerCtor(cfg);
       var pr = { id: remote.peerId, name: remote.name || "Friend", nonce: remote.nonce || "", state: "connecting", pc: pc, rel: null, fast: null, rttMs: 0, lastSeen: Date.now(), connectionType: relayOnly ? "relay" : "direct", lastOfferTs: offerObj.ts || 0 };
       peers.set(remote.peerId, pr);
-      pc.ondatachannel = function (ev) {
-        wireDataChannel(remote.peerId, ev.channel, ev.channel.label === "b2e-fast" ? "fast" : "rel");
-      };
+      pc.ondatachannel = function (ev) { wireDataChannel(remote.peerId, ev.channel, ev.channel.label === "b2e-fast" ? "fast" : "rel"); };
       watchPeerState(pc, remote, false);
       return pc.setRemoteDescription({ type: "offer", sdp: offerObj.sdp })
         .then(function () { return pc.createAnswer(); })
         .then(function (ans) { return pc.setLocalDescription(ans); })
         .then(function () { return waitIceComplete(pc); })
-        .then(function () {
-          myAnswers[remote.peerId] = { sdp: pc.localDescription.sdp, type: "answer", ts: Date.now(), nonce: nonce };
-          return encryptSignal(hndKey, myAnswers);
-        })
+        .then(function () { myAnswers[remote.peerId] = { sdp: pc.localDescription.sdp, type: "answer", ts: Date.now(), nonce: nonce }; return encryptSignal(hndKey, myAnswers); })
         .then(function (encVal) { return signal.writeCell(roomId, cellA1(mySlot, OFF_ANSWERS), encVal); })
         .catch(function (err) { emitStatus("SIGNAL ERR", err && err.message ? err.message : String(err)); });
     }
@@ -482,12 +495,10 @@
               if (weInitiate) {
                 var pr = peers.get(rem.peerId);
                 if (!pr) return createOfferFor(rem, Boolean(relayTried[rem.peerId]));
-                if (pr.state === "connecting" && sl.answersRaw) {
+                if (sl.answersRaw && pr.pc && pr.pc.signalingState === "have-local-offer") {
                   return decryptSignal(hndKey, sl.answersRaw).then(function (ansMap) {
                     var ans = ansMap && ansMap[peerId];
-                    if (ans && ans.sdp && pr.pc && pr.pc.signalingState === "have-local-offer") {
-                      return pr.pc.setRemoteDescription({ type: "answer", sdp: ans.sdp });
-                    }
+                    if (ans && ans.sdp && pr.pc && pr.pc.signalingState === "have-local-offer") return pr.pc.setRemoteDescription({ type: "answer", sdp: ans.sdp });
                   });
                 }
               } else if (sl.offersRaw) {
@@ -500,7 +511,7 @@
           })(slots[s]);
         }
         return work.then(function () {
-          if (connectedPeerIds().length === 0 && statusText !== "RETRYING RELAY...") emitStatus("WAITING FOR FRIENDS");
+          if (connectedPeerIds().length === 0 && statusText !== "RETRYING RELAY..." && statusText !== "ICE RESTARTING...") emitStatus("WAITING FOR FRIENDS");
         });
       }).catch(function (err) { emitStatus("SIGNAL ERR", err && err.message ? err.message : String(err)); })
         .then(function () { polling = false; });
@@ -513,11 +524,7 @@
       if (mode === "local") {
         if (typeof BroadcastChannel !== "function") { active = false; emitStatus("UNAVAILABLE", "Same-device relay unavailable."); return Promise.resolve(getSnapshot()); }
         bc = new BroadcastChannel("b2e-coop-" + roomId);
-        bc.onmessage = function (ev) {
-          var d = ev && ev.data;
-          if (!d || d.from === peerId || (d.to && d.to !== "*" && d.to !== peerId)) return;
-          handleIncoming(d.from, d.raw);
-        };
+        bc.onmessage = function (ev) { var d = ev && ev.data; if (!d || d.from === peerId || (d.to && d.to !== "*" && d.to !== peerId)) return; handleIncoming(d.from, d.raw); };
         bc.postMessage({ from: peerId, to: "*", raw: encodePacket(MSG.PRESENCE, { name: displayName, nonce: nonce, preferHost: preferHost, joinedAt: joinedAt, reply: true }) });
         pingTimer = setInterval(function () {
           var now = Date.now();
@@ -528,20 +535,17 @@
       }
       emitStatus("CONNECTING...");
       var pollMs = mode === "room" ? ROOM_POLL_MS : SHEET_POLL_MS;
-      return deriveKey(passphrase, roomId).then(function (key) {
-        hndKey = key;
-        return pollSignal();
-      }).then(function () {
+      return deriveKey(passphrase, roomId).then(function (key) { hndKey = key; return pollSignal(); }).then(function () {
         if (!active) return getSnapshot();
         pollTimer = setInterval(pollSignal, pollMs);
-        pingTimer = setInterval(function () {
-          var now = Date.now();
-          peers.forEach(function (pr, pid) { if (pr.state === "connected") sendTo(pid, MSG.PING, { ts: now }, true); });
-        }, 3000);
+        pingTimer = setInterval(function () { var now = Date.now(); peers.forEach(function (pr, pid) { if (pr.state === "connected") sendTo(pid, MSG.PING, { ts: now }, true); }); }, 3000);
         return getSnapshot();
       });
     }
     function stop() {
+      var tk = Object.keys(iceRestartTimers);
+      for (var ti = 0; ti < tk.length; ti += 1) clearIceRestartTimer(tk[ti]);
+      iceRestartAttempts = {};
       if (!active) return;
       if (mode === "local" && bc) {
         try { bc.postMessage({ from: peerId, to: "*", raw: encodePacket(MSG.BYE, {}) }); } catch (e) {}
@@ -557,7 +561,7 @@
       emitStatus("READY", "");
     }
     return {
-      start: start, stop: stop, broadcast: broadcast, sendTo: sendTo, getSnapshot: getSnapshot,
+      start: start, stop: stop, close: stop, broadcast: broadcast, sendTo: sendTo, getSnapshot: getSnapshot,
       getPeerId: function () { return peerId; }, isHost: function () { return isHost; }, isActive: function () { return active; },
     };
   }
@@ -565,8 +569,12 @@
   return {
     STUN_SERVERS: STUN_SERVERS, SIG_COL: SIG_COL, SIG_RANGE: SIG_RANGE, BLOCK_SIZE: BLOCK_SIZE,
     MAX_SLOTS: MAX_SLOTS, ALIVE_TTL: ALIVE_TTL, HANDSHAKE_ENC_PREFIX: HANDSHAKE_ENC_PREFIX,
+    DEFAULT_ICE_RESTART_MAX_ATTEMPTS: DEFAULT_ICE_RESTART_MAX_ATTEMPTS,
+    DEFAULT_ICE_RESTART_BASE_DELAY_MS: DEFAULT_ICE_RESTART_BASE_DELAY_MS,
+    DEFAULT_ICE_RESTART_MAX_DELAY_MS: DEFAULT_ICE_RESTART_MAX_DELAY_MS,
     MSG: MSG, makePeerId: makePeerId, extractSheetId: extractSheetId,
     sanitizeRoomCode: sanitizeRoomCode, normalizeQuickCode: normalizeQuickCode,
+    computeIceBackoffMs: computeIceBackoffMs,
     electHost: electHost, parseSignalColumn: parseSignalColumn, claimSlot: claimSlot,
     cellA1: cellA1, encodePacket: encodePacket, decodePacket: decodePacket,
     encodeSnapshot: encodeSnapshot, decodeSnapshot: decodeSnapshot,

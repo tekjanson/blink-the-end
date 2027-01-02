@@ -622,5 +622,6 @@
       "idx": 11,
       "slot": "flare"
     }
-  ]
+  ],
+  "normalAtlas": "enemy-charger-cel12-normal.webp"
 }

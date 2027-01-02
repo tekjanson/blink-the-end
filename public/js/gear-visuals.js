@@ -129,6 +129,18 @@
       return { col: "#38bdf8", glow: "#0ea5e9", kind: "visor" };
     }
 
+    function classifyElementAura(wpn, arm, boots) {
+      const txt = [wpn && wpn.name, wpn && wpn.weaponTag, wpn && wpn.weaponMod, arm && arm.name, boots && boots.name].filter(Boolean).join(" ").toLowerCase();
+      const gid = wpn && typeof wpn.gunId === "number" ? (wpn.gunId % 4) : -1;
+      const maxRar = Math.max((wpn && wpn.rarity) || 0, (arm && arm.rarity) || 0, (boots && boots.rarity) || 0);
+      if (/frost|cryo|ice|glacier/.test(txt) || gid === 0) return { kind: "frost", col: "#38bdf8", glow: "#bae6fd", rim: "#7dd3fc", rar: maxRar };
+      if (/ember|flame|molten|forge|solar|slag|pyro/.test(txt) || gid === 3) return { kind: "ember", col: "#f59e0b", glow: "#fde047", rim: "#fb923c", rar: maxRar };
+      if (/arc|volt|tesla|overload|plasma|phase|rift/.test(txt) || gid === 2) return { kind: "arc", col: "#c084fc", glow: "#e879f9", rim: "#a855f7", rar: maxRar };
+      const rarCols = ["#94a3b8", "#38bdf8", "#c084fc", "#facc15"];
+      const c = (wpn && wpn.weaponColor) || rarCols[clampIdx(maxRar, 0, 3)];
+      return { kind: "kinetic", col: c, glow: "#fef9c3", rim: c, rar: maxRar };
+    }
+
     function drawPainterlyBootTrim(ctx, bx, by, bw, bh, rot, style, isFront) {
       ctx.save();
       ctx.translate(bx, by);
@@ -238,42 +250,44 @@
       ctx.translate(cx, cy);
       if (dir < 0) ctx.scale(-1, 1);
 
-      // 1. Soft Painterly Armor / Cloak Rim Shimmer (only for rare/upgraded armor — zero blocky cape!)
+      const elemAura = classifyElementAura(wpn, arm, boots);
+
+      // 1. Soft Painterly Armor / Cloak Rim Shimmer & Cloak Trim Tint
       const armStyle = classifyArmorStyle(arm);
-      if (armStyle && armStyle.tier >= 1) {
-        const sway = moving ? Math.sin(phase * 1.35) * 3.0 * sc : Math.sin(t * 2.2) * 1.0 * sc;
+      if (armStyle && (armStyle.tier >= 1 || Boolean(heroObj && heroObj.isPreview))) {
+        const sway = moving ? Math.sin(phase * 1.35) * 3.0 * sc : Math.sin(t * 2.2) * 1.2 * sc;
         const shY = -drawH * 0.14;
-        const hemY = drawH * 0.16 + (airborne ? -4 * sc : 0);
+        const hemY = drawH * 0.18 + (airborne ? -4 * sc : 0);
+        const trimCol = armStyle.tier >= 1 ? armStyle.trim : elemAura.rim;
+        const cloakTint = armStyle.tier >= 1 ? armStyle.cloak : elemAura.col;
         ctx.save();
         ctx.lineCap = "round";
-        // Translucent flowing hem light-ribbon trailing softly behind jacket edge
-        const hemGrad = ctx.createLinearGradient(-w * 0.10, shY, -w * 0.34 - sway, hemY);
+        const hemGrad = ctx.createLinearGradient(-w * 0.10, shY, -w * 0.36 - sway, hemY);
         hemGrad.addColorStop(0, "rgba(0,0,0,0)");
-        hemGrad.addColorStop(0.55, armStyle.cloak);
+        hemGrad.addColorStop(0.50, cloakTint);
         hemGrad.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.globalAlpha = 0.28 + Math.min(0.16, armStyle.tier * 0.05);
+        ctx.globalAlpha = (heroObj && heroObj.isPreview ? 0.38 : 0.28) + Math.min(0.22, armStyle.tier * 0.07);
         ctx.fillStyle = hemGrad;
         ctx.beginPath();
         ctx.moveTo(-w * 0.10, shY);
-        ctx.quadraticCurveTo(-w * 0.28 - sway * 0.5, shY + drawH * 0.16, -w * 0.32 - sway, hemY);
+        ctx.quadraticCurveTo(-w * 0.30 - sway * 0.5, shY + drawH * 0.16, -w * 0.34 - sway, hemY);
         ctx.lineTo(-w * 0.16 - sway * 0.3, hemY + 2 * sc);
         ctx.quadraticCurveTo(-w * 0.12, shY + drawH * 0.12, -w * 0.04, shY + 4 * sc);
         ctx.closePath();
         ctx.fill();
-        // Thin luminous shoulder-collar specular trim
-        ctx.globalAlpha = 0.58;
-        ctx.strokeStyle = armStyle.trim;
-        ctx.lineWidth = Math.max(0.9, 1.25 * sc);
+        ctx.globalAlpha = heroObj && heroObj.isPreview ? 0.78 : 0.62;
+        ctx.strokeStyle = trimCol;
+        ctx.lineWidth = Math.max(1.1, (1.35 + armStyle.tier * 0.2) * sc);
         ctx.beginPath();
-        ctx.moveTo(-w * 0.18, shY + 1 * sc);
-        ctx.quadraticCurveTo(0, shY + 5 * sc, w * 0.15, shY + 1 * sc);
+        ctx.moveTo(-w * 0.19, shY + 1 * sc);
+        ctx.quadraticCurveTo(0, shY + 5 * sc, w * 0.16, shY + 1 * sc);
         ctx.stroke();
         ctx.restore();
       }
 
-      // 2. Fitted Painterly Boot Trim & Sole Glow (accentuates hero's real painted boots!)
+      // 2. Fitted Painterly Boot Trim & Elemental Stride Aura
       const bootStyle = classifyBootStyle(boots);
-      if (bootStyle && (bootStyle.tier >= 1 || bootStyle.kind !== "leather-runners" || Number(boots && boots.spdPct) > 0)) {
+      if (bootStyle && (bootStyle.tier >= 1 || bootStyle.kind !== "leather-runners" || Number(boots && boots.spdPct) > 0 || Boolean(heroObj && heroObj.isPreview))) {
         const stride = moving ? Math.sin(phase * 1.35) : 0;
         const liftA = moving ? Math.max(0, Math.cos(phase * 1.35)) * 3.5 * sc : 0;
         const liftB = moving ? Math.max(0, -Math.cos(phase * 1.35)) * 3.5 * sc : 0;
@@ -286,51 +300,78 @@
         const frontX = w * 0.10 + stride * 6.5 * sc;
         const frontY = footBaseY - liftA + tuckY;
 
-        if (bootStyle.tier >= 1) {
+        if (bootStyle.tier >= 1 || Boolean(heroObj && heroObj.isPreview)) {
           ctx.save();
-          const ag = ctx.createRadialGradient(0, footBaseY + bh * 0.20 + tuckY * 0.4, 0, 0, footBaseY + bh * 0.20 + tuckY * 0.4, bw * 1.85);
+          const ag = ctx.createRadialGradient(0, footBaseY + bh * 0.20 + tuckY * 0.4, 0, 0, footBaseY + bh * 0.20 + tuckY * 0.4, bw * 2.15);
           ag.addColorStop(0, bootStyle.glow);
           ag.addColorStop(1, "rgba(0,0,0,0)");
-          ctx.globalAlpha = 0.22 + Math.min(0.14, bootStyle.tier * 0.04);
+          ctx.globalAlpha = (heroObj && heroObj.isPreview ? 0.34 : 0.24) + Math.min(0.18, bootStyle.tier * 0.05);
           ctx.fillStyle = ag;
           ctx.beginPath();
-          ctx.ellipse(0, footBaseY + bh * 0.20 + tuckY * 0.4, bw * 1.85, bh * 0.42, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, footBaseY + bh * 0.20 + tuckY * 0.4, bw * 2.15, bh * 0.48, 0, 0, Math.PI * 2);
           ctx.fill();
+          ctx.strokeStyle = bootStyle.trim;
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = Math.max(1.0, 1.15 * sc);
+          ctx.beginPath();
+          ctx.ellipse(0, footBaseY + bh * 0.22 + tuckY * 0.4, bw * 1.45, bh * 0.28, 0, 0, Math.PI * 2);
+          ctx.stroke();
           ctx.restore();
         }
         drawPainterlyBootTrim(ctx, backX, backY, bw, bh, airborne ? 0.16 : (-stride * 0.20), bootStyle, false);
         drawPainterlyBootTrim(ctx, frontX, frontY, bw, bh, airborne ? 0.12 : (stride * 0.18), bootStyle, true);
       }
 
-      // 3. Crisp Luminous Blade-Edge / Elemental Weapon Aura (clean & non-blocky!)
+      // 3. Unmistakable Elemental Weapon Glow / Aura (Frost cyan shimmer, Ember amber edge, Arc violet spark)
       if (wpn && A.getHeroVisualGrowth && g) {
         const vg = A.getHeroVisualGrowth(g);
-        const hasDistinctWpn = (vg.sidearmRar >= 1 || vg.sidearmUpg >= 1 || slashing || Boolean(wpn.weaponTag));
+        const isPrev = Boolean(heroObj && heroObj.isPreview);
+        const hasDistinctWpn = (isPrev || vg.sidearmRar >= 1 || vg.sidearmUpg >= 1 || slashing || Boolean(wpn.weaponTag));
         if (hasDistinctWpn) {
-          const wCol = vg.edgeColor || "#38bdf8";
+          const wCol = elemAura.col || vg.edgeColor || "#38bdf8";
+          const wGlow = elemAura.glow || "#fef9c3";
           const hx = w * 0.24, hy = -drawH * 0.02;
-          const bLen = (slashing ? 22 : 16) * sc;
+          const bLen = (slashing ? 23 : (isPrev ? 21 : 17)) * sc;
           const bAng = slashing ? -0.18 : -0.62 + Math.sin(t * 2.8) * 0.04;
+          const pulse = 0.82 + 0.18 * Math.sin(t * 5.2);
           ctx.save();
           ctx.translate(hx, hy);
           ctx.rotate(bAng);
+          const sheath = ctx.createRadialGradient(bLen * 0.58, 0, 0, bLen * 0.58, 0, bLen * 0.72);
+          sheath.addColorStop(0, wCol);
+          sheath.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.globalAlpha = (isPrev ? 0.42 : 0.28) * pulse;
+          ctx.fillStyle = sheath;
+          ctx.beginPath();
+          ctx.ellipse(bLen * 0.58, 0, bLen * 0.72, (4.8 + vg.weaponTier * 0.8) * sc, 0, 0, Math.PI * 2);
+          ctx.fill();
           const bg = ctx.createLinearGradient(0, 0, bLen, 0);
           bg.addColorStop(0, "rgba(255,255,255,0)");
-          bg.addColorStop(0.35, wCol);
-          bg.addColorStop(1, "#fef9c3");
-          ctx.globalAlpha = slashing ? 0.85 : (0.48 + Math.min(0.28, vg.sidearmRar * 0.10));
+          bg.addColorStop(0.32, wCol);
+          bg.addColorStop(1, wGlow);
+          ctx.globalAlpha = slashing ? 0.90 : ((isPrev ? 0.76 : 0.54) + Math.min(0.24, vg.sidearmRar * 0.08));
           ctx.strokeStyle = bg;
-          ctx.lineWidth = Math.max(1.2, (1.6 + vg.weaponTier * 0.35) * sc);
+          ctx.lineWidth = Math.max(1.4, (2.0 + vg.weaponTier * 0.38) * sc);
           ctx.lineCap = "round";
           ctx.beginPath();
           ctx.moveTo(0, 0);
           ctx.lineTo(bLen, 0);
           ctx.stroke();
-          ctx.globalAlpha = slashing ? 0.55 : 0.32;
-          ctx.fillStyle = wCol;
-          ctx.beginPath();
-          ctx.arc(bLen * 0.72, 0, (2.4 + vg.weaponTier * 0.6) * sc, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.globalAlpha = (slashing || isPrev ? 0.82 : 0.52) * pulse;
+          if (elemAura.kind === "frost") {
+            ctx.fillStyle = wGlow;
+            ctx.beginPath();
+            ctx.moveTo(bLen * 0.82, -3.5 * sc); ctx.lineTo(bLen * 0.98, 0);
+            ctx.lineTo(bLen * 0.82, 3.5 * sc); ctx.lineTo(bLen * 0.66, 0); ctx.closePath(); ctx.fill();
+          } else if (elemAura.kind === "arc") {
+            ctx.strokeStyle = wGlow; ctx.lineWidth = Math.max(1.1, 1.3 * sc);
+            ctx.beginPath();
+            ctx.moveTo(bLen * 0.25, -2.5 * sc); ctx.lineTo(bLen * 0.50, 3.0 * sc);
+            ctx.lineTo(bLen * 0.72, -3.2 * sc); ctx.lineTo(bLen * 0.96, 1.4 * sc); ctx.stroke();
+          } else {
+            ctx.fillStyle = wGlow;
+            ctx.beginPath(); ctx.arc(bLen * 0.80, 0, (2.8 + vg.weaponTier * 0.6) * sc, 0, Math.PI * 2); ctx.fill();
+          }
           ctx.restore();
         }
       }
@@ -438,26 +479,28 @@
     }
 
     const STAT_SPECS = [
-      { key: "dmgPct",          ico: "⚔", unit: "%",  label: "DMG" },
-      { key: "hpBonus",         ico: "❤", unit: "",   label: "HP" },
-      { key: "armorBonus",      ico: "🛡", unit: "",   label: "ARM" },
-      { key: "blinkRange",      ico: "⚡", unit: "px", label: "RNG" },
-      { key: "blinkCdPct",      ico: "⏱", unit: "%",  label: "CD" },
-      { key: "critPct",         ico: "🎯", unit: "%",  label: "CRT" },
-      { key: "swingSpdPct",     ico: "✦", unit: "%",  label: "SWG" },
-      { key: "slashReachBonus", ico: "↔", unit: "px", label: "RCH" },
-      { key: "spdPct",          ico: "💨", unit: "%",  label: "SPD" },
-      { key: "lifesteal",       ico: "🩸", unit: "%",  label: "LS" },
-      { key: "goldPct",         ico: "🪙", unit: "%",  label: "G" },
+      { key: "dmgPct",          ico: "⚔", unit: "%", label: "Damage" },
+      { key: "hpBonus",         ico: "❤", unit: "",  label: "HP" },
+      { key: "armorBonus",      ico: "🛡", unit: "",  label: "Armor" },
+      { key: "blinkRange",      ico: "⚡", unit: "",  label: "Range" },
+      { key: "blinkCdPct",      ico: "⏱", unit: "%", label: "Cooldown" },
+      { key: "critPct",         ico: "🎯", unit: "%", label: "Crit" },
+      { key: "swingSpdPct",     ico: "✦", unit: "%", label: "Swing" },
+      { key: "slashReachBonus", ico: "↔", unit: "",  label: "Reach" },
+      { key: "spdPct",          ico: "💨", unit: "%", label: "Speed" },
+      { key: "lifesteal",       ico: "🩸", unit: "%", label: "Leech" },
+      { key: "goldPct",         ico: "🪙", unit: "%", label: "Gold" },
     ];
 
     function makeGearStatPills(it, compareTo, maxCount) {
       const pills = [];
       if (!it) return pills;
       const limit = maxCount || 5;
+      const rar = clampIdx(it.rarity, 0, 3);
+      const rarCls = rar > 0 ? (" bb-pill-rar-" + String(rar)) : "";
       if (it.weaponTag) {
         pills.push(A.el("span", {
-          className: "bb-stat-pill bb-pill-mod",
+          className: "bb-stat-pill bb-pill-mod" + rarCls,
           title: it.weaponMod || it.weaponTag,
           textContent: "✦ " + it.weaponTag,
         }));
@@ -475,24 +518,25 @@
         }
         const cls = compareTo
           ? (diff > 0 ? "bb-stat-pill bb-pill-up" : "bb-stat-pill bb-pill-down")
-          : "bb-stat-pill";
+          : ("bb-stat-pill" + rarCls);
         const valStr = (diff > 0 ? "+" : "") + String(diff) + sp.unit;
         pills.push(A.el("span", {
           className: cls,
           title: sp.label + " " + valStr,
-          textContent: sp.ico + " " + valStr,
+          textContent: sp.ico + " " + valStr + " " + sp.label,
         }));
         if (pills.length >= limit) break;
       }
       if (!pills.length && it.score) {
         pills.push(A.el("span", {
-          className: "bb-stat-pill",
-          textContent: "PWR " + String(it.score),
+          className: "bb-stat-pill" + rarCls,
+          textContent: "Power " + String(it.score),
         }));
       }
       return pills;
     }
 
+    A.classifyElementAura = classifyElementAura;
     A.classifyBootStyle = classifyBootStyle;
     A.drawHeroGearOverlay = drawHeroGearOverlay;
     root.BlinkClient.drawHeroGearOverlay = drawHeroGearOverlay;

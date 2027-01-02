@@ -124,6 +124,9 @@
 
   var MUSIC_LEVEL_ORDER = ["normal", "soft", "off"];
   var MUSIC_PREF_KEY = "bb.musicLevel.v1";
+  var SFX_PREF_KEY = "bb.sfxLevel.v1";
+  var SFX_LEVEL_GAIN = { normal: 1.0, soft: 0.48, off: 0.0 };
+  var SFX_LEVEL_ORDER = ["normal", "soft", "off"];
 
   function readSavedMusicLevel() {
     try {
@@ -145,7 +148,10 @@
 
   function createAudioEngine() {
     var ctx = null;
+    var limiterNode = null;
     var masterGain = null;
+    var sfxCombatGain = null;
+    var sfxPriorityGain = null;
     var bgmGain = null;
     var bgmExploreGain = null;
     var bgmBattleGain = null;
@@ -156,9 +162,29 @@
     var beatIntensity = "idle";
     var sharedNoiseBuf = null;
     var lastPlayed = new Map();
+    var combatDuckFactor = 1.0;
+    var combatDuckTimer = null;
+    var COMBAT_DUCK_GAIN = 0.631; // -4 dB combat SFX ducking for critical warning cues
 
     // Seamless Web Audio BGM state
     var musicLevel = readSavedMusicLevel();
+    var sfxLevel = (function () { try { var v = window.localStorage && window.localStorage.getItem(SFX_PREF_KEY); return (v === "normal" || v === "soft" || v === "off") ? v : "normal"; } catch (e) { return "normal"; } })();
+    function applySfxLevel() {
+      var gVal = typeof SFX_LEVEL_GAIN[sfxLevel] === "number" ? SFX_LEVEL_GAIN[sfxLevel] : 1.0;
+      if (sfxCombatGain) sfxCombatGain.gain.value = gVal * combatDuckFactor;
+      if (sfxPriorityGain) sfxPriorityGain.gain.value = gVal;
+    }
+    function setSfxLevel(lv) {
+      if (lv !== "normal" && lv !== "soft" && lv !== "off") return sfxLevel;
+      sfxLevel = lv;
+      try { if (window.localStorage) window.localStorage.setItem(SFX_PREF_KEY, sfxLevel); } catch (e) {}
+      applySfxLevel();
+      return sfxLevel;
+    }
+    function cycleSfxLevel() {
+      var idx = SFX_LEVEL_ORDER.indexOf(sfxLevel);
+      return setSfxLevel(SFX_LEVEL_ORDER[(idx + 1) % SFX_LEVEL_ORDER.length]);
+    }
     var musicDucked = false;
     var cueDuckFactor = 1.0;
     var cueDuckTimer = null;
@@ -427,12 +453,29 @@
       if (!ctx) {
         ctx = new AudioCtx();
         beatStartTime = ctx.currentTime;
+        var finalOut = ctx.destination;
+        if (typeof ctx.createDynamicsCompressor === "function") {
+          limiterNode = ctx.createDynamicsCompressor();
+          limiterNode.threshold.value = -10;
+          limiterNode.knee.value = 14;
+          limiterNode.ratio.value = 6;
+          limiterNode.attack.value = 0.004;
+          limiterNode.release.value = 0.14;
+          limiterNode.connect(ctx.destination);
+          finalOut = limiterNode;
+        }
         masterGain = ctx.createGain();
         masterGain.gain.value = volume;
-        masterGain.connect(ctx.destination);
+        masterGain.connect(finalOut);
+        sfxCombatGain = ctx.createGain();
+        sfxCombatGain.gain.value = combatDuckFactor;
+        sfxCombatGain.connect(masterGain);
+        sfxPriorityGain = ctx.createGain();
+        sfxPriorityGain.gain.value = 1.0;
+        sfxPriorityGain.connect(masterGain);
         bgmGain = ctx.createGain();
         bgmGain.gain.value = targetBgmGain();
-        bgmGain.connect(ctx.destination);
+        bgmGain.connect(finalOut);
         bgmExploreGain = ctx.createGain();
         bgmExploreGain.gain.value = 1.0;
         bgmExploreGain.connect(bgmGain);
@@ -769,6 +812,36 @@
       return setStemMix(state);
     }
 
+    function duckCombatSfx(durationMs) {
+      var dur = Math.max(120, Math.min(2400, Number(durationMs) || 480));
+      combatDuckFactor = COMBAT_DUCK_GAIN;
+      if (sfxCombatGain && ctx) {
+        var now = ctx.currentTime;
+        try {
+          sfxCombatGain.gain.cancelScheduledValues(now);
+          sfxCombatGain.gain.setValueAtTime(sfxCombatGain.gain.value, now);
+          sfxCombatGain.gain.linearRampToValueAtTime(COMBAT_DUCK_GAIN, now + 0.03);
+        } catch (e) { sfxCombatGain.gain.value = COMBAT_DUCK_GAIN; }
+      }
+      if (combatDuckTimer) { clearTimeout(combatDuckTimer); combatDuckTimer = null; }
+      if (typeof setTimeout === "function") {
+        combatDuckTimer = setTimeout(function () {
+          combatDuckTimer = null;
+          combatDuckFactor = 1.0;
+          if (sfxCombatGain && ctx) {
+            var t1 = ctx.currentTime;
+            try {
+              sfxCombatGain.gain.cancelScheduledValues(t1);
+              sfxCombatGain.gain.setValueAtTime(sfxCombatGain.gain.value, t1);
+              sfxCombatGain.gain.linearRampToValueAtTime(1.0, t1 + 0.22);
+            } catch (e) { sfxCombatGain.gain.value = 1.0; }
+          }
+        }, dur);
+        if (combatDuckTimer && combatDuckTimer.unref) combatDuckTimer.unref();
+      }
+      return { gain: combatDuckFactor, db: -4, durationMs: dur };
+    }
+
     function duckForCue(cueKind, durationMs) {
       var res = stemCtrl ? stemCtrl.duckForPriorityCue(cueKind, durationMs) : null;
       if (res && res.skipped) return res;
@@ -776,6 +849,9 @@
       var dur = (res && res.durationMs) || durationMs || (cueKind === "bark" ? 2600 : 650);
       cueDuckFactor = factor;
       applyBgmGain(0.08);
+      if (cueKind === "boss_telegraph" || cueKind === "low_hp" || cueKind === "warning" || cueKind === "unlock" || cueKind === "bark" || cueKind === "evolution") {
+        duckCombatSfx(Math.min(dur, 720));
+      }
       if (cueDuckTimer) { clearTimeout(cueDuckTimer); cueDuckTimer = null; }
       if (typeof setTimeout === "function") {
         cueDuckTimer = setTimeout(function () {
@@ -800,9 +876,15 @@
       return true;
     }
 
-    function tone(freqStart, freqEnd, duration, type, gainPeak, delay) {
+    function jitterPitch(base) {
+      var b = Number(base) || 1;
+      return b * (0.95 + Math.random() * 0.10);
+    }
+
+    function tone(freqStart, freqEnd, duration, type, gainPeak, delay, isPriority) {
       var c = ensureContext();
-      if (!c || !masterGain) return;
+      var dest = isPriority ? (sfxPriorityGain || masterGain) : (sfxCombatGain || masterGain);
+      if (!c || !dest) return;
       var t0 = c.currentTime + (delay || 0);
       var osc = c.createOscillator();
       var g = c.createGain();
@@ -815,14 +897,15 @@
       g.gain.linearRampToValueAtTime(gainPeak, t0 + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
       osc.connect(g);
-      g.connect(masterGain);
+      g.connect(dest);
       osc.start(t0);
       osc.stop(t0 + duration + 0.02);
     }
 
-    function noise(duration, gainPeak, filterFreq, delay) {
+    function noise(duration, gainPeak, filterFreq, delay, isPriority) {
       var c = ensureContext();
-      if (!c || !masterGain || !sharedNoiseBuf) return;
+      var dest = isPriority ? (sfxPriorityGain || masterGain) : (sfxCombatGain || masterGain);
+      if (!c || !dest || !sharedNoiseBuf) return;
       var t0 = c.currentTime + (delay || 0);
       var src = c.createBufferSource();
       src.buffer = sharedNoiseBuf;
@@ -834,7 +917,7 @@
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
       src.connect(filt);
       filt.connect(g);
-      g.connect(masterGain);
+      g.connect(dest);
       var maxOffset = Math.max(0, sharedNoiseBuf.duration - duration - 0.02);
       src.start(t0, Math.random() * maxOffset, duration + 0.02);
     }
@@ -842,29 +925,34 @@
     function play(name, opts) {
       if (muted) return;
       var pitch = (opts && opts.pitch) || 1;
+      var jp = jitterPitch(pitch);
       switch (name) {
-        case "shoot": if (!throttle("shoot", 42)) return; tone(520 * pitch, 190 * pitch, 0.06, "square", 0.065); break;
-        case "shotgun": if (!throttle("shotgun", 85)) return; noise(0.12, 0.16, 1600); tone(180, 65, 0.11, "sawtooth", 0.11); break;
-        case "railgun": if (!throttle("railgun", 80)) return; tone(1100, 140, 0.22, "sawtooth", 0.12); tone(660, 110, 0.18, "triangle", 0.08); break;
-        case "bonk": if (!throttle("bonk", 55)) return; tone(210 * pitch, 58, 0.16, "triangle", 0.22); noise(0.07, 0.11, 900); break;
-        case "wallSlam": if (!throttle("wallSlam", 55)) return; tone(135, 38, 0.2, "sawtooth", 0.24); noise(0.11, 0.16, 700); break;
-        case "zap": if (!throttle("zap", 60)) return; tone(980, 320, 0.09, "sawtooth", 0.07); tone(1420, 560, 0.06, "square", 0.04, 0.02); break;
-        case "explosion": if (!throttle("explosion", 70)) return; noise(0.28, 0.22, 620); tone(120, 34, 0.26, "sine", 0.22); break;
-        case "ricochet": if (!throttle("ricochet", 45)) return; tone(760 * pitch, 1480 * pitch, 0.055, "triangle", 0.055); break;
-        case "dash": if (!throttle("dash", 90)) return; noise(0.14, 0.1, 2400); tone(260, 620, 0.11, "triangle", 0.09); break;
-        case "hit": if (!throttle("hit", 32)) return; tone(290 * pitch, 120, 0.045, "triangle", 0.045); break;
-        case "crit": if (!throttle("crit", 45)) return; tone(880 * pitch, 1320 * pitch, 0.075, "triangle", 0.09); break;
-        case "xp": if (!throttle("xp", 35)) return; tone(520 * Math.min(2.1, pitch), 760 * Math.min(2.2, pitch), 0.065, "sine", 0.06); break;
-        case "scrap": if (!throttle("scrap", 45)) return; tone(740, 1080, 0.07, "square", 0.045); break;
-        case "levelUp": tone(440, 440, 0.12, "triangle", 0.12, 0); tone(554, 554, 0.12, "triangle", 0.12, 0.07); tone(659, 659, 0.14, "triangle", 0.13, 0.14); tone(880, 990, 0.26, "triangle", 0.15, 0.22); break;
-        case "shopBuy": tone(587, 880, 0.09, "triangle", 0.11); tone(880, 1175, 0.14, "sine", 0.1, 0.06); break;
+        case "shoot": if (!throttle("shoot", 55)) return; tone(520 * jp, 190 * jp, 0.06, "square", 0.065); break;
+        case "shotgun": if (!throttle("shotgun", 90)) return; noise(0.12, 0.16, 1600); tone(180 * jp, 65 * jp, 0.11, "sawtooth", 0.11); break;
+        case "railgun": if (!throttle("railgun", 85)) return; tone(1100 * jp, 140 * jp, 0.22, "sawtooth", 0.12); tone(660 * jp, 110 * jp, 0.18, "triangle", 0.08); break;
+        case "bonk": if (!throttle("bonk", 65)) return; tone(210 * jp, 58 * jp, 0.16, "triangle", 0.21); noise(0.07, 0.11, 900); break;
+        case "wallSlam": if (!throttle("wallSlam", 75)) return; tone(135 * jp, 38 * jp, 0.2, "sawtooth", 0.22); noise(0.11, 0.15, 700); break;
+        case "zap": if (!throttle("zap", 65)) return; tone(980 * jp, 320 * jp, 0.09, "sawtooth", 0.07); tone(1420 * jp, 560 * jp, 0.06, "square", 0.04, 0.02); break;
+        case "explosion": if (!throttle("explosion", 85)) return; noise(0.28, 0.21, 620); tone(120 * jp, 34 * jp, 0.26, "sine", 0.21); break;
+        case "ricochet": if (!throttle("ricochet", 55)) return; tone(760 * jp, 1480 * jp, 0.055, "triangle", 0.055); break;
+        case "dash": if (!throttle("dash", 90)) return; noise(0.14, 0.1, 2400); tone(260 * jp, 620 * jp, 0.11, "triangle", 0.09); break;
+        case "hit": if (!throttle("hit", 55)) return; tone(290 * jp, 120 * jp, 0.045, "triangle", 0.045); break;
+        case "crit": if (!throttle("crit", 65)) return; tone(880 * jp, 1320 * jp, 0.075, "triangle", 0.09); break;
+        case "xp": if (!throttle("xp", 55)) return; tone(520 * Math.min(2.1, jp), 760 * Math.min(2.2, jp), 0.065, "sine", 0.06); break;
+        case "scrap": if (!throttle("scrap", 60)) return; tone(740 * jp, 1080 * jp, 0.07, "square", 0.045); break;
+        case "step": case "footstep": if (!throttle("step", 85)) return; noise(0.035, 0.045, 780 * jp); tone(110 * jp, 62 * jp, 0.032, "sine", 0.035); break;
+        case "lowHp": case "heartbeat": if (!throttle("lowHp", 420)) return; duckCombatSfx(420); tone(68, 42, 0.14, "sine", 0.22, 0, true); tone(58, 38, 0.12, "sine", 0.16, 0.18, true); break;
+        case "telegraph": if (!throttle("telegraph", 260)) return; duckCombatSfx(440); tone(540, 820, 0.14, "triangle", 0.14, 0, true); break;
+        case "unlock": case "doorUnlock": case "sealUnlock": duckCombatSfx(520); tone(440, 659, 0.14, "triangle", 0.14, 0, true); tone(659, 880, 0.22, "sine", 0.14, 0.1, true); break;
+        case "levelUp": duckCombatSfx(520); tone(440, 440, 0.12, "triangle", 0.12, 0, true); tone(554, 554, 0.12, "triangle", 0.12, 0.07, true); tone(659, 659, 0.14, "triangle", 0.13, 0.14, true); tone(880, 990, 0.26, "triangle", 0.15, 0.22, true); break;
+        case "shopBuy": tone(587, 880, 0.09, "triangle", 0.11, 0, true); tone(880, 1175, 0.14, "sine", 0.1, 0.06, true); break;
         case "merge": tone(330, 660, 0.14, "sawtooth", 0.1); tone(660, 1320, 0.22, "triangle", 0.12, 0.08); break;
-        case "shrine": tone(392, 587, 0.2, "sine", 0.12); tone(587, 784, 0.28, "triangle", 0.12, 0.1); break;
-        case "hurt": if (!throttle("hurt", 120)) return; tone(160, 52, 0.16, "sawtooth", 0.2); noise(0.08, 0.12, 520); break;
-        case "bossAlert": tone(110, 98, 0.3, "sawtooth", 0.16, 0); tone(146, 110, 0.35, "sawtooth", 0.18, 0.26); tone(220, 82, 0.52, "sawtooth", 0.2, 0.55); break;
-        case "bossPhase": noise(0.32, 0.22, 1100); tone(220, 55, 0.35, "sawtooth", 0.18); tone(440, 880, 0.26, "triangle", 0.12, 0.15); break;
-        case "victory": { var notes = [523, 659, 784, 1046]; for (var ni = 0; ni < notes.length; ni += 1) tone(notes[ni], notes[ni] * 1.02, 0.28, "triangle", 0.14, ni * 0.11); break; }
-        case "gameOver": tone(330, 260, 0.24, "sawtooth", 0.12, 0); tone(246, 185, 0.26, "sawtooth", 0.12, 0.18); tone(164, 73, 0.48, "sawtooth", 0.14, 0.36); break;
+        case "shrine": duckCombatSfx(480); tone(392, 587, 0.2, "sine", 0.12, 0, true); tone(587, 784, 0.28, "triangle", 0.12, 0.1, true); break;
+        case "hurt": if (!throttle("hurt", 120)) return; tone(160 * jp, 52 * jp, 0.16, "sawtooth", 0.2); noise(0.08, 0.12, 520); break;
+        case "bossAlert": duckCombatSfx(680); tone(110, 98, 0.3, "sawtooth", 0.16, 0, true); tone(146, 110, 0.35, "sawtooth", 0.18, 0.26, true); tone(220, 82, 0.52, "sawtooth", 0.2, 0.55, true); break;
+        case "bossPhase": duckCombatSfx(620); noise(0.32, 0.22, 1100, 0, true); tone(220, 55, 0.35, "sawtooth", 0.18, 0, true); tone(440, 880, 0.26, "triangle", 0.12, 0.15, true); break;
+        case "victory": { var notes = [523, 659, 784, 1046]; for (var ni = 0; ni < notes.length; ni += 1) tone(notes[ni], notes[ni] * 1.02, 0.28, "triangle", 0.14, ni * 0.11, true); break; }
+        case "gameOver": tone(330, 260, 0.24, "sawtooth", 0.12, 0, true); tone(246, 185, 0.26, "sawtooth", 0.12, 0.18, true); tone(164, 73, 0.48, "sawtooth", 0.14, 0.36, true); break;
         default: break;
       }
     }
@@ -885,7 +973,9 @@
       if (idleHysteresisTimer) { clearTimeout(idleHysteresisTimer); idleHysteresisTimer = null; }
       if (enterCombatHysteresisTimer) { clearTimeout(enterCombatHysteresisTimer); enterCombatHysteresisTimer = null; }
       if (cueDuckTimer) { clearTimeout(cueDuckTimer); cueDuckTimer = null; }
+      if (combatDuckTimer) { clearTimeout(combatDuckTimer); combatDuckTimer = null; }
       cueDuckFactor = 1.0;
+      combatDuckFactor = 1.0;
       if (norm === beatIntensity) return beatIntensity;
       beatIntensity = norm;
       syncTensionLayer();
@@ -942,7 +1032,9 @@
       if (idleHysteresisTimer) { clearTimeout(idleHysteresisTimer); idleHysteresisTimer = null; }
       if (enterCombatHysteresisTimer) { clearTimeout(enterCombatHysteresisTimer); enterCombatHysteresisTimer = null; }
       if (cueDuckTimer) { clearTimeout(cueDuckTimer); cueDuckTimer = null; }
+      if (combatDuckTimer) { clearTimeout(combatDuckTimer); combatDuckTimer = null; }
       cueDuckFactor = 1.0;
+      combatDuckFactor = 1.0;
       try { if (tensionOscA) tensionOscA.stop(); } catch (e) {}
       try { if (tensionOscB) tensionOscB.stop(); } catch (e) {}
       tensionOscA = null; tensionOscB = null; tensionFilter = null; tensionGain = null;
@@ -964,6 +1056,8 @@
       updateStemIntensity: updateStemIntensity,
       duckForCue: duckForCue,
       duckForPriorityCue: duckForPriorityCue,
+      duckCombatSfx: duckCombatSfx,
+      getMixState: function () { return { hasLimiter: Boolean(limiterNode), combatDuckGain: combatDuckFactor, cueDuckFactor: cueDuckFactor }; },
       getStemState: function () { return stemCtrl ? stemCtrl.getState() : null; },
       getBeatIntensity: function () { return beatIntensity; },
       getPlaybackRate: targetPlaybackRate,
@@ -980,6 +1074,9 @@
       setMusicLevel: setMusicLevel,
       getMusicLevel: function () { return musicLevel; },
       cycleMusicLevel: cycleMusicLevel,
+      setSfxLevel: setSfxLevel,
+      getSfxLevel: function () { return sfxLevel; },
+      cycleSfxLevel: cycleSfxLevel,
       isMuted: function () { return muted; },
       isMusicEnabled: function () { return musicEnabled && musicLevel !== "off"; },
       destroy: destroy,

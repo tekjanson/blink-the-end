@@ -10,7 +10,7 @@
   }
 
   function syncVersionBadges() {
-    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.84";
+    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.85";
     const label = "v" + String(ver).replace(/^v/i, "");
     if (A.titleVersionBadge) A.titleVersionBadge.textContent = label;
     if (A.pauseVersionBadge) A.pauseVersionBadge.textContent = label;
@@ -219,6 +219,14 @@
         A.uiFocus.csSel = 0;
       } else if (ph === "shop") {
         A.uiFocus.shopLastCard = Math.min(3, Math.max(0, g.menuSel < 4 ? g.menuSel : 0));
+        A.uiFocus.shopZone = "buy";
+        A.uiFocus.shopSellSel = 0;
+      } else if (ph === "inventory") {
+        g.invSel = Math.max(0, Math.min(g.invSel || 0, Math.max(0, (g.bag && g.bag.length ? g.bag.length - 1 : 0))));
+      } else if (ph === "playing") {
+        if (typeof document !== "undefined" && document.activeElement && typeof document.activeElement.blur === "function" && document.activeElement !== document.body) {
+          try { document.activeElement.blur(); } catch (_b) {}
+        }
       } else if (ph === "forge") {
         A.uiFocus.forgeLastCard = Math.min(3, Math.max(0, g.forgeSel < 4 ? g.forgeSel : 0));
       } else if (ph === "upgrade") {

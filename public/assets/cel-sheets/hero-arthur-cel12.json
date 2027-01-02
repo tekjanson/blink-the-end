@@ -28,7 +28,7 @@
         38,
         39
       ],
-      "fps": 5.0,
+      "fps": 5,
       "loop": true,
       "preset": "idle-4"
     },
@@ -43,7 +43,7 @@
         18,
         19
       ],
-      "fps": 12.0,
+      "fps": 12,
       "loop": true,
       "preset": "walk-8"
     },
@@ -58,7 +58,7 @@
         26,
         27
       ],
-      "fps": 15.0,
+      "fps": 15,
       "loop": true,
       "preset": "run-8"
     },
@@ -69,7 +69,7 @@
         34,
         35
       ],
-      "fps": 10.0,
+      "fps": 10,
       "loop": false,
       "preset": "jump-4"
     },
@@ -80,7 +80,7 @@
         30,
         31
       ],
-      "fps": 6.0,
+      "fps": 6,
       "loop": true,
       "preset": "glide-4"
     },
@@ -970,7 +970,7 @@
       ],
       "w": 206,
       "h": 407,
-      "comX": 256.0,
+      "comX": 256,
       "comY": 254.23,
       "opaque": 43239,
       "landmarks": {
@@ -1971,5 +1971,6 @@
       "idx": 39,
       "slot": "idle_3"
     }
-  ]
+  ],
+  "normalAtlas": "hero-arthur-cel12-normal.webp"
 }

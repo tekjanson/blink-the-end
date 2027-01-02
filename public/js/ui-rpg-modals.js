@@ -5,8 +5,10 @@
     const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
   const fmtSigned = (n, sfx) => { const v = Math.round(Number(n) || 0); return (v >= 0 ? "+" : "") + String(v) + (sfx || ""); };
   const cleanStatCopy = (s) => String(s || "").replace(/\+\s*-/g, "-").replace(/-\s*-/g, "+")
-    .replace(/([+-]?\d+)\s*px\s+BLK\s*RNG/gi, "$1 Blink Reach").replace(/([+-]?\d+)\s*px\s+(?:REACH|RNG|RCH)/gi, "$1 Reach")
+    .replace(/([+-]?\d+)\s*px\s+BLK\s*RNG/gi, "$1 Blink Range").replace(/([+-]?\d+)\s*px\s+(?:REACH|RNG|RCH)/gi, "$1 Reach")
     .replace(/(\d+)\s*→\s*(\d+)\s*px/gi, "$1 → $2").replace(/([+-]?\d+)\s*px\b/gi, "$1")
+    .replace(/\bFLOW\s*x(\d+)/gi, "Flow $1x").replace(/\bEHP\b/g, "Toughness").replace(/\bDR\b/g, "Armor")
+    .replace(/\bRNG\b/g, "Range").replace(/\bSPD\b/g, "Speed")
     .replace(/Obj>=50%\/P2/gi, "Halfway / Boss Phase 2").replace(/Foe\s*<140px/gi, "Close Foe");
   function sanitizeStatPills(pills) {
     if (!Array.isArray(pills)) return [];
@@ -77,12 +79,12 @@
     const cleanTitleHero = hd.name.indexOf(" (") >= 0 ? hd.name.split(" (")[1].replace(")", "") : hd.name;
     A.titleHeroName.textContent = isUnlocked ? cleanTitleHero : ("LOCKED · " + cleanTitleHero);
     A.titleHeroName.className = `bb-hero-name bb-txt-rar-${g.heroIdx === 0 ? 1 : (g.heroIdx === 3 ? 3 : (g.heroIdx === 2 ? 2 : 0))}`;
-    A.titleHeroStats.textContent = `HP ${hd.hp}  |  SPD ${hd.speed}  |  ARMOR ${hd.armor}`;
+    A.titleHeroStats.textContent = `HP ${hd.hp}  |  Speed ${hd.speed}  |  Armor ${hd.armor}`;
     const setupImg = document.getElementById("setupHeroImg"), setupName = document.getElementById("setupHeroName");
     if (setupImg) { applyHeroPortrait(setupImg, hd); setupImg.classList.toggle("bb-hero-locked", !isUnlocked); }
     if (setupName) setupName.textContent = isUnlocked ? hd.name : ("LOCKED · " + hd.name);
     const sh = document.getElementById("setupStatHp"), ss = document.getElementById("setupStatSpd"), sa = document.getElementById("setupStatArm");
-    if (sh) sh.textContent = "HP " + hd.hp; if (ss) ss.textContent = "SPD " + hd.speed; if (sa) sa.textContent = "ARM " + hd.armor;
+    if (sh) sh.textContent = "HP " + hd.hp; if (ss) ss.textContent = "Speed " + hd.speed; if (sa) sa.textContent = "Armor " + hd.armor;
     if (A.btnStartRun) { A.btnStartRun.textContent = isUnlocked ? "START GAME" : "LOCKED RUNNER"; A.btnStartRun.classList.toggle("bb-btn-locked", !isUnlocked); }
     const bcs = document.getElementById("btnCharStart");
     if (bcs) { bcs.textContent = isUnlocked ? "START GAME" : "LOCKED"; bcs.classList.toggle("bb-btn-locked", !isUnlocked); }
@@ -196,17 +198,18 @@
     const slashDmgVal = Math.round(A.engine.getSlashDmg());
     const swingRateVal = (1 / Math.max(0.08, A.engine.getSlashCooldown())).toFixed(1);
     const slashReachVal = A.engine.getSlashReach();
+    const chgWord = st.blinkMaxCharges === 1 ? "Charge" : "Charges";
     const pillars = [
-      { cls: "bb-pillar-0", ico: "⚡", lbl: "EXECUTE", val: `${st.execDmg} HP KILL`, sub: `${st.execMult}x Blink · L${st.blinkLvl}`, pct: Math.min(100, Math.round(st.execDmg / 3)) },
-      { cls: "bb-pillar-1", ico: "❤", lbl: "TOUGHNESS", val: `${st.ehp} EHP`, sub: `${st.hp}/${st.maxHp} HP · ${st.drPct}% DR`, pct: Math.min(100, Math.round(st.ehp / 3)) },
-      { cls: "bb-pillar-2", ico: "💨", lbl: "AGILITY", val: `${st.blinkCd}s · ${st.blinkMaxCharges} CHG`, sub: `RNG ${st.blinkRange} · SPD ${st.speed}`, pct: Math.min(100, Math.round(100 - st.blinkCd * 32)) },
-      { cls: "bb-pillar-3", ico: "⚔", lbl: "BLADE", val: `${slashDmgVal} DMG · ${swingRateVal}/s`, sub: `L${st.bladeLvl || 1} · REACH ${slashReachVal} · CRIT ${st.critPct}%`, pct: Math.min(100, Math.round(slashDmgVal * 1.4)) },
+      { cls: "bb-pillar-0", ico: "⚡", lbl: "Execute", val: `${st.execDmg} Finish`, sub: `${st.execMult}x Blink · Lv ${st.blinkLvl}`, pct: Math.min(100, Math.round(st.execDmg / 3)) },
+      { cls: "bb-pillar-1", ico: "❤", lbl: "Vitality", val: `${st.ehp} Toughness`, sub: `${st.hp}/${st.maxHp} HP · ${st.drPct}% Armor`, pct: Math.min(100, Math.round(st.ehp / 3)) },
+      { cls: "bb-pillar-2", ico: "💨", lbl: "Agility", val: `${st.blinkCd}s · ${st.blinkMaxCharges} ${chgWord}`, sub: `Range ${st.blinkRange} · Speed ${st.speed}`, pct: Math.min(100, Math.round(100 - st.blinkCd * 32)) },
+      { cls: "bb-pillar-3", ico: "⚔", lbl: "Blade", val: `${slashDmgVal} DMG · ${swingRateVal}/s`, sub: `L${st.bladeLvl || 1} · Reach ${slashReachVal} · ${st.critPct}% Crit`, pct: Math.min(100, Math.round(slashDmgVal * 1.4)) },
     ];
     for (const pl of pillars) {
       A.invStatsGrid.appendChild(A.el("div", { className: "bb-pillar-card " + pl.cls }, [
         A.el("div", { className: "bb-pillar-head" }, [
           A.el("span", { textContent: pl.ico + " " + pl.lbl }),
-          A.el("span", { textContent: st.roomShield > 0 && pl.lbl === "TOUGHNESS" ? `+${st.roomShield} SHD` : "" }),
+          A.el("span", { textContent: st.roomShield > 0 && pl.lbl === "Vitality" ? `+${st.roomShield} Shield` : "" }),
         ]),
         A.el("div", { className: "bb-pillar-val", textContent: pl.val }),
         A.makeMeterCanvas(pl.pct),
@@ -215,7 +218,7 @@
     }
     if (A.invTraitBar) {
       const tGlyph = hero.traitIcon === "dagger" ? "🗡" : (hero.traitIcon === "shield" ? "🛡" : (hero.traitIcon === "bolt" ? "⚡" : "✨"));
-      A.invTraitBar.textContent = tGlyph + " " + hero.name.toUpperCase() + " — " + (hero.traitName || "") + ": " + (hero.traitDesc || "");
+      A.invTraitBar.textContent = cleanStatCopy(tGlyph + " " + hero.name.toUpperCase() + " — " + (hero.traitName || "") + ": " + (hero.traitDesc || ""));
     }
 
     A.clearEl(A.invEquippedList);
@@ -375,20 +378,22 @@
         g.bag.forEach((it, bi) => {
           const val = Number(it.salvageVal) || 0;
           const slotShort = (SLOT_NAMES[it.slot] || "GEAR").split(" ")[0];
-          const sCard = A.el("button", { type: "button", className: `bb-shop-sell-card bb-rar-${it.rarity || 0}`, "aria-label": `Sell ${it.name} for ${val} Gold` }, [
+          const isSellSel = A.uiFocus.shopZone === "sell" && bi === (A.uiFocus.shopSellSel || 0);
+          const sCard = A.el("button", { type: "button", className: `bb-shop-sell-card bb-rar-${it.rarity || 0}${isSellSel ? " bb-shop-sel" : ""}`, "aria-label": `Sell ${it.name} for ${val} Gold` }, [
             A.makeGearStickerEl ? A.makeGearStickerEl(it, "bb-gs-sm") : null,
             A.el("span", { className: "bb-shop-sell-meta" }, [A.el("span", { className: `bb-shop-sell-name bb-txt-rar-${it.rarity || 0}`, textContent: it.name }), A.el("span", { className: "bb-shop-sell-slot", textContent: slotShort })]),
             A.el("span", { className: "bb-shop-sell-val", textContent: `SELL +${val}G` }),
           ].filter(Boolean));
           sCard.addEventListener("click", () => { if (A.engine.salvageBagItem) A.engine.salvageBagItem(bi); syncShopDom(); });
           A.shopSellList.appendChild(sCard);
+          if (isSellSel) A.ensureVisible(sCard);
         });
       }
     }
     const sMode = getModalInputMode();
-    A.btnShopClose.textContent = sMode === "pad" ? "CLOSE SHOP [B]" : (sMode === "touch" ? "CLOSE SHOP" : "CLOSE SHOP [ESC]");
-    A.btnShopClose.classList.toggle("bb-shop-sel", g.menuSel === 4);
-    if (g.menuSel === 4) A.ensureVisible(A.btnShopClose);
+    A.btnShopClose.textContent = sMode === "pad" ? "CLOSE SHOP [B]  ·  LB/RB: BUY / SELL" : (sMode === "touch" ? "CLOSE SHOP" : "CLOSE SHOP [ESC]");
+    A.btnShopClose.classList.toggle("bb-shop-sel", A.uiFocus.shopZone !== "sell" && g.menuSel === 4);
+    if (A.uiFocus.shopZone !== "sell" && g.menuSel === 4) A.ensureVisible(A.btnShopClose);
   }
 
   function closeTechTree() {
@@ -467,14 +472,14 @@
     if (previewId >= 0) {
       const pv = A.engine.previewTechStats(previewId);
       const deltas = [];
-      if (pv.after.execDmg > pv.before.execDmg) deltas.push(`EXEC ${pv.before.execDmg} → ${pv.after.execDmg}`);
-      if (pv.after.blinkRange > pv.before.blinkRange) deltas.push(`REACH ${pv.before.blinkRange} → ${pv.after.blinkRange}`);
-      if (pv.after.ehp > pv.before.ehp) deltas.push(`EHP ${pv.before.ehp} → ${pv.after.ehp}`);
-      if (pv.after.blinkMaxCharges > pv.before.blinkMaxCharges) deltas.push(`CHG ${pv.before.blinkMaxCharges} → ${pv.after.blinkMaxCharges}`);
-      if (pv.after.blinkCd < pv.before.blinkCd) deltas.push(`CD ${pv.before.blinkCd} → ${pv.after.blinkCd}s`);
+      if (pv.after.execDmg > pv.before.execDmg) deltas.push(`Execute ${pv.before.execDmg} → ${pv.after.execDmg}`);
+      if (pv.after.blinkRange > pv.before.blinkRange) deltas.push(`Range ${pv.before.blinkRange} → ${pv.after.blinkRange}`);
+      if (pv.after.ehp > pv.before.ehp) deltas.push(`Toughness ${pv.before.ehp} → ${pv.after.ehp}`);
+      if (pv.after.blinkMaxCharges > pv.before.blinkMaxCharges) deltas.push(`Charges ${pv.before.blinkMaxCharges} → ${pv.after.blinkMaxCharges}`);
+      if (pv.after.blinkCd < pv.before.blinkCd) deltas.push(`Cooldown ${pv.before.blinkCd} → ${pv.after.blinkCd}s`);
       if (pv.after.sidearmDps > pv.before.sidearmDps) deltas.push(`DPS ${pv.before.sidearmDps} → ${pv.after.sidearmDps}`);
-      if (pv.after.glidePct > pv.before.glidePct) deltas.push(`GLIDE ${pv.before.glidePct} → ${pv.after.glidePct}%`);
-      if (pv.after.hybridCombos.length > pv.before.hybridCombos.length) deltas.push(`COMBO: ${pv.after.hybridCombos[pv.after.hybridCombos.length - 1]}`);
+      if (pv.after.glidePct > pv.before.glidePct) deltas.push(`Glide ${pv.before.glidePct} → ${pv.after.glidePct}%`);
+      if (pv.after.hybridCombos.length > pv.before.hybridCombos.length) deltas.push(`Combo: ${pv.after.hybridCombos[pv.after.hybridCombos.length - 1]}`);
       A.techMetrics.appendChild(A.el("span", { textContent: "PREVIEW " + TECHS[previewId].name + ": " }));
       A.techMetrics.appendChild(A.el("span", {
         className: "bb-preview-delta",
@@ -482,7 +487,7 @@
       }));
     } else {
       A.techMetrics.textContent =
-        `EXEC ${st.execDmg}  |  EHP ${st.ehp}  |  DPS ${st.sidearmDps}  |  REACH ${st.blinkRange}  |  CD ${st.blinkCd}s  |  FLOW ${st.flowStacks}/${st.flowMax}`;
+        `Execute ${st.execDmg}  |  Toughness ${st.ehp}  |  DPS ${st.sidearmDps}  |  Range ${st.blinkRange}  |  Cooldown ${st.blinkCd}s  |  Flow ${st.flowStacks}/${st.flowMax}`;
     }
   }
 

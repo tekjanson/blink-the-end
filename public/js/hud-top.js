@@ -272,32 +272,20 @@
     const hFont = L.fontHud;
     const rrect = (x, y, w, h, r) => {
       const rr = Math.min(r, w * 0.5, h * 0.5);
-      A.ctx.beginPath();
-      A.ctx.moveTo(x + rr, y);
+      A.ctx.beginPath(); A.ctx.moveTo(x + rr, y);
       A.ctx.lineTo(x + w - rr, y); A.ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
       A.ctx.lineTo(x + w, y + h - rr); A.ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
       A.ctx.lineTo(x + rr, y + h); A.ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
-      A.ctx.lineTo(x, y + rr); A.ctx.quadraticCurveTo(x, y, x + rr, y);
-      A.ctx.closePath();
+      A.ctx.lineTo(x, y + rr); A.ctx.quadraticCurveTo(x, y, x + rr, y); A.ctx.closePath();
     };
     const drawGlassPill = (x, y, w, h, border) => {
-      rrect(x, y, w, h, Math.min(8, h * 0.34));
-      A.ctx.fillStyle = "rgba(15,21,34,0.90)";
-      A.ctx.fill();
-      A.ctx.strokeStyle = border || "rgba(212,166,90,0.62)";
-      A.ctx.lineWidth = 1.25;
-      A.ctx.stroke();
+      rrect(x, y, w, h, Math.min(8, h * 0.34)); A.ctx.fillStyle = "rgba(15,21,34,0.90)"; A.ctx.fill();
+      A.ctx.strokeStyle = border || "rgba(212,166,90,0.62)"; A.ctx.lineWidth = 1.25; A.ctx.stroke();
     };
     const bar = (x, y, w, h, frac, col) => {
-      rrect(x, y, w, h, h * 0.5);
-      A.ctx.fillStyle = "rgba(30,41,59,0.92)";
-      A.ctx.fill();
+      rrect(x, y, w, h, h * 0.5); A.ctx.fillStyle = "rgba(30,41,59,0.92)"; A.ctx.fill();
       const fw = Math.max(0, w * Math.max(0, Math.min(1, frac)));
-      if (fw > 1) {
-        rrect(x, y, Math.max(h, Math.min(w, fw)), h, h * 0.5);
-        A.ctx.fillStyle = col;
-        A.ctx.fill();
-      }
+      if (fw > 1) { rrect(x, y, Math.max(h, Math.min(w, fw)), h, h * 0.5); A.ctx.fillStyle = col; A.ctx.fill(); }
     };
     const tw = (txt) => A.ctx.measureText(txt).width;
     const fit = (cands, maxW) => { for (const c of cands) { if (tw(c) <= maxW) return c; } return cands[cands.length - 1]; };
@@ -306,7 +294,9 @@
     const gap = Math.max(5, Math.round(7 * sc));
     const isPort = H > W * 1.2 && W < 700;
     const isShortLand = H <= 460 || (W <= 920 && W > H);
-    const mmReserveW = g.phase === "playing"
+    const lbVal = (dirSnap && typeof dirSnap.letterbox === "number") ? dirSnap.letterbox : 0;
+    const hideTopChrome = Boolean(g.phase === "playing" && ((dirSnap && dirSnap.mode === "bossIntro" && lbVal > 0.02) || lbVal > 0.36 || g.bossIntroPending));
+    const mmReserveW = g.phase === "playing" && !hideTopChrome
       ? ((W <= 440 && H > W)
         ? Math.round(Math.max(76, Math.min(86, W * 0.22))) + 10
         : (isShortLand
@@ -322,7 +312,13 @@
     const hasPts = techUnlocked && g.skillPts > 0;
     const hkHud = HEROES[g.heroIdx] || HEROES[0];
     const bladeCol = hkHud.color || "#fde047";
+    const touchUiOn = Boolean(A.isTouchUiActive && A.isTouchUiActive());
+    if (typeof document !== "undefined" && document.body && A._lastTouchBodyCls !== touchUiOn) {
+      A._lastTouchBodyCls = touchUiOn;
+      document.body.classList.toggle("bb-touch-active", touchUiOn);
+    }
 
+    if (!hideTopChrome) {
     // Right Pill: Compact Gold (+ Tech Pts) tucked cleanly to the LEFT of the top-right micro-minimap!
     const showDesktopKeys = W >= 1120 && !(A.isTouchUiActive && A.isTouchUiActive());
     const rightFont = `800 ${Math.max(9, Math.min(11.5, Math.round(leftH * 0.33)))}px ui-sans-serif, system-ui, sans-serif`;
@@ -341,12 +337,6 @@
     A.ctx.fillStyle = hasPts ? "#6ee7b7" : "#f6eedb";
     A.ctx.fillText(rTxt, rightX + 16, rightY + rightH * 0.52);
 
-    // Sync body.bb-touch-active cleanly for mobile CSS docking rules (toasts, topbar)
-    const touchUiOn = Boolean(A.isTouchUiActive && A.isTouchUiActive());
-    if (typeof document !== "undefined" && document.body && A._lastTouchBodyCls !== touchUiOn) {
-      A._lastTouchBodyCls = touchUiOn;
-      document.body.classList.toggle("bb-touch-active", touchUiOn);
-    }
     const mobFlaskEl = (typeof document !== "undefined" && document.getElementById) ? document.getElementById("btnMobFlask") : null;
     const mobFlaskVisible = Boolean(mobFlaskEl && !mobFlaskEl.classList.contains("hidden"));
     // Row 57: Inline Salvage Flask pill inside the single top HUD band (skip when touch bar already shows flask!)
@@ -512,7 +502,8 @@
       A.ctx.fillText("FLK " + String(fc), fX + fW * 0.5, fY + fH * 0.52);
       A.ctx.restore();
     }
-    // Row 54, 63 & 81 + Lap 8: diegetic word-wrapped speech bubble with speaker portrait avatar
+    }
+    // Row 54, 63 & 81 + Lap 8 & 9: diegetic word-wrapped speech bubble with speaker portrait + squad RADIO badge
     const getSpeakerPortraitImg = (spk) => {
       const u = String(spk || "").toUpperCase();
       let src = "./assets/portrait-marcy-hd.png";
@@ -569,8 +560,9 @@
       let bX, bY;
       if (anchorMode === "boss") {
         bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, padL + (hudW - bW) * 0.5));
-        bY = Math.max(bMinY + 86, py + L.hudH + Math.max(82, Math.round(88 * sc)), lbTopClear + 68);
-        A._lastBanterBottom = bY + bH;
+        const bossBotSafe = ((touchUiOn && L.isPortraitPhone) ? Math.max(pb + 210, H - (wy0 + vh) + 12) : (pb + 18)) + (lbH > 0 ? (lbH + 10) : 0);
+        bY = Math.max(bMinY + 62, H - bossBotSafe - bH);
+        A._lastBanterBottom = 0;
         A.recordHudRect("bossBanter", bX, bY, bW, bH);
       } else {
         bX = Math.max(padL + 10, Math.min(W - padR - bW - 10, padL + (hudW - bW) * 0.5));
@@ -596,9 +588,23 @@
       A.ctx.strokeStyle = col || "#d4a65a"; A.ctx.lineWidth = 1.6; A.ctx.beginPath(); A.ctx.arc(medCx, medCy, medR, 0, Math.PI * 2); A.ctx.stroke();
       const txtX = bX + 10 + Math.max(pPad, medR * 2 + 8);
       A.ctx.textAlign = "left"; A.ctx.textBaseline = "middle";
+      const spkUp = String(spk || "MARCY").toUpperCase();
+      const activeHeroNm = (hkHud.name.indexOf(" (") >= 0 ? hkHud.name.split(" (")[1].replace(")", "") : hkHud.name).toUpperCase();
+      const isOffscreenRadio = Boolean(/ARTHUR|LEXI|MILLER|STEWARD|BREACHER|CADET|COMMS|RADIO/.test(spkUp) && spkUp.indexOf(activeHeroNm) < 0 && !(anchorMode === "boss" && bossRef) && !(rm && rm.archetype === "charles_bridge" && /ARTHUR/.test(spkUp)));
       A.ctx.font = `900 9.5px "Palatino Linotype", "Book Antiqua", Georgia, serif`; A.ctx.fillStyle = col || "#f0c46c";
-      const headerTxt = titleStr ? (String(spk || "MARCY").toUpperCase() + " · " + String(titleStr)) : String(spk || "MARCY").toUpperCase();
-      A.ctx.fillText(headerTxt, txtX, bY + 12, innerW);
+      A.ctx.fillText(spkUp, txtX, bY + 12, innerW);
+      let hdrX = txtX + Math.min(innerW - 44, A.ctx.measureText(spkUp).width) + 6;
+      if (isOffscreenRadio) {
+        const rbW = 38, rbH = 12, rbY = bY + 6;
+        rrect(hdrX, rbY, rbW, rbH, 3); A.ctx.fillStyle = "#38bdf8"; A.ctx.fill();
+        A.ctx.font = "900 7.5px ui-sans-serif, system-ui, sans-serif"; A.ctx.fillStyle = "#04101f"; A.ctx.textAlign = "center";
+        A.ctx.fillText("RADIO", hdrX + rbW * 0.5, rbY + rbH * 0.54);
+        A.ctx.textAlign = "left"; hdrX += rbW + 6;
+      }
+      if (titleStr && hdrX < txtX + innerW - 24) {
+        A.ctx.font = `800 9px ui-sans-serif, system-ui, sans-serif`; A.ctx.fillStyle = "rgba(246,238,219,0.78)";
+        A.ctx.fillText("· " + String(titleStr), hdrX, bY + 12, Math.max(20, txtX + innerW - hdrX));
+      }
       A.ctx.font = `600 10.5px ui-sans-serif, system-ui, sans-serif`; A.ctx.fillStyle = "#f6eedb";
       for (let li = 0; li < lines.length; li += 1) A.ctx.fillText(lines[li], txtX, bY + 27 + li * lineH, innerW);
       A.ctx.restore();
