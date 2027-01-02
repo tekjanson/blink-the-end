@@ -190,6 +190,17 @@
   A.canvas.addEventListener("mousemove", (e) => {
     if (Date.now() - A.lastTouchAt < 500) return;
     const sp = A.toStagePoint ? A.toStagePoint(e.clientX, e.clientY) : { x: e.clientX, y: e.clientY };
+    if (A._b2eScene3dActive && window.B2eScene3d && typeof window.B2eScene3d.screenToGroundMeters === "function" && window.B2eSceneSpec && typeof window.B2eSceneSpec.metersToWorld === "function") {
+      const groundY = (A.engine.state.pz || 0) / (window.B2eSceneSpec.PX_PER_M || 52);
+      const hit = window.B2eScene3d.screenToGroundMeters(sp.x, sp.y, groundY) || window.B2eScene3d.screenToGroundMeters(sp.x, sp.y, 0);
+      if (hit) {
+        const wp = window.B2eSceneSpec.metersToWorld(hit.x, hit.y, hit.z);
+        A.mouse.x = wp.wx - A.engine.state.px;
+        A.mouse.y = wp.wy - A.engine.state.py;
+        A.mouse.active = true;
+        return;
+      }
+    }
     const pr = A.lastWorldProj;
     A.mouse.x = sp.x / Math.max(0.01, pr.worldScale) + pr.rCamX - A.engine.state.px;
     A.mouse.y = (sp.y - pr.wy0 - (pr.camLiftPx || 0)) / Math.max(0.01, pr.worldScale) + pr.rCamY - A.engine.state.py;

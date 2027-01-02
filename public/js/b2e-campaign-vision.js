@@ -3,7 +3,7 @@
   root.BlinkClient = root.BlinkClient || {};
 
   // WebView 74 safe: ES5-compatible syntax only (var/function only, <= 650 lines).
-  // B2E 2.75D Vision Rooms + Floor 1 Modular Rooms + Floor 0 Metric 3D Boston Overworld.
+  // Unified B2E Metric 3D Engine (Floor 0 Boston + Floor 1+ RNG Dungeons) & Bespoke Vision Boss Rooms.
 
   var STORAGE_KEY = "bb.visionLighting.v1";
   var FLOOR_ROOM_MAP = {
@@ -93,8 +93,7 @@
         }
       }
       if (inNorthCutout || hitsPillar) {
-        en.x = 960;
-        en.y = 480;
+        en.x = 960; en.y = 480;
         if (A.engine && typeof A.engine.resolveVisionGridPush === "function") A.engine.resolveVisionGridPush(rm, en, en.z || 0, (Number(en.radius) || 48) + 8);
       }
     }
@@ -134,6 +133,38 @@
     ensureBossClearOfPillars(A, rm, gs, targetId);
   }
 
+  function applyScene3dToRoom(rm, sc) {
+    var sp = root.B2eSceneSpec;
+    if (!rm || !sc || !sp) return;
+    if (!rm._origGeom) rm._origGeom = { plats: rm.plats, ramps: rm.ramps, pillars: rm.pillars, gaps: rm.gaps, pads: rm.pads, skyAnchors: rm.skyAnchors };
+    var pW = [], pR = [], pP = [], li;
+    if (Array.isArray(sc.ledges)) {
+      for (li = 0; li < sc.ledges.length; li += 1) {
+        var lg = sc.ledges[li], q0 = sp.metersToWorld(lg.x0, 0, lg.z0), q1 = sp.metersToWorld(lg.x1, 0, lg.z1);
+        pW.push({ x: q0.wx, y: q0.wy, w: q1.wx - q0.wx, h: q1.wy - q0.wy, z: lg.y * sp.PX_PER_M });
+      }
+    }
+    if (Array.isArray(sc.ramps)) {
+      for (li = 0; li < sc.ramps.length; li += 1) {
+        var rDef = sc.ramps[li], rq0 = sp.metersToWorld(rDef.x0, 0, rDef.z0), rq1 = sp.metersToWorld(rDef.x1, 0, rDef.z1);
+        pR.push({ x: rq0.wx, y: rq0.wy, w: rq1.wx - rq0.wx, h: rq1.wy - rq0.wy, z0: rDef.y0 * sp.PX_PER_M, z1: rDef.y1 * sp.PX_PER_M, dir: rDef.dir });
+      }
+    }
+    if (Array.isArray(sc.bounceVents)) {
+      for (li = 0; li < sc.bounceVents.length; li += 1) {
+        var bv = sc.bounceVents[li], bq = sp.metersToWorld(bv.x, 0, bv.z);
+        pP.push({ x: bq.wx, y: bq.wy, r: bv.radiusM * sp.PX_PER_M, power: bv.power || 685, z: 0 });
+      }
+    }
+    rm.plats = pW; rm.ramps = pR; rm.gaps = []; rm.pads = pP; rm.skyAnchors = [];
+    rm.pillars = sc.pillars; rm.visionGrid = sc.grid; rm.visionDoorBounds = true;
+    var appliedKey = "scene3d:" + sc.id;
+    if (!rm.visionMap || rm._visionAppliedId !== appliedKey) {
+      rm.visionMap = { id: appliedKey, roomW: 1920, roomH: 1080, walkBounds: sc.walkBounds, pillars: sc.pillars, plats: pW, ramps: pR, lights: sc.worldLights };
+    }
+    rm._visionAppliedId = appliedKey;
+  }
+
   function restoreRoomOrigGeom(rm) {
     if (!rm) return;
     if (rm._origGeom) {
@@ -144,14 +175,35 @@
     delete rm.visionMap; delete rm.visionGrid; delete rm.visionDoorBounds; delete rm._visionAppliedId; delete rm._visionSanitizedKey;
   }
 
+  function rgbToHex(arr, fallback) {
+    if (!Array.isArray(arr) || arr.length < 3) return fallback;
+    var out = "#";
+    for (var i = 0; i < 3; i += 1) out += ("0" + Math.round(Math.max(0, Math.min(1, arr[i])) * 255).toString(16)).slice(-2);
+    return out;
+  }
+
   root.BlinkClient.attachB2eCampaignVision = function attachB2eCampaignVision(A) {
     var storage = null, saved = "";
     try { storage = root.localStorage || null; if (storage) saved = String(storage.getItem(STORAGE_KEY) || ""); } catch (e) {}
     A.visionLightingPref = (saved === "off") ? "off" : "on";
     A._b2eVisionPending = false;
-    var lastRequestedId = "", trickleStarted = false, trickleIdx = 0, tricklePromise = null, f0SceneCache = {};
+    var lastRequestedId = "", trickleStarted = false, trickleIdx = 0, tricklePromise = null;
+    var f0SceneCache = {}, d3dSceneCache = {}, d3dCacheOrder = [];
 
     function savePref() { try { if (storage) storage.setItem(STORAGE_KEY, A.visionLightingPref); } catch (e) {} }
+
+    function computeDoorState(rm, gs) {
+      var doorsOpen = (A.engine && A.engine.areDoorsOpen) ? Boolean(A.engine.areDoorsOpen(rm)) : Boolean(rm && rm.cleared);
+      var locked = 0;
+      if (gs && gs.rooms && gs.floorSealsBroken < gs.floorSealsRequired && A.content) {
+        var dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+        for (var i = 0; i < dirs.length; i += 1) {
+          var row = gs.rooms[(gs.roomY || 0) + dirs[i][1]], adj = row && row[(gs.roomX || 0) + dirs[i][0]];
+          if (adj && adj.type === A.content.ROOM_BOSS) locked |= 1 << i;
+        }
+      }
+      return { doorsOpen: doorsOpen, lockedMask: locked };
+    }
 
     function preloadRemainingSequentially() {
       if (trickleStarted || !A.abVisionRoom || A.visionLightingPref !== "on") return tricklePromise || Promise.resolve();
@@ -219,66 +271,44 @@
       var rm = (A.engine && typeof A.engine.curRoom === "function") ? A.engine.curRoom() : null;
       var floorNum = (gs && typeof gs.floorNum === "number") ? gs.floorNum : 1;
 
+      // 1. Floor 0 Boston Overworld -> Metric 3D HD-2D
       if (floorNum === 0 && rm && root.B2eSceneSpec && root.B2eScene3d) {
         var arch0 = rm.archetype || "oak_home", sceneKey = arch0 + ":" + rm.doors, sc0 = f0SceneCache[sceneKey];
         if (!sc0) { sc0 = root.B2eSceneSpec.buildFloor0BostonSpec(arch0, rm.doors); f0SceneCache[sceneKey] = sc0; }
         if (sc0) {
           A._b2eVisionPending = false; A._b2eModularRoomActive = null; A._b2eScene3dActive = sc0; A._abVisionRoomMode = "scene-3d";
-          var sp = root.B2eSceneSpec, pW = [];
-          var pR = [], pP = [];
-          var li0;
-          if (Array.isArray(sc0.ledges)) {
-            for (li0 = 0; li0 < sc0.ledges.length; li0 += 1) {
-              var lg0 = sc0.ledges[li0], q0 = sp.metersToWorld(lg0.x0, 0, lg0.z0), q1 = sp.metersToWorld(lg0.x1, 0, lg0.z1);
-              pW.push({ x: q0.wx, y: q0.wy, w: q1.wx - q0.wx, h: q1.wy - q0.wy, z: lg0.y * sp.PX_PER_M });
-            }
+          applyScene3dToRoom(rm, sc0);
+          return true;
+        }
+      }
+
+      // 2. Floor 1+ RNG & Boss Rooms -> Unified Metric 3D Dungeon Cells (B2eDungeon3dBuilder + B2eScene3d)
+      if (floorNum >= 1 && rm && !rm._forceVision2d && root.B2eDungeon3dBuilder && root.B2eSceneSpec && root.B2eScene3d) {
+        rm.x = gs.roomX; rm.y = gs.roomY;
+        var ds = computeDoorState(rm, gs);
+        var dKey = floorNum + ":" + (gs.roomZ || 0) + ":" + (gs.roomX || 0) + ":" + (gs.roomY || 0) + ":" + (rm.type || 1) + ":" + (rm.archetype || "") + ":" + (rm.biome || "") + ":" + (rm.doors || 0) + ":" + (ds.doorsOpen ? 1 : 0) + ":" + ds.lockedMask + ":" + (rm.rewardTaken ? 1 : 0);
+        var scD = d3dSceneCache[dKey];
+        if (!scD) {
+          scD = root.B2eDungeon3dBuilder.buildDungeonRoomSpec(rm, gs, ds);
+          if (scD) {
+            d3dSceneCache[dKey] = scD; d3dCacheOrder.push(dKey);
+            while (d3dCacheOrder.length > 24) delete d3dSceneCache[d3dCacheOrder.shift()];
           }
-          if (Array.isArray(sc0.ramps)) {
-            for (li0 = 0; li0 < sc0.ramps.length; li0 += 1) {
-              var rm0 = sc0.ramps[li0], rq0 = sp.metersToWorld(rm0.x0, 0, rm0.z0), rq1 = sp.metersToWorld(rm0.x1, 0, rm0.z1);
-              pR.push({ x: rq0.wx, y: rq0.wy, w: rq1.wx - rq0.wx, h: rq1.wy - rq0.wy, z0: rm0.y0 * sp.PX_PER_M, z1: rm0.y1 * sp.PX_PER_M, dir: rm0.dir });
-            }
-          }
-          if (Array.isArray(sc0.bounceVents)) {
-            for (li0 = 0; li0 < sc0.bounceVents.length; li0 += 1) {
-              var bv0 = sc0.bounceVents[li0], bq = sp.metersToWorld(bv0.x, 0, bv0.z);
-              pP.push({ x: bq.wx, y: bq.wy, r: bv0.radiusM * sp.PX_PER_M, power: bv0.power || 680, z: 0 });
-            }
-          }
-          rm.plats = pW; rm.ramps = pR; rm.gaps = []; rm.pads = pP; rm.skyAnchors = [];
-          rm.pillars = sc0.pillars; rm.visionGrid = sc0.grid; rm.visionDoorBounds = true;
-          if (!rm.visionMap || rm._visionAppliedId !== "scene3d:" + sc0.id) rm.visionMap = { id: "scene3d:" + sc0.id, roomW: 1920, roomH: 1080, walkBounds: sc0.walkBounds, pillars: sc0.pillars, plats: pW, ramps: pR, lights: sc0.worldLights };
-          rm._visionAppliedId = "scene3d:" + sc0.id;
+        }
+        if (scD) {
+          A._b2eVisionPending = false; A._b2eModularRoomActive = null; A._b2eScene3dActive = scD; A._abVisionRoomMode = "scene-3d";
+          applyScene3dToRoom(rm, scD);
+          sanitizeCampaignEntities(A, rm, gs, "scene3d:" + scD.id);
           return true;
         }
       }
       A._b2eScene3dActive = null;
 
-      if (floorNum === 0 && rm && root.B2eModularRoom && root.B2eModularRoom.isReady("f0-boston")) {
-        rm.x = gs.roomX; rm.y = gs.roomY;
-        var baked0 = root.B2eModularRoom.getOrBakeRoom("f0-boston", rm, gs, { doorsOpen: true });
-        if (baked0) {
-          A._b2eVisionPending = false; A._b2eModularRoomActive = baked0; A._abVisionRoomMode = "vision-hd2d";
-          rm.plats = []; rm.ramps = []; rm.gaps = []; rm.pads = []; rm.skyAnchors = [];
-          rm.pillars = baked0.pillars; rm.visionGrid = baked0.grid; rm.visionDoorBounds = true;
-          if (!rm.visionMap || rm._visionAppliedId !== "modular:" + baked0.key) rm.visionMap = { id: "modular:" + baked0.key, roomW: 1920, roomH: 1080, walkBounds: baked0.walkBounds, pillars: baked0.pillars, plats: [], ramps: [], lights: baked0.lights };
-          rm._visionAppliedId = "modular:" + baked0.key;
-          if (A.abHd2dLighting && typeof A.abHd2dLighting.setEnabled === "function") A.abHd2dLighting.setEnabled(true);
-          return true;
-        }
-      }
-
+      // 3. Fallback Modular Room (only if B2eScene3d unavailable)
       if (floorNum === 1 && rm && rm.type !== 7 && root.B2eModularRoom && root.B2eModularRoom.isReady("f1-courtyard")) {
-        var doorsOpen = (A.engine && A.engine.areDoorsOpen) ? Boolean(A.engine.areDoorsOpen(rm)) : Boolean(rm.cleared);
+        var dsM = computeDoorState(rm, gs);
         rm.x = gs.roomX; rm.y = gs.roomY;
-        var locked = 0;
-        if (gs.floorSealsBroken < gs.floorSealsRequired) {
-          [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(function (delta, i) {
-            var row = gs.rooms[gs.roomY + delta[1]], adjacent = row && row[gs.roomX + delta[0]];
-            if (adjacent && adjacent.type === A.content.ROOM_BOSS) locked |= 1 << i;
-          });
-        }
-        var baked = root.B2eModularRoom.getOrBakeRoom("f1-courtyard", rm, gs, { doorsOpen: doorsOpen, lockedMask: locked });
+        var baked = root.B2eModularRoom.getOrBakeRoom("f1-courtyard", rm, gs, dsM);
         if (baked) {
           A._b2eVisionPending = false; A._b2eModularRoomActive = baked; A._abVisionRoomMode = "vision-hd2d";
           if (!rm._origGeom) rm._origGeom = { plats: rm.plats, ramps: rm.ramps, pillars: rm.pillars, gaps: rm.gaps, pads: rm.pads, skyAnchors: rm.skyAnchors };
@@ -292,6 +322,7 @@
         }
       }
 
+      // 4. Boss Arenas (rm.type === 7) -> Bespoke Painted Vision Boss Rooms
       A._b2eModularRoomActive = null;
       var targetId = pickBestRoomId(floorNum, rm), campaignOpts = { preserveFloor: true, keepCleared: false };
       if (targetId && targetId !== lastRequestedId && typeof A.abVisionRoom.setRoom === "function") {
@@ -318,7 +349,7 @@
       A.visionLightingPref = (val === "off") ? "off" : "on";
       savePref();
       if (A.visionLightingPref === "off") {
-        A._b2eVisionPending = false; A._abVisionRoomMode = "";
+        A._b2eVisionPending = false; A._abVisionRoomMode = ""; A._b2eScene3dActive = null;
         restoreRoomOrigGeom((A.engine && typeof A.engine.curRoom === "function") ? A.engine.curRoom() : null);
       } else if (A.engine && A.engine.state) { ensureFloor1First(); sync(A.engine.state); }
       if (A.syncPauseVisionLabel) A.syncPauseVisionLabel();
@@ -333,11 +364,23 @@
       var compiled3d = A._b2eScene3dActive, specApi = root.B2eSceneSpec, scene3d = root.B2eScene3d;
       if (!compiled3d || !specApi || !scene3d) return false;
       var g = rc.g, L = rc.L, W = rc.W, H = rc.H, wy0 = rc.wy0, vh = rc.vh;
-      var HEROES = (A.content && A.content.HEROES) || [], CRATE_GOLD = (A.content && A.content.CRATE_GOLD) || 0;
       var curRm3d = A.engine && A.engine.curRoom ? A.engine.curRoom() : null;
 
-      var getF0Img = function (key) {
-        var found = (root.B2eModularRoom && root.B2eModularRoom.getKitImage && root.B2eModularRoom.getKitImage("f0-boston", key)) || A.sprites.get(key) || null;
+      // Immediately refresh 3D dungeon door bars/lights when room clears mid-combat
+      if (curRm3d && g.floorNum >= 1 && !curRm3d._forceVision2d) {
+        var dsLive = computeDoorState(curRm3d, g);
+        if (compiled3d._doorsOpen !== dsLive.doorsOpen || compiled3d._lockedMask !== dsLive.lockedMask) {
+          sync(g);
+          compiled3d = A._b2eScene3dActive;
+          if (!compiled3d) return false;
+        }
+      }
+
+      var primaryKit = (g.floorNum >= 1) ? "f1-courtyard" : "f0-boston";
+      var secondaryKit = (g.floorNum >= 1) ? "f0-boston" : "f1-courtyard";
+      var getImg = function (key) {
+        var mr = root.B2eModularRoom;
+        var found = (mr && mr.getKitImage && (mr.getKitImage(primaryKit, key) || mr.getKitImage(secondaryKit, key))) || (A.sprites && A.sprites.get ? A.sprites.get(key) : null) || null;
         if (found) return found;
         if (key === "prop-salvage-crate" && typeof document !== "undefined") {
           if (!A._fallbackCrateCv) {
@@ -346,7 +389,6 @@
             fx.fillStyle = "#451a03"; fx.fillRect(8, 12, 80, 66); fx.fillStyle = "#b45309"; fx.fillRect(12, 16, 72, 58);
             fx.fillStyle = "#f59e0b"; fx.fillRect(12, 16, 72, 16); fx.fillStyle = "#fde047";
             fx.fillRect(10, 12, 76, 6); fx.fillRect(10, 72, 76, 6); fx.fillRect(10, 12, 6, 66); fx.fillRect(80, 12, 6, 66);
-            fx.fillRect(42, 32, 12, 18); fx.fillStyle = "#fef9c3"; fx.fillRect(45, 36, 6, 8);
             A._fallbackCrateCv = fc;
           }
           return A._fallbackCrateCv;
@@ -359,118 +401,13 @@
       var frameDt = Math.max(0.001, Math.min(0.05, (elapsed > 0 && elapsed < 1000) ? elapsed / 1000 : 0.016));
 
       var dynStandees = [];
-      var hm = specApi.worldToMeters(rc.renderPx, rc.renderPy, rc.renderPz);
-      var hGy = compiled3d.groundYAt(hm.x, hm.z);
-      var airH = Math.max(0, (rc.renderPz || 0) - (g.groundZ || 0)), pvz = g.pvz || 0;
-      var isAirborne = Boolean(g.gliding || airH > 4);
-      if (!A._s3dLandRings) A._s3dLandRings = [];
-      if (!A._s3dWasAirborne && isAirborne) A._s3dLandRings.push({ x: rc.renderPx, y: rc.renderPy, r: 10, maxR: 42, life: 0.22, maxLife: 0.22, color: "#e2e8f0" });
-      else if (A._s3dWasAirborne && !isAirborne) { A._s3dLandSquashT = 0.17; A._s3dLandRings.push({ x: rc.renderPx, y: rc.renderPy, r: 12, maxR: 58, life: 0.28, maxLife: 0.28, color: "#fde68a" }); }
-      A._s3dWasAirborne = isAirborne;
-      if ((A._s3dLandSquashT || 0) > 0) A._s3dLandSquashT = Math.max(0, A._s3dLandSquashT - frameDt);
-
-      // Row 136: Parabolic jump lift (<= 1.02m) + dynamic squash-and-stretch + lean + dedicated jump/glide cel clip
-      var uAir = Math.max(0, Math.min(1, airH / 128));
-      var heroJumpY = isAirborne ? Math.min(1.02, (1 - (1 - uAir) * (1 - uAir)) * 1.02) : 0;
-      var jScaleX = 1.0, jScaleY = 1.0, jLean = 0;
-      if (isAirborne) {
-        if (pvz > 80) { jScaleY = 1.15; jScaleX = 0.88; jLean = 0.08; }
-        else if (pvz < -80) { jScaleY = 1.10; jScaleX = 0.91; jLean = -0.05; }
-        else { jScaleY = 0.96; jScaleX = 1.05; jLean = 0.03; }
-      } else if ((A._s3dLandSquashT || 0) > 0) {
-        var lp = Math.sin((A._s3dLandSquashT / 0.17) * Math.PI);
-        jScaleY = 1.0 - 0.22 * lp; jScaleX = 1.0 + 0.18 * lp;
+      if (!A.b2eScene3dCombat && root.BlinkClient && typeof root.BlinkClient.attachB2eScene3dCombat === "function") {
+        root.BlinkClient.attachB2eScene3dCombat(A);
       }
-
-      var hImg = null, hTag = ":spr", hDirty = false;
-      var hMap = { "hero-glass-phantom": "hero-marcy", "hero-bonk-knight": "hero-arthur", "hero-auto-striker": "hero-lexi", "hero-data-breaker": "hero-miller" };
-      var hCelId = (HEROES[g.heroIdx] && hMap[HEROES[g.heroIdx].spriteKey]) || "hero-marcy";
-      if (!A.celPlayer && root.PocketCelPlayer && root.PocketCelPlayer.createCelPlayer) A.celPlayer = root.PocketCelPlayer.createCelPlayer({ baseUrl: "./assets/cel-sheets" });
-      if (A.celPlayer) {
-        if (A.celPlayer.requestSheet) A.celPlayer.requestSheet(hCelId);
-        if (A.celPlayer.isSheetReady && A.celPlayer.isSheetReady(hCelId)) {
-          var hs = A.celPlayer.getSheet(hCelId), hSpd = Math.hypot(g.pvx || 0, g.pvy || 0), hClip = "idle", hTime = g.time;
-          if (g.slashT > 0) hClip = hs.meta.clips.slash ? "slash" : "attack";
-          else if (g.blinkFlashT > 0 || g.blinkAiming) hClip = "blink";
-          else if (g.gliding && hs.meta.clips.glide) hClip = "glide";
-          else if (isAirborne && hs.meta.clips.jump) {
-            hClip = "jump";
-            var jObj = hs.meta.clips.jump, jLen = (jObj.frames && jObj.frames.length) || 1, jFps = jObj.fps || 10;
-            var jIdx = jLen <= 1 ? 0 : (pvz > 180 ? 0 : (pvz > 0 ? Math.min(jLen - 1, 1) : (pvz > -160 ? Math.min(jLen - 1, 2) : jLen - 1)));
-            hTime = jIdx / Math.max(1, jFps) + 0.001;
-          } else if (hSpd > 22) hClip = (hSpd > 210 || !hs.meta.clips.walk) ? "run" : "walk";
-          var hSamp = A.celPlayer.sampleCelClip(hs.meta, hs.meta.clips[hClip] ? hClip : "idle", hTime, { speedScale: 1 });
-          var gearSig = (A.resolveHeroGearAppearance && g.equipped) ? A.resolveHeroGearAppearance(g.heroIdx, g.equipped).sig : "";
-          var hKey = hCelId + ":" + hClip + ":" + hSamp.frame + ":" + Math.round(jLean * 20) + ":" + gearSig;
-          if (!A._s3dHeroCv) { A._s3dHeroCv = document.createElement("canvas"); A._s3dHeroCv.width = 240; A._s3dHeroCv.height = 256; A._s3dHeroUploaded = false; }
-          var hcv = A._s3dHeroCv;
-          hDirty = A._s3dHeroKey !== hKey || !A._s3dHeroUploaded;
-          if (hDirty) {
-            var hcx = hcv.getContext("2d");
-            hcx.save();
-            hcx.globalAlpha = 1;
-            hcx.globalCompositeOperation = "source-over";
-            hcx.clearRect(0, 0, hcv.width, hcv.height);
-            hcx.translate(120, 248);
-            if (jLean) hcx.rotate(jLean);
-            var drew = A.celPlayer.drawCelFrame(hcx, hs, hSamp.frame, 0, 0, 232, { facing: 1, alpha: 1, normalizeHeight: true, clipName: hClip });
-            if (drew && typeof A.drawHeroGearOverlay === "function") {
-              try {
-                hcx.globalAlpha = 1;
-                hcx.globalCompositeOperation = "source-over";
-                A.drawHeroGearOverlay(hcx, 0, -116, 190, 232, 1, g, g.walkPhase || g.time);
-              } catch (_ge) {}
-            }
-            hcx.restore();
-            if (drew) { A._s3dHeroKey = hKey; A._s3dHeroUploaded = false; }
-            else { A._s3dHeroKey = ""; A._s3dHeroUploaded = false; }
-          }
-          if (A._s3dHeroKey === hKey) { hImg = hcv; hTag = ":cel"; }
-        }
-      }
-      if (!hImg) hImg = A.sprites.get((HEROES[g.heroIdx] && HEROES[g.heroIdx].spriteKey) || "hero-glass-phantom") || A.sprites.get("hero-glass-phantom");
-      var baseHeroH = specApi.MARCY_HEIGHT_M * 1.12;
-      var baseHeroW = baseHeroH * (hImg && (hImg.naturalWidth || hImg.width) && (hImg.naturalHeight || hImg.height) ? ((hImg.naturalWidth || hImg.width) / Math.max(1, hImg.naturalHeight || hImg.height)) : 0.90);
-      var heroNeedsUpload = hTag === ":cel" && (hDirty || !A._s3dHeroUploaded);
-      dynStandees.push({
-        id: "hero-player", key: "dyn-hero", cacheTag: hTag, dynamic: heroNeedsUpload,
-        image: hImg, kind: "hero", label: "Marcy 1.65m",
-        x: hm.x, y: hGy + heroJumpY, z: hm.z, groundY: hGy,
-        height_m: baseHeroH * jScaleY, width_m: baseHeroW * jScaleX, shadowW: Math.min(1.42, baseHeroW * 0.85),
-        fixedWidth: true, aspect: 0.90, flipX: g.pFacing < 0, flash: g.pFlash > 0 ? 0.65 : 0,
-      });
-
-      var crates = g.crates || [];
-      for (var ci = 0; ci < crates.length; ci += 1) {
-        var cr = crates[ci]; if (!cr) continue;
-        var cm = specApi.worldToMeters(cr.x, cr.y, 0), cGy = compiled3d.groundYAt(cm.x, cm.z), isGold = cr.kind === CRATE_GOLD;
-        dynStandees.push({ id: "crate-" + ci, key: isGold ? "prop-salvage-crate" : "prop-fuel-drum", kind: "prop", label: isGold ? "Crate 0.85m" : "Drum 0.95m", x: cm.x, y: cGy, z: cm.z, groundY: cGy, height_m: isGold ? 0.85 : 0.95, width_m: isGold ? 0.95 : 0.68, flash: cr.hitFlash > 0 ? 0.75 : 0 });
-      }
-      if (curRm3d && curRm3d.isPrologue && curRm3d.bostonCache && !curRm3d.bostonCache.claimed) {
-        var bcm = specApi.worldToMeters(curRm3d.bostonCache.x, curRm3d.bostonCache.y, 0), bcGy = compiled3d.groundYAt(bcm.x, bcm.z);
-        var pulse = 1.05 + 0.25 * Math.sin((g.time || 0) * 4.2);
-        dynStandees.push({ id: "boston-cache", key: "prop-salvage-crate", kind: "prop", label: curRm3d.bostonCache.label || "Salvage Cache", x: bcm.x, y: bcGy, z: bcm.z, groundY: bcGy, height_m: 1.02, width_m: 1.12, tint: [1.25 * pulse, 1.05 * pulse, 0.45], flash: 0.18 });
-      }
-      if (typeof A.pushOverworldItemStandees === "function") A.pushOverworldItemStandees(g, curRm3d, compiled3d, specApi, dynStandees);
-
-      var enemies = g.enemies || [];
-      for (var ei = 0; ei < enemies.length; ei += 1) {
-        var en = enemies[ei]; if (!en || en.hp <= 0) continue;
-        var em = specApi.worldToMeters(en.x, en.y, en.z || 0), eGy = compiled3d.groundYAt(em.x, em.z), eImg = null, eDirty = false;
-        if (A.celPlayer && A.celPlayer.isSheetReady && A.celPlayer.isSheetReady("enemy-swarmer")) {
-          var es = A.celPlayer.getSheet("enemy-swarmer"), eSamp = A.celPlayer.sampleCelClip(es.meta, "idle", g.time + ei * 0.2, { speedScale: 1 });
-          var eKey = "enemy-swarmer:" + eSamp.frame;
-          if (!A._s3dFoeCv) { A._s3dFoeCv = document.createElement("canvas"); A._s3dFoeCv.width = 200; A._s3dFoeCv.height = 200; }
-          var ecv = A._s3dFoeCv; eDirty = A._s3dFoeKey !== eKey;
-          if (eDirty) {
-            var ecx = ecv.getContext("2d"); ecx.clearRect(0, 0, ecv.width, ecv.height);
-            if (A.celPlayer.drawCelFrame(ecx, es, eSamp.frame, 100, 194, 174, { facing: 1, normalizeHeight: true })) A._s3dFoeKey = eKey;
-          }
-          if (A._s3dFoeKey === eKey) eImg = ecv;
-        }
-        if (!eImg) eImg = A.sprites.get("enemy-swarmer");
-        dynStandees.push({ id: "foe-" + ei, key: "dyn-swarmer-" + ei, dynamic: Boolean(eDirty), image: eImg, kind: "enemy", label: "Sweeper 1.15m", x: em.x, y: eGy + Math.min(1.02, Math.max(0, em.y) * 0.42), z: em.z, groundY: eGy, height_m: specApi.SWEEPER_HEIGHT_M, width_m: 1.15, flipX: (en.vx || 0) < -5, flash: en.hitFlash > 0 ? 0.8 : 0 });
-      }
+      var standeeCtx = { g: g, rc: rc, curRm: curRm3d, compiled3d: compiled3d, specApi: specApi, dynStandees: dynStandees, getImg: getImg, frameDt: frameDt, heroTag: "", heroImg: null };
+      var bossRef3d = (A.b2eScene3dCombat && typeof A.b2eScene3dCombat.collectDynamicStandees === "function")
+        ? A.b2eScene3dCombat.collectDynamicStandees(standeeCtx)
+        : null;
 
       var quality = A._sceneQuality || 1;
       if (elapsed > 48 && elapsed < 1500) quality = Math.max(0.75, quality - 0.125);
@@ -478,12 +415,16 @@
       if (A._fastSceneFrames >= 90) { quality = Math.min(1, quality + 0.125); A._fastSceneFrames = 0; }
       A._sceneQuality = quality;
       var effDpr = (W < 600) ? Math.max(1.5, Math.min(A.dpr || 1, 2)) : Math.min(A.dpr || 1, 1.5);
+      var th3d = compiled3d.theme || {};
       var gradSky = ctx2d.createLinearGradient(0, wy0, 0, wy0 + vh);
-      gradSky.addColorStop(0, "#0b1120"); gradSky.addColorStop(0.55, "#1e2a45"); gradSky.addColorStop(1, "#5c3b2e");
+      gradSky.addColorStop(0, rgbToHex(th3d.skyTop, "#0b1120"));
+      gradSky.addColorStop(0.55, rgbToHex(th3d.fogColor, "#1e2a45"));
+      gradSky.addColorStop(1, rgbToHex(th3d.skyHorizon, "#5c3b2e"));
       ctx2d.save(); ctx2d.fillStyle = gradSky; ctx2d.fillRect(0, wy0, W, vh); ctx2d.restore();
-      var ok = scene3d.renderFrame(ctx2d, compiled3d, { W: W, H: H, wy0: wy0, vh: vh, dpr: effDpr * Math.max(0.85, quality), focusWx: rc.renderPx, focusWy: rc.renderPy, timeSec: g.time, transparentSky: true, getImage: getF0Img, dynamicStandees: dynStandees });
+
+      var ok = scene3d.renderFrame(ctx2d, compiled3d, { W: W, H: H, wy0: wy0, vh: vh, dpr: effDpr * Math.max(0.85, quality), focusWx: rc.renderPx, focusWy: rc.renderPy, timeSec: g.time, transparentSky: true, getImage: getImg, dynamicStandees: dynStandees });
       if (!ok) return false;
-      if (hTag === ":cel" && hImg === A._s3dHeroCv) A._s3dHeroUploaded = true;
+      if (standeeCtx.heroTag === ":cel" && standeeCtx.heroImg === A._s3dHeroCv) A._s3dHeroUploaded = true;
 
       var lv = scene3d.getLastView();
       rc.WX = function (vx) { return scene3d.projectWorld(vx, rc.renderPy, 0).sx + shx; };
@@ -491,61 +432,11 @@
       rc.P3 = function (vx, vy, vz) { var p = scene3d.projectWorld(vx, vy, vz); return [p.sx + shx, p.sy + shy]; };
       var ph = scene3d.projectWorld(rc.renderPx, rc.renderPy, rc.renderPz);
       rc.pex = ph.sx; rc.pey = ph.sy; rc.sc = Math.max(0.55, Math.min(1.45, lv.pxPerM / 52));
+      rc.bossRef = bossRef3d || null;
       A.lastWorldProj = { worldScale: lv.pxPerM / 52, rCamX: 0, rCamY: 0, wy0: wy0, vh: vh, effViewW: lv.effWidthM * 52, effViewH: vh, effWidthM: lv.effWidthM, camLiftPx: 0, isPortraitFramed: Boolean(L.isPortraitPhone), mode: "scene-3d" };
 
-      for (var lri = A._s3dLandRings.length - 1; lri >= 0; lri -= 1) {
-        var lr = A._s3dLandRings[lri]; lr.life -= frameDt;
-        if (lr.life <= 0) { A._s3dLandRings.splice(lri, 1); continue; }
-        var lFrac = 1 - lr.life / lr.maxLife, lPos = rc.P3(lr.x, lr.y, 2), lRad = (lr.r + (lr.maxR - lr.r) * lFrac) * rc.sc;
-        ctx2d.save(); ctx2d.strokeStyle = lr.color; ctx2d.globalAlpha = (1 - lFrac) * 0.72; ctx2d.lineWidth = Math.max(1.5, 2.8 * (1 - lFrac * 0.5) * rc.sc);
-        ctx2d.beginPath(); ctx2d.ellipse(lPos[0], lPos[1], lRad, lRad * 0.36, 0, 0, Math.PI * 2); ctx2d.stroke(); ctx2d.restore();
-      }
-      var rings3d = g.rings || [], parts3d = g.parts || [];
-      for (var r3i = 0; r3i < rings3d.length; r3i += 1) {
-        var rg3 = rings3d[r3i]; if (!rg3) continue;
-        var rp3 = rc.P3(rg3.x, rg3.y, rg3.z || 2);
-        ctx2d.save(); ctx2d.strokeStyle = rg3.color || "#fde047"; ctx2d.globalAlpha = Math.max(0, Math.min(0.85, (rg3.life || 0) / Math.max(0.05, rg3.maxLife || 0.3))); ctx2d.lineWidth = Math.max(1.5, 3 * rc.sc);
-        ctx2d.beginPath(); ctx2d.ellipse(rp3[0], rp3[1], (rg3.r || 24) * rc.sc, (rg3.r || 24) * 0.38 * rc.sc, 0, 0, Math.PI * 2); ctx2d.stroke(); ctx2d.restore();
-      }
-      if (parts3d.length > 0) {
-        ctx2d.save();
-        for (var pt3 = 0; pt3 < parts3d.length; pt3 += 1) {
-          var pt = parts3d[pt3]; if (!pt || pt.life <= 0) continue;
-          var pp3 = rc.P3(pt.x, pt.y, pt.z || 8);
-          ctx2d.globalAlpha = Math.max(0, Math.min(0.95, pt.life / Math.max(0.08, pt.maxLife || 0.3)));
-          ctx2d.fillStyle = pt.color || "#fde68a"; ctx2d.beginPath(); ctx2d.arc(pp3[0], pp3[1], Math.max(1.8, (pt.size || 3.5) * rc.sc), 0, Math.PI * 2); ctx2d.fill();
-        }
-        ctx2d.restore();
-      }
-      if (typeof A.drawOverworldItemOverlays === "function") A.drawOverworldItemOverlays(ctx2d, rc, g, curRm3d);
-      if (A.decalBuffer && A.decalBuffer.renderRoomDecals) {
-        var rKey3d = g.floorNum + ":" + (g.roomZ || 0) + ":" + g.roomX + ":" + g.roomY;
-        A.decalBuffer.renderRoomDecals(ctx2d, rKey3d, function (wx, wy) { return rc.P3(wx, wy, 1); }, rc.sc, Date.now());
-      }
-      if (A.postProcess && A.postProcess.applyFrame && !A._postDisabled) {
-        A.postProcess.setBiome("boston-twilight");
-        A.postProcess.applyFrame(ctx2d, W, vh, {
-          wy0: wy0, vh: vh, useWebGL: false,
-          lights: [{ nx: Math.max(0.05, Math.min(0.95, ph.sx / Math.max(1, W))), ny: Math.max(0.05, Math.min(0.95, (ph.sy - wy0) / Math.max(1, vh))), radius: 0.38, intensity: 0.85, color: "#fde68a" }]
-        });
-      }
-      for (var si = 0; si < (g.shocks || []).length; si += 1) { var sw = g.shocks[si], ps = rc.P3(sw.x, sw.y, 0); A.drawRingOn(ctx2d, ps[0], ps[1], sw.r * rc.sc, sw.color, 0.9, 10 * rc.sc); }
-      if (curRm3d && curRm3d.isPrologue && curRm3d.bostonEvent && !curRm3d.bostonEvent.done) {
-        var bev = curRm3d.bostonEvent, bp = rc.P3(bev.x, bev.y, 0), bm = rc.P3(bev.x, bev.y, 72 + 7 * Math.sin((g.time || 0) * 3.4));
-        var evCol = bev.color || "#38bdf8", evPulse = 0.65 + 0.35 * Math.sin((g.time || 0) * 4.0), er = (24 + 5 * evPulse) * rc.sc, dm = 13 * rc.sc;
-        ctx2d.save();
-        ctx2d.strokeStyle = evCol; ctx2d.lineWidth = Math.max(1.8, 2.6 * rc.sc); ctx2d.globalAlpha = 0.55 + 0.35 * evPulse;
-        ctx2d.beginPath(); ctx2d.ellipse(bp[0], bp[1], er, er * 0.42, 0, 0, Math.PI * 2); ctx2d.stroke();
-        ctx2d.globalAlpha = 0.22 + 0.16 * evPulse; ctx2d.fillStyle = evCol;
-        ctx2d.beginPath(); ctx2d.ellipse(bp[0], bp[1], er * 0.62, er * 0.26, 0, 0, Math.PI * 2); ctx2d.fill();
-        var spireG = ctx2d.createLinearGradient(bp[0], bp[1], bm[0], bm[1]); spireG.addColorStop(0, evCol); spireG.addColorStop(1, "rgba(255,255,255,0)");
-        ctx2d.globalAlpha = 0.32; ctx2d.strokeStyle = spireG; ctx2d.lineWidth = Math.max(2, 4 * rc.sc);
-        ctx2d.beginPath(); ctx2d.moveTo(bp[0], bp[1]); ctx2d.lineTo(bm[0], bm[1]); ctx2d.stroke();
-        ctx2d.globalAlpha = 0.94; ctx2d.fillStyle = "rgba(10,16,28,0.88)"; ctx2d.strokeStyle = evCol; ctx2d.lineWidth = Math.max(1.5, 2.1 * rc.sc);
-        ctx2d.beginPath(); ctx2d.moveTo(bm[0], bm[1] - dm); ctx2d.lineTo(bm[0] + dm, bm[1]); ctx2d.lineTo(bm[0], bm[1] + dm); ctx2d.lineTo(bm[0] - dm, bm[1]); ctx2d.closePath(); ctx2d.fill(); ctx2d.stroke();
-        ctx2d.fillStyle = "#f8fafc"; ctx2d.font = "800 " + Math.max(10, Math.round(12 * rc.sc)) + "px ui-sans-serif, system-ui, sans-serif";
-        ctx2d.textAlign = "center"; ctx2d.textBaseline = "middle"; ctx2d.fillText(bev.icon || "!", bm[0], bm[1] + 0.5);
-        ctx2d.restore();
+      if (A.b2eScene3dCombat && typeof A.b2eScene3dCombat.drawCombatOverlays === "function") {
+        A.b2eScene3dCombat.drawCombatOverlays(ctx2d, rc, g, curRm3d, frameDt);
       }
       return true;
     };
@@ -554,7 +445,7 @@
       FLOOR_ROOM_MAP: FLOOR_ROOM_MAP, getRoomForFloor: getRoomForFloor, sync: sync,
       ensurePreloaded: preloadRemainingSequentially, setPref: setPref, cyclePref: A.cycleVisionLightingPref,
       getStatus: function () {
-        return { pref: A.visionLightingPref, active: A._abVisionRoomMode === "vision-hd2d", pending: Boolean(A._b2eVisionPending), roomId: (A.abVisionRoom && A.abVisionRoom.getActiveRoomId) ? A.abVisionRoom.getActiveRoomId() : "", floorMap: Object.assign({}, FLOOR_ROOM_MAP) };
+        return { pref: A.visionLightingPref, active: A._abVisionRoomMode === "vision-hd2d" || A._abVisionRoomMode === "scene-3d", mode: A._abVisionRoomMode || "", pending: Boolean(A._b2eVisionPending), roomId: (A.abVisionRoom && A.abVisionRoom.getActiveRoomId) ? A.abVisionRoom.getActiveRoomId() : "", floorMap: Object.assign({}, FLOOR_ROOM_MAP) };
       },
     };
     if (A.visionLightingPref === "on" && A.abVisionRoom) ensureFloor1First();

@@ -210,8 +210,8 @@
         if (fromPeerId !== elected || session.isHost()) return;
       }
       if (type === netMod.MSG.ROOM_SYNC) {
-        if (!(A.abTestCell && A.abTestCell.active)) return;
-        if (payload.visionRoomId && A.abVisionRoom && A.abVisionRoom.getActiveRoomId() !== payload.visionRoomId) A.abVisionRoom.setRoom(payload.visionRoomId, true);
+        if (Array.isArray(payload.crates) && combatSync && combatSync.applySyncedCrates) combatSync.applySyncedCrates(payload.crates, A);
+        if (A.abTestCell && A.abTestCell.active && payload.visionRoomId && A.abVisionRoom && A.abVisionRoom.getActiveRoomId() !== payload.visionRoomId) A.abVisionRoom.setRoom(payload.visionRoomId, true);
         return;
       }
       if (combatSync && type === (netMod.MSG.RUN_SYNC || "run_sync") && session && !session.isHost()) {
@@ -328,11 +328,11 @@
       syncButton(); renderDrawer();
     }
     function broadcastRoomSync(data) {
-      if (session && session.isHost && session.isHost() && A.b2eWorldStore && A.b2eWorldStore.saveAutoCheckpoint) {
-        A.b2eWorldStore.saveAutoCheckpoint("coop-room-sync");
-      }
+      if (session && session.isHost && session.isHost() && A.b2eWorldStore && A.b2eWorldStore.saveAutoCheckpoint) A.b2eWorldStore.saveAutoCheckpoint("coop-room-sync");
       if (session && session.isHost && session.isHost() && combatSync) combatSync.broadcastRunSync(session, netMod, A);
-      return (!session || !session.isActive() || !netMod) ? 0 : session.broadcast(netMod.MSG.ROOM_SYNC, data || {}, false);
+      var out = Object.assign({}, data || {});
+      if (combatSync && combatSync.serializeCrates && A.engine && A.engine.state && !out.crates) out.crates = combatSync.serializeCrates(A.engine.state.crates);
+      return (!session || !session.isActive() || !netMod) ? 0 : session.broadcast(netMod.MSG.ROOM_SYNC, out, false);
     }
     function reportLocalHit(hitData) {
       if (!combatSync || !session || !session.isActive() || session.isHost()) return 0;
@@ -447,9 +447,9 @@
       ctx.save();
       remoteStates.forEach(function (rp) {
         var playerNum = (hostPeerId && rp.peerId === hostPeerId) ? 1 : guestIdx++;
-        var pos = rc.P3(rp.x, rp.y, rp.z || 0);
+        var pos = rc.P3(rp.x, rp.y, rp.z || 0), headPos = rc.isScene3dActive ? rc.P3(rp.x, rp.y, (rp.z || 0) + 96) : null;
         var depthSc = (vMap && A.abSpriteLighting && A.abSpriteLighting.computeDepthScale) ? A.abSpriteLighting.computeDepthScale(rp.y, vMap) : 1.0;
-        var drawH = 92 * sc * depthSc;
+        var drawH = headPos ? Math.max(44 * sc, pos[1] - headPos[1]) : (92 * sc * depthSc);
         var offLeft = pos[0] < -16, offRight = pos[0] > W + 16, offTop = pos[1] < 16, offBot = (pos[1] - drawH) > H - 10;
         ctx.font = "800 " + Math.max(10, Math.round(11 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -637,6 +637,7 @@
       getSynergy: function () { return synergy; },
       getStatus: function () { return Object.assign({}, lastStatus); },
       getPeerList: function () { return peerList.slice(); },
+      getRemoteStates: function () { var out = []; remoteStates.forEach(function (v) { out.push(v); }); return out; },
       getPeerCount: function () { return remoteStates.size; },
     };
   };

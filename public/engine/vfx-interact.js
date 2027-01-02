@@ -28,17 +28,21 @@
       if (g.texts.length >= 44) g.texts.shift();
       let ty = y;
       const tz = z || 0;
+      const rmNow = ctx.curRoom ? ctx.curRoom() : null;
+      if (rmNow && rmNow.portal && rmNow.portal.active && Math.abs(x - rmNow.portal.x) < 230 && (ty - tz) > rmNow.portal.y - 215 && (ty - tz) < rmNow.portal.y + 45) {
+        ty = Math.min(ty, rmNow.portal.y - 220 + tz);
+      }
       for (let pass = 0; pass < 5; pass += 1) {
         let hit = false;
         for (let i = 0; i < g.texts.length; i += 1) {
           const ot = g.texts[i];
-          if (ot && ot.life > 0.15 && Math.abs(ot.x - x) < 126 && Math.abs((ot.y - ot.z) - (ty - tz)) < 24) {
+          if (ot && ot.life > 0.15 && Math.abs(ot.x - x) < 126 && Math.abs((ot.y - ot.z) - (ty - tz)) < 26) {
             hit = true;
             break;
           }
         }
         if (!hit) break;
-        ty -= 26;
+        ty -= 28;
       }
       g.texts.push({ x, y: ty, z: tz, vy: -48, life: 0.9, text: String(text), color: color || "#f8fafc" });
     }
@@ -74,7 +78,8 @@
 
     function syncBlinkCaps() {
       const bl = g.blinkLvl || 1;
-      const baseCharges = bl >= 9 ? 5 : (bl >= 6 ? 4 : (bl >= 3 ? 3 : 2));
+      const hasExec = ctx.hasMechanic("blinkExec") || ctx.hasMechanic("blinkExecute");
+      const baseCharges = !hasExec ? 1 : (bl >= 9 ? 5 : (bl >= 6 ? 4 : (bl >= 3 ? 3 : 2)));
       g.blinkMaxCharges = baseCharges + (g.techs[2] ? 1 : 0) + (ctx.hasRoomCard(6) ? 1 : 0) + (ctx.hasMechanic("apexCharge") ? 1 : 0) + (g.bonusBlinkCharges || 0);
       if (g.blinkCharges > g.blinkMaxCharges) g.blinkCharges = g.blinkMaxCharges;
     }

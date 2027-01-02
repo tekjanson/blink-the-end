@@ -151,16 +151,35 @@
 
         if (!pal.locked && !pal.bossSealed) {
           // 2. Unmistakable warm atmospheric floor light-spill hugging the threshold (zero arrows/boxes!)
-          const spillLen = (horiz ? 68 : 74) * sc;
-          const spread = 22 * sc;
-          drawTrapezoidFloorSpill(ctx, d, dx, dy, dw, dh, spillLen, spread, pal.spillRgb, 0.24 + pulse * 0.06);
+          const isSouth = d === 2;
+          const spillLen = (isSouth ? 96 : (horiz ? 68 : 74)) * sc;
+          const spread = (isSouth ? 34 : 22) * sc;
+          const spillRgbUse = isSouth ? "234,188,108" : pal.spillRgb;
+          drawTrapezoidFloorSpill(ctx, d, dx, dy, dw, dh, spillLen, spread, spillRgbUse, (isSouth ? 0.34 : 0.24) + pulse * (isSouth ? 0.08 : 0.06));
 
-          // Worn stone threshold sill flush with the wall seam
-          ctx.fillStyle = "rgba(226,210,180,0.26)";
-          if (d === 0) ctx.fillRect(dx + 2, dy + dh - 3.5 * sc, dw - 4, 3.5 * sc);
-          else if (d === 2) ctx.fillRect(dx + 2, dy, dw - 4, 3.5 * sc);
-          else if (d === 1) ctx.fillRect(dx, dy + 2, 3.5 * sc, dh - 4);
-          else ctx.fillRect(dx + dw - 3.5 * sc, dy + 2, 3.5 * sc, dh - 4);
+          if (isSouth) {
+            // Row 148: Warm golden-brass threshold floor glow & carved stone sill on South open doorways (zero arrows!)
+            const cxS = dx + dw * 0.5;
+            const sgS = ctx.createRadialGradient(cxS, dy - 2 * sc, 4 * sc, cxS, dy - 8 * sc, dw * 0.68);
+            sgS.addColorStop(0, "rgba(240,196,108," + (0.38 + pulse * 0.10).toFixed(3) + ")");
+            sgS.addColorStop(0.55, "rgba(212,166,90," + (0.16 + pulse * 0.05).toFixed(3) + ")");
+            sgS.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = sgS;
+            ctx.beginPath();
+            ctx.ellipse(cxS, dy - 6 * sc, dw * 0.66, 36 * sc, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Burnished brass threshold bar + recessed stone step bevel
+            ctx.fillStyle = "#b88940";
+            ctx.fillRect(dx - 2, dy - 3.5 * sc, dw + 4, 4.5 * sc);
+            ctx.fillStyle = "rgba(246,238,219,0.52)";
+            ctx.fillRect(dx + 4, dy - 3 * sc, dw - 8, 1.5 * sc);
+          } else {
+            // Worn stone threshold sill flush with the wall seam
+            ctx.fillStyle = "rgba(226,210,180,0.26)";
+            if (d === 0) ctx.fillRect(dx + 2, dy + dh - 3.5 * sc, dw - 4, 3.5 * sc);
+            else if (d === 1) ctx.fillRect(dx, dy + 2, 3.5 * sc, dh - 4);
+            else ctx.fillRect(dx + dw - 3.5 * sc, dy + 2, 3.5 * sc, dh - 4);
+          }
         } else {
           // 3. Solid riveted iron grate bars ONLY when doorway is locked in combat or boss-sealed
           ctx.globalAlpha = 0.22 + pulse * 0.08;
@@ -196,15 +215,22 @@
         ctx.strokeStyle = pal.frameMain;
         ctx.lineWidth = Math.max(1.2, 1.8 * sc);
         if (horiz) {
-          ctx.fillRect(dx - jambT, dy - 1, jambT, dh + 2);
-          ctx.strokeRect(dx - jambT, dy - 1, jambT, dh + 2);
-          ctx.fillRect(dx + dw, dy - 1, jambT, dh + 2);
-          ctx.strokeRect(dx + dw, dy - 1, jambT, dh + 2);
+          const isSouthJamb = d === 2 && !pal.locked && !pal.bossSealed;
+          const pierW = isSouthJamb ? jambT * 1.25 : jambT;
+          ctx.fillRect(dx - pierW, dy - 1, pierW, dh + 2);
+          ctx.strokeRect(dx - pierW, dy - 1, pierW, dh + 2);
+          ctx.fillRect(dx + dw, dy - 1, pierW, dh + 2);
+          ctx.strokeRect(dx + dw, dy - 1, pierW, dh + 2);
+          if (isSouthJamb) {
+            ctx.fillStyle = "rgba(212,166,90,0.52)";
+            ctx.fillRect(dx - pierW + 1, dy - 3 * sc, pierW - 2, 3 * sc);
+            ctx.fillRect(dx + dw + 1, dy - 3 * sc, pierW - 2, 3 * sc);
+          }
           ctx.fillStyle = pal.frameMain;
-          ctx.fillRect(dx - jambT - 1, d === 0 ? dy : dy + dh - 4 * sc, dw + jambT * 2 + 2, 4 * sc);
-          const lY = d === 0 ? (dy + dh - 7 * sc) : (dy + 7 * sc);
-          drawWallSconce(ctx, dx - jambT * 0.5, lY, pal.accent, Math.max(2.6, 4.0 * sc), pulse);
-          drawWallSconce(ctx, dx + dw + jambT * 0.5, lY, pal.accent, Math.max(2.6, 4.0 * sc), pulse);
+          ctx.fillRect(dx - pierW - 1, d === 0 ? dy : dy + dh - 4 * sc, dw + pierW * 2 + 2, 4 * sc);
+          const lY = d === 0 ? (dy + dh - 7 * sc) : (dy + 5 * sc);
+          drawWallSconce(ctx, dx - pierW * 0.5, lY, isSouthJamb ? "#f0c46c" : pal.accent, Math.max(2.6, (isSouthJamb ? 4.8 : 4.0) * sc), pulse);
+          drawWallSconce(ctx, dx + dw + pierW * 0.5, lY, isSouthJamb ? "#f0c46c" : pal.accent, Math.max(2.6, (isSouthJamb ? 4.8 : 4.0) * sc), pulse);
         } else {
           ctx.fillRect(dx - 1, dy - jambT, dw + 2, jambT);
           ctx.strokeRect(dx - 1, dy - jambT, dw + 2, jambT);
@@ -264,16 +290,17 @@
 
         // 1. Subtle recessed passage shadow integrated right into the painted doorway art
         if (tint.open) {
-          var rx = d.horiz ? span * 0.50 : spill;
-          var ry = d.horiz ? spill : span * 0.50;
+          var isSouthVis = d.bit === 4;
+          var rx = d.horiz ? span * (isSouthVis ? 0.58 : 0.50) : spill;
+          var ry = d.horiz ? (isSouthVis ? spill * 1.32 : spill) : span * 0.50;
           var ox = d.bit === 2 ? -spill * 0.44 : (d.bit === 8 ? spill * 0.44 : 0);
-          var oy = d.bit === 1 ? spill * 0.44 : (d.bit === 4 ? -spill * 0.44 : 0);
+          var oy = d.bit === 1 ? spill * 0.44 : (isSouthVis ? -spill * 0.56 : 0);
           ctx.save();
           ctx.translate(sx + ox, sy + oy);
           ctx.scale(Math.max(1, rx), Math.max(1, ry));
           var rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-          rg.addColorStop(0, tint.glow);
-          rg.addColorStop(0.55, tint.glow.replace(/0\.\d+\)/, "0.06)"));
+          rg.addColorStop(0, isSouthVis ? ("rgba(240,196,108," + (0.36 + pulse * 0.10).toFixed(3) + ")") : tint.glow);
+          rg.addColorStop(0.55, isSouthVis ? "rgba(212,166,90,0.12)" : tint.glow.replace(/0\.\d+\)/, "0.06)"));
           rg.addColorStop(1, "rgba(0,0,0,0)");
           ctx.fillStyle = rg;
           ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
@@ -293,12 +320,26 @@
           ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
 
-          // Subtle architectural jamb warm embers tucked into the stone edges
+          // Row 148: Carved stone jamb piers & warm golden-brass threshold strip on South open doorways
           var sOff = span * 0.46;
+          if (isSouthVis) {
+            var pierSz = Math.max(8, 12 * sc);
+            ctx.fillStyle = "#262b36";
+            ctx.strokeStyle = "#d4a65a";
+            ctx.lineWidth = Math.max(1.2, 1.6 * sc);
+            ctx.fillRect(sx - sOff - pierSz * 0.7, sy - pierSz * 0.7, pierSz, pierSz * 1.15);
+            ctx.strokeRect(sx - sOff - pierSz * 0.7, sy - pierSz * 0.7, pierSz, pierSz * 1.15);
+            ctx.fillRect(sx + sOff - pierSz * 0.3, sy - pierSz * 0.7, pierSz, pierSz * 1.15);
+            ctx.strokeRect(sx + sOff - pierSz * 0.3, sy - pierSz * 0.7, pierSz, pierSz * 1.15);
+            ctx.fillStyle = "rgba(212,166,90,0.46)";
+            ctx.fillRect(sx - sOff + pierSz * 0.3, sy - 2.5 * sc, (sOff * 2) - pierSz * 0.6, 3.5 * sc);
+          }
+
+          // Subtle architectural jamb warm embers tucked into the stone edges
           var sx1 = d.horiz ? sx - sOff : sx, sy1 = d.horiz ? sy : sy - sOff;
           var sx2 = d.horiz ? sx + sOff : sx, sy2 = d.horiz ? sy : sy + sOff;
-          drawWallSconce(ctx, sx1, sy1, tint.col, Math.max(2.0, 3.0 * sc), pulse);
-          drawWallSconce(ctx, sx2, sy2, tint.col, Math.max(2.0, 3.0 * sc), pulse);
+          drawWallSconce(ctx, sx1, sy1, isSouthVis ? "#f0c46c" : tint.col, Math.max(2.0, (isSouthVis ? 3.8 : 3.0) * sc), pulse);
+          drawWallSconce(ctx, sx2, sy2, isSouthVis ? "#f0c46c" : tint.col, Math.max(2.0, (isSouthVis ? 3.8 : 3.0) * sc), pulse);
         } else {
           // 2. Solid dark-iron grate bars ONLY when doorway is locked during combat or boss-sealed
           ctx.fillStyle = "rgba(12,16,22,0.92)";

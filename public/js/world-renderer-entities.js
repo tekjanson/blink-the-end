@@ -5,6 +5,7 @@
     const { ROOM_W, ROOM_H, VIEW_W, VIEW_H, DOOR_W, WALL_T, WALL_DEPTH, GRID_SZ, GRID_LAYERS, DOOR_UP, DOOR_DOWN, LAYER_NAMES, ZONE_NAMES, MAX_FLOORS, FIXED_DT, BAG_SIZE, CRATE_GOLD, PROTO_SNARES, PROTO_AEGIS, ROOM_START, ROOM_COMBAT, ROOM_TREASURE, ROOM_SHOP, ROOM_FORGE, ROOM_SHRINE, ROOM_BOSS, ROOM_HEAL, OBJ_NONE, OBJ_KOTH, OBJ_BEACONS, OBJ_VIP, OBJ_SURVIVE, CARD_MONSTER, CARD_TRAP, CARD_TYPE_NAMES, CARD_TYPE_COLORS, TAG_NAMES, CARDS, FUSIONS, ENEMY_CARDS, SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, RAR_RARE, RAR_EPIC, RAR_MYTHIC, HEROES, SIDEARMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, SLOT_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECHS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, DANGER_HP, BIOMES, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, CONTROLS_GUIDE, ENEMY_SPRITES, COMPLEXITY_STAGES, MECHANIC_MILESTONES, getMilestoneForLevel, getNextMilestone, getSeasonInfo, handSizeForDeck, gritNeededForDeck } = A.content;
   function renderWorldEntities(rc) {
     const { g, L, W, H, wy0, rm, biome, sc, sxScale, syScale, WX, WY, P3, depthItems, getBoxScreenBounds, drawBoxShadow, drawQuadTex, drawFacetedBox3D, drawFacetedGem3D, rigAtlas, cardAtlas } = rc;
+    const vh = typeof rc.vh === "number" ? rc.vh : Math.max(120, H - wy0);
     const rpx = typeof rc.renderPx === "number" ? rc.renderPx : g.px;
     const rpy = typeof rc.renderPy === "number" ? rc.renderPy : g.py;
     const rpz = typeof rc.renderPz === "number" ? rc.renderPz : g.pz;
@@ -14,10 +15,19 @@
     const [shxP, shyP] = P3(rpx, rpy, heroGz);
     let orderSeq = rc.orderSeq;
     if (rc.isScene3dActive) {
-      rc.bossRef = null;
+      rc.bossRef = rc.bossRef || null;
       rc.pex = typeof rc.pex === "number" ? rc.pex : pex;
       rc.pey = typeof rc.pey === "number" ? rc.pey : pey;
       return;
+    }
+    const topHudSafeY = Math.max(wy0 + (L && L.hudH ? L.hudH + 18 : 54), 54);
+    if (rm.skyCoins && rm.skyCoins.length) {
+      for (let sci = 0; sci < rm.skyCoins.length; sci += 1) {
+        const scoin = rm.skyCoins[sci];
+        if (!scoin || scoin.taken) continue;
+        const scPos = P3(scoin.x, scoin.y, scoin.z || 0);
+        if (scPos[1] < topHudSafeY + 12) scoin.z = Math.max(0, (scoin.z || 0) - Math.ceil((topHudSafeY + 12 - scPos[1]) / Math.max(0.25, sc)));
+      }
     }
     // Enemies + Flying Creatures (3D altitude, shadows, dive-bomb/dash telegraphs) + Status badges
     let bossRef = null;
@@ -387,7 +397,7 @@
             const frac = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
             const lowHpExec = frac <= 0.30, showExec = execReady || lowHpExec;
             const bw = (e.hp < e.maxHp || showExec ? 52 : 40) * sc, bh = Math.max(5, (e.hp < e.maxHp || showExec ? 7 : 6) * sc);
-            const barY = Math.max(wy0 + 12, ey - th * (isHeavy ? 0.96 : 0.72)), bx = ex - bw * 0.5;
+            const barY = Math.max(topHudSafeY, ey - th * (isHeavy ? 0.96 : 0.72)), bx = ex - bw * 0.5;
             if (showExec) {
               const ep = 0.5 + 0.5 * Math.sin(g.time * 15);
               A.ctx.fillStyle = execReady ? `rgba(56,189,248,${(0.28 + ep * 0.34).toFixed(2)})` : `rgba(239,68,68,${(0.32 + ep * 0.36).toFixed(2)})`;
@@ -452,8 +462,8 @@
           A.ctx.beginPath(); A.ctx.ellipse(shxP, shyP + 26 * sc, 33 * sc, 11.5 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
           A.ctx.restore();
         }
-        // Ch. 13 Canon Companion: M-09 "Moth" hovers behind Marcy's shoulder from Floor 4+!
-        if (g.floorNum >= 4 && !A._abSandboxHero && A.rig25d && A.rig25d.drawMothCompanion) {
+        // Row 165: Enable M-09 "Moth" companion from Room 1 (Floor 0 / Floor 1+)!
+        if (g.floorNum >= 0 && !A._abSandboxHero && A.rig25d && A.rig25d.drawMothCompanion) {
           A.rig25d.drawMothCompanion(A.ctx, pex - (g.pFacing < 0 ? -38 : 38) * sc, pey - 36 * sc, sc, g.time, g.pFlash > 0, { vx: g.pvx || 0 });
         }
       },
@@ -600,14 +610,14 @@
         A.drawRingOn(A.ctx, htx, hty, (hAnc.r + 8) * sc, "#fde047", 0.92, Math.max(2, 3 * sc));
         A.ctx.fillStyle = "#fde047";
         const bzX = Math.max(72, Math.min(W - 180, htx));
-        const bzY = Math.max(wy0 + 74, hty - 46 * sc);
+        const bzY = Math.max(topHudSafeY + 12, hty - 46 * sc);
         A.ctx.fillText("⚡ BLINK ZIP", bzX, bzY);
       }
     }
     if (g.skyChargeT > 0) {
       A.ctx.fillStyle = "#67e8f9";
       A.ctx.font = `900 ${Math.max(9, Math.round(11 * sc))}px ui-sans-serif, system-ui, sans-serif`;
-      A.ctx.fillText(`SKY-CHARGED ${g.skyChargeT.toFixed(1)}s`, pex, pey - 68 * sc);
+      A.ctx.fillText(`SKY-CHARGED ${g.skyChargeT.toFixed(1)}s`, pex, Math.max(topHudSafeY + 12, pey - 68 * sc));
     }
 
     if (A.worldAtmo) {

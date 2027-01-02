@@ -139,6 +139,7 @@
     }
 
     function syncComplexityTier() {
+      const prevUl = g.unlockLevel || 0;
       g.unlockLevel = getEffectiveUnlockLevel();
       g.complexityTier = computeComplexityTier({
         mode: g.deckMode,
@@ -149,6 +150,13 @@
         unlockLevel: g.unlockLevel,
         forceFull: g.forceFullComplexity,
       });
+      if (ctx.syncBlinkCaps) {
+        ctx.syncBlinkCaps();
+        if (prevUl < 1 && g.unlockLevel >= 1) {
+          g.blinkCharges = g.blinkMaxCharges;
+          g.blinkRechargeT = 0;
+        }
+      }
       return g.complexityTier;
     }
 
@@ -340,7 +348,7 @@
           g.draftPicked = false;
           const nextMs = typeof getNextMilestone === "function" ? getNextMilestone(getEffectiveUnlockLevel()) : null;
           if (nextMs) {
-            g.lastRunRewardText = "NEXT UNLOCK: BEAT FLOOR " + String(nextMs.bossFloor) + " BOSS → " + nextMs.name.toUpperCase() + "!";
+            g.lastRunRewardText = "NEXT UNLOCK — Floor " + String(nextMs.bossFloor) + ": " + nextMs.name + " (Beat Boss " + String(nextMs.bossFloor) + ")";
           } else {
             g.lastRunRewardText = won ? "ASCENT COMPLETE!" : "PUSH DEEPER TO UNLOCK NEW MECHANICS!";
           }

@@ -26,6 +26,37 @@
     return -1;
   }
 
+  function serializeCrates(crates) {
+    var out = [];
+    if (!Array.isArray(crates)) return out;
+    for (var i = 0; i < crates.length && i < 24; i += 1) {
+      var c = crates[i];
+      if (!c) continue;
+      out.push([Math.round(c.x || 0), Math.round(c.y || 0), Math.round(c.kind || 0), Math.round(c.hp || 1)]);
+    }
+    return out;
+  }
+
+  function applySyncedCrates(rows, A) {
+    if (!Array.isArray(rows) || !A || !A.engine || !A.engine.state) return;
+    if (rows.length > 24) return;
+    for (var vi = 0; vi < rows.length; vi += 1) {
+      var vr = rows[vi];
+      if (!Array.isArray(vr) || vr.length < 3 || !Number.isFinite(vr[0]) || !Number.isFinite(vr[1]) || !Number.isFinite(vr[2])) return;
+    }
+    var g = A.engine.state, existing = Array.isArray(g.crates) ? g.crates : [], next = [];
+    for (var i = 0; i < rows.length; i += 1) {
+      var row = rows[i], prev = existing[i], hpVal = (row.length >= 4 && Number.isFinite(row[3])) ? row[3] : 1;
+      if (prev && (prev.kind || 0) === row[2] && Math.hypot((prev.x || 0) - row[0], (prev.y || 0) - row[1]) < 96) {
+        prev.x = row[0]; prev.y = row[1]; prev.hp = hpVal;
+        next.push(prev);
+      } else {
+        next.push({ x: row[0], y: row[1], kind: row[2], hp: hpVal, r: 28, hitFlash: 0, armed: false, fuseT: 0 });
+      }
+    }
+    g.crates = next;
+  }
+
   function buildHostRunSyncPayload(A) {
     var g = A && A.engine && A.engine.state;
     if (!g) return null;
@@ -40,6 +71,7 @@
       roomCleared: !!rm.cleared, sealBroken: !!rm.sealBroken,
       floorSealsBroken: g.floorSealsBroken, floorSealsRequired: g.floorSealsRequired,
       bossDefeatedFloor: !!g.bossDefeatedFloor, unlockLevel: g.runBossUnlockLevel || 0,
+      crates: serializeCrates(g.crates),
       sequence: A._worldSequence = (A._worldSequence || 0) + 1,
     };
   }
@@ -85,6 +117,9 @@
         g.pvx = 0; g.pvy = 0;
       }
       if (A.b2eCampaignVision) A.b2eCampaignVision.sync(g);
+      if (Array.isArray(p.crates)) applySyncedCrates(p.crates, A);
+    } else if (Array.isArray(p.crates)) {
+      applySyncedCrates(p.crates, A);
     }
     return true;
   }
@@ -209,6 +244,8 @@
   }
 
   root.BlinkClient.CoopCombatSync = {
+    serializeCrates: serializeCrates,
+    applySyncedCrates: applySyncedCrates,
     buildHostRunSyncPayload: buildHostRunSyncPayload,
     applyRunSyncPayload: applyRunSyncPayload,
     buildHostWorldSnap: buildHostWorldSnap,

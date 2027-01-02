@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const GAME_VERSION = "3.0.83";
+  const GAME_VERSION = "3.0.84";
   const ROOM_W = 2040;
   const ROOM_H = 1140;
   const VIEW_W = 1360;
@@ -89,43 +89,43 @@
   const HERO_UNLOCK_DEFAULTS = ["rift-assassin"];
   const HEROES = [
     {
-      id: "rift-assassin", name: "Drift Runner (Marcy)", hp: 82, speed: 344, armor: 0, startGun: 0, spriteKey: "hero-glass-phantom", color: "#38bdf8",
+      id: "rift-assassin", name: "Drift Runner (Marcy)", hp: 90, speed: 352, armor: 0, startGun: 0, spriteKey: "hero-glass-phantom", color: "#38bdf8",
       unlockMeta: { starter: true, storyFloor: 1, cutsceneId: 0, hint: "Starter Protagonist" },
       traitName: "Backstab Flow", traitIcon: "dagger", traitDesc: "+15% Execute dmg from behind & starts rooms with FLOW x1",
       hudBladeLabel: "TWIN BLADE",
       kitSummary: "MOVE: Air-Vault Double Jump  •  ATK: Twin-Blade X-Combo",
       moveKit: { style: "acrobat", accelK: 38, decelK: 28, jumpMult: 1.03, gravMult: 0.94, maxAirJumps: 1, airJumpPower: 495, stompRadius: 0, hoverZ: 0, trailColor: "#38bdf8" },
-      attackKit: { style: "twin-crescent", cd: 0.30, dur: 0.17, range: 118, closeR: 56, coneDot: -0.08, dmgMult: 0.98, finisherMult: 1.24, kb: 370, lunge: 95, poise: false, pierceBeam: false, chainCount: 0 },
+      attackKit: { style: "twin-crescent", cd: 0.30, dur: 0.17, range: 142, closeR: 64, coneDot: -0.08, dmgMult: 1.02, finisherMult: 1.28, kb: 400, lunge: 112, poise: false, pierceBeam: false, chainCount: 1, chainRange: 138 },
       animKit: { style: "acrobat", strideFreq: 1.55, hopAmp: 5.5, idleFreq: 4.2, idleAmp: 2.0, maxLean: 18, bankMult: 1.0, hoverBase: 0, stepDustColor: "#bae6fd", stepDustInterval: 0.22 },
     },
     {
-      id: "bonk-knight", name: "Hull Breacher (Arthur)", hp: 94, speed: 318, armor: 1, startGun: 1, spriteKey: "hero-bonk-knight", color: "#f97316",
+      id: "bonk-knight", name: "Hull Breacher (Arthur)", hp: 100, speed: 326, armor: 1, startGun: 1, spriteKey: "hero-bonk-knight", color: "#f97316",
       unlockMeta: { starter: false, storyFloor: 5, cutsceneId: 7, hint: "Reach Floor 5 (Meet Arthur in Ch. 5) or Beat the Game" },
       traitName: "Juggernaut", traitIcon: "shield", traitDesc: "+25% Armor from gear & Wall-Slams grant +8 Shield",
       hudBladeLabel: "PIPE WRENCH",
       kitSummary: "MOVE: Seismic Jump-Slam  •  ATK: Heavy Pipe-Wrench Cleave & Earthbreaker",
       moveKit: { style: "juggernaut", accelK: 19, decelK: 24, jumpMult: 0.92, gravMult: 1.24, maxAirJumps: 0, airJumpPower: 0, stompRadius: 128, hoverZ: 0, trailColor: "#f97316" },
-      attackKit: { style: "seismic-cleave", cd: 0.44, dur: 0.24, range: 140, closeR: 66, coneDot: -0.25, dmgMult: 1.40, finisherMult: 1.32, kb: 560, lunge: 70, poise: true, pierceBeam: false, chainCount: 0 },
+      attackKit: { style: "seismic-cleave", cd: 0.42, dur: 0.24, range: 148, closeR: 68, coneDot: -0.25, dmgMult: 1.42, finisherMult: 1.32, kb: 560, lunge: 80, poise: true, pierceBeam: false, chainCount: 0 },
       animKit: { style: "juggernaut", strideFreq: 0.92, hopAmp: 2.8, idleFreq: 2.0, idleAmp: 1.6, maxLean: 8, bankMult: 0.55, hoverBase: 0, stepDustColor: "#fdba74", stepDustInterval: 0.30 },
     },
     {
-      id: "auto-striker", name: "Fault Tracer (Lexi)", hp: 82, speed: 348, armor: 0, startGun: 2, spriteKey: "hero-auto-striker", color: "#a855f7",
+      id: "auto-striker", name: "Fault Tracer (Lexi)", hp: 76, speed: 322, armor: 0, startGun: 2, spriteKey: "hero-auto-striker", color: "#a855f7",
       unlockMeta: { starter: false, storyFloor: 2, cutsceneId: 5, hint: "Beat Floor 1 Boss (Meet Lexi in Ch. 2) or Beat the Game" },
       traitName: "Lock-On", traitIcon: "bolt", traitDesc: "Every 3rd hit Exposes target & +10% speed while attacking",
       hudBladeLabel: "VOLT WRENCH",
       kitSummary: "MOVE: Cyber-Skate Drift  •  ATK: Piercing Volt-Wrench Arc",
       moveKit: { style: "skater", accelK: 34, decelK: 14, jumpMult: 1.08, gravMult: 0.98, maxAirJumps: 0, airJumpPower: 0, stompRadius: 0, hoverZ: 0, trailColor: "#a855f7" },
-      attackKit: { style: "volt-lance", cd: 0.30, dur: 0.16, range: 158, closeR: 48, coneDot: 0.72, beamHalfW: 34, dmgMult: 1.18, finisherMult: 1.32, kb: 240, lunge: 195, recoilBack: 130, poise: false, pierceBeam: true, chainCount: 0 },
+      attackKit: { style: "volt-lance", cd: 0.31, dur: 0.16, range: 156, closeR: 46, coneDot: 0.72, beamHalfW: 24, dmgMult: 1.22, finisherMult: 1.26, kb: 200, lunge: 130, recoilBack: 55, poise: false, pierceBeam: true, chainCount: 0 },
       animKit: { style: "skater", strideFreq: 1.30, hopAmp: 1.1, idleFreq: 5.4, idleAmp: 1.4, maxLean: 20, bankMult: 1.45, hoverBase: 0, stepDustColor: "#d8b4fe", stepDustInterval: 0.15 },
     },
     {
-      id: "data-breaker", name: "Arc Weaver (Dr. Miller)", hp: 88, speed: 334, armor: 1, startGun: 3, spriteKey: "hero-data-breaker", color: "#facc15",
+      id: "data-breaker", name: "Arc Weaver (Dr. Miller)", hp: 90, speed: 336, armor: 1, startGun: 3, spriteKey: "hero-data-breaker", color: "#facc15",
       unlockMeta: { starter: false, storyFloor: 10, cutsceneId: 4, hint: "Beat The Steward AI (Meet Dr. Miller at the Summit)" },
       traitName: "Elementalist", traitIcon: "spark", traitDesc: "+20% Cryo/Static/Burn damage & +15% Scrap Find",
       hudBladeLabel: "ARC GAUNTLETS",
       kitSummary: "MOVE: Mag-Lev Float  •  ATK: Chain-Arc Conduit Gauntlets",
       moveKit: { style: "levitator", accelK: 25, decelK: 18, jumpMult: 1.12, gravMult: 0.72, maxAirJumps: 0, airJumpPower: 0, stompRadius: 0, hoverZ: 7, trailColor: "#facc15" },
-      attackKit: { style: "arc-whip", cd: 0.32, dur: 0.20, range: 148, closeR: 54, coneDot: 0.18, dmgMult: 1.05, finisherMult: 1.26, kb: 300, lunge: 55, poise: false, pierceBeam: false, chainCount: 1, chainRange: 135 },
+      attackKit: { style: "arc-whip", cd: 0.32, dur: 0.20, range: 148, closeR: 56, coneDot: 0.18, dmgMult: 1.08, finisherMult: 1.26, kb: 320, lunge: 68, poise: false, pierceBeam: false, chainCount: 1, chainRange: 142 },
       animKit: { style: "levitator", strideFreq: 1.05, hopAmp: 0.0, idleFreq: 2.9, idleAmp: 4.2, maxLean: 11, bankMult: 0.90, hoverBase: 7, stepDustColor: "#fef08a", stepDustInterval: 0.20 },
     },
   ];
@@ -292,9 +292,22 @@
 
   // 3 Animated Self-Serve Visual Guide Steps
   const HOW_TO_PLAY_STEPS = [
-    { step: 1, icon: "slash", title: "SLASH & CRACK ARMOR", desc: "Slash bots & clear ♦ Seal Rooms. Beat Floor 1's Boss to unlock the Blink Drive." },
-    { step: 2, icon: "blood", title: "SPOT THE RED LEAK",   desc: "Intact metal causes a Stumble. Slash until bots flash RED & leak oil—psy-lines exposed!" },
+    { step: 1, icon: "slash", title: "SLASH & STARTER BLINK", desc: "Slash bots & dash with 1-charge Starter Blink [Shift]. Beat Boss 1 for Blink Execute + 2nd Charge!" },
+    { step: 2, icon: "blood", title: "SPOT THE RED LEAK",   desc: "Intact metal causes a Stumble after Execute unlocks. Slash until bots flash RED & leak oil!" },
     { step: 3, icon: "blink", title: "LIGHTNING-ROD BLINK", desc: "Hold BLINK + Aim → Release! Metal psy-lines pull your wormhole in for an INSTANT KILL + refill." },
+  ];
+
+  // 9 Build-Defining Runner Level-Up Perks (3-Choice Non-Blocking Perk Draft on Level Up)
+  const LEVEL_UP_PERKS = [
+    { id: "keen_edge", name: "Keen Edge", tag: "BLADE", color: "#f97316", shortDesc: "+12% Power & +6% Swing Speed", bonusHeroDmgPct: 12, bonusSwingSpdPct: 6 },
+    { id: "overclock_coil", name: "Overclock Coil", tag: "BLINK", color: "#38bdf8", shortDesc: "+14 Blink DMG & +8% Crit Chance", bonusBlinkDmg: 14, bonusCrit: 8 },
+    { id: "iron_rivets", name: "Iron Rivets", tag: "TANK", color: "#34d399", shortDesc: "+24 Max HP, +1 Armor & +24 Heal", bonusHp: 24, bonusArmor: 1, heal: 24 },
+    { id: "courier_stride", name: "Courier Stride", tag: "MOBILITY", color: "#67e8f9", shortDesc: "+26 Move Speed & +12 Slash Reach", bonusSpd: 26, bonusSlashReach: 12, bonusCrit: 4 },
+    { id: "capacitor_surge", name: "Capacitor Surge", tag: "BLINK", color: "#a855f7", shortDesc: "+1 Blink Charge & +8 Blink DMG", bonusBlinkCharges: 1, bonusBlinkDmg: 8 },
+    { id: "thermos_brew", name: "Thermos Reserve", tag: "SUSTAIN", color: "#10b981", shortDesc: "+18 Max HP & +1 Flask Charge", bonusHp: 18, heal: 18, flaskAdd: 1 },
+    { id: "spark_razor", name: "Spark Razor", tag: "CRIT", color: "#facc15", shortDesc: "+12% Crit, +8% Power & +8 Reach", bonusCrit: 12, bonusHeroDmgPct: 8, bonusSlashReach: 8 },
+    { id: "rail_bracing", name: "Rail Bracing", tag: "GUARD", color: "#94a3b8", shortDesc: "+2 Armor, +20 Shield & +12 HP", bonusArmor: 2, bonusHp: 12, roomShield: 20 },
+    { id: "salvage_magnet", name: "Salvage Magnet", tag: "SCRAP", color: "#fbbf24", shortDesc: "+22 Gold, +8% Power & +8% Swing", gold: 22, bonusHeroDmgPct: 8, bonusSwingSpdPct: 8 },
   ];
 
   const DANGER_HP = [1.00, 1.22, 1.48, 1.78, 2.14, 2.58];
@@ -776,18 +789,18 @@
     { key: "START / ESC / P",          desc: "Pause Menu  |  Skip Cutscene  |  Return to Title", mechanicId: "core" },
   ];
 
-  // Boss-Gated Mechanic Progression Ladder (0..9) — start pure Blade, unlock one major system per Boss defeated
+  // Boss-Gated Mechanic Progression Ladder (0..9) — 1-charge Starter Blink Dash immediately on F0/F1; Boss 1 upgrades to Blink Execute + 2nd Charge
   const MECHANIC_MILESTONES = [
-    { level: 0, bossFloor: 0, id: "core",           name: "Blade & Footwork",      shortName: "BLADE",      color: "#38bdf8", unlockSummary: "Move, Basic Jump, Directional Sword Slash, Shop & Gear", grindTip: "Clear ♦ Relay Seals and beat Boss 1 to unlock Blink!" },
-    { level: 1, bossFloor: 1, id: "blink",          name: "Blink Execute",         shortName: "BLINK",      color: "#f43f5e", unlockSummary: "Hold & Release Blink Dash [Shift] + Low-HP Executes", grindTip: "Slash until foes glow red, then Blink Execute!" },
-    { level: 2, bossFloor: 2, id: "glide",          name: "Glide Harness",         shortName: "GLIDE",      color: "#a78bfa", unlockSummary: "Hold Jump mid-air to Glide + Plunge Crits across Void Chasms", grindTip: "Use Spring Pads & Glide across chasms on Floor 3." },
-    { level: 3, bossFloor: 3, id: "skyBlink",       name: "Sky-Blink & Flyers",    shortName: "SKY-BLINK",  color: "#67e8f9", unlockSummary: "Jump Crystals, Sky-Coin Courses, L2 Overpass & Flying Rigs", grindTip: "Chain Jump Crystals to clash Flyers on Floor 4." },
-    { level: 4, bossFloor: 4, id: "deck",           name: "Wetware Card Deck",     shortName: "DECK",       color: "#f97316", unlockSummary: "[K] Deck Builder, Boss/Grit Drafts & Auto-Fire Deck Drones", grindTip: "Draft cards to deploy orbiting Deck Drones!" },
-    { level: 5, bossFloor: 5, id: "techForge",      name: "Tech Tree & Forge",     shortName: "TECH+FORGE", color: "#34d399", unlockSummary: "[T] 3-Branch Skill Tree (+2 pts), M-09 Turret, Forge +1..+5", grindTip: "Spend Skill Points and Forge gear on Floor 6." },
-    { level: 6, bossFloor: 6, id: "qteFusion",      name: "Parry & Fusions",       shortName: "PARRY+FUSE", color: "#facc15", unlockSummary: "QTE Counters, Tag Fusions, All 4 Objectives & L3 Upper", grindTip: "Trigger QTE Parries & match card tags on Floor 7." },
-    { level: 7, bossFloor: 7, id: "shrineDuel",     name: "Shrines & Full Duel",   shortName: "DUELIST",    color: "#e879f9", unlockSummary: "Challenge Shrines, Enemy Counter-Cards, Trinity & L4 Spire", grindTip: "Clear Shrines & counter Foe Cards on Floor 8." },
-    { level: 8, bossFloor: 8, id: "apexCharge",     name: "Apex Capacitor",        shortName: "+1 CHARGE",  color: "#22d3ee", unlockSummary: "+1 permanent base Blink Charge & +10% Scrap Mastery", grindTip: "Chain executes across Sanctum approaches on Floor 9." },
-    { level: 9, bossFloor: 9, id: "sanctumMastery", name: "Sanctum Mastery",       shortName: "MASTERY",    color: "#fde047", unlockSummary: "Full Eternal Vault mastery & Danger D1-D5 escalation", grindTip: "Challenge The Steward AI and push Danger tiers!" },
+    { level: 0, bossFloor: 0, id: "core",           name: "Blade & Starter Blink", shortName: "BLADE+DASH",          color: "#38bdf8", unlockSummary: "Move, Jump, Sword Slash, 1-Charge Starter Blink Dash, Shop & Gear", grindTip: "Clear ♦ Relay Seals and beat Boss 1 to upgrade Blink to Blink Execute + 2nd Charge!" },
+    { level: 1, bossFloor: 1, id: "blinkExec",      name: "Blink Execute",         shortName: "BLINK EXEC",          color: "#f43f5e", unlockSummary: "2nd Blink Charge, Execute Multiplier & Low-HP Instant Kills", grindTip: "Slash until foes glow red, then Blink Execute!" },
+    { level: 2, bossFloor: 2, id: "glide",          name: "Glide Harness",         shortName: "GLIDE",               color: "#a78bfa", unlockSummary: "Hold Jump mid-air to Glide + Plunge Crits across Void Chasms", grindTip: "Use Spring Pads & Glide across chasms on Floor 3." },
+    { level: 3, bossFloor: 3, id: "skyBlink",       name: "Sky-Blink & Flyers",    shortName: "SKY-BLINK",           color: "#67e8f9", unlockSummary: "Jump Crystals, Sky-Coin Courses, L2 Overpass & Flying Rigs", grindTip: "Chain Jump Crystals to clash Flyers on Floor 4." },
+    { level: 4, bossFloor: 4, id: "deck",           name: "Wetware Card Deck",     shortName: "DECK",                color: "#f97316", unlockSummary: "[K] Deck Builder, Boss/Grit Drafts & Auto-Fire Deck Drones", grindTip: "Draft cards to deploy orbiting Deck Drones!" },
+    { level: 5, bossFloor: 5, id: "techForge",      name: "Tech Tree & Forge",     shortName: "TECH+FORGE",          color: "#34d399", unlockSummary: "[T] 3-Branch Skill Tree (+2 pts), M-09 Turret, Forge +1..+5", grindTip: "Spend Skill Points and Forge gear on Floor 6." },
+    { level: 6, bossFloor: 6, id: "qteFusion",      name: "QTE Parry & Fusions",   shortName: "QTE Parry & Fusions", color: "#facc15", unlockSummary: "Floor 6: QTE Parry & Fusions, All 4 Objectives & L3 Upper", grindTip: "Trigger QTE Parries & match card tags on Floor 7." },
+    { level: 7, bossFloor: 7, id: "shrineDuel",     name: "Shrines & Full Duel",   shortName: "DUELIST",             color: "#e879f9", unlockSummary: "Challenge Shrines, Enemy Counter-Cards, Trinity & L4 Spire", grindTip: "Clear Shrines & counter Foe Cards on Floor 8." },
+    { level: 8, bossFloor: 8, id: "apexCharge",     name: "Apex Capacitor",        shortName: "+1 CHARGE",           color: "#22d3ee", unlockSummary: "+1 permanent base Blink Charge & +10% Scrap Mastery", grindTip: "Chain executes across Sanctum approaches on Floor 9." },
+    { level: 9, bossFloor: 9, id: "sanctumMastery", name: "Sanctum Mastery",       shortName: "MASTERY",             color: "#fde047", unlockSummary: "Full Eternal Vault mastery & Danger D1-D5 escalation", grindTip: "Challenge The Steward AI and push Danger tiers!" },
   ];
 
   const MECHANIC_LEVEL_BY_ID = {};
@@ -796,6 +809,8 @@
   }
 
   function requiredLevelForMechanic(id) {
+    if (id === "blink") return 0;
+    if (id === "blinkExec" || id === "blinkExecute") return 1;
     if (typeof MECHANIC_LEVEL_BY_ID[id] === "number") return MECHANIC_LEVEL_BY_ID[id];
     return 0;
   }
@@ -1384,7 +1399,7 @@
   // Row 85: Hero-specific signature weapons — every weapon pickup evolves THAT hero's weapon class!
   const HERO_WEAPONS = {
     "rift-assassin": [
-      { name: "Frost-Edge Knife",      shortTag: "FAST CHILL",    mod: "cryo-flurry",   iconKind: "knife",   color: "#67e8f9", cdMult: 0.88, reachBonus: 0,  desc: "Fast cuts · Chills foes" },
+      { name: "Frost-Edge Knife",      shortTag: "FAST CHILL",    mod: "cryo-flurry",   iconKind: "knife",   color: "#67e8f9", cdMult: 0.80, reachBonus: 20, desc: "Fast cuts · Chills foes" },
       { name: "Serrated Ripper Knife", shortTag: "360° FINISHER", mod: "whirlwind-fin", iconKind: "knife",   color: "#fb923c", cdMult: 0.96, reachBonus: 10, desc: "360° Whirlwind 3rd-hit finisher" },
       { name: "Arc-Coil Stiletto",     shortTag: "THROWN KNIFE",  mod: "phantom-throw", iconKind: "knife",   color: "#38bdf8", cdMult: 0.94, reachBonus: 6,  desc: "Finisher throws piercing shock-knife" },
       { name: "Thermal Phase Knife",   shortTag: "LONG EMBER",    mod: "ember-edge",    iconKind: "knife",   color: "#f472b6", cdMult: 0.95, reachBonus: 22, desc: "Extended arc · Ignites Burn + Crit" },
@@ -1392,7 +1407,7 @@
     "auto-striker": [
       { name: "Cryo-Tipped Wrench",    shortTag: "FROST ARC",     mod: "cryo-skewer",   iconKind: "rail-wrench",   color: "#67e8f9", cdMult: 0.96, reachBonus: 34, desc: "Long freezing wrench lunge thrust" },
       { name: "Heavy Clinic Wrench",   shortTag: "WIDE SWEEP",    mod: "halberd-sweep", iconKind: "rail-wrench",   color: "#fb923c", cdMult: 1.00, reachBonus: 14, desc: "Wide wrench sweep + heavy knockback" },
-      { name: "Capacitor Arc-Wrench",  shortTag: "RAIL BOLT",     mod: "overload-bolt", iconKind: "rail-wrench",   color: "#38bdf8", cdMult: 0.94, reachBonus: 12, desc: "3rd swing fires piercing rail bolt" },
+      { name: "Capacitor Arc-Wrench",  shortTag: "RAIL BOLT",     mod: "overload-bolt", iconKind: "rail-wrench",   color: "#38bdf8", cdMult: 1.46, reachBonus: 0,  desc: "3rd swing fires piercing rail bolt" },
       { name: "Thermal Rail-Wrench",   shortTag: "SOLAR PIERCE",  mod: "solar-glaive",  iconKind: "rail-wrench",   color: "#c084fc", cdMult: 0.95, reachBonus: 24, desc: "Blazing wrench lunge ignites Burn" },
     ],
     "bonk-knight": [
@@ -1440,7 +1455,7 @@
     SLOT_SIDEARM, SLOT_ARMOR, SLOT_BOOTS, SLOT_CHARM, GEAR_SLOTS,
     RAR_COMMON, RAR_RARE, RAR_EPIC, RAR_MYTHIC,
     HEROES, HERO_UNLOCK_DEFAULTS, SIDEARMS, HERO_WEAPONS, getHeroWeaponSpec, formatHeroWeaponName, BLINK_BASE_DMG, MAX_BLADE_LVL, MAX_BLINK_LVL, BLADE_XP_CURVE, BLINK_XP_CURVE, BALANCE_PARAMS, RIG_PIVOTS, EVO_COLORS, RARITY_NAMES, RARITY_COLORS, RARITIES,
-    SLOT_NAMES, ARMOR_NAMES, BOOTS_NAMES, CHARM_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECH_TUNING, TECHS, EVOS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS,
+    SLOT_NAMES, ARMOR_NAMES, BOOTS_NAMES, CHARM_NAMES, BRANCH_NAMES, BRANCH_COLORS, TECH_TUNING, TECHS, EVOS, HYBRID_COMBOS, STAT_GLOSSARY, HOW_TO_PLAY_STEPS, LEVEL_UP_PERKS,
     DANGER_HP, DANGER_DMG, BIOMES, PROLOGUE_BIOME, PROLOGUE_STORY_BEATS, getBiomeForFloor, FLOOR_POWERUPS, CUTSCENES, LORE_RELICS, BOSS_NAMES, BOSS_INTRO_BANTER, PROTOCOLS, CONTROLS_GUIDE,
     ENVIRONMENTAL_VIGNETTES, computeRoomVignettes, ENEMY_CODEX, getCodexEntryTier,
     COMPLEXITY_STAGES, SEASON_THEMES, getSeasonInfo, handSizeForDeck, computeComplexityTier, gritNeededForDeck,

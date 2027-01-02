@@ -1,11 +1,11 @@
-/* Title Screen Hero Trait & Kit Pills */
+/* Title Screen Hero Trait & Kit Pills — Boston Brass & Slate */
 .bb-hero-kit {
   margin: 3px 0 0;
   padding: 3px 7px;
-  background: rgba(30, 41, 59, 0.78);
-  border: 1px solid rgba(250, 204, 21, 0.58);
-  border-radius: 4px;
-  color: #fef08a;
+  background: rgba(15, 21, 34, 0.88);
+  border: 1px solid rgba(212, 166, 90, 0.58);
+  border-radius: 5px;
+  color: #f0c46c;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -15,10 +15,10 @@
 .bb-hero-trait {
   margin: 4px 0 0;
   padding: 4px 8px;
-  background: rgba(14, 48, 74, 0.68);
-  border: 1.5px solid rgba(56, 189, 248, 0.72);
-  border-radius: 4px;
-  color: #e0f2fe;
+  background: rgba(24, 30, 44, 0.86);
+  border: 1.5px solid rgba(212, 166, 90, 0.62);
+  border-radius: 5px;
+  color: #f6eedb;
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.2;
@@ -91,9 +91,10 @@
 
 .bb-kw-chip {
   padding: 3px 5px;
-  background: rgba(30, 41, 59, 0.94);
-  border: 1.5px solid rgba(148, 163, 184, 0.55);
-  color: #e2e8f0;
+  background: rgba(15, 21, 34, 0.92);
+  border: 1.5px solid rgba(212, 166, 90, 0.42);
+  border-radius: 5px;
+  color: #f6eedb;
   font-size: 0.60rem;
   font-weight: 800;
   cursor: pointer;
@@ -101,16 +102,16 @@
 }
 
 .bb-kw-chip.bb-kw-active {
-  border-color: #facc15;
-  background: rgba(113, 63, 18, 0.92);
-  color: #fde047;
+  border-color: #f0c46c;
+  background: rgba(68, 48, 18, 0.94);
+  color: #f6eedb;
 }
 
 .bb-explainer-line {
   padding: 4px 8px;
-  background: rgba(8, 13, 28, 0.92);
-  border-left: 3px solid #facc15;
-  color: #fef08a;
+  background: rgba(15, 21, 34, 0.92);
+  border-left: 3px solid #d4a65a;
+  color: #f6eedb;
   font-size: 0.68rem;
   font-weight: 600;
   line-height: 1.25;
@@ -169,10 +170,10 @@
 }
 
 .bb-hybrid-chip.bb-hybrid-on {
-  background: rgba(88, 28, 135, 0.88);
-  border-color: #facc15;
-  color: #fef08a;
-  box-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+  background: rgba(66, 48, 22, 0.92);
+  border-color: #f0c46c;
+  color: #f6eedb;
+  box-shadow: 0 0 10px rgba(212, 166, 90, 0.40);
 }
 
 .bb-hybrid-name {
@@ -183,7 +184,7 @@
 
 .bb-hybrid-state {
   font-size: 0.62rem;
-  color: #38bdf8;
+  color: #f0c46c;
   flex-shrink: 0;
 }
 
@@ -329,10 +330,10 @@
   align-items: center;
   gap: 6px;
   padding: 4px 7px;
-  background: rgba(15, 23, 42, 0.94);
-  border: 1.5px solid rgba(148, 163, 184, 0.38);
+  background: rgba(15, 21, 34, 0.94);
+  border: 1.5px solid rgba(212, 166, 90, 0.42);
   border-radius: 7px;
-  color: #f8fafc;
+  color: #f6eedb;
   cursor: pointer;
   min-width: 0;
   text-align: left;
@@ -340,8 +341,8 @@
 }
 
 .bb-shop-sell-card:hover {
-  border-color: #facc15;
-  background: rgba(44, 34, 12, 0.95);
+  border-color: #f0c46c;
+  background: rgba(52, 38, 18, 0.95);
 }
 
 .bb-shop-sell-meta {
@@ -387,18 +388,18 @@
   align-items: flex-start;
   gap: 2px;
   padding: 6px 8px;
-  background: rgba(12, 18, 30, 0.92);
-  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 21, 34, 0.92);
+  border: 1.5px solid rgba(212, 166, 90, 0.38);
   border-radius: 6px;
-  color: #f1f5f9;
+  color: #f6eedb;
   text-align: left;
   cursor: pointer;
   min-width: 0;
 }
 
 .bb-bag-tile.bb-bag-sel {
-  border-color: #facc15;
-  background: rgba(44, 34, 12, 0.96);
+  border-color: #f0c46c;
+  background: rgba(52, 38, 18, 0.96);
 }
 
 .bb-bag-tile.bb-bag-empty {
@@ -560,27 +561,51 @@
 }
 
 .bb-cs-dialogue,
+.bb-center-panel,
 .bb-journal-card,
 .bb-codex-panel,
 .bb-fb-panel,
 .bb-prof-panel,
 .bb-pause-panel {
-  background: radial-gradient(circle at 16% 10%, rgba(208, 168, 92, 0.12), rgba(14, 19, 31, 0.95) 56%);
-  border: 1.5px solid rgba(208, 168, 92, 0.64);
+  background: radial-gradient(circle at 16% 10%, rgba(212, 166, 90, 0.12), rgba(15, 21, 34, 0.94) 56%);
+  border: 1.5px solid rgba(212, 166, 90, 0.68);
   border-radius: 12px;
-  color: #f3ead8;
-  box-shadow: 0 20px 52px rgba(2, 5, 12, 0.68), inset 0 1px 0 rgba(254, 243, 199, 0.12);
+  color: #f6eedb;
+  box-shadow: 0 20px 52px rgba(2, 5, 12, 0.68), inset 0 1px 0 rgba(246, 238, 219, 0.12);
 }
 
 .bb-cs-speaker {
-  border-color: rgba(208, 168, 92, 0.68);
-  background: rgba(34, 28, 18, 0.92);
-  color: #fef3c7;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 14px 4px 6px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(212, 166, 90, 0.72);
+  background: rgba(24, 29, 44, 0.94);
+  font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  color: #f6eedb;
 }
 
+.bb-cs-speaker::before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1.5px solid #d4a65a;
+  background: radial-gradient(circle at 35% 30%, #f0c46c, #7a5520);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.bb-cs-speaker.bb-spk-spark::before { background: url("../assets/portrait-marcy-hd.png") center 18% / cover no-repeat; }
+.bb-cs-speaker.bb-spk-knight::before { content: "A"; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 900; color: #f6eedb; background: radial-gradient(circle at 35% 30%, #7c5824, #2b1d0c); }
+.bb-cs-speaker.bb-spk-cadet::before { content: "L"; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 900; color: #f0c46c; background: radial-gradient(circle at 35% 30%, #24476e, #122036); }
+.bb-cs-speaker.bb-spk-boss::before { content: "S"; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 900; color: #fca5a5; border-color: #dc4a4a; background: radial-gradient(circle at 35% 30%, #7f1d1d, #26090c); }
+.bb-cs-speaker.bb-spk-pippin::before { content: "M"; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 900; color: #f6eedb; background: radial-gradient(circle at 35% 30%, #1d5c46, #0d2a20); }
+
 .bb-mini-btn.bb-mini-gold {
-  background: linear-gradient(165deg, #ecc97e, #c4923e);
-  border-color: #fef3c7;
+  background: linear-gradient(165deg, #f0c46c, #c4923e);
+  border-color: #f6eedb;
   color: #111521;
   font-weight: 900;
 }

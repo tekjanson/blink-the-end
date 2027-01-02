@@ -490,10 +490,154 @@
     return { id: layout.id || "modular", mode: "modular25d", doors: layout.doors, walkBounds: layout.walkBounds || WALK_BOUNDS, grid: layout.grid, lights: layout.lights || [], standees: layout.props || [], source: "modular25d" };
   }
 
-  return {
-    ROOM_W: ROOM_W, ROOM_H: ROOM_H, WALK_BOUNDS: WALK_BOUNDS, BIOME_PALETTES: BIOME_PALETTES,
-    loadKit: loadKit, isReady: isReady, getKitImage: getKitImage,
-    buildRoomLayout: buildRoomLayout, toSceneSpec: toSceneSpec,
-    getOrBakeRoom: getOrBakeRoom, drawModularBg: drawModularBg, pushModularProps: pushModularProps,
+  var FLOOR_3D = {
+    1: { name: "MBTA COURTYARD", fl: "dungeon-brick-moss", wl: "dungeon-brick-moss", tr: "dungeon-slate-tile", flC: [0.54, 0.44, 0.38], wlC: [0.56, 0.34, 0.28], skyT: [0.11, 0.14, 0.22], skyH: [0.36, 0.26, 0.22], fog: [0.22, 0.18, 0.18], ambS: [0.46, 0.48, 0.58], ambG: [0.24, 0.19, 0.16], keyL: [1.0, 0.78, 0.42], set: "prop-transit-kiosk" },
+    2: { name: "SKYBRIDGE OVERPASS", fl: "security-concrete", wl: "abandoned-facade", tr: "foundry-steel-grate", flC: [0.44, 0.48, 0.54], wlC: [0.48, 0.40, 0.38], skyT: [0.09, 0.14, 0.26], skyH: [0.26, 0.34, 0.48], fog: [0.18, 0.23, 0.32], ambS: [0.44, 0.50, 0.64], ambG: [0.20, 0.21, 0.26], keyL: [0.96, 0.80, 0.46], set: "prop-steward-pylon" },
+    3: { name: "BAY 3 FOUNDRY", fl: "foundry-steel-grate", wl: "plain-brick", tr: "granite-curb", flC: [0.52, 0.38, 0.32], wlC: [0.52, 0.28, 0.22], skyT: [0.16, 0.09, 0.08], skyH: [0.48, 0.22, 0.12], fog: [0.28, 0.15, 0.11], ambS: [0.52, 0.36, 0.30], ambG: [0.28, 0.16, 0.12], keyL: [1.0, 0.54, 0.20], set: "prop-foundry-furnace" },
+    4: { name: "CRYO VAULT", fl: "cryo-panel-frost", wl: "cryo-panel-frost", tr: "dungeon-slate-tile", flC: [0.42, 0.58, 0.68], wlC: [0.36, 0.50, 0.62], skyT: [0.07, 0.16, 0.26], skyH: [0.18, 0.38, 0.52], fog: [0.14, 0.26, 0.34], ambS: [0.40, 0.60, 0.72], ambG: [0.16, 0.24, 0.30], keyL: [0.42, 0.88, 1.0], set: "prop-cryo-pod" },
+    5: { name: "MIRROR ARCHIVES", fl: "archive-parquet-stone", wl: "brownstone-carved", tr: "limestone-ashlar", flC: [0.60, 0.50, 0.38], wlC: [0.54, 0.42, 0.34], skyT: [0.13, 0.11, 0.19], skyH: [0.42, 0.31, 0.22], fog: [0.24, 0.19, 0.17], ambS: [0.50, 0.45, 0.42], ambG: [0.26, 0.20, 0.16], keyL: [1.0, 0.82, 0.48], set: "prop-archive-shelf" },
+    10: { name: "GLASS CONSERVATORY", fl: "conservatory-terrazzo", wl: "limestone-ashlar", tr: "granite-curb", flC: [0.64, 0.68, 0.58], wlC: [0.58, 0.60, 0.54], skyT: [0.10, 0.22, 0.28], skyH: [0.38, 0.52, 0.44], fog: [0.20, 0.30, 0.28], ambS: [0.54, 0.66, 0.58], ambG: [0.24, 0.28, 0.24], keyL: [0.80, 1.0, 0.74], set: "prop-conservatory-planter" },
   };
+  var BIOME_3D = {
+    sunken_atrium: { fl: "dungeon-slate-tile", tint: [0.84, 0.96, 1.06], acc: [0.36, 0.92, 0.84] },
+    brick_arcade: { fl: "dungeon-brick-moss", tint: [1.04, 0.92, 0.86], acc: [0.98, 0.75, 0.16] },
+    transit_vault: { fl: "security-concrete", tint: [0.86, 0.92, 1.04], acc: [0.96, 0.80, 0.12] },
+    flooded_boiler: { fl: "foundry-steel-grate", tint: [1.04, 0.88, 0.82], acc: [0.98, 0.56, 0.24] },
+    overgrown_courtyard: { fl: "dungeon-brick-moss", tint: [0.88, 1.04, 0.88], acc: [0.52, 0.94, 0.66] },
+    security_concourse: { fl: "security-concrete", tint: [0.84, 0.90, 1.06], acc: [0.24, 0.76, 0.98] },
+  };
+
+  function resolveSceneSpec() {
+    if (root && root.B2eSceneSpec) return root.B2eSceneSpec;
+    if (typeof require === "function") { try { return require("./scene-spec"); } catch (_e) { return null; } }
+    return null;
+  }
+
+  function buildMetricDungeonSpec(rm, g, opts) {
+    var sp = resolveSceneSpec();
+    if (!sp || typeof sp.compileMetricScene !== "function") return null;
+    var makeBox = sp.makeBox, o = opts || {};
+    var fNum = Math.max(1, Math.min(10, Math.round(Number(g && g.floorNum) || 1)));
+    var ft = FLOOR_3D[fNum === 6 ? 2 : (fNum === 7 ? 5 : (fNum === 8 ? 3 : (fNum === 9 ? 4 : (FLOOR_3D[fNum] ? fNum : 1))))];
+    var isBoss = Boolean(rm && rm.type === 7), seed = (g && (g.floorSeed || g.runSeed || g.seed)) || (typeof g === "number" ? g : 1337);
+    var rx = (rm && typeof rm.x === "number") ? rm.x : 4, ry = (rm && typeof rm.y === "number") ? rm.y : 4;
+    var rSeed = ((seed | 0) ^ Math.imul(rx + 3, 7919) ^ Math.imul(ry + 5, 104729) ^ Math.imul(fNum, 31337)) | 0;
+    var arch = (rm && rm.archetype) || (isBoss ? "boss_arena" : "transit_plaza");
+    var biomeKey = resolveBiomeKey(rm, rSeed), bm = BIOME_3D[biomeKey] || BIOME_3D.brick_arcade;
+    var doors = (rm && typeof rm.doors === "number") ? (rm.doors & 15) : 15;
+    var doorsOpen = o.doorsOpen !== undefined ? Boolean(o.doorsOpen) : Boolean(rm && rm.cleared), lockedMask = o.lockedMask || 0;
+    var flTex = fNum === 1 ? bm.fl : ft.fl, wlTex = ft.wl, trTex = ft.tr;
+    var mulC = function (a, b) { return [Math.min(1, a[0] * b[0]), Math.min(1, a[1] * b[1]), Math.min(1, a[2] * b[2])]; };
+    var flCol = mulC(ft.flC, bm.tint), wlCol = mulC(ft.wlC, bm.tint), plCol = [0.46, 0.45, 0.44];
+    var meshes = [], decals = [], standees = [], lights = [], ramps = [], ledges = [], bounceVents = [], blinkGrates = [];
+
+    meshes.push(
+      makeBox("d-apron", "ground", -26, -0.75, -14, 26, -0.38, 14, { color: [0.06, 0.08, 0.11] }),
+      makeBox("d-floor", "ground", -17.8, -0.40, -8.2, 17.8, 0.0, 8.6, { textureKey: flTex, color: flCol, repeatU: 10, repeatV: 5, label: "Floor" }),
+      makeBox("d-inlay", "trim", -10.5, -0.02, -4.4, 10.5, 0.014, 4.4, { textureKey: trTex, color: mulC(flCol, [0.85, 0.85, 0.90]), repeatU: 6, repeatV: 3 })
+    );
+    var addDoorBars = function (id, x0, z0, x1, z1, h, alongX) {
+      for (var k = 0; k < 4; k += 1) {
+        var u = (k + 0.5) / 4;
+        if (alongX) meshes.push(makeBox(id + "-b" + k, "gate", x0 + (x1 - x0) * u - 0.09, 0, z0, x0 + (x1 - x0) * u + 0.09, h, z1, { textureKey: "iron-railing", color: [0.16, 0.18, 0.22] }));
+        else meshes.push(makeBox(id + "-b" + k, "gate", x0, 0, z0 + (z1 - z0) * u - 0.09, x1, h, z0 + (z1 - z0) * u + 0.09, { textureKey: "iron-railing", color: [0.16, 0.18, 0.22] }));
+      }
+      meshes.push(makeBox(id + "-seal", "trim", x0, h * 0.52, z0, x1, h * 0.52 + 0.16, z1, { color: [0.92, 0.24, 0.24], emissive: 0.75 }));
+    };
+
+    if (doors & 1) {
+      var nOpen = doorsOpen && !(lockedMask & 1);
+      meshes.push(
+        makeBox("wn-w", "wall", -18, 0, -8.6, -2.2, 4.6, -7.5, { textureKey: wlTex, color: wlCol, repeatU: 4.2, repeatV: 1.4 }),
+        makeBox("wn-e", "wall", 2.2, 0, -8.6, 18, 4.6, -7.5, { textureKey: wlTex, color: wlCol, repeatU: 4.2, repeatV: 1.4 }),
+        makeBox("wn-hdr", "wall", -2.5, 3.25, -8.6, 2.5, 4.65, -7.45, { textureKey: "granite-curb", color: plCol, repeatU: 2, repeatV: 0.5 }),
+        makeBox("wn-jw", "trim", -2.55, 0, -8.65, -2.1, 3.35, -7.35, { textureKey: "granite-curb", color: plCol }),
+        makeBox("wn-je", "trim", 2.1, 0, -8.65, 2.55, 3.35, -7.35, { textureKey: "granite-curb", color: plCol }),
+        makeBox("wn-cfl", "ground", -2.4, -0.35, -12.4, 2.4, 0, -7.4, { textureKey: trTex, color: mulC(flCol, [0.7, 0.7, 0.7]), repeatU: 1.8, repeatV: 2 }),
+        makeBox("wn-cbk", "wall", -2.8, 0, -12.6, 2.8, 4.2, -12, { textureKey: wlTex, color: mulC(wlCol, [0.45, 0.45, 0.45]) })
+      );
+      if (nOpen) { meshes.push(makeBox("wn-thr", "trim", -2.1, 0.01, -7.9, 2.1, 0.06, -7.1, { color: bm.acc, emissive: 0.35 })); lights.push({ x: 0, y: 2.8, z: -7.1, color: ft.keyL, radius: 10.5, intensity: 1.35 }); }
+      else addDoorBars("wn-lock", -2.05, -7.95, 2.05, -7.75, 3.2, true);
+    } else meshes.push(makeBox("wn-full", "wall", -18, 0, -8.6, 18, 4.6, -7.5, { textureKey: wlTex, color: wlCol, repeatU: 9.5, repeatV: 1.4 }));
+    meshes.push(makeBox("wn-corn", "trim", -18.1, 4.55, -8.7, 18.1, 4.92, -7.35, { textureKey: "granite-curb", color: plCol, repeatU: 14, repeatV: 0.3 }));
+
+    for (var swi = 0; swi < 2; swi += 1) {
+      var isE = swi === 1, bit = isE ? 2 : 8, x0 = isE ? 16.8 : -18, x1 = isE ? 18 : -16.8, id = isE ? "we" : "ww";
+      if (doors & bit) {
+        var sOpen = doorsOpen && !(lockedMask & bit), bx = isE ? 17.25 : -17.45;
+        meshes.push(
+          makeBox(id + "-n", "wall", x0, 0, -8.4, x1, 4.2, -1.9, { textureKey: wlTex, color: wlCol, repeatU: 2.2, repeatV: 1.3 }),
+          makeBox(id + "-s", "wall", x0, 0, 1.9, x1, 4.2, 8.4, { textureKey: wlTex, color: wlCol, repeatU: 2.2, repeatV: 1.3 }),
+          makeBox(id + "-hdr", "wall", x0 - 0.05, 3.1, -2.2, x1 + 0.05, 4.25, 2.2, { textureKey: "granite-curb", color: plCol }),
+          makeBox(id + "-jn", "trim", x0 - 0.1, 0, -2.25, x1 + 0.1, 3.2, -1.85, { textureKey: "granite-curb", color: plCol }),
+          makeBox(id + "-js", "trim", x0 - 0.1, 0, 1.85, x1 + 0.1, 3.2, 2.25, { textureKey: "granite-curb", color: plCol }),
+          makeBox(id + "-cfl", "ground", isE ? 16.7 : -21.2, -0.35, -2.1, isE ? 21.2 : -16.7, 0, 2.1, { textureKey: trTex, color: mulC(flCol, [0.7, 0.7, 0.7]) })
+        );
+        if (sOpen) { meshes.push(makeBox(id + "-thr", "trim", isE ? 16.2 : -17, 0.01, -1.8, isE ? 17 : -16.2, 0.06, 1.8, { color: bm.acc, emissive: 0.35 })); lights.push({ x: isE ? 15.8 : -15.8, y: 2.6, z: 0, color: ft.keyL, radius: 10, intensity: 1.3 }); }
+        else addDoorBars(id + "-lock", bx, -1.8, bx + 0.2, 1.8, 3.05, false);
+      } else meshes.push(makeBox(id + "-full", "wall", x0, 0, -8.4, x1, 4.2, 8.4, { textureKey: wlTex, color: wlCol, repeatU: 4.8, repeatV: 1.3 }));
+    }
+
+    if (doors & 4) {
+      var sDoorOpen = doorsOpen && !(lockedMask & 4);
+      meshes.push(
+        makeBox("ws-w", "wall", -18, 0, 7.8, -2.2, 0.78, 8.5, { textureKey: "granite-curb", color: plCol, repeatU: 6, repeatV: 0.4 }),
+        makeBox("ws-e", "wall", 2.2, 0, 7.8, 18, 0.78, 8.5, { textureKey: "granite-curb", color: plCol, repeatU: 6, repeatV: 0.4 }),
+        makeBox("ws-jw", "trim", -2.55, 0, 7.7, -2.1, 1.15, 8.6, { textureKey: "granite-curb", color: plCol }),
+        makeBox("ws-je", "trim", 2.1, 0, 7.7, 2.55, 1.15, 8.6, { textureKey: "granite-curb", color: plCol })
+      );
+      if (sDoorOpen) { meshes.push(makeBox("ws-thr", "trim", -2.1, 0.01, 7.2, 2.1, 0.06, 8, { color: bm.acc, emissive: 0.35 })); lights.push({ x: 0, y: 2.2, z: 7.1, color: ft.keyL, radius: 9.5, intensity: 1.2 }); }
+      else addDoorBars("ws-lock", -2.05, 7.85, 2.05, 8.05, 1.1, true);
+    } else meshes.push(makeBox("ws-full", "wall", -18, 0, 7.8, 18, 0.78, 8.5, { textureKey: "granite-curb", color: plCol, repeatU: 12, repeatV: 0.4 }));
+
+    var flip = hash3(rSeed, 7, 9) > 0.5 ? 1 : -1;
+    var addSt = function (id, key, x, z, hM, asp, sw, sd) { standees.push({ id: id, key: key, kind: "prop", x: x, z: z, height_m: hM, aspect: asp, projection: "front_0deg", solidW_m: sw || 0, solidD_m: sd || 0 }); };
+    if (isBoss) {
+      ledges.push({ id: "b-lg-nw", x0: -14.8, x1: -10.8, z0: -6.2, z1: -3.8, y: 0.65, textureKey: trTex }, { id: "b-lg-se", x0: 10.8, x1: 14.8, z0: 3.8, z1: 6.2, y: 0.65, textureKey: trTex });
+      ramps.push({ id: "b-rm-nw", x0: -10.8, x1: -8.4, z0: -6.2, z1: -3.8, y0: 0, y1: 0.65, dir: "w", textureKey: "granite-curb" }, { id: "b-rm-se", x0: 8.4, x1: 10.8, z0: 3.8, z1: 6.2, y0: 0, y1: 0.65, dir: "e", textureKey: "granite-curb" });
+      bounceVents.push({ id: "b-v1", x: -11.4, z: 4.8, radiusM: 0.92, power: 700 }, { id: "b-v2", x: 11.4, z: -4.8, radiusM: 0.92, power: 700 });
+      addSt("bc-nw", ft.set, -14.6, -5.6, 2.8, 0.72, 0.9, 0.7); addSt("bc-ne", ft.set, 14.6, -5.6, 2.8, 0.72, 0.9, 0.7);
+      addSt("bc-sw", "prop-pillar-brick", -14.6, 5.6, 2.9, 0.56, 1.0, 0.8); addSt("bc-se", "prop-pillar-brick", 14.6, 5.6, 2.9, 0.56, 1.0, 0.8);
+    } else if (arch === "salvage_market" || arch === "triage_bay" || arch === "relay_substation" || arch === "relic_alcove") {
+      ledges.push({ id: "sp-lg-w", x0: -13.6, x1: -9.6, z0: -5.4, z1: -2.8, y: 0.60, textureKey: trTex }, { id: "sp-lg-e", x0: 9.6, x1: 13.6, z0: 2.8, z1: 5.4, y: 0.60, textureKey: trTex });
+      ramps.push({ id: "sp-rm-w", x0: -9.6, x1: -7.2, z0: -5.4, z1: -2.8, y0: 0, y1: 0.60, dir: "w", textureKey: "granite-curb" }, { id: "sp-rm-e", x0: 7.2, x1: 9.6, z0: 2.8, z1: 5.4, y0: 0, y1: 0.60, dir: "e", textureKey: "granite-curb" });
+      bounceVents.push({ id: "sp-v1", x: -10.8, z: 4.4, radiusM: 0.88, power: 685 });
+      if (arch === "salvage_market") addSt("sp-main", "prop-market-stall", 0, -0.4, 3.2, 1.15, 3.1, 1.2);
+      else if (arch === "triage_bay") addSt("sp-main", "prop-triage-bay", 0, -0.4, 3.1, 1.04, 2.6, 1.1);
+      else if (arch === "relay_substation") addSt("sp-main", "prop-relay-conduit", 0, -0.4, 3.1, 0.68, 1.4, 0.9);
+      else { addSt("sp-ar1", "prop-archive-shelf", -6.2, -5.6, 2.8, 0.56, 1.1, 0.7); addSt("sp-ar2", "prop-archive-shelf", 6.2, -5.6, 2.8, 0.56, 1.1, 0.7); }
+      addSt("sp-s1", ft.set, -14.2, 5.4, 2.6, 0.74, 1.0, 0.7); addSt("sp-s2", "prop-planter-ivy", 14.2, -5.4, 1.65, 1.12, 1.3, 0.75);
+    } else {
+      var lx0 = flip > 0 ? -12.8 : 8.4, lx1 = flip > 0 ? -8.4 : 12.8, rx0 = flip > 0 ? -8.4 : 6.0, rx1 = flip > 0 ? -6.0 : 8.4;
+      ledges.push({ id: "c-lg-1", x0: lx0, x1: lx1, z0: -5.4, z1: -2.8, y: 0.62, textureKey: trTex }, { id: "c-lg-2", x0: -lx1, x1: -lx0, z0: 2.8, z1: 5.4, y: 0.62, textureKey: trTex });
+      ramps.push({ id: "c-rm-1", x0: rx0, x1: rx1, z0: -5.4, z1: -2.8, y0: 0, y1: 0.62, dir: flip > 0 ? "w" : "e", textureKey: "granite-curb" }, { id: "c-rm-2", x0: -rx1, x1: -rx0, z0: 2.8, z1: 5.4, y0: 0, y1: 0.62, dir: flip > 0 ? "e" : "w", textureKey: "granite-curb" });
+      bounceVents.push({ id: "c-v1", x: flip > 0 ? 10.6 : -10.6, z: -4.2, radiusM: 0.90, power: 690 }, { id: "c-v2", x: flip > 0 ? -10.6 : 10.6, z: 4.2, radiusM: 0.90, power: 690 });
+      blinkGrates.push({ id: "c-bg-1", x0: flip > 0 ? -14.2 : 13.6, x1: flip > 0 ? -13.6 : 14.2, z0: 2.6, z1: 5.2, h: 1.85, blinkPassable: true });
+      var archProp = arch === "fuel_depot" ? "prop-pipe-manifold" : (arch === "archive_study" ? "prop-archive-shelf" : (arch === "security_checkpoint" ? "prop-jersey-barrier" : "prop-transit-kiosk"));
+      addSt("c-p1", ft.set, -14.4, -5.8, 2.7, 0.72, 1.0, 0.75); addSt("c-p2", archProp, 14.4, -5.8, 2.3, 0.85, 1.1, 0.75);
+      addSt("c-p3", "prop-planter-ivy", -14.4, 5.8, 1.6, 1.15, 1.2, 0.75); addSt("c-p4", "prop-pillar-brick", 14.4, 5.8, 2.7, 0.56, 0.95, 0.75);
+      if (arch === "fuel_depot" || arch === "security_checkpoint") addSt("c-cov", "prop-jersey-barrier", flip * 4.8, 0.0, 1.0, 1.9, 1.85, 0.65);
+    }
+    addSt("dl-nw", "prop-lamp-post", -6.4, -6.4, 3.2, 0.42, 0.45, 0.45); addSt("dl-ne", "prop-lamp-post", 6.4, -6.4, 3.2, 0.42, 0.45, 0.45);
+    lights.push({ x: -6.4, y: 2.9, z: -6.2, color: ft.keyL, radius: 11.5, intensity: 1.25 }, { x: 6.4, y: 2.9, z: -6.2, color: ft.keyL, radius: 11.5, intensity: 1.25 }, { x: 0, y: 3.8, z: 0.2, color: bm.acc, radius: 13.0, intensity: isBoss ? 1.35 : 0.95 }, { x: -12, y: 2.8, z: 4.4, color: ft.keyL, radius: 10.5, intensity: 1.05 }, { x: 12, y: 2.8, z: 4.4, color: ft.keyL, radius: 10.5, intensity: 1.05 });
+    decals.push({ key: "decal-grate", x: -4.2 * flip, y: 0.018, z: 2, w: 2.2, d: 1.5, alpha: 0.86 }, { key: "decal-puddle", x: 5 * flip, y: 0.016, z: -1.8, w: 2.8, d: 1.7, alpha: biomeKey === "flooded_boiler" ? 0.65 : 0.38 }, { key: "decal-crack-rubble", x: 0.5, y: 0.017, z: 3.4, w: 2.4, d: 1.5, alpha: 0.78 });
+
+    var compiled = sp.compileMetricScene({
+      id: "dungeon-f" + fNum + "-" + arch + "-" + biomeKey + "-d" + doors + (doorsOpen ? "o" : "c") + "l" + lockedMask,
+      archetype: arch, title: "F" + fNum + " · " + ft.name, doors: doors,
+      walkBoundsM: { minX: -16.2, maxX: 16.2, minZ: -7.1, maxZ: 7.4 },
+      camera: { pitchDeg: 28, vFovDeg: 34, landscapeWidthM: 21.0, portraitWidthM: 12.6, minTargetZ: -3.0, maxTargetZ: 3.4 },
+      groundZones: [], meshes: meshes, decals: decals, standees: standees, lights: lights, ramps: ramps, ledges: ledges, bounceVents: bounceVents, blinkGrates: blinkGrates,
+      theme: { skyTop: ft.skyT, skyHorizon: ft.skyH, fogColor: ft.fog, fogNear: 20, fogFar: 54, sunDir: [-0.42, 0.74, 0.52], sunColor: ft.keyL, ambientSky: ft.ambS, ambientGround: ft.ambG },
+    });
+    compiled.audit = sp.auditMetricScene(compiled); compiled.biome = biomeKey; compiled.floorNum = fNum;
+    compiled.worldLights = lights.map(function (l) {
+      var pt = sp.metersToWorld(l.x, l.y, l.z), radPx = l.radius * sp.PX_PER_M;
+      var hex = l.color.map(function (c) { return ("0" + Math.round(Math.max(0, Math.min(1, c)) * 255).toString(16)).slice(-2); }).join("");
+      return { x: pt.wx, y: pt.wy, z: pt.wz, radius: radPx, r: radPx, intensity: l.intensity, color: "#" + hex };
+    });
+    return compiled;
+  }
+
+  return { ROOM_W: ROOM_W, ROOM_H: ROOM_H, WALK_BOUNDS: WALK_BOUNDS, BIOME_PALETTES: BIOME_PALETTES, loadKit: loadKit, isReady: isReady, getKitImage: getKitImage, buildRoomLayout: buildRoomLayout, buildMetricDungeonSpec: buildMetricDungeonSpec, toSceneSpec: toSceneSpec, getOrBakeRoom: getOrBakeRoom, drawModularBg: drawModularBg, pushModularProps: pushModularProps };
 });

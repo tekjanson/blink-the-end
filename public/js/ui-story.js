@@ -33,6 +33,46 @@
     return "bb-spk-spark";
   }
 
+  function portraitForSpeaker(name) {
+    const u = String(name || "").toUpperCase();
+    if (u.indexOf("MARCY") >= 0 || u.indexOf("DRIFT") >= 0) return { src: "./assets/portrait-marcy-hd.png", fb: "./assets/hero-glass-phantom.png", alt: "Marcy" };
+    if (u.indexOf("ARTHUR") >= 0 || u.indexOf("BREACHER") >= 0) return { src: "./assets/hero-bonk-knight.png", fb: "./assets/hero-bonk-knight.png", alt: "Arthur" };
+    if (u.indexOf("STEWARD") >= 0 || u.indexOf("WARDEN") >= 0 || u.indexOf("STRATEGIST") >= 0) return { src: "./assets/boss-mr-data.png", fb: "./assets/boss-mr-data.png", alt: "The Steward AI" };
+    if (u.indexOf("LEXI") >= 0) return { src: "./assets/hero-auto-striker.png", fb: "./assets/hero-auto-striker.png", alt: "Lexi" };
+    if (u.indexOf("MILLER") >= 0) return { src: "./assets/hero-data-breaker.png", fb: "./assets/hero-data-breaker.png", alt: "Dr. Miller" };
+    if (u.indexOf("M-09") >= 0 || u.indexOf("MOTH") >= 0) return { src: "./assets/hero-tater-engineer.png", fb: "./assets/hero-glass-phantom.png", alt: "M-09 Moth" };
+    return { src: "./assets/portrait-marcy-hd.png", fb: "./assets/hero-glass-phantom.png", alt: String(name || "Speaker") };
+  }
+
+  function syncCutsceneSpeakerPortrait(speakerName) {
+    if (typeof document === "undefined" || !A.cutsceneOverlay) return;
+    const dlg = A.cutsceneOverlay.querySelector(".bb-cs-dialogue");
+    if (!dlg) return;
+    let wrap = dlg.querySelector(".bb-cs-portrait-wrap");
+    let img = document.getElementById("cutscenePortrait");
+    if (!wrap) {
+      wrap = A.el("div", { className: "bb-cs-portrait-wrap" }, [
+        img = A.el("img", { id: "cutscenePortrait", className: "bb-cs-portrait", alt: "" }),
+      ]);
+      dlg.insertBefore(wrap, dlg.firstChild);
+      dlg.classList.add("bb-cs-has-portrait");
+    }
+    if (!img) return;
+    const spec = portraitForSpeaker(speakerName);
+    wrap.className = "bb-cs-portrait-wrap " + speakerClassFor(speakerName);
+    if (img.dataset.bbPortSrc !== spec.src) {
+      img.dataset.bbPortSrc = spec.src;
+      img.dataset.bbPortFb = "0";
+      img.onerror = function () {
+        if (img.dataset.bbPortFb === "1") return;
+        img.dataset.bbPortFb = "1";
+        img.src = spec.fb;
+      };
+      img.src = spec.src;
+    }
+    img.alt = spec.alt;
+  }
+
   function tryPlayCutsceneVideo(cs) {
     if (!A.cutsceneVideo || !cs || !cs.videoSrc) return;
     A.cutsceneVideo.muted = A.cutsceneMuted;
@@ -186,6 +226,7 @@
       A.cutsceneSpeaker.textContent = beat.speaker;
       A.cutsceneSpeaker.className = "bb-cs-speaker " + speakerClassFor(beat.speaker);
     }
+    syncCutsceneSpeakerPortrait(beat.speaker);
     if (A.cutsceneDots) A.cutsceneDots.textContent = `${g.cutsceneBeat + 1} / ${cs.beats.length}`;
     if (A.cutsceneText) A.cutsceneText.textContent = beat.text;
     const isLastBeat = g.cutsceneBeat + 1 >= cs.beats.length;

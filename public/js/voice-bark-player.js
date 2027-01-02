@@ -77,6 +77,9 @@
       stopCurrent();
       const myGen = playGen;
       if (A.audio && A.audio.isMuted && A.audio.isMuted()) return 0;
+      const initDuckMs = Math.ceil(((durSec || 4) + 0.35) * 1000);
+      if (A.audio && A.audio.duckForCue) A.audio.duckForCue("bark", initDuckMs);
+      else if (A.audio && A.audio.duckForPriorityCue) A.audio.duckForPriorityCue("bark", initDuckMs);
       if (A.audio && A.audio.setMusicDuck) A.audio.setMusicDuck(true);
 
       const ctx = A.audio && A.audio.getAudioContext ? A.audio.getAudioContext() : null;
@@ -86,6 +89,8 @@
           try {
             const src = ctx.createBufferSource();
             src.buffer = buf;
+            const bufDuckMs = Math.ceil(((buf.duration || durSec || 4) + 0.35) * 1000);
+            if (A.audio && A.audio.duckForCue) A.audio.duckForCue("bark", bufDuckMs);
             // Row 88: Gentle warm lowpass + softer fade-in so opt-in voices never sound harsh or jarring
             const filter = ctx.createBiquadFilter ? ctx.createBiquadFilter() : null;
             const g = ctx.createGain();
@@ -179,8 +184,13 @@
     }
 
     var BARK_MEM_KEY = "blink.barkMemory.v1";
+    var lastReactiveTs = 0;
+    var barkToastTimer = null;
     var reactiveEngine = null;
-    if (typeof globalThis !== "undefined" && globalThis.B2eReactiveBarkEngine && typeof globalThis.B2eReactiveBarkEngine.createBarkEngine === "function") {
+    var barkApi = (typeof globalThis !== "undefined" && globalThis.B2eReactiveBarkEngine)
+      ? globalThis.B2eReactiveBarkEngine
+      : (typeof window !== "undefined" && window.B2eReactiveBarkEngine ? window.B2eReactiveBarkEngine : null);
+    if (barkApi && typeof barkApi.createBarkEngine === "function") {
       var savedMem = null;
       try {
         if (typeof localStorage !== "undefined" && localStorage.getItem) {
@@ -188,7 +198,7 @@
           if (rawMem) savedMem = JSON.parse(rawMem);
         }
       } catch (e) {}
-      reactiveEngine = globalThis.B2eReactiveBarkEngine.createBarkEngine({ memory: savedMem });
+      reactiveEngine = barkApi.createBarkEngine({ memory: savedMem });
     }
 
     function persistBarkMem() {
@@ -200,16 +210,114 @@
       } catch (e) {}
     }
 
+    function speakerAccent(spk) {
+      var u = String(spk || "").toUpperCase();
+      if (u === "ARTHUR") return { col: "#f0c46c", cls: "bb-bark-spk-arthur", init: "A" };
+      if (u === "LEXI") return { col: "#7dd3fc", cls: "bb-bark-spk-lexi", init: "L" };
+      if (u === "MILLER") return { col: "#6ee7b7", cls: "bb-bark-spk-miller", init: "M" };
+      if (u === "STEWARD") return { col: "#f87171", cls: "bb-bark-spk-steward", init: "S" };
+      return { col: "#f0c46c", cls: "bb-bark-spk-marcy", init: "M" };
+    }
+
+    function triggerLabelFor(tr) {
+      var t = String(tr || "");
+      if (t === "landmark") return "BOSTON";
+      if (t === "biome_enter") return "DISTRICT";
+      if (t === "boss_intro") return "WARDEN";
+      if (t === "evolution_unlock") return "EVOLUTION";
+      if (t === "chemistry_streak") return "ALCHEMY";
+      if (t === "low_hp") return "DANGER";
+      if (t === "floor_clear") return "CLEAR";
+      if (t === "death") return "FALL";
+      if (t === "victory") return "VICTORY";
+      return "FIELD";
+    }
+
+    function showDomBarkToast(chosen) {
+      if (typeof document === "undefined" || !document.body) return;
+      var stage = document.querySelector(".bb-stage") || document.body;
+      var box = document.getElementById("reactiveBarkToast");
+      if (!box) {
+        box = document.createElement("aside");
+        box.id = "reactiveBarkToast";
+        box.className = "bb-bark-toast hidden";
+        box.setAttribute("aria-live", "polite");
+        var med = document.createElement("span");
+        med.id = "reactiveBarkMedallion";
+        med.className = "bb-bark-medallion";
+        med.setAttribute("aria-hidden", "true");
+        var body = document.createElement("div");
+        body.className = "bb-bark-body";
+        var spkEl = document.createElement("div");
+        spkEl.id = "reactiveBarkSpeaker";
+        spkEl.className = "bb-bark-speaker";
+        var txtEl = document.createElement("div");
+        txtEl.id = "reactiveBarkText";
+        txtEl.className = "bb-bark-text";
+        body.appendChild(spkEl);
+        body.appendChild(txtEl);
+        box.appendChild(med);
+        box.appendChild(body);
+        stage.appendChild(box);
+      }
+      var meta = speakerAccent(chosen.speaker);
+      var medEl = document.getElementById("reactiveBarkMedallion");
+      var spkNode = document.getElementById("reactiveBarkSpeaker");
+      var txtNode = document.getElementById("reactiveBarkText");
+      if (medEl) {
+        medEl.className = "bb-bark-medallion " + meta.cls;
+        medEl.textContent = meta.cls === "bb-bark-spk-marcy" ? "" : meta.init;
+      }
+      if (spkNode) spkNode.textContent = String(chosen.speaker || "MARCY").toUpperCase() + " \u00B7 " + triggerLabelFor(chosen.trigger);
+      if (txtNode) txtNode.textContent = String(chosen.text || "");
+      box.classList.remove("hidden");
+      if (barkToastTimer) { clearTimeout(barkToastTimer); barkToastTimer = null; }
+      barkToastTimer = setTimeout(function () {
+        barkToastTimer = null;
+        if (box) box.classList.add("hidden");
+      }, 4200);
+    }
+
+    function showReactiveCallout(chosen) {
+      if (!chosen || !chosen.text) return;
+      var gs = A.engine && A.engine.state ? A.engine.state : null;
+      var meta = speakerAccent(chosen.speaker);
+      var inPlay = Boolean(gs && gs.phase === "playing" && !gs.demoMode);
+      var blockedByDialog = Boolean(gs && (gs.bostonDialog || gs.prologueDialog || gs.dialog || gs.bossBanter));
+      if (inPlay && !blockedByDialog && (!gs.activeVignetteBark || gs.activeVignetteBark.timer <= 0.4)) {
+        gs.activeVignetteBark = {
+          speaker: String(chosen.speaker || "MARCY").toUpperCase(),
+          title: triggerLabelFor(chosen.trigger),
+          text: String(chosen.text),
+          color: meta.col,
+          timer: 4.1,
+          barkId: chosen.id || ""
+        };
+      } else {
+        showDomBarkToast(chosen);
+      }
+    }
+
     function triggerReactiveBark(triggerEvt) {
       if (!reactiveEngine) return null;
       var evt = triggerEvt && typeof triggerEvt === "object" ? triggerEvt : {};
-      if (evt.recordType || evt.trigger === "death" || evt.trigger === "run_start" || evt.trigger === "victory") {
-        reactiveEngine.recordEvent({ type: evt.recordType || evt.trigger, killedBy: evt.killedBy, floorNum: evt.floorNum, evolutionId: evt.evolutionId, landmarkId: evt.landmarkId });
+      var trig = String(evt.trigger || "");
+      if (evt.recordType || trig === "death" || trig === "run_start" || trig === "victory") {
+        reactiveEngine.recordEvent({ type: evt.recordType || trig, killedBy: evt.killedBy, floorNum: evt.floorNum, evolutionId: evt.evolutionId, landmarkId: evt.landmarkId });
+      }
+      var isHighPriority = trig === "death" || trig === "victory" || trig === "boss_intro" || trig === "evolution_unlock" || trig === "floor_clear";
+      var nowMs = Date.now();
+      if (!isHighPriority && (nowMs - lastReactiveTs) < 4800) {
+        persistBarkMem();
+        return null;
       }
       var chosen = reactiveEngine.selectBark(evt);
       persistBarkMem();
       if (!chosen) return null;
-      if (A.audio && A.audio.duckForPriorityCue) A.audio.duckForPriorityCue("bark", 2600);
+      lastReactiveTs = nowMs;
+      if (A.audio && A.audio.duckForCue) A.audio.duckForCue("bark", 2600);
+      else if (A.audio && A.audio.duckForPriorityCue) A.audio.duckForPriorityCue("bark", 2600);
+      showReactiveCallout(chosen);
       if (chosen.voiceClipKey && chosen.voiceClipKey.indexOf("/") > 0) {
         var parts = chosen.voiceClipKey.split("/");
         playBark(parts[0], parts[1], chosen.trigger);

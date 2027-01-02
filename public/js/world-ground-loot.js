@@ -218,10 +218,12 @@
         ctx2d.restore();
       }
       const lootList = collectLootList(g, rm);
+      const topSafeY = Math.max((rc.wy0 || 0) + ((rc.L && rc.L.hudH) ? rc.L.hudH + 26 : 68), 68);
       for (let i = 0; i < lootList.length; i += 1) {
         const dr = lootList[i], it = dr && (dr.item || dr);
         if (!dr || !it) continue;
         const top = rc.P3(dr.x, dr.y, 76 + 6 * Math.sin(t * 4.4 + (dr.uid || i)));
+        const clampedTopY = Math.max(topSafeY, top[1]);
         const col = RARITY_COLORS[it.rarity || 0] || "#38bdf8";
         ctx2d.save();
         ctx2d.font = "800 " + Math.max(9, Math.round(10.5 * rc.sc)) + "px ui-sans-serif, system-ui, sans-serif";
@@ -229,19 +231,20 @@
         const txt = String(it.name || "LOOT").toUpperCase();
         const tw = ctx2d.measureText(txt).width + 12;
         ctx2d.fillStyle = "rgba(8,12,22,0.84)"; ctx2d.strokeStyle = col; ctx2d.lineWidth = 1.4;
-        ctx2d.fillRect(top[0] - tw * 0.5, top[1] - 9, tw, 18); ctx2d.strokeRect(top[0] - tw * 0.5, top[1] - 9, tw, 18);
-        ctx2d.fillStyle = col; ctx2d.fillText(txt, top[0], top[1] + 0.5);
+        ctx2d.fillRect(top[0] - tw * 0.5, clampedTopY - 9, tw, 18); ctx2d.strokeRect(top[0] - tw * 0.5, clampedTopY - 9, tw, 18);
+        ctx2d.fillStyle = col; ctx2d.fillText(txt, top[0], clampedTopY + 0.5);
         ctx2d.restore();
       }
       if (rm && rm.isPrologue && rm.bostonCache && !rm.bostonCache.claimed) {
         const bc = rm.bostonCache, bp = rc.P3(bc.x, bc.y, 0), bt = rc.P3(bc.x, bc.y, 74 + 6 * Math.sin(t * 4.2));
+        const clampedStarY = Math.max(topSafeY, bt[1]);
         ctx2d.save();
-        const cg = ctx2d.createLinearGradient(bp[0], bp[1], bt[0], bt[1]);
+        const cg = ctx2d.createLinearGradient(bp[0], bp[1], bt[0], clampedStarY);
         cg.addColorStop(0, "rgba(250,204,21,0.48)"); cg.addColorStop(1, "rgba(250,204,21,0)");
         ctx2d.strokeStyle = cg; ctx2d.lineWidth = Math.max(3, 5 * rc.sc);
-        ctx2d.beginPath(); ctx2d.moveTo(bp[0], bp[1]); ctx2d.lineTo(bt[0], bt[1]); ctx2d.stroke();
+        ctx2d.beginPath(); ctx2d.moveTo(bp[0], bp[1]); ctx2d.lineTo(bt[0], clampedStarY); ctx2d.stroke();
         ctx2d.fillStyle = "#fde047"; ctx2d.font = "900 " + Math.max(11, Math.round(13 * rc.sc)) + "px ui-sans-serif, system-ui, sans-serif";
-        ctx2d.textAlign = "center"; ctx2d.textBaseline = "middle"; ctx2d.fillText("★", bt[0], bt[1]);
+        ctx2d.textAlign = "center"; ctx2d.textBaseline = "middle"; ctx2d.fillText("★", bt[0], clampedStarY);
         ctx2d.restore();
       }
     }
@@ -285,27 +288,139 @@
     }
 
     function computeGearPowerScore(item) {
-      if (!item) return 0;
-      const statScore = Math.round(
-        (Number(item.hpBonus) || 0) + (Number(item.armorBonus) || 0) * 12 +
-        (Number(item.dmgPct) || 0) * 3 + (Number(item.critPct) || 0) * 3 +
+      const g = A.engine && A.engine.state;
+      if (g && typeof g._computeGearPowerScore === "function") return g._computeGearPowerScore(item);
+      if (!item || item.valid === false) return 0;
+      if (item.isStarter && !(item.upgradeLvl > 0) && !(item.dmgPct || item.hpBonus || item.armorBonus || item.critPct || item.blinkRange || item.spdPct || item.goldPct)) return 2;
+      const lv = Number(item.upgradeLvl) || 0, rar = Number(item.rarity) || 0, u = 1 + lv * 0.22 + lv * lv * 0.04;
+      const s = Math.round(
+        (Number(item.hpBonus) || 0) * u + ((Number(item.armorBonus) || 0) + Math.floor(lv / 2)) * 12 +
+        (Number(item.dmgPct) || 0) * u * 3 + ((Number(item.critPct) || 0) + lv) * 3 +
         (Number(item.swingSpdPct) || 0) * 2.5 + (Number(item.slashReachBonus) || 0) * 1.4 +
-        (Number(item.blinkRange) || 0) / 3 + (Number(item.blinkCdPct) || 0) * 4 +
+        (Number(item.blinkRange) || 0) * u / 3 + (Number(item.blinkCdPct) || 0) * 4 +
         (Number(item.spdPct) || 0) * 2 + (Number(item.lifesteal) || 0) * 5 +
-        (Number(item.goldPct) || 0) * 1.5 +
-        (item.slot === 0 ? (Number(item.gunId) || 0) * 8 : 0) +
-        (Number(item.upgradeLvl) || 0) * 8
+        (Number(item.goldPct) || 0) * 1.8 + rar * 6 + lv * 6
       );
-      const raw = Number(item.score);
-      if (!Number.isFinite(raw) || raw <= 0) return Math.max(5, statScore);
-      return Math.max(5, Math.max(Math.round(raw), statScore));
+      return Math.max(1, s);
+    }
+
+    // Lap 8: Non-Blocking 3-Choice Level-Up Perk Draft bar (1/2/3 keyboard, gamepad, click/touch, 12s auto-pick fallback)
+    let perkBarEl = null, perkLastKey = "", perkKeyBound = false;
+    let prevPadLeft = false, prevPadRight = false, prevPadDown = false;
+
+    function pickLevelUpChoice(idx) {
+      const g = A.engine && A.engine.state;
+      if (!g || !g.pendingLevelUpDraft || typeof g._applyLevelUpPerk !== "function") return;
+      const picked = g._applyLevelUpPerk(idx);
+      if (picked && A.voiceBarkPlayer && A.voiceBarkPlayer.triggerReactiveBark) {
+        A.voiceBarkPlayer.triggerReactiveBark({ trigger: "level_up_perk", perkId: picked.id, floorNum: g.floorNum || 1 });
+      }
+      perkLastKey = "";
+      if (perkBarEl) perkBarEl.classList.add("hidden");
+    }
+
+    function ensurePerkDraftUi() {
+      if (typeof document === "undefined") return null;
+      if (!perkKeyBound && typeof window !== "undefined") {
+        perkKeyBound = true;
+        window.addEventListener("keydown", function (ev) {
+          const g = A.engine && A.engine.state;
+          if (!g || g.phase !== "playing" || g.demoMode || !g.pendingLevelUpDraft) return;
+          const tag = ev.target && ev.target.tagName ? String(ev.target.tagName).toLowerCase() : "";
+          if (tag === "input" || tag === "textarea" || tag === "select") return;
+          const k = ev.key || "";
+          if (k === "1" || k === "2" || k === "3") {
+            ev.preventDefault();
+            pickLevelUpChoice(Number(k) - 1);
+          }
+        });
+      }
+      if (!perkBarEl) {
+        const host = document.getElementById("gameStage") || document.body;
+        if (!host) return null;
+        perkBarEl = A.el("div", { id: "levelUpPerkBar", className: "bb-perk-draft-bar hidden", role: "region", "aria-label": "Level Up Perk Choice" });
+        host.appendChild(perkBarEl);
+      }
+      return perkBarEl;
+    }
+
+    function syncLevelUpPerkDraftUi() {
+      const g = A.engine && A.engine.state;
+      const draft = g && g.pendingLevelUpDraft;
+      if (!draft || !Array.isArray(draft.choices) || !draft.choices.length) {
+        if (perkBarEl) perkBarEl.classList.add("hidden");
+        perkLastKey = "";
+        return;
+      }
+      const curRoomKey = (g.floorNum || 0) + ":" + (g.roomX || 0) + ":" + (g.roomY || 0);
+      const elapsed = Math.max(0, (g.time || 0) - (draft.createdAt || 0));
+      const rem = Math.max(0, (draft.dur || 12) - elapsed);
+      // Clean non-blocking auto-pick fallback: never stall bots or players on timeout, demo, room exit, or end
+      if (g.demoMode || g.phase === "gameover" || g.phase === "victory" || rem <= 0 || curRoomKey !== draft.roomKey) {
+        pickLevelUpChoice(draft.sel || 0);
+        return;
+      }
+      if (g.phase !== "playing" || A.mapExpanded) {
+        if (perkBarEl) perkBarEl.classList.add("hidden");
+        return;
+      }
+      // Gamepad non-conflicting D-pad L/R to highlight, D-pad Down to pick
+      if (typeof navigator !== "undefined" && navigator.getGamepads) {
+        const pads = navigator.getGamepads();
+        const pad = pads && pads[0];
+        if (pad && pad.buttons) {
+          const lNow = Boolean(pad.buttons[14] && pad.buttons[14].pressed);
+          const rNow = Boolean(pad.buttons[15] && pad.buttons[15].pressed);
+          const dNow = Boolean(pad.buttons[13] && pad.buttons[13].pressed);
+          if (lNow && !prevPadLeft) draft.sel = (draft.sel + 2) % draft.choices.length;
+          if (rNow && !prevPadRight) draft.sel = (draft.sel + 1) % draft.choices.length;
+          if (dNow && !prevPadDown) { prevPadDown = dNow; pickLevelUpChoice(draft.sel || 0); return; }
+          prevPadLeft = lNow; prevPadRight = rNow; prevPadDown = dNow;
+        }
+      }
+      const bar = ensurePerkDraftUi();
+      if (!bar) return;
+      const secTxt = String(Math.ceil(rem)) + "s";
+      const renderKey = String(draft.level) + ":" + String(draft.sel || 0) + ":" + secTxt + ":" + draft.choices.map(function (c) { return c.id; }).join(",");
+      if (renderKey !== perkLastKey) {
+        perkLastKey = renderKey;
+        A.clearEl(bar);
+        bar.appendChild(A.el("div", { className: "bb-perk-draft-head" }, [
+          A.el("span", { className: "bb-perk-draft-title", textContent: "LEVEL " + String(draft.level) + " PERK · PICK [1/2/3] OR TAP" }),
+          A.el("span", { className: "bb-perk-timer", textContent: "AUTO " + secTxt }),
+        ]));
+        const grid = A.el("div", { className: "bb-perk-draft-grid" });
+        for (let i = 0; i < draft.choices.length; i += 1) {
+          const pk = draft.choices[i];
+          const btn = A.el("button", {
+            type: "button",
+            className: "bb-perk-card" + (i === (draft.sel || 0) ? " bb-perk-sel" : ""),
+            "aria-label": "Pick perk " + pk.name + ": " + pk.shortDesc,
+          }, [
+            A.el("div", { className: "bb-perk-card-top" }, [
+              A.el("span", { className: "bb-perk-key", textContent: String(i + 1) }),
+              A.el("span", { className: "bb-perk-tag", textContent: pk.tag || "PERK" }),
+            ]),
+            A.el("div", { className: "bb-perk-name", textContent: pk.name }),
+            A.el("div", { className: "bb-perk-desc", textContent: pk.shortDesc }),
+          ]);
+          btn.addEventListener("click", (function (choiceIdx) {
+            return function (ev) { ev.stopPropagation(); pickLevelUpChoice(choiceIdx); };
+          })(i));
+          grid.appendChild(btn);
+        }
+        bar.appendChild(grid);
+      }
+      bar.classList.remove("hidden");
     }
 
     function syncGroundLootUi() {
+      syncLevelUpPerkDraftUi();
       const g = A.engine && A.engine.state;
       const inPlay = Boolean(g && g.phase === "playing" && !g.demoMode && !A.mapExpanded);
       if (codexPill) {
-        const cn = inPlay ? g.codexNotice : null;
+        const bossLb = Boolean(A._lastBossLbActive || (g && (g.bossBanter || g.bossIntroPending)));
+        const cn = (inPlay && !bossLb) ? g.codexNotice : null;
         if (cn && cn.life > 0) {
           const cid = cn.id || 0;
           if (cid !== lastCodexId) {
@@ -324,12 +439,13 @@
       activeLootUid = near.uid;
       const rawEq = (Array.isArray(g.equipped) && typeof it.slot === "number") ? g.equipped[it.slot] : null;
       const eq = (rawEq && rawEq.valid !== false && (typeof rawEq.slot !== "number" || rawEq.slot === it.slot)) ? rawEq : null;
-      const itPwr = computeGearPowerScore(it);
-      const eqPwr = eq ? computeGearPowerScore(eq) : 0;
-      const key = String(near.uid) + ":" + String(itPwr) + ":" + String(eqPwr);
+      const cmp = (g && typeof g._compareGearPower === "function")
+        ? g._compareGearPower(it, eq)
+        : { itPwr: computeGearPowerScore(it), eqPwr: eq ? computeGearPowerScore(eq) : 0, delta: computeGearPowerScore(it) - (eq ? computeGearPowerScore(eq) : 0) };
+      const key = String(near.uid) + ":" + String(cmp.itPwr) + ":" + String(cmp.eqPwr);
       if (key !== lastLootKey) {
         lastLootKey = key;
-        const delta = eq ? (itPwr - eqPwr) : itPwr;
+        const delta = cmp.delta;
         const rarName = RARITY_NAMES[it.rarity] || "Common", slotName = SLOT_NAMES[it.slot] || "Gear";
         const stats = A.engine.formatGearDiffParts ? A.engine.formatGearDiffParts(it, null) : [];
         if (lootIcon && A.makeGearStickerEl && A.clearEl) { A.clearEl(lootIcon); lootIcon.appendChild(A.makeGearStickerEl(it, "bb-gs-sm")); }

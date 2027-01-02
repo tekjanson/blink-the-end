@@ -14,6 +14,7 @@
   // Optional quiet exploration branches (north, south, east) with discovery XP & salvage caches.
 
   var BOSTON_CACHES = {
+    marcy_house: { x: 1200, y: 495, label: "ARTHUR'S PACKED DUFFEL", gold: 26, xp: 45, rarity: 0, speaker: "MARCY", title: "Packed Duffel", color: "#fde68a", text: "Arthur left his spare canvas duffel by the coat rack — spare coins, dry socks, and wrapped field gear." },
     beacon_hill: { x: 960, y: 495, label: "COURIER SATCHEL", gold: 24, xp: 45, rarity: 0, speaker: "MARCY", title: "Beacon Hill", color: "#fde68a", text: "A leather courier bag left on the brick stoop. Spare bandages, coins, and a working flashlight clip." },
     state_house: { x: 1020, y: 495, label: "CAPITOL FOOTLOCKER", gold: 32, xp: 55, rarity: 1, speaker: "MARCY", title: "Gold Dome", color: "#facc15", text: "Emergency civic supply case under the steps. Somebody oiled the hinges just weeks ago." },
     esplanade_dock: { x: 1240, y: 505, label: "BOATHOUSE CRATE", gold: 30, xp: 55, rarity: 1, speaker: "MARCY", title: "Charles River", color: "#7dd3fc", text: "Tucked beneath the river railing beside coiled mooring rope. Still dry inside." },
@@ -28,6 +29,7 @@
   };
 
   var BOSTON_EVENTS = {
+    marcy_house: { x: 720, y: 470, label: "MOM'S KITCHEN NOTE", icon: "✉", kind: "note", speaker: "LEXI'S NOTE", title: "Kitchen Table", color: "#7dd3fc", text: "\"Left the kettle full and the porch latch oiled. If you ever need a breath, come back inside #14 — home's still yours.\"", reward: { xp: 35, hp: 30, flask: 50 } },
     oak_home: { x: 1210, y: 475, label: "OAK ST BULLETIN", icon: "!", kind: "notice", speaker: "NEIGHBOR'S NOTE", title: "Oak St Bulletin", color: "#38bdf8", text: "Pinned to the stoop rail in neat blue ink: 'East bridge lights still run on battery. Keep moving before dusk.'", reward: { xp: 30, speedBoost: 8 } },
     oak_avenue: { x: 740, y: 475, label: "TRANSIT DISPATCH", icon: "⚡", kind: "relay", speaker: "MBTA DISPATCH", title: "Oak Ave Relay", color: "#fbbf24", text: "The avenue relay box hums warm against your palm. Rerouting spare current sharpens your edge for the crossing.", reward: { xp: 35, dmgBoost: 4 } },
     charles_bridge: { x: 1180, y: 475, label: "BRIDGE TRANSIT KIOSK", icon: "◈", kind: "kiosk", speaker: "MARCY", title: "Charles Footbridge", color: "#7dd3fc", text: "An old commuter timetable under cracked glass: 'Steward Tower — Express Walk, 4 mins.' A clean runner flask sits on the ledge.", reward: { xp: 35, flask: 40, speedBoost: 6 } },
@@ -43,6 +45,14 @@
     harborwalk: { x: 645, y: 515, label: "FOGHORN BELL", icon: "⚓", kind: "foghorn", speaker: "MARCY", title: "Harborwalk Pier", color: "#38bdf8", text: "The brass foghorn lever clicks free with a low harbor boom. A waterproof pouch drops out of the signal housing.", reward: { gold: 24, xp: 45, dmgBoost: 4 } },
     south_station: { x: 635, y: 505, label: "DEPARTURE CLAPPERBOARD", icon: "▤", kind: "board", speaker: "MARCY", title: "Track 1 Split-Flap", color: "#fde68a", text: "Flipping the manual reset sends the split-flap tiles rattling to life — revealing an emergency runner shortcut map taped inside.", reward: { gold: 22, xp: 40, speedBoost: 8 } },
     seaport_market: { x: 660, y: 515, label: "SALVAGE CRANE SWITCH", icon: "⚙", kind: "crane", speaker: "MARCY", title: "Seaport Gantry", color: "#fb923c", text: "The winch brake releases with a heavy clank, lowering a sealed dockworker sling packed with coins and whetstones.", reward: { gold: 28, xp: 45, dmgBoost: 4 } },
+  };
+
+  var BOSTON_T_KIOSKS = {
+    oak_avenue: { x: 450, y: 345, station: "Oak St T-Station" },
+    back_bay: { x: 1345, y: 345, station: "Back Bay T-Station" },
+    boston_common: { x: 398, y: 355, station: "Park St T-Kiosk" },
+    south_station: { x: 534, y: 345, station: "Red Line Kiosk" },
+    copley_library: { x: 1688, y: 345, station: "Copley T-Kiosk" },
   };
 
   return function attach_prologueFloor(ctx) {
@@ -153,6 +163,14 @@
         if (dr.x > 0 && g.rooms3d[0][dr.y][dr.x - 1].exists) mask |= 8;
         cur.doors = mask;
       }
+      // Row 146: Marcy's House (#14 Oak St) interior lives on layer 1 above oak_home (keeps exterior roomCount === 15!)
+      var mh = g.rooms3d[1][2][1];
+      mh.exists = true; mh.layer = 1; mh.type = ROOM_START; mh.doors = 0;
+      mh.archetype = "marcy_house"; mh.isPrologue = true; mh.isInterior = true;
+      mh.prologueLabel = "MARCY'S HOUSE — #14 OAK ST"; mh.cleared = true; mh.spawned = true; mh.visited = false;
+      mh.plats = []; mh.ramps = []; mh.gaps = []; mh.pads = []; mh.skyAnchors = []; mh.pillars = []; mh._vignettes = []; mh.openedCrates = [];
+      mh.bostonCache = { x: BOSTON_CACHES.marcy_house.x, y: BOSTON_CACHES.marcy_house.y, label: BOSTON_CACHES.marcy_house.label, claimed: false };
+      mh.bostonEvent = { x: BOSTON_EVENTS.marcy_house.x, y: BOSTON_EVENTS.marcy_house.y, label: BOSTON_EVENTS.marcy_house.label, icon: BOSTON_EVENTS.marcy_house.icon, kind: BOSTON_EVENTS.marcy_house.kind, color: BOSTON_EVENTS.marcy_house.color, done: false };
 
       g.roomX = 1;
       g.roomY = 2;
@@ -180,15 +198,8 @@
       if (!rm || !rm.archetype || !BOSTON_CACHES[rm.archetype]) return;
       if (!Array.isArray(g.bostonLootClaimed)) g.bostonLootClaimed = [];
       var claimed = Boolean((rm.bostonCache && rm.bostonCache.claimed) || g.bostonLootClaimed.indexOf(rm.archetype) >= 0);
-      if (claimed && g.bostonLootClaimed.indexOf(rm.archetype) < 0) {
-        g.bostonLootClaimed.push(rm.archetype);
-      }
-      rm.bostonCache = {
-        x: BOSTON_CACHES[rm.archetype].x,
-        y: BOSTON_CACHES[rm.archetype].y,
-        label: BOSTON_CACHES[rm.archetype].label,
-        claimed: claimed,
-      };
+      if (claimed && g.bostonLootClaimed.indexOf(rm.archetype) < 0) g.bostonLootClaimed.push(rm.archetype);
+      rm.bostonCache = { x: BOSTON_CACHES[rm.archetype].x, y: BOSTON_CACHES[rm.archetype].y, label: BOSTON_CACHES[rm.archetype].label, claimed: claimed };
     }
 
     function syncEventFlag(rm) {
@@ -196,18 +207,8 @@
       var ev = BOSTON_EVENTS[rm.archetype];
       if (!Array.isArray(g.bostonEventsDone)) g.bostonEventsDone = [];
       var done = Boolean((rm.bostonEvent && rm.bostonEvent.done) || g.bostonEventsDone.indexOf(rm.archetype) >= 0);
-      if (done && g.bostonEventsDone.indexOf(rm.archetype) < 0) {
-        g.bostonEventsDone.push(rm.archetype);
-      }
-      rm.bostonEvent = {
-        x: ev.x,
-        y: ev.y,
-        label: ev.label,
-        icon: ev.icon,
-        kind: ev.kind,
-        color: ev.color,
-        done: done,
-      };
+      if (done && g.bostonEventsDone.indexOf(rm.archetype) < 0) g.bostonEventsDone.push(rm.archetype);
+      rm.bostonEvent = { x: ev.x, y: ev.y, label: ev.label, icon: ev.icon, kind: ev.kind, color: ev.color, done: done };
     }
 
     function syncOpenedCratesFlag(rm) {
@@ -292,6 +293,10 @@
           g.prologueDiscovery = true;
           triggerPrologueBark("MARCY", "Under the gold dome", "Someone planted a maple in the State House steps. Fresh soil. I’m not the only one looking for survivors.", "#fde68a", 6);
         }
+      } else if (arch === "marcy_house") {
+        g.px = 960; g.py = 730; g.lastSafeX = 960; g.lastSafeY = 730;
+        ctx.setBanner("MARCY'S HOUSE — #14 OAK ST", 2.4);
+        triggerPrologueBark("MARCY", "#14 Oak Street", "Still smells like cedar and cold coffee. Mom's kettle is on the counter, and Arthur left his duffel by the wall.", "#fde68a", 6.0);
       } else if (arch === "oak_home") {
         g.px = clamp(g.px || 520, 220, 1700);
         g.py = clamp(g.py || 560, 280, 790);
@@ -369,11 +374,31 @@
       rm.spawned = true;
     }
 
+    function enterMarcyHouse() {
+      ctx.enterRoom(1, 2, -1, 1);
+      g.px = 960; g.py = 730; g.lastSafeX = 960; g.lastSafeY = 730; g.portalCd = 0.45;
+      if (onSfx) onSfx("shrine");
+      return true;
+    }
+
+    function exitMarcyHouse() {
+      ctx.enterRoom(1, 2, -1, 0);
+      g.px = 485; g.py = 365; g.lastSafeX = 485; g.lastSafeY = 365; g.portalCd = 0.45;
+      if (onSfx) onSfx("scrap");
+      return true;
+    }
+
     function getPrologueInteractPrompt(rm) {
       if (!rm || !rm.isPrologue) return null;
       if (!Array.isArray(rm._vignettes) || rm._vignettes.length > 0) rm._vignettes = [];
       if (rm.archetype === "oak_home" && !g.prologueTinTaken && Math.hypot(g.px - 497, g.py - 361) < 175) {
         return { text: "[A] READ MOM'S COOKIE TIN", x: 497, y: 361, z: 24, kind: "prologueTin" };
+      }
+      if (rm.archetype === "oak_home" && Math.hypot(g.px - 480, g.py - 320) < 165) {
+        return { text: "[A] ENTER #14 OAK ST (HOME)", x: 480, y: 320, z: 32, kind: "marcyHouseEnter" };
+      }
+      if (rm.archetype === "marcy_house" && Math.hypot(g.px - 960, g.py - 820) < 175) {
+        return { text: "[A] STEP OUTSIDE TO OAK ST", x: 960, y: 820, z: 26, kind: "marcyHouseExit" };
       }
       if (rm.archetype === "charles_bridge" && !g.prologueArthurMet && Math.hypot(g.px - 690, g.py - 510) < 185) {
         return { text: "[A] TALK TO ARTHUR", x: 690, y: 430, z: 30, kind: "prologueArthur" };
@@ -387,22 +412,15 @@
       if (rm.bostonEvent && !rm.bostonEvent.done && Math.hypot(g.px - rm.bostonEvent.x, g.py - rm.bostonEvent.y) < 175) {
         return { text: "[A] " + rm.bostonEvent.label, x: rm.bostonEvent.x, y: rm.bostonEvent.y, z: 32, kind: "bostonEvent" };
       }
+      var tkP = BOSTON_T_KIOSKS[rm.archetype];
+      if (tkP && Math.hypot(g.px - tkP.x, g.py - tkP.y) < 165) {
+        return { text: "[A] CHECK MBTA SUBWAY GATE", x: tkP.x, y: tkP.y, z: 32, kind: "bostonSubway" };
+      }
       return null;
     }
 
     function triggerPrologueBark(speaker, title, text, color, dur) {
-      g.activeVignetteBark = {
-        key: "prologue-" + title,
-        heroId: "rift-assassin",
-        title: title,
-        speaker: speaker,
-        color: color || "#fde68a",
-        text: text,
-        x: g.px,
-        y: g.py,
-        timer: dur || 6.0,
-        maxTimer: dur || 6.0,
-      };
+      g.activeVignetteBark = { key: "prologue-" + title, heroId: "rift-assassin", title: title, speaker: speaker, color: color || "#fde68a", text: text, x: g.px, y: g.py, timer: dur || 6.0, maxTimer: dur || 6.0 };
     }
 
     function claimBostonCache(rm) {
@@ -495,6 +513,7 @@
       }
       g.coachSlowMo = null;
       g.activeVignetteBark = null;
+      if ((g.flaskCharges || 0) < 1) g.flaskCharges = 1;
       ctx.generateFloor(1, (g.runSeed + 101) >>> 0);
       if (!g.demoMode && (!ctx.opts || !ctx.opts.skipCutscenes) && !g.cutscenesSeen.includes(0)) {
         ctx.startCutscene(0, "playing", false);
@@ -512,43 +531,37 @@
       if (rm.archetype === "oak_home" && !g.prologueTinTaken && Math.hypot(g.px - 497, g.py - 361) < 175) {
         g.prologueTinTaken = true;
         if (ctx.gainHeroXp) ctx.gainHeroXp(25, "LEXI'S LETTER");
-        triggerPrologueBark(
-          "LEXI'S LETTER",
-          "18th Birthday",
-          "\"Marcy — cross the Charles River to Steward Tower. A doctor named Miller may still be alive on Floor 10.\"",
-          "#7dd3fc",
-          6.8
-        );
+        triggerPrologueBark("LEXI'S LETTER", "18th Birthday", "\"Marcy — cross the Charles River to Steward Tower. A doctor named Miller may still be alive on Floor 10.\"", "#7dd3fc", 6.8);
         if (onSfx) onSfx("levelUp");
         return true;
       }
+      if (rm.archetype === "oak_home" && Math.hypot(g.px - 480, g.py - 320) < 165) return enterMarcyHouse();
+      if (rm.archetype === "marcy_house" && Math.hypot(g.px - 960, g.py - 820) < 175) return exitMarcyHouse();
       if (rm.archetype === "charles_bridge" && !g.prologueArthurMet && Math.hypot(g.px - 690, g.py - 510) < 185) {
         g.prologueArthurMet = true;
         if (ctx.gainHeroXp) ctx.gainHeroXp(35, "ARTHUR'S SEEDS");
-        triggerPrologueBark(
-          "ARTHUR",
-          "Maple Seeds",
-          "\"Take these maple seeds to the glass roof, kid. If someone's still breathing up there, give them something alive.\"",
-          "#fde68a",
-          6.8
-        );
+        triggerPrologueBark("ARTHUR", "Maple Seeds", "\"Take these maple seeds to the glass roof, kid. If someone's still breathing up there, give them something alive.\"", "#fde68a", 6.8);
         if (onSfx) onSfx("levelUp");
         return true;
       }
-      if (rm.archetype === "tower_gate" && Math.hypot(g.px - 1230, g.py - 460) < 250) {
-        return enterStewardTower();
-      }
-      if (rm.bostonCache && !rm.bostonCache.claimed && Math.hypot(g.px - rm.bostonCache.x, g.py - rm.bostonCache.y) < 175) {
-        return claimBostonCache(rm);
-      }
-      if (rm.bostonEvent && !rm.bostonEvent.done && Math.hypot(g.px - rm.bostonEvent.x, g.py - rm.bostonEvent.y) < 175) {
-        return triggerBostonEvent(rm);
+      if (rm.archetype === "tower_gate" && Math.hypot(g.px - 1230, g.py - 460) < 250) return enterStewardTower();
+      if (rm.bostonCache && !rm.bostonCache.claimed && Math.hypot(g.px - rm.bostonCache.x, g.py - rm.bostonCache.y) < 175) return claimBostonCache(rm);
+      if (rm.bostonEvent && !rm.bostonEvent.done && Math.hypot(g.px - rm.bostonEvent.x, g.py - rm.bostonEvent.y) < 175) return triggerBostonEvent(rm);
+      var tkI = BOSTON_T_KIOSKS[rm.archetype];
+      if (tkI && Math.hypot(g.px - tkI.x, g.py - tkI.y) < 165) {
+        triggerPrologueBark("MBTA NOTICE", tkI.station, "MBTA Subway Gate — Shuttered since Day 4 Curfew. Rusted scissor-gates bolt the painted stairs shut.", "#94a3b8", 5.6);
+        if (onSfx) onSfx("scrap");
+        return true;
       }
       return false;
     }
 
     function stepPrologue(rawDt, rm) {
       if (!rm || !rm.isPrologue || g.phase !== "playing") return;
+      if (rm.archetype === "marcy_house" && (g.portalCd || 0) <= 0 && g.py > 855 && Math.abs(g.px - 960) < 180) {
+        exitMarcyHouse();
+        return;
+      }
       if (rm.archetype === "oak_home" && !g.prologueTinTaken && g.px > 760) {
         g.prologueTinTaken = true;
         triggerPrologueBark(

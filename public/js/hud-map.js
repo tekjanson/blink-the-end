@@ -443,12 +443,12 @@
     if (g.recentUnlock && g.phase === "playing") {
       const uw = Math.min(W - px * 2 - 16, Math.max(260, 560 * sc)), uh = Math.max(46, Math.round(62 * sc));
       const ux = (W - uw) * 0.5, uy = topStackY;
-      A.ctx.fillStyle = "rgba(15,23,42,0.94)"; A.ctx.fillRect(ux, uy, uw, uh);
-      A.ctx.strokeStyle = "#facc15"; A.ctx.lineWidth = 2.5; A.ctx.strokeRect(ux, uy, uw, uh);
-      A.ctx.textAlign = "center"; A.ctx.fillStyle = "#fde047";
-      A.ctx.font = `800 ${Math.max(11, Math.round(15 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+      A.ctx.fillStyle = "rgba(15,21,34,0.94)"; A.ctx.fillRect(ux, uy, uw, uh);
+      A.ctx.strokeStyle = "#d4a65a"; A.ctx.lineWidth = 2; A.ctx.strokeRect(ux, uy, uw, uh);
+      A.ctx.textAlign = "center"; A.ctx.fillStyle = "#f0c46c";
+      A.ctx.font = `800 ${Math.max(11, Math.round(15 * sc))}px "Palatino Linotype", "Book Antiqua", Georgia, serif`;
       A.ctx.fillText(`★ UNLOCKED: ${cleanUnlockCopy(g.recentUnlock.name).toUpperCase()}!`, W * 0.5, uy + uh * 0.36, uw - 18);
-      A.ctx.fillStyle = "#e2e8f0"; A.ctx.font = `600 ${Math.max(9, Math.round(11 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+      A.ctx.fillStyle = "#f6eedb"; A.ctx.font = `600 ${Math.max(9, Math.round(11 * sc))}px ui-sans-serif, system-ui, sans-serif`;
       A.ctx.fillText(cleanUnlockCopy(g.recentUnlock.unlockSummary), W * 0.5, uy + uh * 0.72, uw - 18);
       if (A.recordHudRect) A.recordHudRect("recentUnlock", ux, uy, uw, uh);
       topStackY = uy + uh + 10;
@@ -461,9 +461,9 @@
       const maxBanW = Math.max(90, Math.min(W - padL - padR, rightLimit - padL));
       const bm = Math.min(maxBanW, A.ctx.measureText(dispBanner).width + 24), bH = Math.round(bFontPx * 1.65);
       const center = Math.max(padL + bm * 0.5, Math.min(W * 0.5, rightLimit - bm * 0.5));
-      A.ctx.fillStyle = "rgba(8,12,22,0.82)"; A.ctx.fillRect(center - bm * 0.5, bY - bH * 0.52, bm, bH);
-      A.ctx.strokeStyle = "rgba(250,204,21,0.45)"; A.ctx.lineWidth = 1.2; A.ctx.strokeRect(center - bm * 0.5, bY - bH * 0.52, bm, bH);
-      A.ctx.textAlign = "center"; A.ctx.fillStyle = "#facc15"; A.ctx.fillText(dispBanner, center, bY, maxBanW - 16);
+      A.ctx.fillStyle = "rgba(15,21,34,0.90)"; A.ctx.fillRect(center - bm * 0.5, bY - bH * 0.52, bm, bH);
+      A.ctx.strokeStyle = "rgba(212,166,90,0.62)"; A.ctx.lineWidth = 1.4; A.ctx.strokeRect(center - bm * 0.5, bY - bH * 0.52, bm, bH);
+      A.ctx.textAlign = "center"; A.ctx.fillStyle = "#f0c46c"; A.ctx.fillText(dispBanner, center, bY, maxBanW - 16);
       if (A.recordHudRect) A.recordHudRect("centerBanner", center - bm * 0.5, bY - bH * 0.52, bm, bH);
       if (dispBanner !== A.lastBanner) { A.lastBanner = dispBanner; A.srBanner.textContent = dispBanner; }
       topStackY = bY + Math.round(bH * 0.7);
@@ -559,9 +559,9 @@
       const slotCount = g.roomHand.length + g.enemyHand.length + (g.enemyHand.length > 0 ? 1 : 0);
       const artSz = Math.max(36, Math.min(Math.round(sh * 0.56), Math.floor((sw - 28) / Math.max(2, slotCount) - 8)));
       const stepX = (sw - 24) / Math.max(1, slotCount);
-      A.ctx.fillStyle = "rgba(6,10,22,0.92)"; A.ctx.fillRect(sx, sy, sw, sh);
-      A.ctx.strokeStyle = "#facc15"; A.ctx.lineWidth = 2; A.ctx.strokeRect(sx, sy, sw, sh);
-      A.ctx.textAlign = "center"; A.ctx.fillStyle = "#facc15"; A.ctx.font = `800 ${Math.max(9, Math.round(14 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+      A.ctx.fillStyle = "rgba(15,21,34,0.94)"; A.ctx.fillRect(sx, sy, sw, sh);
+      A.ctx.strokeStyle = "#d4a65a"; A.ctx.lineWidth = 1.8; A.ctx.strokeRect(sx, sy, sw, sh);
+      A.ctx.textAlign = "center"; A.ctx.fillStyle = "#f0c46c"; A.ctx.font = `800 ${Math.max(9, Math.round(14 * sc))}px "Palatino Linotype", "Book Antiqua", Georgia, serif`;
       A.ctx.fillText(g.roomFusion >= 0 ? `DUEL DRAW | ${FUSIONS[g.roomFusion].name}` : "ROOM DRAW", W * 0.5, sy + Math.max(12, 16 * sc));
       let col = 0;
       g.roomHand.forEach((cid) => {
@@ -602,9 +602,9 @@
       if (A.touchStick.active) {
         const jx = A.touchStick.ox, jy = A.touchStick.oy, kx = jx + A.touchStick.mx * 62, ky = jy + A.touchStick.my * 62;
         A.ctx.save();
-        A.ctx.fillStyle = "rgba(8,13,28,0.34)"; A.ctx.strokeStyle = g.blinkAiming ? "#facc15" : "rgba(56,189,248,0.82)"; A.ctx.lineWidth = 3;
+        A.ctx.fillStyle = "rgba(15,21,34,0.48)"; A.ctx.strokeStyle = g.blinkAiming ? "#f0c46c" : "rgba(212,166,90,0.86)"; A.ctx.lineWidth = 2.8;
         A.ctx.beginPath(); A.ctx.arc(jx, jy, 62, 0, Math.PI * 2); A.ctx.fill(); A.ctx.stroke();
-        A.ctx.fillStyle = g.blinkAiming ? "rgba(250,204,21,0.88)" : "rgba(56,189,248,0.82)"; A.ctx.strokeStyle = "#f8fafc"; A.ctx.lineWidth = 2;
+        A.ctx.fillStyle = g.blinkAiming ? "rgba(240,196,108,0.90)" : "rgba(212,166,90,0.84)"; A.ctx.strokeStyle = "#f6eedb"; A.ctx.lineWidth = 2;
         A.ctx.beginPath(); A.ctx.arc(kx, ky, 26, 0, Math.PI * 2); A.ctx.fill(); A.ctx.stroke();
         A.ctx.restore();
       } else {
@@ -613,11 +613,11 @@
         const gx = Math.max(stickR + 22, Math.min(W * 0.22, 108)), gy = Math.max(minDeckY, H - Math.max(stickR + 26, Math.min(H * 0.16, 112)));
         const gp = 0.5 + 0.5 * Math.sin(g.time * 5);
         A.ctx.save();
-        A.ctx.globalAlpha = showHint ? (0.45 + gp * 0.35) : 0.30; A.ctx.strokeStyle = "#38bdf8"; A.ctx.lineWidth = showHint ? 2.5 : 2;
+        A.ctx.globalAlpha = showHint ? (0.55 + gp * 0.30) : 0.45; A.ctx.strokeStyle = "#d4a65a"; A.ctx.lineWidth = showHint ? 2.5 : 2.2;
         A.ctx.setLineDash([7, 6]); A.ctx.beginPath(); A.ctx.arc(gx, gy, showHint ? (stickR + gp * 4) : stickR, 0, Math.PI * 2); A.ctx.stroke(); A.ctx.setLineDash([]);
-        A.ctx.fillStyle = "rgba(56,189,248,0.42)"; A.ctx.beginPath(); A.ctx.arc(gx, gy, showHint ? 15 : 13, 0, Math.PI * 2); A.ctx.fill();
+        A.ctx.fillStyle = "rgba(212,166,90,0.52)"; A.ctx.beginPath(); A.ctx.arc(gx, gy, showHint ? 15 : 13, 0, Math.PI * 2); A.ctx.fill();
         if (showHint) {
-          A.ctx.textAlign = "center"; A.ctx.fillStyle = "#bae6fd"; A.ctx.font = "800 10.5px ui-sans-serif, system-ui, sans-serif";
+          A.ctx.textAlign = "center"; A.ctx.fillStyle = "#f6eedb"; A.ctx.font = "800 10.5px ui-sans-serif, system-ui, sans-serif";
           A.ctx.fillText("DRAG TO MOVE", gx, Math.min(H - 12, gy + stickR + 16));
         }
         A.ctx.restore();

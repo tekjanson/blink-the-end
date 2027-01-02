@@ -14,48 +14,37 @@
   // B2E Engine — Boston Overworld Floor 0 District Builders (15 distinct New England zones, <= 650 lines).
 
   var ALL_DISTRICTS = [
-    "oak_home",
-    "oak_avenue",
-    "charles_bridge",
-    "tower_gate",
-    "beacon_hill",
-    "state_house",
-    "back_bay",
-    "boston_common",
-    "harborwalk",
-    "south_station",
-    "seaport_market",
-    "esplanade_dock",
-    "copley_library",
-    "north_end_alley",
-    "commonwealth_mall",
+    "oak_home", "oak_avenue", "charles_bridge", "tower_gate", "beacon_hill",
+    "state_house", "back_bay", "boston_common", "harborwalk", "south_station",
+    "seaport_market", "esplanade_dock", "copley_library", "north_end_alley", "commonwealth_mall",
   ];
+  var INTERIOR_DISTRICTS = ["marcy_house"];
 
   function addStreetBase(makeBox, meshes, decals, lights, opts) {
-    var o = opts || {};
-    var roadTex = o.roadTex || "road-asphalt-dashes";
-    var roadCol = o.roadCol || [0.24, 0.25, 0.28];
-    var walkTex = o.walkTex || "sidewalk-brick";
-    var walkCol = o.walkCol || [0.56, 0.44, 0.37];
+    var o = opts || {}, roadTex = o.roadTex || "road-asphalt-dashes", roadCol = o.roadCol || [0.24, 0.25, 0.28];
+    var walkTex = o.walkTex || "sidewalk-brick", walkCol = o.walkCol || [0.56, 0.44, 0.37];
     var walkColS = o.walkColS || [walkCol[0] * 0.93, walkCol[1] * 0.93, walkCol[2] * 0.93];
-    var curbCol = o.curbCol || [0.64, 0.62, 0.59];
-    var wallTex = o.wallTex || "brownstone-facade";
-    var wallCol = o.wallCol || [0.58, 0.30, 0.24];
-    var corniceCol = o.corniceCol || [0.46, 0.43, 0.40];
-    var roadRepU = roadTex === "cobble-street" ? 16 : 9;
-    var roadRepV = roadTex === "cobble-street" ? 2.2 : 1;
+    var curbCol = o.curbCol || [0.64, 0.62, 0.59], wallTex = o.wallTex || "brownstone-facade", wallCol = o.wallCol || [0.58, 0.30, 0.24];
+    var corniceCol = o.corniceCol || [0.46, 0.43, 0.40], roadRepU = roadTex === "cobble-street" ? 16 : 9, roadRepV = roadTex === "cobble-street" ? 2.2 : 1;
 
-    meshes.push(makeBox("road-main", "ground", -34, -0.30, 0.2, 34, 0.0, 5.4, { textureKey: roadTex, color: roadCol, repeatU: roadRepU, repeatV: roadRepV, label: "Road 0.0m" }));
-    meshes.push(makeBox("sidewalk-north", "sidewalk", -34, -0.30, -5.2, 34, 0.18, 0.2, { textureKey: walkTex, color: walkCol, repeatU: 17, repeatV: 1.5, sideWalk: true, label: "Sidewalk +0.18m" }));
-    meshes.push(makeBox("curb-north", "curb", -34, 0.0, 0.02, 34, 0.19, 0.24, { textureKey: "granite-curb", color: curbCol, repeatU: 28, repeatV: 1 }));
-    meshes.push(makeBox("sidewalk-south", "sidewalk", -34, -0.30, 5.4, 34, 0.18, 14.5, { textureKey: walkTex, color: walkColS, repeatU: 17, repeatV: 2.2, sideWalk: true }));
-    meshes.push(makeBox("curb-south", "curb", -34, 0.0, 5.36, 34, 0.19, 5.58, { textureKey: "granite-curb", color: curbCol, repeatU: 28, repeatV: 1 }));
+    meshes.push(
+      makeBox("road-main", "ground", -34, -0.30, 0.2, 34, 0.0, 5.4, { textureKey: roadTex, color: roadCol, repeatU: roadRepU, repeatV: roadRepV, label: "Road 0.0m" }),
+      makeBox("sidewalk-north", "sidewalk", -34, -0.30, -5.2, 34, 0.18, 0.2, { textureKey: walkTex, color: walkCol, repeatU: 17, repeatV: 1.5, sideWalk: true, label: "Sidewalk +0.18m" }),
+      makeBox("curb-north", "curb", -34, 0.0, 0.02, 34, 0.19, 0.24, { textureKey: "granite-curb", color: curbCol, repeatU: 28, repeatV: 1 }),
+      makeBox("sidewalk-south", "sidewalk", -34, -0.30, 5.4, 34, 0.18, 14.5, { textureKey: walkTex, color: walkColS, repeatU: 17, repeatV: 2.2, sideWalk: true }),
+      makeBox("curb-south", "curb", -34, 0.0, 5.36, 34, 0.19, 5.58, { textureKey: "granite-curb", color: curbCol, repeatU: 28, repeatV: 1 })
+    );
 
     if (o.openSouth) {
       meshes.push(
         makeBox("wall-south-w", "wall", -34, 0.18, 9.2, -3.2, 0.72, 9.8, { textureKey: "granite-curb", color: [0.32, 0.27, 0.25], repeatU: 11, repeatV: 0.5 }),
-        makeBox("wall-south-e", "wall", 3.2, 0.18, 9.2, 34, 0.72, 9.8, { textureKey: "granite-curb", color: [0.32, 0.27, 0.25], repeatU: 11, repeatV: 0.5 })
+        makeBox("wall-south-e", "wall", 3.2, 0.18, 9.2, 34, 0.72, 9.8, { textureKey: "granite-curb", color: [0.32, 0.27, 0.25], repeatU: 11, repeatV: 0.5 }),
+        makeBox("south-lane-cobble", "ground", -3.3, -0.20, 5.4, 3.3, 0.184, 14.4, { textureKey: "cobble-street", color: [0.52, 0.45, 0.40], repeatU: 3.2, repeatV: 4.4, label: "South Passage" }),
+        makeBox("south-bollard-w", "trim", -3.45, 0.18, 8.85, -2.95, 1.04, 9.55, { textureKey: "granite-curb", color: [0.74, 0.70, 0.64], repeatU: 0.6, repeatV: 0.8 }),
+        makeBox("south-bollard-e", "trim", 2.95, 0.18, 8.85, 3.45, 1.04, 9.55, { textureKey: "granite-curb", color: [0.74, 0.70, 0.64], repeatU: 0.6, repeatV: 0.8 }),
+        makeBox("south-exit-glow", "trim", -2.85, 0.185, 8.95, 2.85, 0.205, 9.45, { color: [1.0, 0.76, 0.36], emissive: 0.42 })
       );
+      if (lights) lights.push({ x: 0, y: 2.6, z: 8.4, color: [1.0, 0.76, 0.36], radius: 9.2, intensity: 1.15 });
     } else {
       meshes.push(makeBox("wall-south-low", "wall", -34, 0.18, 9.2, 34, 0.72, 9.8, { textureKey: "granite-curb", color: [0.32, 0.27, 0.25], repeatU: 22, repeatV: 0.5 }));
     }
@@ -82,21 +71,68 @@
         meshes.push(makeBox("wall-north-brownstone", "wall", -34, 0.18, -6.2, 34, 6.2, -5.0, nb));
         meshes.push(makeBox("wall-north-cornice", "trim", -34, 6.05, -6.3, 34, 6.45, -4.78, nc));
       }
+      if (o.wingTex) {
+        var wc = o.wingCol || [wallCol[0] * 0.90, wallCol[1] * 0.95, wallCol[2] * 1.04];
+        meshes.push(
+          makeBox("wall-wing-w", "wall", -34, 0.18, -6.26, -13.0, 6.02, -4.94, { textureKey: o.wingTex, color: wc, repeatU: 2.6, repeatV: 1.0 }),
+          makeBox("wall-wing-e", "wall", 13.0, 0.18, -6.26, 34, 6.02, -4.94, { textureKey: o.wingTex, color: wc, repeatU: 2.6, repeatV: 1.0 })
+        );
+      }
     }
-    decals.push({ key: "decal-leaves", x: -13.0, y: 0.19, z: -0.35, w: 2.3, d: 1.5, alpha: 0.90 });
-    decals.push({ key: "decal-leaves", x: -4.2, y: 0.015, z: 0.95, w: 2.1, d: 1.4, alpha: 0.85 });
-    decals.push({ key: "decal-leaves", x: 10.6, y: 0.19, z: -0.38, w: 2.4, d: 1.5, alpha: 0.92 });
-    decals.push({ key: "decal-puddle", x: 5.0, y: 0.014, z: 3.1, w: 3.0, d: 1.9, alpha: 0.34 });
-    void lights;
+    decals.push({ key: "decal-leaves", x: -13.0, y: 0.19, z: -0.35, w: 2.3, d: 1.5, alpha: 0.90 }, { key: "decal-leaves", x: -4.2, y: 0.015, z: 0.95, w: 2.1, d: 1.4, alpha: 0.85 }, { key: "decal-leaves", x: 10.6, y: 0.19, z: -0.38, w: 2.4, d: 1.5, alpha: 0.92 }, { key: "decal-puddle", x: 5.0, y: 0.014, z: 3.1, w: 3.0, d: 1.9, alpha: 0.34 });
   }
 
   function addNorthGateArch(standees, lights, zPos) {
     var gz = typeof zPos === "number" ? zPos : -4.92;
-    standees.push({
-      id: "north-gate-arch", key: "front-north-gate-arch", kind: "landmark", label: "North Gate Arch",
-      x: 0, z: gz, height_m: 4.95, aspect: 1.149, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true,
-    });
+    standees.push({ id: "north-gate-arch", key: "front-north-gate-arch", kind: "landmark", label: "North Gate Arch", x: 0, z: gz, height_m: 4.95, aspect: 1.149, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true });
     lights.push({ x: 0, y: 4.0, z: gz + 0.65, color: [1.0, 0.80, 0.42], radius: 11.5, intensity: 1.35 });
+  }
+
+  function addDistrictVerticality(arch, meshes, standees, ramps, ledges, bounceVents, blinkGrates, makeBox) {
+    var cfg = {
+      oak_home: { r: [4.2, 6.6, 1.4, 3.8, 0.48, "e", "granite-curb"], l: [6.6, 10.4, 1.4, 3.8, 0.48, "limestone-ashlar"], v: [-7.4, 3.4], b: [-11.2, 2.4] },
+      oak_avenue: { r: [-9.8, -7.4, 1.4, 3.8, 0.52, "e", "granite-curb"], l: [-7.4, -4.0, 1.4, 3.8, 0.52, "limestone-ashlar"], v: [3.8, 3.6], g: [11.6, 12.3, 1.2, 3.6], p: [12.2, -3.55] },
+      charles_bridge: { r: [4.2, 6.6, 1.6, 3.8, 0.48, "e", "granite-curb"], l: [6.6, 10.2, 1.6, 3.8, 0.48, "limestone-ashlar"], v: [-8.6, 2.6], g: [-12.8, -12.1, 1.2, 3.4] },
+      tower_gate: { v: [-6.8, 3.8], p: [-12.4, -1.85], p2: [12.4, -1.85] },
+      beacon_hill: { r: [4.0, 6.4, 1.4, 3.8, 0.52, "e", "granite-curb"], l: [6.4, 10.0, 1.4, 3.8, 0.52, "limestone-ashlar"], v: [-7.2, 3.2] },
+      state_house: { r: [-10.4, -8.0, 1.5, 3.9, 0.52, "e", "granite-curb"], l: [-8.0, -4.2, 1.5, 3.9, 0.52, "limestone-ashlar"], v: [7.4, 3.4], p: [14.2, -2.5] },
+      back_bay: { r: [-9.6, -7.2, 1.4, 3.8, 0.52, "e", "granite-curb"], l: [-7.2, -3.6, 1.4, 3.8, 0.52, "limestone-ashlar"], v: [6.8, 3.4], g: [11.6, 12.3, 1.2, 3.6] },
+      boston_common: { r: [4.2, 6.6, 1.4, 3.8, 0.50, "e", "granite-curb"], l: [6.6, 10.4, 1.4, 3.8, 0.50, "sidewalk-brick"], v: [-7.6, 3.2] },
+      harborwalk: { r: [-9.8, -7.4, 1.4, 3.8, 0.52, "e", "timber-deck"], l: [-7.4, -3.8, 1.4, 3.8, 0.52, "timber-deck"], v: [6.4, 3.2], g: [11.4, 12.1, 1.2, 3.6] },
+      south_station: { r: [4.0, 6.4, 1.4, 3.8, 0.52, "e", "granite-curb"], l: [6.4, 10.2, 1.4, 3.8, 0.52, "limestone-ashlar"], v: [-7.2, 3.4], p: [11.6, -2.5] },
+      seaport_market: { r: [-10.2, -7.8, 1.4, 3.8, 0.52, "e", "timber-deck"], l: [-7.8, -4.2, 1.4, 3.8, 0.52, "timber-deck"], v: [10.6, 3.4], g: [-13.4, -12.7, 1.2, 3.6] },
+      esplanade_dock: { v: [7.8, 3.4], g: [-11.8, -11.1, 1.2, 3.6] },
+      copley_library: { r: [4.2, 6.6, 1.4, 3.8, 0.52, "e", "granite-curb"], l: [6.6, 10.4, 1.4, 3.8, 0.52, "limestone-ashlar"], v: [-7.8, 3.2] },
+      north_end_alley: { r: [-10.2, -7.8, 1.4, 3.8, 0.50, "e", "granite-curb"], l: [-7.8, -4.2, 1.4, 3.8, 0.50, "limestone-ashlar"], v: [9.6, 3.4], g: [-13.2, -12.5, 1.2, 3.4] },
+      commonwealth_mall: { p: [12.4, 0.65] },
+    }[arch];
+    if (!cfg) return;
+    if (cfg.r) ramps.push({ id: arch + "-ramp", x0: cfg.r[0], x1: cfg.r[1], z0: cfg.r[2], z1: cfg.r[3], y0: 0, y1: cfg.r[4], dir: cfg.r[5], textureKey: cfg.r[6], label: "Ramp" });
+    if (cfg.l) ledges.push({ id: arch + "-ledge", x0: cfg.l[0], x1: cfg.l[1], z0: cfg.l[2], z1: cfg.l[3], y: cfg.l[4], textureKey: cfg.l[5], label: "Overlook" });
+    if (cfg.v) bounceVents.push({ id: arch + "-vent", x: cfg.v[0], z: cfg.v[1], radiusM: 0.88, power: 685 });
+    if (cfg.g) blinkGrates.push({ id: arch + "-grate", x0: cfg.g[0], x1: cfg.g[1], z0: cfg.g[2], z1: cfg.g[3], h: 1.8, blinkPassable: true });
+    if (cfg.b) standees.push({ id: arch + "-caution", key: "prop-jersey-barrier", kind: "prop", label: "Weathered Barrier", x: cfg.b[0], z: cfg.b[1], height_m: 0.96, aspect: 1.95, projection: "front_0deg", solidW_m: 1.85, solidD_m: 0.62 });
+    if (cfg.p) standees.push({ id: arch + "-pylon", key: "prop-steward-pylon", kind: "prop", label: "Steward Pylon", x: cfg.p[0], z: cfg.p[1], height_m: 2.85, aspect: 0.42, projection: "front_0deg", solidW_m: 0.55, solidD_m: 0.55 });
+    if (cfg.p2) standees.push({ id: arch + "-pylon-e", key: "prop-steward-pylon", kind: "prop", label: "Steward Pylon E", x: cfg.p2[0], z: cfg.p2[1], height_m: 2.85, aspect: 0.42, projection: "front_0deg", solidW_m: 0.55, solidD_m: 0.55 });
+    if (makeBox && (arch === "oak_avenue" || arch === "seaport_market" || arch === "north_end_alley")) {
+      meshes.push(makeBox(arch + "-abandoned-trim", "wall", -22, 0.18, -6.28, -14, 5.9, -4.96, { textureKey: "abandoned-facade", color: [0.54, 0.42, 0.38], repeatU: 1.6, repeatV: 1.0, label: "Boarded Facade" }));
+    }
+    // Row 147: Post-collapse curfew barricades & abandoned commuter bicycles across key Boston blocks
+    var curfew = {
+      oak_home: { cb: [13.6, 2.35], bk: [-1.2, -2.95] },
+      oak_avenue: { cb: [-12.6, 2.35], bk: [5.8, -2.45] },
+      charles_bridge: { cb: [12.6, 2.35], bk: [-1.6, -2.95] },
+      back_bay: { cb: [9.2, 1.95], bk: [-11.4, -2.45] },
+      copley_library: { cb: [-11.6, 2.35], bk: [10.6, -2.55] },
+      north_end_alley: { cb: [12.6, 2.25], bk: [3.2, -2.65] },
+      seaport_market: { cb: [13.2, 2.15], bk: [8.6, -2.55] },
+    }[arch];
+    if (curfew) {
+      standees.push(
+        { id: arch + "-curfew", key: "prop-curfew-barricade", kind: "prop", label: "Curfew Barricade", x: curfew.cb[0], z: curfew.cb[1], height_m: 1.15, aspect: 1.631, projection: "front_0deg", solidW_m: 1.72, solidD_m: 0.62 },
+        { id: arch + "-bike", key: "prop-abandoned-bike", kind: "prop", label: "Abandoned Bike", x: curfew.bk[0], z: curfew.bk[1], height_m: 1.18, aspect: 1.533, projection: "front_0deg", solidW_m: 1.45, solidD_m: 0.55 }
+      );
+    }
   }
 
   function buildDistrictSpec(archetype, deps, doorMask) {
@@ -117,7 +153,7 @@
       groundZones = [{ x0: -34, x1: 34, z0: -14, z1: 0.2, y: 0.18 }, { x0: -34, x1: 34, z0: 5.4, z1: 12, y: 0.18 }];
       addStreetBase(makeBox, meshes, decals, lights, {
         openNorth: hasN, openSouth: hasS,
-        wallTex: "brownstone-facade", wallCol: [0.60, 0.30, 0.24],
+        wallTex: "brownstone-facade", wallCol: [0.62, 0.31, 0.24], wingTex: "plain-brick", wingCol: [0.52, 0.26, 0.22],
         roadTex: "cobble-street", roadCol: [0.36, 0.34, 0.36], walkCol: [0.60, 0.44, 0.36],
       });
       if (hasN) addNorthGateArch(standees, lights, -4.92);
@@ -145,7 +181,7 @@
       groundZones = [{ x0: -34, x1: 34, z0: -14, z1: 0.2, y: 0.18 }, { x0: -34, x1: 34, z0: 5.4, z1: 12, y: 0.18 }];
       addStreetBase(makeBox, meshes, decals, lights, {
         openNorth: hasN, openSouth: hasS,
-        wallTex: "brownstone-carved", wallCol: [0.56, 0.38, 0.32],
+        wallTex: "brownstone-carved", wallCol: [0.58, 0.39, 0.32], wingTex: "stucco-ochre", wingCol: [0.68, 0.50, 0.36],
         roadTex: "road-asphalt-dashes", roadCol: [0.24, 0.25, 0.28], walkCol: [0.58, 0.45, 0.38],
       });
       if (hasN) addNorthGateArch(standees, lights, -4.92);
@@ -259,7 +295,7 @@
         roadTex: "road-asphalt-dashes", roadCol: [0.26, 0.27, 0.30], walkTex: "limestone-ashlar", walkCol: [0.64, 0.60, 0.54],
       } : {
         openNorth: hasN, openSouth: hasS,
-        wallTex: "plain-brick", wallCol: [0.56, 0.20, 0.18],
+        wallTex: "plain-brick", wallCol: [0.56, 0.20, 0.18], wingTex: "brownstone-facade", wingCol: [0.54, 0.28, 0.24],
         roadTex: "cobble-street", roadCol: [0.38, 0.34, 0.36], walkTex: "sidewalk-brick", walkCol: [0.62, 0.38, 0.32],
       });
       if (dome) {
@@ -298,7 +334,7 @@
       groundZones = [{ x0: -34, x1: 34, z0: -14, z1: 0.2, y: 0.18 }, { x0: -34, x1: 34, z0: 5.4, z1: 12, y: 0.18 }];
       addStreetBase(makeBox, meshes, decals, lights, {
         openNorth: hasN, openSouth: hasS,
-        wallTex: "brownstone-carved", wallCol: [0.64, 0.44, 0.34],
+        wallTex: "brownstone-carved", wallCol: [0.66, 0.46, 0.35], wingTex: "limestone-ashlar", wingCol: [0.60, 0.56, 0.50],
         roadTex: "road-asphalt-dashes", roadCol: [0.24, 0.25, 0.29], walkCol: [0.58, 0.46, 0.38],
       });
       standees.push(
@@ -371,7 +407,7 @@
       groundZones = [{ x0: -34, x1: 34, z0: -14, z1: 0.2, y: 0.18 }, { x0: -34, x1: 34, z0: 5.4, z1: 12, y: 0.18 }];
       addStreetBase(makeBox, meshes, decals, lights, {
         openNorth: hasN, openSouth: hasS,
-        wallTex: "limestone-ashlar", wallCol: [0.46, 0.48, 0.52],
+        wallTex: "limestone-ashlar", wallCol: [0.46, 0.48, 0.52], wingTex: "harbor-slate", wingCol: [0.36, 0.42, 0.50],
         roadTex: "road-asphalt-dashes", roadCol: [0.22, 0.24, 0.28], walkTex: "limestone-ashlar", walkCol: [0.54, 0.53, 0.52],
       });
       if (hasN) addNorthGateArch(standees, lights, -4.92);
@@ -393,7 +429,7 @@
       groundZones = [{ x0: -34, x1: 34, z0: -14, z1: 0.2, y: 0.18 }, { x0: -34, x1: 34, z0: 5.4, z1: 12, y: 0.18 }];
       addStreetBase(makeBox, meshes, decals, lights, {
         openNorth: hasN, openSouth: hasS,
-        wallTex: "harbor-slate", wallCol: [0.38, 0.46, 0.56],
+        wallTex: "harbor-slate", wallCol: [0.38, 0.46, 0.56], wingTex: "plain-brick", wingCol: [0.48, 0.28, 0.24],
         roadTex: "cobble-street", roadCol: [0.32, 0.34, 0.38], walkTex: "timber-deck", walkCol: [0.58, 0.46, 0.36],
       });
       if (hasN) addNorthGateArch(standees, lights, -4.92);
@@ -551,43 +587,53 @@
       ledges.push({ id: "mall-plaza-deck", x0: -0.6, x1: 3.6, z0: 2.4, z1: 4.8, y: 0.55, textureKey: "limestone-ashlar", label: "Mall Overlook" });
       bounceVents.push({ id: "mall-vent", x: 1.5, z: 5.4, radiusM: 0.85, power: 680 });
       decals.push({ key: "decal-leaves", x: -4.2, y: 0.13, z: 0.6, w: 2.6, d: 1.6, alpha: 0.92 }, { key: "decal-leaves", x: 3.8, y: 0.13, z: 1.2, w: 2.5, d: 1.6, alpha: 0.90 }, { key: "decal-leaves", x: -8.5, y: 0.015, z: -3.4, w: 2.3, d: 1.4, alpha: 0.86 }, { key: "decal-grate", x: 2.8, y: 0.015, z: 3.8, w: 1.9, d: 1.3, alpha: 0.88 });
+    } else if (arch === "marcy_house") {
+      doors = 4; title = "OAK ST #14 — MARCY'S PARLOR";
+      walk = { minX: -7.4, maxX: 7.4, minZ: -3.2, maxZ: 4.5 };
+      groundZones = [{ x0: -3.4, x1: 3.4, z0: -1.4, z1: 2.2, y: 0.015 }];
+      meshes.push(
+        makeBox("mh-apron", "ground", -20, -0.65, -10, 20, -0.30, 12, { color: [0.09, 0.07, 0.10] }),
+        makeBox("mh-floor", "ground", -8.4, -0.30, -4.8, 8.4, 0.0, 5.2, { textureKey: "timber-deck", color: [0.76, 0.56, 0.38], repeatU: 5.5, repeatV: 3.4, label: "Parlor Floor" }),
+        makeBox("mh-rug", "trim", -3.4, 0.0, -1.4, 3.4, 0.016, 2.2, { textureKey: "sidewalk-brick", color: [0.62, 0.24, 0.20], repeatU: 2.6, repeatV: 1.4, label: "Parlor Rug" }),
+        makeBox("mh-back", "wall", -8.6, 0.0, -5.2, 8.6, 5.2, -4.65, { textureKey: "brownstone-facade", color: [0.46, 0.30, 0.24], repeatU: 3.2, repeatV: 1.0 }),
+        makeBox("mh-wall-w", "wall", -8.6, 0.0, -4.8, -7.8, 4.4, 5.2, { textureKey: "stucco-ochre", color: [0.58, 0.44, 0.34], repeatU: 2.2, repeatV: 1.0 }),
+        makeBox("mh-wall-e", "wall", 7.8, 0.0, -4.8, 8.6, 4.4, 5.2, { textureKey: "stucco-ochre", color: [0.58, 0.44, 0.34], repeatU: 2.2, repeatV: 1.0 }),
+        makeBox("mh-south-w", "wall", -8.6, 0.0, 4.8, -1.9, 0.82, 5.4, { textureKey: "granite-curb", color: [0.42, 0.32, 0.26], repeatU: 3, repeatV: 0.4 }),
+        makeBox("mh-south-e", "wall", 1.9, 0.0, 4.8, 8.6, 0.82, 5.4, { textureKey: "granite-curb", color: [0.42, 0.32, 0.26], repeatU: 3, repeatV: 0.4 }),
+        makeBox("mh-stoop", "ground", -2.1, -0.25, 4.8, 2.1, 0.01, 9.6, { textureKey: "cobble-street", color: [0.52, 0.44, 0.38], repeatU: 2.2, repeatV: 2.4, label: "Front Door Stoop" }),
+        makeBox("mh-thr", "trim", -1.85, 0.012, 4.65, 1.85, 0.055, 5.15, { color: [1.0, 0.78, 0.38], emissive: 0.44 })
+      );
+      ramps.push({ id: "mh-nook-ramp", x0: 3.4, x1: 5.0, z0: 1.4, z1: 3.4, y0: 0, y1: 0.36, dir: "e", textureKey: "timber-deck", label: "Bay Step" });
+      ledges.push({ id: "mh-nook-deck", x0: 5.0, x1: 7.2, z0: 1.4, z1: 3.4, y: 0.36, textureKey: "timber-deck", label: "Window Nook" });
+      bounceVents.push({ id: "mh-cushion-hop", x: -5.4, z: 2.6, radiusM: 0.82, power: 620 });
+      standees.push(
+        { id: "mh-parlor-wall", key: "front-marcy-interior", kind: "landmark", label: "Marcy's Parlor", x: 0, z: -4.42, height_m: 4.9, aspect: 1.966, projection: "front_0deg", solidW_m: 0, solidD_m: 0, noShadow: true },
+        { id: "mh-arthur-pack", key: "prop-salvage-crate", kind: "prop", label: "Arthur's Backpack", x: 4.8, z: -2.45, height_m: 0.85, aspect: 1.12, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.85 },
+        { id: "mh-cookie-tin", key: "front-cookie-tin", kind: "prop", label: "Mom's Cookie Tin", x: -2.6, z: -2.65, height_m: 0.36, aspect: 1.665, projection: "front_0deg", solidW_m: 0, solidD_m: 0 },
+        { id: "mh-coffer", key: "prop-relic-coffer", kind: "prop", label: "Heirloom Coffer", x: -5.2, z: -2.35, height_m: 0.95, aspect: 1.058, projection: "front_0deg", solidW_m: 0.95, solidD_m: 0.72 }
+      );
+      lights.push({ x: 0, y: 3.2, z: -2.8, color: [1.0, 0.80, 0.48], radius: 11.5, intensity: 1.45 }, { x: -4.8, y: 2.4, z: -1.6, color: [1.0, 0.72, 0.36], radius: 8.5, intensity: 1.15 }, { x: 0, y: 2.2, z: 4.6, color: [1.0, 0.78, 0.42], radius: 8.0, intensity: 1.10 });
+      decals.push({ key: "decal-leaves", x: 0.4, y: 0.018, z: 4.1, w: 1.8, d: 1.1, alpha: 0.72 });
     }
 
+    addDistrictVerticality(arch, meshes, standees, ramps, ledges, bounceVents, blinkGrates, makeBox);
     if (typeof doorMask === "number") doors = doorMask & 15;
     var isRiver = arch === "charles_bridge" || arch === "esplanade_dock" || arch === "harborwalk" || arch === "seaport_market";
-    var isWarm = arch === "north_end_alley" || arch === "beacon_hill";
+    var isWarm = arch === "north_end_alley" || arch === "beacon_hill" || arch === "marcy_house";
     return {
-      id: "f0-" + arch,
-      archetype: arch,
-      title: title,
-      doors: doors,
-      walkBoundsM: walk,
-      groundZones: groundZones,
-      meshes: meshes,
-      decals: decals,
-      standees: standees,
-      lights: lights,
-      ramps: ramps,
-      ledges: ledges,
-      bounceVents: bounceVents,
-      blinkGrates: blinkGrates,
+      id: "f0-" + arch, archetype: arch, title: title, doors: doors,
+      walkBoundsM: walk, groundZones: groundZones, meshes: meshes, decals: decals, standees: standees,
+      lights: lights, ramps: ramps, ledges: ledges, bounceVents: bounceVents, blinkGrates: blinkGrates,
       theme: {
-        skyTop: isRiver ? [0.13, 0.22, 0.35] : (isWarm ? [0.14, 0.12, 0.22] : [0.18, 0.20, 0.30]),
-        skyHorizon: isRiver ? [0.60, 0.45, 0.36] : (isWarm ? [0.54, 0.32, 0.22] : [0.60, 0.40, 0.28]),
-        fogColor: isRiver ? [0.30, 0.32, 0.36] : (isWarm ? [0.28, 0.20, 0.18] : [0.34, 0.26, 0.24]),
-        fogNear: 20,
-        fogFar: 54,
-        sunDir: [-0.46, 0.70, 0.54],
-        sunColor: [1.0, 0.86, 0.66],
-        ambientSky: [0.46, 0.50, 0.62],
-        ambientGround: [0.24, 0.19, 0.17],
+        skyTop: isRiver ? [0.13, 0.22, 0.35] : (isWarm ? [0.14, 0.11, 0.20] : [0.18, 0.20, 0.30]),
+        skyHorizon: isRiver ? [0.60, 0.45, 0.36] : (isWarm ? [0.50, 0.30, 0.22] : [0.60, 0.40, 0.28]),
+        fogColor: isRiver ? [0.30, 0.32, 0.36] : (isWarm ? [0.26, 0.19, 0.17] : [0.34, 0.26, 0.24]),
+        fogNear: 20, fogFar: 54, sunDir: [-0.46, 0.70, 0.54], sunColor: [1.0, 0.86, 0.66],
+        ambientSky: arch === "marcy_house" ? [0.56, 0.48, 0.46] : [0.46, 0.50, 0.62],
+        ambientGround: arch === "marcy_house" ? [0.32, 0.22, 0.16] : [0.24, 0.19, 0.17],
       },
     };
   }
 
-  return {
-    ALL_DISTRICTS: ALL_DISTRICTS,
-    addStreetBase: addStreetBase,
-    buildDistrictSpec: buildDistrictSpec,
-  };
+  return { ALL_DISTRICTS: ALL_DISTRICTS, INTERIOR_DISTRICTS: INTERIOR_DISTRICTS, addStreetBase: addStreetBase, buildDistrictSpec: buildDistrictSpec };
 });

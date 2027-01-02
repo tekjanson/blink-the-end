@@ -8,7 +8,7 @@
   // Layer 2: Brief radial-spotlight slow-mo beats ONLY on first-ever mechanic moments
   //          (e.g. Charles River guard strike, post-F1-Boss first Blink Execute).
 
-  function drawKeyPill(ctx, x, y, text, sub, accent, alpha) {
+  function drawKeyPill(ctx, x, y, text, sub, accent, alpha, minSafeY) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, alpha == null ? 1 : alpha));
     ctx.font = "800 12px ui-sans-serif, system-ui, sans-serif";
@@ -20,11 +20,12 @@
     }
     var pw = Math.max(w1, w2) + 26;
     var ph = sub ? 38 : 26;
+    var safeY = typeof minSafeY === "number" ? Math.max(minSafeY + ph * 0.5, y) : y;
     var rx = x - pw * 0.5;
-    var ry = y - ph * 0.5;
+    var ry = safeY - ph * 0.5;
     var r = 6;
-    ctx.fillStyle = "rgba(14, 19, 31, 0.92)";
-    ctx.strokeStyle = accent || "#d4a95a";
+    ctx.fillStyle = "rgba(15, 21, 34, 0.92)";
+    ctx.strokeStyle = accent || "#d4a65a";
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(rx + r, ry);
@@ -37,11 +38,11 @@
     ctx.stroke();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = accent || "#fef3c7";
+    ctx.fillStyle = accent || "#f0c46c";
     ctx.font = "800 12px ui-sans-serif, system-ui, sans-serif";
     ctx.fillText(text, x, sub ? (ry + 13) : (ry + ph * 0.5));
     if (sub) {
-      ctx.fillStyle = "#f3ead8";
+      ctx.fillStyle = "#f6eedb";
       ctx.font = "600 10px ui-sans-serif, system-ui, sans-serif";
       ctx.fillText(sub, x, ry + 27);
     }
@@ -53,6 +54,7 @@
     var startX = null;
     var startY = null;
     var slashDone = false;
+    var blinkedDone = false;
 
     function isTouch() {
       return Boolean(A.isTouchUiActive && A.isTouchUiActive());
@@ -72,11 +74,13 @@
       var t = g.time || 0;
       var bob = Math.sin(t * 4.2) * 5;
       var pt = function (wx, wy, wz) { return P3(wx, wy, wz || 0); };
+      var topHudSafeY = Math.max((rc.wy0 || 0) + ((rc.L && rc.L.hudH) ? rc.L.hudH + 22 : 66), 66);
 
-      // Track first real movement / slash organically (zero persistent boxes once learned)
+      // Track first real movement / slash / blink organically (zero persistent boxes once learned)
       if (startX === null) { startX = g.px; startY = g.py; }
       if (!movedDone && Math.hypot(g.px - startX, g.py - startY) > 75) movedDone = true;
       if (!slashDone && (g.slashT > 0 || g.cratesSmashed > 0 || g.kills > 0)) slashDone = true;
+      if (!blinkedDone && (g.blinkAiming || (g.blinkCount || 0) > 0 || (g.blinkMaxCharges > 0 && g.blinkCharges < g.blinkMaxCharges))) blinkedDone = true;
 
       // Layer 2: Intentional Radial Spotlight Slow-Mo Beat
       if (g.coachSlowMo && g.coachSlowMo.active) {
@@ -103,7 +107,7 @@
       }
 
       function isGamepad() {
-        return Boolean(A.padDirectConnected);
+        return Boolean(A.padDirectConnected || ((rc.W || 1280) <= 700 && !isTouch()));
       }
       function moveHint() {
         return isTouch() ? "DRAG TO MOVE" : (isGamepad() ? "STICK / D-PAD" : "WASD / ARROWS");
@@ -147,14 +151,14 @@
         var cx = leftClear + (maxW * 0.5);
         var rx = cx - pw * 0.5;
         var ry = yBase - ph * 0.5;
-        ctx.fillStyle = "rgba(14, 19, 31, 0.86)";
-        ctx.strokeStyle = accentCol || "rgba(208, 168, 92, 0.62)";
+        ctx.fillStyle = "rgba(15, 21, 34, 0.90)";
+        ctx.strokeStyle = accentCol || "rgba(212, 166, 90, 0.65)";
         ctx.lineWidth = 1.2;
         ctx.fillRect(rx, ry, pw, ph);
         ctx.strokeRect(rx, ry, pw, ph);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "#f3ead8";
+        ctx.fillStyle = "#f6eedb";
         ctx.fillText(lineText, cx, yBase + 0.5, pw - 14);
         ctx.restore();
       }
@@ -164,45 +168,49 @@
         var gpOn = isGamepad();
         var hitKey = touchOn ? "HIT" : (gpOn ? "[X]" : "[F]");
         var jumpKey = touchOn ? "JUMP" : (gpOn ? "[B]" : "[Space]");
-        var blinkKey = touchOn ? "Hold BLINK" : (gpOn ? "Hold [LB]" : "Hold [Shift/RMB]");
-        var bagKey = touchOn ? "Tap Gear Bag" : (gpOn ? "[Select]" : "Press [I]");
-        var flaskKey = touchOn ? "Tap Flask" : (gpOn ? "[Y]" : "Press [R]");
+        var blinkKey = touchOn ? "Hold BLINK" : (gpOn ? "[LB]" : "[SHIFT]");
+        var bagKey = touchOn ? "Gear Bag" : (gpOn ? "[Select]" : "[I]");
+        var flaskKey = touchOn ? "Flask" : (gpOn ? "[Y]" : "[R]");
         var hasBlink = Boolean(A.engine && A.engine.hasMechanic && A.engine.hasMechanic("blink"));
+        var hasBlinkExec = Boolean(A.engine && A.engine.hasMechanic && A.engine.hasMechanic("blinkExecute"));
         var hasBagLoot = Array.isArray(g.bag) && g.bag.length > 0;
         var hasGroundLoot = Array.isArray(rm.groundLoot) && rm.groundLoot.length > 0;
         var hasEnemies = Array.isArray(g.enemies) && g.enemies.length > 0;
 
         if (rm.isPrologue) {
           if (rm.bostonCache && !rm.bostonCache.claimed) {
-            return { text: "Goal: Head East through Boston to Steward Tower · Open glowing Salvage Caches & " + bagKey + " to equip Gear", col: "#facc15" };
+            return { text: "Open glowing Salvage Cache · " + bagKey + " equips Gear · Head East to Steward Tower", col: "#f0c46c" };
           }
           if (hasEnemies) {
-            return { text: "Combat: " + hitKey + " 3-hit combo · " + jumpKey + " jump · Strike red flashes to Parry · Red bar = HP, Top-right = Map", col: "#fb923c" };
+            return { text: hitKey + " 3-hit combo · " + blinkKey + " BLINK DASH · " + jumpKey + " jump · Red bar = HP", col: "#f0c46c" };
           }
           if (rm.archetype === "oak_home") {
-            return { text: "Red bar = HP · Top-right = Mini-Map (tap to expand) · Walk East across Boston to Steward Tower", col: "#38bdf8" };
+            return { text: blinkKey + " BLINK DASH · Walk East to Steward Tower · Top-right = Map", col: "#d4a65a" };
           }
           if (rm.archetype === "tower_gate") {
-            return { text: "Steward Tower Gate ahead — approach to enter Floor 1, or keep exploring Boston East for bonus loot", col: "#fde047" };
+            return { text: "Approach Steward Tower Gate for Floor 1, or explore East Boston for bonus gear", col: "#f0c46c" };
           }
-          return { text: "Follow Oak St East toward Steward Tower · " + bagKey + " opens Gear (Boots, Armor & Blade)", col: "#7dd3fc" };
+          return { text: "Follow Oak St East to Steward Tower · " + bagKey + " opens Gear", col: "#d4a65a" };
         }
-        // Inside Steward Tower (Floors 1-2 onboarding, auto-retires once player clears 4+ rooms & has no unequipped loot)
+        // Inside Steward Tower (Floors 1-2 onboarding, auto-retires after 4+ rooms cleared)
         if ((g.floorNum || 1) > 2 && (g.roomsCleared || 0) >= 4) return null;
         if (hasGroundLoot) {
-          return { text: "Gear dropped! Walk over loot to equip Boots/Weapons directly, or " + bagKey + " to swap anytime", col: "#34d399" };
+          return { text: "Loot dropped! Walk over gear to pick up, or press " + bagKey + " to equip", col: "#6ee7b7" };
         }
         if (hasBagLoot && (g.roomsCleared || 0) <= 3) {
-          return { text: "New Gear in Bag! " + bagKey + " to equip Boots, Armor or Blade upgrades — your hero sprite updates live", col: "#34d399" };
+          return { text: "New Gear in Bag — press " + bagKey + " to equip Boots, Armor or Blade", col: "#6ee7b7" };
         }
         if (hasEnemies) {
-          if (hasBlink) {
-            return { text: blinkKey + " to aim Blink · Release on bleeding red foes to Execute · " + hitKey + " Parries attacks · " + flaskKey + " heals", col: "#38bdf8" };
+          if (hasBlinkExec) {
+            return { text: blinkKey + " Blink & Execute bleeding red foes · " + hitKey + " Parries · " + flaskKey + " heals", col: "#f0c46c" };
           }
-          return { text: "Strike " + hitKey + " (3-hit combo) · " + jumpKey + " to dodge/plunge · Time " + hitKey + " on red '!' to Parry · " + flaskKey + " heals", col: "#fb923c" };
+          if (hasBlink) {
+            return { text: hitKey + " 3-hit combo · " + blinkKey + " BLINK DASH · Beat Boss 1 to unlock Execute + 2nd Charge", col: "#f0c46c" };
+          }
+          return { text: hitKey + " combo · " + jumpKey + " jump · Strike red '!' to Parry · " + flaskKey + " heals", col: "#f0c46c" };
         }
         if (rm.cleared && (g.roomsCleared || 0) <= 3) {
-          return { text: "Room clear! Walk through any open doorway · Top-right Mini-Map tracks Boss (B), Relics (R) & Shop ($)", col: "#fde047" };
+          return { text: "Room clear! Walk through any lit doorway · Mini-Map tracks Boss (B) & Shop ($)", col: "#d4a65a" };
         }
         return null;
       }
@@ -216,47 +224,52 @@
           var northRm = (g.rooms3d && g.rooms3d[0] && g.rooms3d[0][g.roomY - 1]) ? g.rooms3d[0][g.roomY - 1][g.roomX] : null;
           var nTitle = rm.archetype === "oak_home" ? "↑ BEACON HILL" : (northRm && northRm.prologueLabel ? ("↑ " + northRm.prologueLabel) : "↑ NORTH");
           var nSub = rm.archetype === "oak_home" ? "Optional · Tower east →" : "";
-          drawKeyPill(ctx, WX(960), WY(320), nTitle, nSub, "#fde68a", 0.94);
+          drawKeyPill(ctx, WX(960), WY(320), nTitle, nSub, "#fde68a", 0.94, topHudSafeY);
         } else if (rm.doors & 4 && g.py > 680 && !A.engine.interactPrompt()) {
-          drawKeyPill(ctx, WX(960), WY(790), "↓ RETURN TO OAK STREET", rm.prologueLabel, "#fde68a", 0.94);
+          drawKeyPill(ctx, WX(960), WY(790), "↓ RETURN TO OAK STREET", rm.prologueLabel, "#fde68a", 0.94, topHudSafeY);
         } else if (rm.archetype === "oak_home") {
           if (A.engine.interactPrompt()) return;
           if (!movedDone) {
             var mp = pt(g.px, g.py, coopPeerCount > 0 ? 235 : 160);
             var minCoopY = (rc.wy0 || 0) + ((rc.L && rc.L.hudH) ? rc.L.hudH + 46 : 96);
             var mpY = coopPeerCount > 0 ? Math.max(minCoopY, mp[1] - 42 * sc) : mp[1];
-            drawKeyPill(ctx, mp[0], mpY + bob, moveHint(), "Walk east to Steward Tower", "#e2be74", 0.94);
+            var bHint0 = isTouch() ? "HOLD BLINK" : (isGamepad() ? "[LB] BLINK DASH" : "[SHIFT] BLINK DASH");
+            drawKeyPill(ctx, mp[0], mpY + bob, moveHint(), bHint0 + " · Walk East", "#f0c46c", 0.94, topHudSafeY);
+          } else if (!blinkedDone) {
+            var bkp = pt(g.px, g.py, 152);
+            var bHint = isTouch() ? "HOLD BLINK" : (isGamepad() ? "[LB] BLINK DASH" : "[SHIFT] BLINK DASH");
+            drawKeyPill(ctx, bkp[0], bkp[1] + bob * 0.5, bHint, "Quick dash east →", "#f0c46c", 0.92, topHudSafeY);
           } else {
             var ea = pt(Math.min(1760, g.px + 185), 540, 40);
-            drawKeyPill(ctx, ea[0], ea[1] + bob * 0.4, "OAK ST →", "", "#fbbf24", 0.76);
+            drawKeyPill(ctx, ea[0], ea[1] + bob * 0.4, "OAK ST →", "", "#f0c46c", 0.78, topHudSafeY);
           }
         } else if (rm.archetype === "oak_avenue") {
           if (!slashDone && g.crates && g.crates.length > 0) {
             var c0 = g.crates[0];
             var cp = pt(c0.x, c0.y, 72);
-            drawKeyPill(ctx, cp[0], cp[1] + bob, isTouch() ? "TAP HIT" : "[F] SMASH", "3-Hit Combo", "#fbbf24", 0.92);
+            drawKeyPill(ctx, cp[0], cp[1] + bob, isTouch() ? "TAP HIT" : "[F] SMASH", "3-Hit Combo", "#fbbf24", 0.92, topHudSafeY);
           } else if (g.enemies && g.enemies.length > 0) {
             var en = g.enemies[0];
             var ep = pt(en.x, en.y, 88);
-            drawKeyPill(ctx, ep[0], ep[1] + bob, isTouch() ? "TAP HIT ×3" : "[F] ×3", "Clear Sweeper", "#f97316", 0.88);
+            drawKeyPill(ctx, ep[0], ep[1] + bob, isTouch() ? "TAP HIT ×3" : "[F] ×3", "Clear Sweeper", "#f97316", 0.88, topHudSafeY);
           } else {
             var bp = pt(1720, 540, 40);
-            drawKeyPill(ctx, bp[0], bp[1] + bob * 0.4, "BRIDGE →", "", "#fbbf24", 0.82);
+            drawKeyPill(ctx, bp[0], bp[1] + bob * 0.4, "BRIDGE →", "", "#fbbf24", 0.82, topHudSafeY);
           }
         } else if (rm.archetype === "charles_bridge") {
           if (!g.prologueArthurMet) {
             var ap = pt(690, 509, 128);
-            drawKeyPill(ctx, ap[0], ap[1] + bob, "ARTHUR", "Bridge Keeper", "#fde68a", 0.92);
+            drawKeyPill(ctx, ap[0], ap[1] + bob, "ARTHUR", "Bridge Keeper", "#fde68a", 0.92, topHudSafeY);
           } else {
             var gp = pt(1720, 540, 40);
-            drawKeyPill(ctx, gp[0], gp[1] + bob * 0.4, "TOWER GATE →", "", "#fbbf24", 0.82);
+            drawKeyPill(ctx, gp[0], gp[1] + bob * 0.4, "TOWER GATE →", "", "#fbbf24", 0.82, topHudSafeY);
           }
         } else if (rm.archetype === "tower_gate") {
           var hasGatePrompt = Boolean(A.engine && A.engine.interactPrompt && A.engine.interactPrompt());
           if (!hasGatePrompt) {
             var gtp = pt(1230, 420, 175);
             var gxClamp = Math.max(120, Math.min(gtp[0], (rc.W || 1280) - 220));
-            drawKeyPill(ctx, gxClamp, Math.max((rc.wy0 || 0) + 96, gtp[1] + bob), "FRONT GATE", "Approach to enter", "#fde047", 0.94);
+            drawKeyPill(ctx, gxClamp, Math.max((rc.wy0 || 0) + 96, gtp[1] + bob), "FRONT GATE", "Approach to enter", "#fde047", 0.94, topHudSafeY);
           }
           if (rm.doors & 2) {
             var exP = pt(1680, 560, 40);
@@ -283,11 +296,13 @@
         return;
       }
 
-      // First-time Floor 1 Courtyard subtle prompt (fades out once player moves & attacks)
-      if (g.floorNum === 1 && !movedDone && rm.type === 1) {
-        var baseF1Y = WY(g.py - (coopPeerCount > 0 ? 225 : 142));
-        var f1Y = Math.min((rc.wy0 || 0) + (rc.vh || rc.H || 720) - 56, Math.max((rc.wy0 || 0) + 92, baseF1Y));
-        drawKeyPill(ctx, WX(g.px), f1Y + bob * 0.5, moveHint(), "Explore open doorway", "#e2be74", 0.90);
+      // First-time Floor 1 Courtyard subtle prompt docked upper-left (never occludes hero or North NEXT arrow)
+      if (g.floorNum === 1 && rm.type === 1 && (!movedDone || !blinkedDone) && !(A.engine && A.engine.interactPrompt && A.engine.interactPrompt())) {
+        var f1X = Math.max(108, Math.min((rc.W || 1280) * 0.20, 185));
+        var f1Y = topHudSafeY + (coopPeerCount > 0 ? 54 : 24);
+        var f1Blink = isTouch() ? "HOLD BLINK" : (isGamepad() ? "[LB] BLINK DASH" : "[SHIFT] BLINK DASH");
+        if (!movedDone) drawKeyPill(ctx, f1X, f1Y, moveHint(), f1Blink + " · Explore", "#f0c46c", 0.92, topHudSafeY);
+        else drawKeyPill(ctx, f1X, f1Y, f1Blink, "Starter dash ready", "#f0c46c", 0.88, topHudSafeY);
       }
     }
 

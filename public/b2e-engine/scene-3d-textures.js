@@ -332,6 +332,138 @@
     },
   });
 
+  // Inked Bastion-style Dungeon & Abandoned-Boston Procedural Texture Pack
+  registerTexture("dungeon-brick-moss", {
+    size: 256, repeat: true,
+    draw: function (c, w, h) {
+      drawMasonry(c, w, h, "#191513", ["#6a3b30", "#5b3228", "#744235", "#512d25"], 64, 32, 2, 0);
+      c.strokeStyle = "rgba(12,10,12,0.62)"; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(28, 32); c.lineTo(54, 62); c.lineTo(44, 96); c.moveTo(164, 128); c.lineTo(192, 160); c.stroke();
+      for (var m = 0; m < 160; m += 1) {
+        var mx = (m * 79) % w, my = ((m * 32) % h) + (m % 5) - 2;
+        c.fillStyle = (m % 3 === 0) ? "rgba(74,122,68,0.42)" : "rgba(46,84,48,0.38)";
+        c.fillRect(mx, my, 4 + (m % 5), 3 + (m % 3));
+      }
+    },
+  });
+
+  registerTexture("dungeon-slate-tile", {
+    size: 256, repeat: true,
+    draw: function (c, w, h) {
+      drawMasonry(c, w, h, "#10141c", ["#313a48", "#2a3340", "#3a4555", "#252d39"], 64, 64, 2, 0);
+      for (var i = 0; i < 600; i += 1) {
+        c.fillStyle = (i % 3 === 0) ? "rgba(186,214,242,0.10)" : "rgba(8,10,16,0.22)";
+        c.fillRect((i * 53) % w, (i * 97) % h, 3, 2);
+      }
+      c.strokeStyle = "rgba(10,12,18,0.72)"; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(18, 20); c.lineTo(52, 54); c.moveTo(148, 84); c.lineTo(182, 112); c.lineTo(176, 138); c.stroke();
+    },
+  });
+
+  registerTexture("foundry-steel-grate", {
+    size: 256, repeat: true,
+    draw: function (c, w, h) {
+      c.fillStyle = "#2b1912"; c.fillRect(0, 0, w, h);
+      var eg = c.createRadialGradient(128, 128, 12, 128, 128, 150);
+      eg.addColorStop(0, "rgba(249,115,22,0.44)"); eg.addColorStop(0.6, "rgba(180,62,18,0.24)"); eg.addColorStop(1, "rgba(20,10,8,0.10)");
+      c.fillStyle = eg; c.fillRect(0, 0, w, h);
+      c.fillStyle = "#343940";
+      for (var x = 0; x < w; x += 32) { c.fillRect(x, 0, 10, h); c.fillStyle = "rgba(255,230,200,0.14)"; c.fillRect(x, 0, 2, h); c.fillStyle = "#343940"; }
+      for (var y = 0; y < h; y += 32) { c.fillRect(0, y, w, 10); c.fillStyle = "rgba(255,230,200,0.12)"; c.fillRect(0, y, w, 2); c.fillStyle = "#343940"; }
+      c.strokeStyle = "#12151a"; c.lineWidth = 4; c.strokeRect(2, 2, w - 4, h - 4);
+      c.fillStyle = "#646d78";
+      for (var rx = 16; rx < w; rx += 64) { for (var ry = 16; ry < h; ry += 64) { c.fillRect(rx - 3, ry - 3, 6, 6); } }
+    },
+  });
+
+  registerTexture("cryo-panel-frost", {
+    size: 256, repeat: true,
+    draw: function (c, w, h) {
+      drawMasonry(c, w, h, "#0e1d2b", ["#2b4257", "#324c63", "#25394c", "#38556e"], 128, 64, 2, 0);
+      c.fillStyle = "rgba(125,211,252,0.18)";
+      for (var f = 0; f < 420; f += 1) c.fillRect((f * 67) % w, (f * 113) % h, 2 + (f % 4), 2);
+      c.strokeStyle = "rgba(186,230,253,0.34)"; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(14, 16); c.lineTo(44, 16); c.moveTo(142, 80); c.lineTo(176, 80); c.stroke();
+      c.fillStyle = "#10202e";
+      for (var bx = 12; bx < w; bx += 128) { for (var by = 12; by < h; by += 64) { c.fillRect(bx, by, 4, 4); c.fillRect(bx + 100, by, 4, 4); } }
+    },
+  });
+
+  registerTexture("archive-parquet-stone", {
+    size: 256, repeat: true,
+    draw: function (c, w, h) {
+      c.fillStyle = "#686054"; c.fillRect(0, 0, w, h);
+      var wood = ["#63452c", "#583d26", "#6e4e32", "#4f3622"];
+      for (var r = 0; r < 6; r += 1) {
+        for (var col = 0; col < 3; col += 1) {
+          var px = 16 + col * 76, py = 16 + r * 38;
+          c.fillStyle = wood[(r * 5 + col * 3) & 3]; c.fillRect(px + 2, py + 2, 72, 34);
+          c.fillStyle = "rgba(255,235,205,0.12)"; c.fillRect(px + 2, py + 2, 72, 3);
+          c.strokeStyle = "#1e1610"; c.lineWidth = 2; c.strokeRect(px + 2, py + 2, 72, 34);
+        }
+      }
+      c.strokeStyle = "#221c16"; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10);
+      c.fillStyle = "#d9a54c";
+      c.fillRect(8, 8, 8, 8); c.fillRect(w - 16, 8, 8, 8); c.fillRect(8, h - 16, 8, 8); c.fillRect(w - 16, h - 16, 8, 8);
+    },
+  });
+
+  registerTexture("conservatory-terrazzo", {
+    size: 256, repeat: true,
+    draw: function (c, w, h) {
+      drawMasonry(c, w, h, "#464d44", ["#a5a496", "#9b9b8d", "#aeac9d", "#929386"], 128, 128, 3, 0);
+      var chips = ["#567558", "#c28c46", "#dedad0", "#4b554c"];
+      for (var k = 0; k < 520; k += 1) {
+        c.fillStyle = chips[k & 3]; c.fillRect((k * 71) % w, (k * 131) % h, 3 + (k % 3), 2 + (k % 3));
+      }
+      c.strokeStyle = "rgba(196,144,72,0.58)"; c.lineWidth = 3;
+      c.strokeRect(10, 10, 108, 108); c.strokeRect(138, 138, 108, 108);
+    },
+  });
+
+  registerTexture("security-concrete", {
+    size: 256, repeat: true,
+    draw: function (c, w, h) {
+      c.fillStyle = "#3f454f"; c.fillRect(0, 0, w, h);
+      for (var i = 0; i < 1600; i += 1) {
+        c.fillStyle = (i & 1) ? "rgba(235,242,250,0.08)" : "rgba(10,12,18,0.20)";
+        c.fillRect((i * 59) % w, (i * 103) % h, 3, 2);
+      }
+      c.strokeStyle = "#161a22"; c.lineWidth = 3;
+      c.strokeRect(1.5, 1.5, w - 3, h - 3);
+      c.beginPath(); c.moveTo(0, 128); c.lineTo(w, 128); c.moveTo(128, 0); c.lineTo(128, h); c.stroke();
+      c.fillStyle = "#1c2028"; c.fillRect(0, 214, w, 24);
+      c.fillStyle = "rgba(234,179,8,0.72)";
+      for (var sx = -16; sx < w; sx += 36) {
+        c.beginPath(); c.moveTo(sx, 238); c.lineTo(sx + 16, 238); c.lineTo(sx + 28, 214); c.lineTo(sx + 12, 214); c.closePath(); c.fill();
+      }
+    },
+  });
+
+  registerTexture("abandoned-facade", {
+    size: 512, repeat: true,
+    draw: function (c, w, h) {
+      drawMasonry(c, w, h, "#1e1210", ["#5b332b", "#4e2b24", "#65392f", "#452620"], 42, 16, 1, 88, "#393634", "#5d5852");
+      for (var wr = 0; wr < 2; wr += 1) {
+        for (var wc = 0; wc < 3; wc += 1) {
+          var wx = 44 + wc * 162, wy = 52 + wr * 182;
+          c.fillStyle = "#11151d"; c.fillRect(wx, wy, 76, 114);
+          c.strokeStyle = "#9e9487"; c.lineWidth = 4; c.strokeRect(wx + 2, wy + 2, 72, 110);
+          if ((wr + wc) % 2 === 0) {
+            c.fillStyle = "#5c4128"; c.fillRect(wx - 6, wy + 24, 88, 16); c.fillRect(wx - 4, wy + 66, 84, 15);
+            c.strokeStyle = "#1a120b"; c.lineWidth = 2; c.strokeRect(wx - 6, wy + 24, 88, 16); c.strokeRect(wx - 4, wy + 66, 84, 15);
+          }
+        }
+      }
+      c.strokeStyle = "rgba(12,10,10,0.68)"; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(120, 12); c.lineTo(148, 86); c.lineTo(136, 156); c.moveTo(352, 224); c.lineTo(384, 296); c.stroke();
+      for (var iv = 0; iv < 220; iv += 1) {
+        c.fillStyle = (iv & 1) ? "rgba(54,96,52,0.44)" : "rgba(32,64,34,0.40)";
+        c.fillRect((iv * 17) % 110 + (iv % 2) * 380, h - 140 + ((iv * 29) % 130), 6, 5);
+      }
+    },
+  });
+
   return {
     drawMasonry: drawMasonry,
     drawFacadeWindows: drawFacadeWindows,

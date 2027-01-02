@@ -315,8 +315,10 @@
     A.ctx.save();
     A.ctx.beginPath(); A.ctx.rect(0, wy0, W, vh); A.ctx.clip();
 
-    if (isScene3dActive && A.renderScene3dFrame && A.renderScene3dFrame(A.ctx, rc, shx, shy)) {
-      return;
+    if (isScene3dActive && A.renderScene3dFrame) {
+      if (A.renderScene3dFrame(A.ctx, rc, shx, shy)) return;
+      rc.isScene3dActive = false;
+      A._b2eScene3dActive = null;
     }
 
     const drawRoomCenterpiecesAndShadow = () => {

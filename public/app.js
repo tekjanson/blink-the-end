@@ -116,6 +116,11 @@
     ? window.B2eTelemetryClip.createTelemetryClip({ maxFrames: 60, fps: 10 })
     : null;
   A._lastTelemetryFlushMs = 0;
+  A._barkRunTag = "";
+  A._barkSeenKeys = {};
+  A._barkChemCount = 0;
+  A._barkLowHpFloor = -1;
+  A._barkFloorClearNum = -1;
   if (A.engine && A.engine.setV14Hooks) {
     const getRmKey = () => {
       const s = A.engine.state || {};
@@ -128,7 +133,15 @@
         const rmKey = getRmKey();
         if (A.decalBuffer && target) A.decalBuffer.stamp(rmKey, { kind: rx.decalKind || "scorch", x: target.x, y: target.y, radius: 42 });
         if (A.postProcess && A.postProcess.pulseChroma) A.postProcess.pulseChroma(0.65, 0.22);
-        if (A.audio && A.audio.duckForPriorityCue) A.audio.duckForPriorityCue("resonance", 320);
+        if (A.audio && A.audio.duckForCue) A.audio.duckForCue("resonance", 320);
+        else if (A.audio && A.audio.duckForPriorityCue) A.audio.duckForPriorityCue("resonance", 320);
+        A._barkChemCount = (A._barkChemCount || 0) + 1;
+        if (A.voiceBarkPlayer && A.voiceBarkPlayer.triggerReactiveBark && (A._barkChemCount % 3 === 1 || rx.id === "PLASMA_DETONATION" || rx.id === "DOMINO_CRUSH")) {
+          A.voiceBarkPlayer.triggerReactiveBark({
+            trigger: "chemistry_streak", chemistryId: rx.id,
+            heroId: (HEROES[s.heroIdx] && HEROES[s.heroIdx].id) || "marcy", floorNum: s.floorNum || 1,
+          });
+        }
         if (A.telemetryClip && target) {
           A.telemetryClip.recordEvent({
             type: "chemistry", roomId: rmKey, floorNum: s.floorNum || 0,
@@ -142,9 +155,10 @@
       onEvolutionUnlock: (ev) => {
         const s = A.engine.state || {};
         const heroId = (HEROES[s.heroIdx] && HEROES[s.heroIdx].id) || "marcy";
-        if (A.engine.pushRewardToast) A.engine.pushRewardToast("EVOLUTION: " + ev.name, ev.summary, ev.color || "#38bdf8");
+        if (A.engine.pushRewardToast) A.engine.pushRewardToast("EVOLUTION: " + ev.name, ev.summary, ev.color || "#d4a65a");
         else if (A.engine.setBanner) A.engine.setBanner("EVOLUTION: " + ev.name.toUpperCase(), 2.6);
-        if (A.audio && A.audio.duckForPriorityCue) A.audio.duckForPriorityCue("evolution", 550);
+        if (A.audio && A.audio.duckForCue) A.audio.duckForCue("evolution", 550);
+        else if (A.audio && A.audio.duckForPriorityCue) A.audio.duckForPriorityCue("evolution", 550);
         if (A.voiceBarkPlayer && A.voiceBarkPlayer.triggerReactiveBark) {
           A.voiceBarkPlayer.triggerReactiveBark({ trigger: "evolution_unlock", evolutionId: ev.id, heroId, floorNum: s.floorNum || 1 });
         }
@@ -336,9 +350,14 @@
           }
         }
         if (A.voiceBarkPlayer && A.voiceBarkPlayer.triggerReactiveBark) {
+          const rmEnd = A.engine.curRoom ? A.engine.curRoom() : null;
+          const bossKillId = (rmEnd && rmEnd.type === A.content.ROOM_BOSS)
+            ? (gsPh.floorNum >= 5 ? "steward" : ("boss_f" + String(gsPh.floorNum || 1)))
+            : (gsPh.lastKillerId || "");
           A.voiceBarkPlayer.triggerReactiveBark({
             trigger: nextPh === "gameover" ? "death" : "victory",
             heroId: heroMeta.id || "marcy",
+            killedBy: nextPh === "gameover" ? bossKillId : "",
             floorNum: gsPh.floorNum || 1,
             isCoop: Boolean(A.abP2pCoop && A.abP2pCoop.getPeerCount && A.abP2pCoop.getPeerCount() > 0),
           });
@@ -363,6 +382,33 @@
             if (pSave && typeof pSave.catch === "function") pSave.catch(() => {});
           }
         } catch (e) {}
+        if (A.voiceBarkPlayer && A.voiceBarkPlayer.triggerReactiveBark && !A.engine.state.demoMode) {
+          const gsB = A.engine.state;
+          const rmB = A.engine.curRoom ? A.engine.curRoom() : null;
+          const heroIdB = (HEROES[gsB.heroIdx] && HEROES[gsB.heroIdx].id) || "marcy";
+          const isCoopB = Boolean(A.abP2pCoop && A.abP2pCoop.getPeerCount && A.abP2pCoop.getPeerCount() > 0);
+          const runTag = String(gsB.runSeed || 0) + ":" + String(gsB.heroIdx || 0);
+          if (runTag !== A._barkRunTag) {
+            A._barkRunTag = runTag;
+            A._barkSeenKeys = {};
+            A._barkChemCount = 0;
+            A._barkLowHpFloor = -1;
+            A._barkFloorClearNum = -1;
+            A.voiceBarkPlayer.triggerReactiveBark({ trigger: "run_start", heroId: heroIdB, floorNum: gsB.floorNum || 1, isCoop: isCoopB });
+          } else if (rmB && rmB.type === A.content.ROOM_BOSS && !rmB.cleared && !A._barkSeenKeys["boss:" + gsB.floorNum]) {
+            A._barkSeenKeys["boss:" + gsB.floorNum] = true;
+            A.voiceBarkPlayer.triggerReactiveBark({ trigger: "boss_intro", heroId: heroIdB, floorNum: gsB.floorNum || 1, isCoop: isCoopB });
+          } else if (rmB && rmB.isPrologue && rmB.archetype && !A._barkSeenKeys["lm:" + rmB.archetype]) {
+            A._barkSeenKeys["lm:" + rmB.archetype] = true;
+            A.voiceBarkPlayer.triggerReactiveBark({ trigger: "landmark", landmarkId: rmB.archetype, heroId: heroIdB, floorNum: 0, isCoop: isCoopB });
+          } else if (rmB && !rmB.isPrologue) {
+            const bKey = String(rmB.biomeId || rmB.archetype || "").toLowerCase();
+            if (bKey && !A._barkSeenKeys["bm:" + bKey]) {
+              A._barkSeenKeys["bm:" + bKey] = true;
+              A.voiceBarkPlayer.triggerReactiveBark({ trigger: "biome_enter", biomeId: bKey, heroId: heroIdB, floorNum: gsB.floorNum || 1, isCoop: isCoopB });
+            }
+          }
+        }
       }
     }
     const rmAudio = A.engine.curRoom ? A.engine.curRoom() : null;
@@ -373,15 +419,35 @@
       A.lastCombatAudioMode = nextAudioMode;
       A.audio.setBeatIntensity(nextAudioMode);
     }
-    if (A.audio && A.audio.updateStemIntensity && A.engine && A.engine.state) {
+    if (A.engine && A.engine.state) {
       const gsSt = A.engine.state;
-      A.audio.updateStemIntensity({
-        inCombat: nextAudioMode !== "idle",
-        threatCount: (gsSt.enemies || []).length,
-        combo: gsSt.combo || 0,
-        hpRatio: (gsSt.hp || 0) / Math.max(1, gsSt.maxHp || 1),
-        bossPhase: nextAudioMode === "boss" ? 1 : 0,
-      });
+      const hpRatioNow = (gsSt.hp || 0) / Math.max(1, gsSt.maxHp || 1);
+      const bossEnt = nextAudioMode === "boss" && Array.isArray(gsSt.enemies)
+        ? gsSt.enemies.find((en) => en && A.engine.isBossKind && A.engine.isBossKind(en.kind))
+        : null;
+      const liveBossPhase = bossEnt ? Math.max(1, Number(bossEnt.bossPhase) || 1) : (nextAudioMode === "boss" ? 1 : 0);
+      const stemFn = (A.audio && A.audio.setStemMix) ? A.audio.setStemMix : (A.audio && A.audio.updateStemIntensity);
+      if (stemFn) {
+        stemFn({
+          inCombat: nextAudioMode !== "idle",
+          threatCount: (gsSt.enemies || []).length,
+          combo: gsSt.combo || 0,
+          hpRatio: hpRatioNow,
+          bossPhase: liveBossPhase,
+          biomeId: (rmAudio && (rmAudio.biomeId || rmAudio.archetype)) || "",
+        });
+      }
+      if (gsSt.phase === "playing" && !gsSt.demoMode && A.voiceBarkPlayer && A.voiceBarkPlayer.triggerReactiveBark) {
+        const heroIdL = (HEROES[gsSt.heroIdx] && HEROES[gsSt.heroIdx].id) || "marcy";
+        if (nextAudioMode !== "idle" && hpRatioNow > 0 && hpRatioNow <= 0.28 && A._barkLowHpFloor !== gsSt.floorNum) {
+          A._barkLowHpFloor = gsSt.floorNum;
+          A.voiceBarkPlayer.triggerReactiveBark({ trigger: "low_hp", heroId: heroIdL, floorNum: gsSt.floorNum || 1 });
+        }
+        if (gsSt.bossDefeatedFloor && A._barkFloorClearNum !== gsSt.floorNum) {
+          A._barkFloorClearNum = gsSt.floorNum;
+          A.voiceBarkPlayer.triggerReactiveBark({ trigger: "floor_clear", heroId: heroIdL, floorNum: gsSt.floorNum || 1 });
+        }
+      }
     }
     if (A.postProcess && A.postProcess.step) A.postProcess.step(dt);
     if (A.telemetryClip && A.engine && A.engine.state && A.engine.state.phase === "playing") {

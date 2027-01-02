@@ -116,7 +116,7 @@
 
   var MESH_FS = "precision mediump float;" +
     "varying vec3 vWorldPos;varying vec3 vNorm;varying vec2 vUv;" +
-    "uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uColor;uniform float uAlpha;" +
+    "uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uColor;uniform float uAlpha;uniform float uEmissive;" +
     "uniform vec3 uSunDir;uniform vec3 uSunCol;uniform vec3 uAmbSky;uniform vec3 uAmbGnd;" +
     "uniform vec3 uFogCol;uniform float uFogNear;uniform float uFogFar;uniform vec3 uCamPos;" +
     "uniform float uGreybox;uniform float uTime;uniform float uWave;" +
@@ -133,7 +133,7 @@
     "vec3 n=normalize(vNorm);float ndl=max(dot(n,normalize(uSunDir)),0.0);" +
     "float isWall=1.0-step(0.5,abs(n.y));float wAo=mix(1.0,mix(0.62,1.0,clamp((vWorldPos.y-0.12)/0.65,0.0,1.0)),isWall);" +
     "vec3 hemi=mix(uAmbGnd,uAmbSky,n.y*0.5+0.5)*mix(1.06,0.86,isWall);" +
-    "vec3 lit=base*wAo*(hemi*0.76+uSunCol*ndl*0.60);" +
+    "vec3 lit=base*wAo*(hemi*0.76+uSunCol*ndl*0.60)+base*uEmissive*0.85;" +
     "for(int i=0;i<8;i++){if(i<uLightCount){" +
     "vec3 lv=uLightPos[i]-vWorldPos;float dist=length(lv);" +
     "float att=max(0.0,1.0-dist/max(0.1,uLightRI[i].x));att=att*att*uLightRI[i].y;" +
@@ -280,7 +280,9 @@
     if (typeof opts.camDistMult === "number" && opts.camDistMult > 0.2) dist = Math.max(4.5, Math.min(58, dist * opts.camDistMult));
     var clampedX = typeof opts.camTargetX === "number" ? opts.camTargetX : (halfW * 0.9 >= 17 ? 0 : Math.max(-18 + halfW * 0.65, Math.min(18 - halfW * 0.65, focusX)));
     var targetY = typeof opts.targetY === "number" ? opts.targetY : 0.65;
-    var targetZ = typeof opts.camTargetZ === "number" ? opts.camTargetZ : Math.max(-1.6, Math.min(2.6, focusZ * 0.55 + 0.55));
+    var minTZ = typeof camCfg.minTargetZ === "number" ? camCfg.minTargetZ : -1.6;
+    var maxTZ = typeof camCfg.maxTargetZ === "number" ? camCfg.maxTargetZ : 2.6;
+    var targetZ = typeof opts.camTargetZ === "number" ? opts.camTargetZ : Math.max(minTZ, Math.min(maxTZ, focusZ * 0.55 + 0.55));
     var yawRad = ((typeof opts.camYawDeg === "number" ? opts.camYawDeg : 0) * Math.PI) / 180;
     var hDist = Math.cos(pitchRad) * dist;
     var camX = clampedX + Math.sin(yawRad) * hDist, camY = targetY + Math.sin(pitchRad) * dist, camZ = targetZ + Math.cos(yawRad) * hDist;
@@ -300,7 +302,7 @@
 
     gl.useProgram(_meshProg);
     var mu = function (n) { return gl.getUniformLocation(_meshProg, n); };
-    var uTex = mu("uTex"), uUseTex = mu("uUseTex"), uColor = mu("uColor"), uAlpha = mu("uAlpha"), uWave = mu("uWave");
+    var uTex = mu("uTex"), uUseTex = mu("uUseTex"), uColor = mu("uColor"), uAlpha = mu("uAlpha"), uWave = mu("uWave"), uEmissive = mu("uEmissive");
     gl.uniformMatrix4fv(mu("uVP"), false, _lastVP);
     gl.uniform3fv(mu("uSunDir"), th.sunDir || [-0.46, 0.7, 0.54]); gl.uniform3fv(mu("uSunCol"), th.sunColor || [1, 0.86, 0.66]);
     gl.uniform3fv(mu("uAmbSky"), th.ambientSky || [0.46, 0.50, 0.62]); gl.uniform3fv(mu("uAmbGnd"), th.ambientGround || [0.24, 0.19, 0.17]);
@@ -344,7 +346,7 @@
     for (var gi = 0; gi < groups.length; gi += 1) {
       var grp = groups[gi], pTex = !_greybox && grp.textureKey ? getProceduralTexture(gl, grp.textureKey) : null;
       gl.bufferData(gl.ARRAY_BUFFER, grp.verts, gl.STATIC_DRAW);
-      gl.uniform3fv(uColor, grp.color); gl.uniform1f(uAlpha, grp.alpha); gl.uniform1f(uWave, grp.wave ? 1.0 : 0.0);
+      gl.uniform3fv(uColor, grp.color); gl.uniform1f(uAlpha, grp.alpha); gl.uniform1f(uWave, grp.wave ? 1.0 : 0.0); gl.uniform1f(uEmissive, _greybox ? 0.0 : (grp.emissive || 0.0));
       if (pTex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pTex); gl.uniform1i(uTex, 0); gl.uniform1f(uUseTex, 1.0); } else gl.uniform1f(uUseTex, 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, grp.meshes.length * 36); meshDraws += 1;
     }
@@ -353,7 +355,7 @@
       gl.bufferData(gl.ARRAY_BUFFER, _boxVerts, gl.DYNAMIC_DRAW);
       var pTexMp = !_greybox ? getProceduralTexture(gl, "timber-deck") : null;
       if (pTexMp) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pTexMp); gl.uniform1i(uTex, 0); gl.uniform1f(uUseTex, 1.0); } else gl.uniform1f(uUseTex, 0.0);
-      gl.uniform1f(uWave, 0.0); gl.uniform1f(uAlpha, 1.0); gl.uniform2f(mu("uUvScale"), 1, 1);
+      gl.uniform1f(uWave, 0.0); gl.uniform1f(uAlpha, 1.0); gl.uniform1f(uEmissive, 0.0); gl.uniform2f(mu("uUvScale"), 1, 1);
       for (var mpi = 0; mpi < mPlats.length; mpi += 1) {
         var mpDef = mPlats[mpi], mpPos = (mfApi && mfApi.sampleMovingPlatform) ? mfApi.sampleMovingPlatform(mpDef, Number(opts.timeSec) || 0) : { x: mpDef.x0, y: mpDef.y0, z: mpDef.z0, w: mpDef.w || 2.6, d: mpDef.d || 2.2, h: mpDef.h || 0.34 };
         gl.uniform3f(mu("uCenter"), mpPos.x, mpPos.y - mpPos.h * 0.5, mpPos.z);
@@ -492,10 +494,10 @@
   function groupMeshesForBatching(meshes, greybox) {
     var list = Array.isArray(meshes) ? meshes : [], map = {}, out = [];
     for (var i = 0; i < list.length; i += 1) {
-      var m = list[i], col = m.color || [0.45, 0.45, 0.48], alpha = m.alpha != null ? m.alpha : 1, wave = Boolean(m.wave);
+      var m = list[i], col = m.color || [0.45, 0.45, 0.48], alpha = m.alpha != null ? m.alpha : 1, wave = Boolean(m.wave), em = Number(m.emissive) || 0;
       var tk = greybox ? "" : (m.textureKey || "");
-      var key = tk + "|" + col[0].toFixed(2) + "," + col[1].toFixed(2) + "," + col[2].toFixed(2) + "|" + alpha.toFixed(2) + "|" + (wave ? 1 : 0);
-      if (!map[key]) { map[key] = { key: key, textureKey: tk, color: col, alpha: alpha, wave: wave, meshes: [] }; out.push(map[key]); }
+      var key = tk + "|" + col[0].toFixed(2) + "," + col[1].toFixed(2) + "," + col[2].toFixed(2) + "|" + alpha.toFixed(2) + "|" + (wave ? 1 : 0) + "|" + Math.round(em * 10);
+      if (!map[key]) { map[key] = { key: key, textureKey: tk, color: col, alpha: alpha, wave: wave, emissive: em, meshes: [] }; out.push(map[key]); }
       map[key].meshes.push(m);
     }
     return out;

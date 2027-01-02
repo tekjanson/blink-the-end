@@ -53,10 +53,22 @@
       return grid.data[gy * grid.width + gx];
     }
 
-    function isVisionCellBlocked(grid, gx, gy, effZ) {
+    function isVisionCellBlocked(grid, gx, gy, effZ, rm) {
       if (gx < 0 || gy < 0 || gx >= grid.width || gy >= grid.height) return true;
       const cell = grid.data[gy * grid.width + gx];
       if (cell === 0) return true;
+      if (rm && rm._scene3dMetric) {
+        const wx = gx * grid.cellSize + grid.cellSize * 0.5;
+        const wy = gy * grid.cellSize + grid.cellSize * 0.5;
+        if (rampZAt(rm, wx, wy) >= 0) return false;
+        if (Array.isArray(rm.plats) && rm.plats.length) {
+          for (let pi = 0; pi < rm.plats.length; pi += 1) {
+            const pl = rm.plats[pi];
+            if (wx >= pl.x && wx <= pl.x + pl.w && wy >= pl.y && wy <= pl.y + pl.h) return (effZ + 24) < pl.z;
+          }
+          return false;
+        }
+      }
       if (cell === 2) return (effZ + 24) < 64;
       if (cell === 3) return (effZ + 24) < 128;
       return false;
@@ -69,11 +81,12 @@
         const r = rm.ramps[i];
         if (!r) continue;
         if (x < r.x - 6 || x > r.x + r.w + 6 || y < r.y - 6 || y > r.y + r.h + 6) continue;
+        const dir = String(r.dir || "").toUpperCase();
         let t = 0;
-        if (r.dir === "W") t = clamp((r.x + r.w - x) / Math.max(1, r.w), 0, 1);
-        else if (r.dir === "E") t = clamp((x - r.x) / Math.max(1, r.w), 0, 1);
-        else if (r.dir === "N") t = clamp((r.y + r.h - y) / Math.max(1, r.h), 0, 1);
-        else if (r.dir === "S") t = clamp((y - r.y) / Math.max(1, r.h), 0, 1);
+        if (dir === "W" || dir === "WEST") t = clamp((r.x + r.w - x) / Math.max(1, r.w), 0, 1);
+        else if (dir === "E" || dir === "EAST") t = clamp((x - r.x) / Math.max(1, r.w), 0, 1);
+        else if (dir === "N" || dir === "NORTH") t = clamp((r.y + r.h - y) / Math.max(1, r.h), 0, 1);
+        else if (dir === "S" || dir === "SOUTH") t = clamp((y - r.y) / Math.max(1, r.h), 0, 1);
         const z = r.z0 + t * (r.z1 - r.z0);
         if (z > best) best = z;
       }
@@ -98,7 +111,7 @@
       let best = pl ? pl.z : 0;
       const rz = rampZAt(rm, x, y);
       if (rz >= 0 && zNow >= rz - 28 && rz > best) best = rz;
-      if (rm && rm.visionGrid) {
+      if (rm && rm.visionGrid && !rm._scene3dMetric) {
         const cell = visionCellAt(rm.visionGrid, x, y);
         const gz = cell === 3 ? 128 : (cell === 2 ? 64 : 0);
         if (gz > best && zNow >= gz - 22) best = gz;
@@ -152,7 +165,7 @@
         for (let mode = 0; mode < 2; mode += 1) {
           for (let gy = gy0; gy <= gy1; gy += 1) {
             for (let gx = gx0; gx <= gx1; gx += 1) {
-              if (!isVisionCellBlocked(grid, gx, gy, effZ)) continue;
+              if (!isVisionCellBlocked(grid, gx, gy, effZ, rm)) continue;
               if (doorPass && inVisionDoorAperture(rm, gx * cs + cs * 0.5, gy * cs + cs * 0.5)) continue;
               const bx0 = gx * cs;
               const by0 = gy * cs;

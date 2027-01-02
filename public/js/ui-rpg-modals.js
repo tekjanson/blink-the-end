@@ -141,7 +141,7 @@
         const msList = MECHANIC_MILESTONES || [];
         const names = msList.slice(0, Math.min(msList.length, ul + 1)).map((m) => m.shortName);
         const nxt = msList[ul + 1];
-        const tail = nxt ? ` · Next F${nxt.bossFloor}: ${nxt.shortName}` : " · ALL UNLOCKED";
+        const tail = nxt ? ` · Next Floor ${nxt.bossFloor}: ${nxt.name}` : " · ALL UNLOCKED";
         unlEl.textContent = `UNLOCKED (${names.length}/${msList.length || 9}): ${names.join(" · ")}${tail}`;
       }
     }
@@ -261,7 +261,7 @@
     for (let i = 0; i < BAG_SIZE; i += 1) {
       if (i < g.bag.length) {
         const it = g.bag[i], eq = g.equipped[it.slot];
-        const delta = it.score - (eq ? eq.score : 0);
+        const delta = g._compareGearPower ? g._compareGearPower(it, eq).delta : (it.score - (eq ? eq.score : 0));
         const sel = i === g.invSel;
         const archBadge = it.archetype || "SALVAGE";
         const slotShort = (SLOT_NAMES[it.slot] || "").split(" ")[0];
@@ -348,10 +348,11 @@
       let roleLine = cleanStatCopy(sl.sub || "Heal +35 HP"), deltaLine = "INSTANT RESTORE", deltaCls = "bb-c-green";
       if (sl.kind === 2) { roleLine = cleanStatCopy(sl.sub || "Combat Tonic"); deltaLine = "PERMANENT BOOST"; deltaCls = "bb-c-cyan"; }
       else if (sl.kind === 0) {
-        const it = sl.gear, eq = g.equipped[it.slot], delta = it.score - (eq ? eq.score : 0);
+        const it = sl.gear, eq = g.equipped[it.slot], cmp = g._compareGearPower ? g._compareGearPower(it, eq) : { itPwr: it.score, delta: it.score - (eq ? eq.score : 0) };
+        const delta = cmp.delta;
         const diffParts = formatCleanGearDiff(it, eq);
         roleLine = formatCleanGearSummary(it);
-        deltaLine = diffParts.length ? (`VS EQUIPPED: ${diffParts.slice(0, 3).join(" · ")}`) : (`PWR ${it.score} (${fmtSigned(delta)} VS EQUIPPED)`);
+        deltaLine = diffParts.length ? (`VS EQUIPPED: ${diffParts.slice(0, 3).join(" · ")}`) : (`PWR ${cmp.itPwr} (${fmtSigned(delta)} VS EQUIPPED)`);
         deltaCls = delta > 0 ? "bb-c-green" : (delta < 0 ? "bb-c-red" : "bb-c-cyan");
       }
       const card = A.el("button", { type: "button", className: `bb-shop-card bb-rar-${rar}${sel ? " bb-shop-sel" : ""}${sl.sold ? " bb-shop-sold" : ""}`, "aria-label": sl.sold ? `${sl.label} Sold` : `Buy ${sl.label} for ${sl.price} Gold` }, [

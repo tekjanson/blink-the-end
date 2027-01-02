@@ -126,6 +126,11 @@
 
     function executeBlink(freeBlink = false) {
       if (!ctx.hasMechanic("blink")) return false;
+      const canExecute = ctx.hasMechanic("blinkExec") || ctx.hasMechanic("blinkExecute");
+      if (!canExecute && !g._starterBlinkDashed) {
+        g._starterBlinkDashed = true;
+        ctx.spawnText(g.px, g.py - g.pz - 52, "STARTER BLINK DASH!", "#38bdf8");
+      }
       if (g.bioFusion && g.bioFusion.active) {
         ctx.updateBlinkTarget();
         const oxF = g.px, oyF = g.py, ozF = g.pz;
@@ -289,8 +294,8 @@
           if (ctx.hasHybridCombo(0) && wasPlunge) {
             e.exposedT = Math.max(e.exposedT, 4.0);
           }
-          const isLowHpExec = e.hp > 0 && (e.hp / Math.max(1, e.maxHp)) <= 0.30;
-          let wasExposed = e.exposedT > 0 || isLowHpExec;
+          const isLowHpExec = canExecute && e.hp > 0 && (e.hp / Math.max(1, e.maxHp)) <= 0.30;
+          let wasExposed = (e.exposedT > 0) || isLowHpExec;
           if (isAerialClash) {
             hitClash = true;
             wasExposed = true;
@@ -362,7 +367,7 @@
             ctx.damageEnemy(e, bDmg * mult, safeBounce ? 360 : 60, Math.atan2(segDy, segDx), execLbl, true, ox, oy, wasPlunge);
           } else {
             e.exposedT = 4.0;
-            ctx.damageEnemy(e, bDmg * mult, safeBounce ? 240 : 40, Math.atan2(segDy, segDx), "EXPOSED!", true, ox, oy, wasPlunge);
+            ctx.damageEnemy(e, bDmg * mult, safeBounce ? 240 : 40, Math.atan2(segDy, segDx), canExecute ? "EXPOSED!" : "BLINK DASH!", true, ox, oy, wasPlunge);
           }
           if (e.hp > 0 && ctx.isBossKind(e.kind) && Math.hypot(g.px - e.x, g.py - e.y) < e.radius + 44) {
             const sa = Math.atan2(oy - e.y, ox - e.x);
@@ -383,7 +388,7 @@
         if (ctx.hasHybridCombo(2)) {
           g.roomShieldHp = Math.min(80, (g.roomShieldHp || 0) + ctx.TECH_TUNING.hybridShieldSlayerGain);
         }
-      } else if ((attemptedExposedExec || (!hitAny && g.enemies.length > 0)) && !isFree && !hitClash) {
+      } else if (canExecute && (attemptedExposedExec || (!hitAny && g.enemies.length > 0)) && !isFree && !hitClash) {
         if (safeBounce) {
           g.invuln = Math.max(g.invuln, 0.30);
           ctx.spawnText(g.px, g.py - g.pz - 52, "PHANTOM BOUNCE!", "#67e8f9");

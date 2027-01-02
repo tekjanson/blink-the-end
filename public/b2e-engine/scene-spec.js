@@ -156,7 +156,7 @@
         id: item.id || ("ledge_" + i), x0: Math.min(Number(item.x0) || 0, Number(item.x1) || 2),
         x1: Math.max(Number(item.x0) || 0, Number(item.x1) || 2), z0: Math.min(Number(item.z0) || 0, Number(item.z1) || 2),
         z1: Math.max(Number(item.z0) || 0, Number(item.z1) || 2), y: typeof item.y === "number" ? item.y : 0.65,
-        textureKey: item.textureKey || "limestone-ashlar", color: item.color || [0.58, 0.54, 0.48], label: item.label || "Ledge",
+        textureKey: item.textureKey || "dungeon-slate-tile", color: item.color || [0.46, 0.44, 0.42], label: item.label || "Ledge",
       };
       ledges.push(lg);
       zones.push({ x0: lg.x0, x1: lg.x1, z0: lg.z0, z1: lg.z1, y: lg.y });
@@ -169,7 +169,7 @@
         x1: Math.max(Number(item.x0) || 0, Number(item.x1) || 2), z0: Math.min(Number(item.z0) || 0, Number(item.z1) || 2),
         z1: Math.max(Number(item.z0) || 0, Number(item.z1) || 2), y0: Number(item.y0) || 0,
         y1: typeof item.y1 === "number" ? item.y1 : 0.65, dir: String(item.dir || "e").toLowerCase(),
-        textureKey: item.textureKey || "granite-curb", color: item.color || [0.60, 0.55, 0.48], label: item.label || "Ramp",
+        textureKey: item.textureKey || "dungeon-slate-tile", color: item.color || [0.40, 0.39, 0.40], label: item.label || "Ramp",
       };
       ramps.push(rm);
       var rBox = makeBox(rm.id, "ramp", rm.x0, -0.2, rm.z0, rm.x1, Math.max(rm.y0, rm.y1, 0.1), rm.z1, { textureKey: rm.textureKey, color: rm.color, repeatU: Math.max(1, (rm.x1 - rm.x0) / 2), repeatV: Math.max(1, (rm.z1 - rm.z0) / 2), label: rm.label });
@@ -216,7 +216,7 @@
         color: item.color || [0.96, 0.78, 0.22],
       };
       bounceVents.push(bv);
-      meshes.push(makeBox(bv.id, "bounce_vent", bv.x - bv.radiusM * 0.7, 0.0, bv.z - bv.radiusM * 0.7, bv.x + bv.radiusM * 0.7, 0.14, bv.z + bv.radiusM * 0.7, { color: bv.color, emissive: 0.65, label: "Bounce Vent" }));
+      meshes.push(makeBox(bv.id, "bounce_vent", bv.x - bv.radiusM * 0.65, 0.0, bv.z - bv.radiusM * 0.65, bv.x + bv.radiusM * 0.65, 0.07, bv.z + bv.radiusM * 0.65, { textureKey: "foundry-steel-grate", color: [0.46, 0.38, 0.24], emissive: 0.12, repeatU: 1, repeatV: 1, label: "Bounce Vent" }));
     }
 
     var groundYAt = typeof s.groundYAt === "function"
@@ -506,6 +506,39 @@
     };
   }
 
+  var _registeredDungeonBuilder = null;
+
+  function registerDungeonBuilder(fn) {
+    if (typeof fn === "function") _registeredDungeonBuilder = fn;
+  }
+
+  function buildDungeonCellSpec(rm, g, opts) {
+    if (typeof _registeredDungeonBuilder === "function") {
+      return _registeredDungeonBuilder(rm, g, opts);
+    }
+    var doors = (rm && typeof rm.doors === "number") ? (rm.doors & 15) : 15;
+    var spec = {
+      id: "dungeon-f" + ((g && g.floorNum) || 1) + "-" + ((rm && rm.archetype) || "cell"),
+      archetype: (rm && rm.archetype) || "transit_plaza",
+      title: "DUNGEON CELL",
+      doors: doors,
+      walkBoundsM: { minX: -16.2, maxX: 16.2, minZ: -7.1, maxZ: 7.4 },
+      camera: { pitchDeg: 28, vFovDeg: 34, landscapeWidthM: 21.0, portraitWidthM: 12.6, minTargetZ: -3.0, maxTargetZ: 3.4 },
+      groundZones: [],
+      meshes: [makeBox("floor-fb", "ground", -18, -0.4, -8.5, 18, 0, 8.8, { textureKey: "dungeon-brick-moss", color: [0.46, 0.44, 0.42] })],
+      decals: [], standees: [], lights: [{ x: 0, y: 3.6, z: 0, color: [1.0, 0.84, 0.54], radius: 14, intensity: 1.25 }],
+    };
+    var compiled = compileMetricScene(spec);
+    compiled.audit = auditMetricScene(compiled);
+    compiled.worldLights = spec.lights.map(function (l) {
+      var pt = metersToWorld(l.x, l.y, l.z);
+      var hex = l.color.map(function (c) { return ("0" + Math.round(c * 255).toString(16)).slice(-2); }).join("");
+      var radPx = l.radius * PX_PER_M;
+      return { x: pt.wx, y: pt.wy, z: pt.wz, radius: radPx, r: radPx, intensity: l.intensity, color: "#" + hex };
+    });
+    return compiled;
+  }
+
   return {
     WORLD_W: WORLD_W, WORLD_H: WORLD_H, PX_PER_M: PX_PER_M, SCENE_W_M: SCENE_W_M, SCENE_D_M: SCENE_D_M,
     MARCY_HEIGHT_M: MARCY_HEIGHT_M, ARTHUR_HEIGHT_M: ARTHUR_HEIGHT_M, SWEEPER_HEIGHT_M: SWEEPER_HEIGHT_M,
@@ -513,5 +546,6 @@
     worldToMeters: worldToMeters, metersToWorld: metersToWorld, normalizeLight: normalizeLight,
     normalizeRoomScene: normalizeRoomScene, compileMetricScene: compileMetricScene,
     auditMetricScene: auditMetricScene, buildFloor0BostonSpec: buildFloor0BostonSpec,
+    buildDungeonCellSpec: buildDungeonCellSpec, registerDungeonBuilder: registerDungeonBuilder,
   };
 });

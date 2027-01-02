@@ -579,7 +579,7 @@ body.bb-touch-active .bb-toast-crystal {
   }
   .bb-touch-pad .bb-tbtn {
     border-width: 2px;
-    background: rgba(8, 13, 28, 0.34);
+    background: rgba(8, 13, 28, 0.45);
   }
   .bb-touch-pad .bb-tbtn-ico { font-size: 1.18rem; }
   .bb-touch-pad .bb-tbtn-lbl { font-size: 0.56rem; }
@@ -590,5 +590,29 @@ body.bb-touch-active .bb-toast-crystal {
   .bb-touch-pad .bb-tbtn-jump { width: 52px; height: 52px; }
   .bb-touch-pad.bb-touch-no-blink .bb-tbtn-hit { width: 64px; height: 64px; }
   .bb-touch-pad.bb-touch-no-blink .bb-tbtn-jump { width: 54px; height: 54px; }
+}
+
+/* Lap 8: Non-Blocking 3-Choice Level-Up Perk Draft Bar + Cutscene Speaker Portrait */
+.bb-perk-draft-bar { position: absolute; top: calc(var(--bb-hud-bottom, 52px) + 10px); left: 50%; transform: translateX(-50%); z-index: 970; width: min(92vw, 540px); padding: 7px 10px; border-radius: 10px; border: 1.5px solid rgba(212, 169, 90, 0.84); background: rgba(11, 16, 28, 0.92); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.58); pointer-events: auto; }
+body.bb-boss-letterbox-active .bb-perk-draft-bar { opacity: 0; pointer-events: none; }
+.bb-perk-draft-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-size: 0.68rem; font-weight: 900; letter-spacing: 0.04em; color: #fde68a; }
+.bb-perk-timer { color: #7dd3fc; font-size: 0.64rem; }
+.bb-perk-draft-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.bb-perk-card { appearance: none; display: flex; flex-direction: column; gap: 2px; padding: 6px 7px; border-radius: 8px; border: 1.5px solid rgba(148, 163, 184, 0.42); background: rgba(18, 26, 44, 0.92); color: #f8fafc; text-align: left; cursor: pointer; touch-action: manipulation; }
+.bb-perk-card:hover, .bb-perk-card.bb-perk-sel { border-color: #facc15; background: rgba(44, 36, 16, 0.94); box-shadow: 0 0 10px rgba(250, 204, 21, 0.32); }
+.bb-perk-card-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.bb-perk-key { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 4px; background: #facc15; color: #0f172a; font-size: 0.66rem; font-weight: 900; }
+.bb-perk-tag { font-size: 0.56rem; font-weight: 800; color: #7dd3fc; letter-spacing: 0.05em; }
+.bb-perk-name { font-size: 0.72rem; font-weight: 900; color: #fef3c7; line-height: 1.15; }
+.bb-perk-desc { font-size: 0.60rem; font-weight: 600; color: #cbd5e1; line-height: 1.2; }
+.bb-cs-dialogue.bb-cs-has-portrait { display: grid; grid-template-columns: 72px minmax(0, 1fr); column-gap: 12px; align-items: start; }
+.bb-cs-portrait-wrap { grid-row: 1 / span 3; width: 72px; height: 72px; border-radius: 10px; overflow: hidden; border: 2px solid rgba(212, 169, 90, 0.82); background: rgba(10, 14, 26, 0.92); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
+.bb-cs-portrait { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .bb-perk-draft-bar { top: calc(var(--bb-hud-bottom, 36px) + 4px); width: min(82vw, 440px); padding: 4px 7px; }
+  .bb-perk-card { padding: 4px 5px; }
+  .bb-perk-desc { font-size: 0.56rem; }
+  .bb-cs-dialogue.bb-cs-has-portrait { grid-template-columns: 54px minmax(0, 1fr); column-gap: 8px; }
+  .bb-cs-portrait-wrap { width: 54px; height: 54px; }
 }
 

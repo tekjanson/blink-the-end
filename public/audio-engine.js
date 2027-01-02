@@ -160,6 +160,8 @@
     // Seamless Web Audio BGM state
     var musicLevel = readSavedMusicLevel();
     var musicDucked = false;
+    var cueDuckFactor = 1.0;
+    var cueDuckTimer = null;
     var desiredTrack = null;
     var activeTrack = null;
     var activeSource = null;
@@ -400,7 +402,8 @@
     function targetBgmGain() {
       if (muted || !musicEnabled || musicLevel === "off") return 0.0;
       var base = typeof MUSIC_LEVEL_GAIN[musicLevel] === "number" ? MUSIC_LEVEL_GAIN[musicLevel] : 0.24;
-      return base * (musicDucked ? 0.38 : 1.0);
+      var voiceDuck = musicDucked ? 0.30 : 1.0;
+      return base * Math.min(voiceDuck, cueDuckFactor);
     }
 
     function applyBgmGain(rampSec) {
@@ -443,6 +446,9 @@
         sharedNoiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
         var ch = sharedNoiseBuf.getChannelData(0);
         for (var i = 0; i < len; i += 1) ch[i] = Math.random() * 2 - 1;
+        if (stemCtrl && stemCtrl.getState && !stemCtrl.getState().attached) {
+          stemCtrl.attachAudioContext(ctx, bgmGain || masterGain || ctx.destination);
+        }
       }
       if (ctx.state === "suspended") {
         try {
@@ -635,6 +641,14 @@
       var changed = activeThemeId !== themeId;
       activeThemeId = themeId;
       if (pinTheme) customThemePinned = true;
+      var tObj = BOSTON_THEMES[themeId];
+      if (stemCtrl && stemCtrl.setTheme && tObj) {
+        var presetId = "boston_twilight";
+        if (themeId === "steward-boss-brass") presetId = "steward_boss";
+        else if (themeId === "foundry-tension") presetId = "foundry_heat";
+        else if (themeId === "charles-river-mist" || themeId === "copley-noir-piano") presetId = "sunken_atrium";
+        stemCtrl.setTheme({ id: presetId, bpm: tObj.bpm, rootHz: tObj.chords && tObj.chords[0] ? tObj.chords[0][0] : 146.83 });
+      }
       if (changed && ctx && districtGain) {
         var now = ctx.currentTime;
         try {
@@ -652,7 +666,12 @@
       if (customThemePinned) return activeThemeId;
       var arch = String(archetype || "").toLowerCase();
       var pick = "beacon-hill-rain";
-      if (arch === "charles_bridge" || floorNum === 4 || floorNum === 5) pick = "charles-river-mist";
+      if (arch === "sunken_atrium") pick = "beacon-hill-rain";
+      else if (arch === "flooded_boiler") pick = "foundry-tension";
+      else if (arch === "cryo_vault") pick = "charles-river-mist";
+      else if (arch === "mirror_archives") pick = "copley-noir-piano";
+      else if (arch === "glass_conservatory") pick = "steward-boss-brass";
+      else if (arch === "charles_bridge" || floorNum === 4 || floorNum === 5) pick = "charles-river-mist";
       else if (arch === "back_bay" || arch === "south_station" || floorNum === 2 || floorNum === 7) pick = "copley-noir-piano";
       else if (arch === "boston_common" || arch === "harborwalk" || arch === "seaport_market") pick = "north-end-cobble";
       else if (floorNum === 3 || floorNum === 6 || floorNum === 8) pick = "foundry-tension";
@@ -719,8 +738,11 @@
       return setMusicLevel(next);
     }
 
-    var stemCtrl = (typeof globalThis !== "undefined" && globalThis.B2eAudioStems && typeof globalThis.B2eAudioStems.createStemController === "function")
-      ? globalThis.B2eAudioStems.createStemController()
+    var stemApi = (typeof globalThis !== "undefined" && globalThis.B2eAudioStems)
+      ? globalThis.B2eAudioStems
+      : (typeof window !== "undefined" && window.B2eAudioStems ? window.B2eAudioStems : null);
+    var stemCtrl = (stemApi && typeof stemApi.createStemController === "function")
+      ? stemApi.createStemController({ enableProceduralStems: true })
       : null;
 
     function unlock() {
@@ -738,14 +760,36 @@
       applyBgmGain(0.45);
     }
 
-    function updateStemIntensity(state) {
+    function setStemMix(state) {
       if (!stemCtrl) return null;
       return stemCtrl.setMix(state || {});
     }
 
+    function updateStemIntensity(state) {
+      return setStemMix(state);
+    }
+
+    function duckForCue(cueKind, durationMs) {
+      var res = stemCtrl ? stemCtrl.duckForPriorityCue(cueKind, durationMs) : null;
+      if (res && res.skipped) return res;
+      var factor = res && typeof res.duckGain === "number" ? Math.max(0.25, Math.min(0.92, res.duckGain)) : (cueKind === "bark" ? 0.30 : 0.44);
+      var dur = (res && res.durationMs) || durationMs || (cueKind === "bark" ? 2600 : 650);
+      cueDuckFactor = factor;
+      applyBgmGain(0.08);
+      if (cueDuckTimer) { clearTimeout(cueDuckTimer); cueDuckTimer = null; }
+      if (typeof setTimeout === "function") {
+        cueDuckTimer = setTimeout(function () {
+          cueDuckTimer = null;
+          cueDuckFactor = 1.0;
+          applyBgmGain(0.36);
+        }, dur);
+        if (cueDuckTimer && cueDuckTimer.unref) cueDuckTimer.unref();
+      }
+      return res;
+    }
+
     function duckForPriorityCue(cueKind, durationMs) {
-      if (!stemCtrl) return null;
-      return stemCtrl.duckForPriorityCue(cueKind, durationMs);
+      return duckForCue(cueKind, durationMs);
     }
 
     function throttle(name, minMs) {
@@ -840,6 +884,8 @@
       }
       if (idleHysteresisTimer) { clearTimeout(idleHysteresisTimer); idleHysteresisTimer = null; }
       if (enterCombatHysteresisTimer) { clearTimeout(enterCombatHysteresisTimer); enterCombatHysteresisTimer = null; }
+      if (cueDuckTimer) { clearTimeout(cueDuckTimer); cueDuckTimer = null; }
+      cueDuckFactor = 1.0;
       if (norm === beatIntensity) return beatIntensity;
       beatIntensity = norm;
       syncTensionLayer();
@@ -895,6 +941,8 @@
       stopMotifScheduler();
       if (idleHysteresisTimer) { clearTimeout(idleHysteresisTimer); idleHysteresisTimer = null; }
       if (enterCombatHysteresisTimer) { clearTimeout(enterCombatHysteresisTimer); enterCombatHysteresisTimer = null; }
+      if (cueDuckTimer) { clearTimeout(cueDuckTimer); cueDuckTimer = null; }
+      cueDuckFactor = 1.0;
       try { if (tensionOscA) tensionOscA.stop(); } catch (e) {}
       try { if (tensionOscB) tensionOscB.stop(); } catch (e) {}
       tensionOscA = null; tensionOscB = null; tensionFilter = null; tensionGain = null;
@@ -912,7 +960,9 @@
       setMusicEnabled: setMusicEnabled,
       setVolume: setVolume,
       setBeatIntensity: setBeatIntensity,
+      setStemMix: setStemMix,
       updateStemIntensity: updateStemIntensity,
+      duckForCue: duckForCue,
       duckForPriorityCue: duckForPriorityCue,
       getStemState: function () { return stemCtrl ? stemCtrl.getState() : null; },
       getBeatIntensity: function () { return beatIntensity; },

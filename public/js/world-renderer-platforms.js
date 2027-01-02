@@ -392,7 +392,18 @@
         kind: "entity", y: bd.y, z: 44,
         sxMin: bx - 48 * sc, sxMax: bx + 48 * sc, syMin: by - 68 * sc, syMax: by + 44 * sc, order: orderSeq++,
         draw: () => {
-          drawFacetedGem3D(bd.x, bd.y, 44, 30, pw.color, "#fef9c3", "#6d28d9", g.time * 2.4);
+          const relicImg = (root.B2eModularRoom && root.B2eModularRoom.getKitImage)
+            ? (root.B2eModularRoom.getKitImage("f1-courtyard", "prop-boss-relic") || root.B2eModularRoom.getKitImage("f0-boston", "prop-relic-coffer"))
+            : null;
+          const bobY = Math.sin(g.time * 3.4) * 5 * sc;
+          A.drawGlowOn(A.ctx, bx, by + 16 * sc, 64 * sc, pw.color || "#facc15", 0.42);
+          if (relicImg && relicImg.naturalWidth > 0) {
+            const asp = (relicImg.naturalHeight || 1) / Math.max(1, relicImg.naturalWidth || 1);
+            const dw = 68 * sc, dh = dw * asp;
+            A.ctx.drawImage(relicImg, bx - dw * 0.5, by - dh * 0.58 + bobY, dw, dh);
+          } else {
+            drawFacetedGem3D(bd.x, bd.y, 44, 30, pw.color, "#fef9c3", "#6d28d9", g.time * 2.4);
+          }
           A.ctx.fillStyle = "#fef08a"; A.ctx.fillText(A.formatInteractText(`[A] ${pw.name.toUpperCase()}`), WX(bd.x), WY(bd.y - 96));
         },
       });

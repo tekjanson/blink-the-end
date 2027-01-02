@@ -30,9 +30,65 @@
     "prop-portal-pad": "prop-portal-pad.png",
     "prop-brass-jumppad": "prop-brass-jumppad.png",
     "prop-steam-vent": "prop-steam-vent.png",
-    "prop-supply-locker": "prop-supply-locker.png"
+    "prop-supply-locker": "prop-supply-locker.png",
+    "prop-curfew-barricade": "prop-curfew-barricade.png",
+    "prop-relic-coffer": "prop-relic-coffer.png",
+    "boss-curb-warden-01": "boss-curb-warden-01.png",
+    "prop-relic-pedestal": "prop-relic-pedestal.png",
+    "prop-boss-relic": "prop-boss-relic.png",
+    "prop-foundry-furnace": "prop-foundry-furnace.png",
+    "prop-cryo-pod": "prop-cryo-pod.png",
+    "prop-conservatory-planter": "prop-conservatory-planter.png",
+    "prop-steward-pylon": "prop-steward-pylon.png"
   },
   "normals": {
-    "prop-brass-jumppad": "prop-brass-jumppad-normal.webp"
+    "prop-brass-jumppad": "prop-brass-jumppad-normal.webp",
+    "prop-curfew-barricade": "prop-curfew-barricade-normal.webp",
+    "prop-relic-coffer": "prop-relic-coffer-normal.webp",
+    "boss-curb-warden-01": "boss-curb-warden-01-normal.webp",
+    "prop-relic-pedestal": "prop-relic-pedestal-normal.webp",
+    "prop-boss-relic": "prop-boss-relic-normal.webp",
+    "prop-foundry-furnace": "prop-foundry-furnace-normal.webp",
+    "prop-cryo-pod": "prop-cryo-pod-normal.webp",
+    "prop-conservatory-planter": "prop-conservatory-planter-normal.webp",
+    "prop-steward-pylon": "prop-steward-pylon-normal.webp"
+  },
+  "meta": {
+    "prop-curfew-barricade": {
+      "projection": "front_0deg",
+      "height_m": 1.15
+    },
+    "prop-relic-coffer": {
+      "projection": "front_0deg",
+      "height_m": 0.95
+    },
+    "boss-curb-warden-01": {
+      "projection": "front_0deg",
+      "height_m": 2.95
+    },
+    "prop-relic-pedestal": {
+      "projection": "front_0deg",
+      "height_m": 1.65
+    },
+    "prop-boss-relic": {
+      "projection": "front_0deg",
+      "height_m": 1.25
+    },
+    "prop-foundry-furnace": {
+      "projection": "front_0deg",
+      "height_m": 2.75
+    },
+    "prop-cryo-pod": {
+      "projection": "front_0deg",
+      "height_m": 2.55
+    },
+    "prop-conservatory-planter": {
+      "projection": "front_0deg",
+      "height_m": 1.95
+    },
+    "prop-steward-pylon": {
+      "projection": "front_0deg",
+      "height_m": 4.2
+    }
   }
 }
