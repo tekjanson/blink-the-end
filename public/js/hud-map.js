@@ -429,8 +429,8 @@
       topStackY = uy + uh + 10;
     }
     if (g.bannerT > 0 && g.phase === "playing" && !(g.bossBanter && bossRef)) {
-      const bFontPx = Math.min(L.fMd, Math.max(12, Math.round(W * 0.022)));
-      const dispBanner = A.formatInteractText(g.bannerText), bY = topStackY + (A.isTouchUiActive() ? 42 : 0) + Math.round(bFontPx * 0.9);
+      const bFontPx = Math.min(L.fMd, Math.max(12, Math.round(W * 0.020)));
+      const dispBanner = A.formatInteractText(g.bannerText), bY = topStackY + (L.isPortraitPhone ? 46 : 4) + Math.round(bFontPx * 0.85);
       A.ctx.font = `700 ${bFontPx}px ui-sans-serif, system-ui, sans-serif`;
       const rightLimit = A.lastMinimapRect ? A.lastMinimapRect.x - 10 : W - padR;
       const maxBanW = Math.max(90, Math.min(W - padL - padR, rightLimit - padL));

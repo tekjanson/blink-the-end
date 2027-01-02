@@ -319,21 +319,24 @@
           }
           if (e.hasShield && e.shieldBrokenT <= 0) {
             const sxp = ex + Math.cos(e.facingAng) * (e.radius + 14) * sc, syp = ey + Math.sin(e.facingAng) * (e.radius + 14) * sc;
-            A.drawGlowOn(A.ctx, sxp, syp, 24 * sc, "#38bdf8", 0.58);
-            A.drawDiscOn(A.ctx, sxp, syp, 9 * sc, "#67e8f9", 0.94);
+            A.drawRingOn(A.ctx, ex, ey, (e.radius + 16) * sc, "#38bdf8", 0.55, 2.2 * sc);
+            A.drawGlowOn(A.ctx, sxp, syp, 22 * sc, "#38bdf8", 0.52);
+            A.drawDiscOn(A.ctx, sxp, syp, 8 * sc, "#67e8f9", 0.92);
           }
-          if (!A.engine.isBossKind(e.kind) && (e.hp < e.maxHp || execReady)) {
-            const bw = 48 * sc, bh = Math.max(5, 7 * sc);
-            const barY = Math.max(wy0 + 12, ey - th * 0.58);
+          if (!A.engine.isBossKind(e.kind) && e.hp > 0) {
+            const bw = (e.hp < e.maxHp || execReady ? 48 : 38) * sc, bh = Math.max(4, (e.hp < e.maxHp || execReady ? 7 : 5) * sc);
+            const barY = Math.max(wy0 + 12, ey - th * 0.62);
             const bx = ex - bw * 0.5;
             const frac = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
-            A.ctx.fillStyle = "rgba(8,12,22,0.92)";
+            A.ctx.fillStyle = "rgba(8,12,22,0.88)";
             A.ctx.fillRect(bx, barY, bw, bh);
-            A.ctx.fillStyle = execReady ? "#38bdf8" : "#f43f5e";
+            A.ctx.fillStyle = execReady ? "#38bdf8" : (frac < 0.999 ? "#f43f5e" : "#fb7185");
             A.ctx.fillRect(bx, barY, bw * frac, bh);
-            A.ctx.fillStyle = "rgba(255,255,255,0.92)";
-            A.ctx.fillRect(bx + bw * 0.30 - 1, barY - 1, 2, bh + 2);
-            A.ctx.strokeStyle = "rgba(255,255,255,0.35)";
+            if (frac < 0.999 || execReady) {
+              A.ctx.fillStyle = "rgba(255,255,255,0.92)";
+              A.ctx.fillRect(bx + bw * 0.30 - 1, barY - 1, 2, bh + 2);
+            }
+            A.ctx.strokeStyle = "rgba(255,255,255,0.38)";
             A.ctx.lineWidth = 1;
             A.ctx.strokeRect(bx, barY, bw, bh);
           }

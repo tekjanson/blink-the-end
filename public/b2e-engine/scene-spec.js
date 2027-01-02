@@ -207,10 +207,10 @@
       lights: lights,
       doors: doors,
       camera: s.camera || {
-        pitchDeg: 36,
-        vFovDeg: 36,
+        pitchDeg: 28,
+        vFovDeg: 34,
         landscapeWidthM: 19.5,
-        portraitWidthM: 13.5,
+        portraitWidthM: 12.2,
       },
       bounds: { wM: SCENE_W_M, dM: SCENE_D_M },
       pxPerM: PX_PER_M,

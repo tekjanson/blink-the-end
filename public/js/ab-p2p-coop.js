@@ -74,6 +74,8 @@
     function colorForPeer(pid) {
       var h = 0, s = String(pid || "");
       for (var i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) | 0;
+      var hostId = (session && session.getSnapshot) ? session.getSnapshot().hostId : "";
+      if (hostId && pid === hostId) return "#facc15";
       return PEER_COLORS[Math.abs(h) % PEER_COLORS.length];
     }
     function readSavedTurn() {
@@ -384,10 +386,12 @@
             var li = (vLightOn && A.abHd2dLighting.getDominantLightVec) ? A.abHd2dLighting.getDominantLightVec(vMap, rp.x, rp.y, rp.z || 0, tNow) : null;
             if (vMap && A.abSpriteLighting && A.abSpriteLighting.drawProjectedShadow) A.abSpriteLighting.drawProjectedShadow(ctx, gPos[0], gPos[1] + 18 * sc, 29 * depthSc, rp.z || 0, sc, li);
             else { ctx.fillStyle = "rgba(2, 6, 23, 0.45)"; ctx.beginPath(); ctx.ellipse(gPos[0], gPos[1] + 18 * sc, 28 * sc, 9 * sc, 0, 0, Math.PI * 2); ctx.fill(); }
-            ctx.strokeStyle = rp.color || "#34d399"; ctx.lineWidth = Math.max(2, 2.8 * sc);
-            ctx.beginPath(); ctx.ellipse(gPos[0], gPos[1] + 18 * sc, 31 * sc, 11 * sc, 0, 0, Math.PI * 2); ctx.stroke();
-            if (rp.blinkFlashT > 0 && A.drawGlowOn) A.drawGlowOn(ctx, pos[0], pos[1] - 12 * sc, 54 * sc, rp.color || "#38bdf8", 0.55);
-            var celId = rp.sandboxHeroId || heroCels[rp.heroIdx % heroCels.length] || "hero-marcy";
+            var isRemoteHost = Boolean(hostPeerId && rp.peerId === hostPeerId);
+            var celId = rp.sandboxHeroId || heroCels[(Number(rp.heroIdx) || 0) % heroCels.length] || "hero-marcy";
+            var ringCol = isRemoteHost ? "#facc15" : "#f472b6";
+            ctx.strokeStyle = ringCol; ctx.lineWidth = Math.max(2.5, 3.2 * sc);
+            ctx.beginPath(); ctx.ellipse(gPos[0], gPos[1] + 18 * sc, 32 * sc, 11.5 * sc, 0, 0, Math.PI * 2); ctx.stroke();
+            if (rp.blinkFlashT > 0 && A.drawGlowOn) A.drawGlowOn(ctx, pos[0], pos[1] - 12 * sc, 54 * sc, ringCol, 0.55);
             var moving = Math.hypot(rp.vx, rp.vy) > 25, clip = rp.slashT > 0 ? "slash" : (moving ? "run" : "idle"), drew = false;
             if (A.celPlayer && A.celPlayer.isSheetReady && A.celPlayer.isSheetReady(celId) && A.celPlayer.getSheet) {
               var sheet = A.celPlayer.getSheet(celId);
@@ -446,18 +450,43 @@
         var th = Math.max(16, Math.round(18 * sc));
         var bx = Math.max(8, Math.min(W - tw - 8, pos[0] - tw * 0.5));
         var by = pos[1] - drawH * 0.78 - th - 4 * sc;
-        var nearBanner = bannerActive && Math.abs(pos[0] - W * 0.5) < 260 * sc && by < minLabelY + 56;
-        if (nearBanner || by < minLabelY + 8) {
-          by = Math.min(H - th - 8, pos[1] + 24 * sc);
+        var nearBanner = bannerActive && Math.abs(pos[0] - W * 0.5) < 300 * sc && by < minLabelY + 84;
+        if (nearBanner || by < minLabelY + 12) {
+          by = Math.min(H - th - 8, pos[1] + 26 * sc);
         }
+        var badgeCol = (hostPeerId && rp.peerId === hostPeerId) ? "#facc15" : "#f472b6";
         ctx.fillStyle = "rgba(8, 12, 22, 0.90)";
-        ctx.strokeStyle = rp.color || "#34d399";
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = badgeCol;
+        ctx.lineWidth = 1.6;
         ctx.fillRect(bx, by, tw, th);
         ctx.strokeRect(bx, by, tw, th);
         ctx.fillStyle = "#f8fafc";
         ctx.fillText(label, bx + tw * 0.5, by + th * 0.5);
       });
+      // Show clear world-space waiting cue on BOTH Host AND Guest when either stands near an open doorway
+      if (rc.g && rc.rm && rc.rm.cleared && rc.g.phase === "playing" && session) {
+        var amHost = Boolean(session.isHost && session.isHost());
+        var nearDoorSelf = (rc.g.py < 300 && (rc.rm.doors & 1)) || (rc.g.py > 780 && (rc.rm.doors & 4)) || (rc.g.px < 300 && (rc.rm.doors & 8)) || (rc.g.px > 1620 && (rc.rm.doors & 2));
+        var remoteNearDoor = false;
+        remoteStates.forEach(function (rp2) {
+          if ((rp2.y < 300 && (rc.rm.doors & 1)) || (rp2.y > 780 && (rc.rm.doors & 4)) || (rp2.x < 300 && (rc.rm.doors & 8)) || (rp2.x > 1620 && (rc.rm.doors & 2))) remoteNearDoor = true;
+        });
+        if (nearDoorSelf || remoteNearDoor) {
+          var wTxt = amHost ? ("WAITING FOR P2 (1/" + String(1 + remoteStates.size) + ")") : "P1 WAITING AT DOOR — JOIN!";
+          ctx.font = "800 " + Math.max(10, Math.round(11 * sc)) + "px ui-sans-serif, system-ui, sans-serif";
+          var ww = ctx.measureText(wTxt).width + 20;
+          var wh = 24;
+          var wx = Math.max(12, Math.min(W - ww - 12, W * 0.5 - ww * 0.5));
+          var wy = minLabelY + 14;
+          ctx.fillStyle = "rgba(8, 12, 22, 0.90)";
+          ctx.strokeStyle = amHost ? "#f472b6" : "#facc15";
+          ctx.lineWidth = 1.6;
+          ctx.fillRect(wx, wy, ww, wh);
+          ctx.strokeRect(wx, wy, ww, wh);
+          ctx.fillStyle = amHost ? "#fbcfe8" : "#fef08a";
+          ctx.fillText(wTxt, wx + ww * 0.5, wy + wh * 0.5);
+        }
+      }
       ctx.restore();
     }
 

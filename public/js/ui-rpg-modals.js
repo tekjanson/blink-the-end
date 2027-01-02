@@ -142,8 +142,8 @@
     const pillars = [
       { cls: "bb-pillar-0", ico: "⚡", lbl: "EXECUTE", val: `${st.execDmg} HP KILL`, sub: `${st.execMult}x Blink · L${st.blinkLvl}`, pct: Math.min(100, Math.round(st.execDmg / 3)) },
       { cls: "bb-pillar-1", ico: "❤", lbl: "TOUGHNESS", val: `${st.ehp} EHP`, sub: `${st.hp}/${st.maxHp} HP · ${st.drPct}% DR`, pct: Math.min(100, Math.round(st.ehp / 3)) },
-      { cls: "bb-pillar-2", ico: "💨", lbl: "AGILITY", val: `${st.blinkCd}s · ${st.blinkMaxCharges} CHG`, sub: `RNG ${st.blinkRange}px · SPD ${st.speed}`, pct: Math.min(100, Math.round(100 - st.blinkCd * 32)) },
-      { cls: "bb-pillar-3", ico: "⚔", lbl: "BLADE", val: `${slashDmgVal} DMG · ${swingRateVal}/s`, sub: `L${st.bladeLvl || 1} · REACH ${slashReachVal}px · CRIT ${st.critPct}%`, pct: Math.min(100, Math.round(slashDmgVal * 1.4)) },
+      { cls: "bb-pillar-2", ico: "💨", lbl: "AGILITY", val: `${st.blinkCd}s · ${st.blinkMaxCharges} CHG`, sub: `RNG ${st.blinkRange} · SPD ${st.speed}`, pct: Math.min(100, Math.round(100 - st.blinkCd * 32)) },
+      { cls: "bb-pillar-3", ico: "⚔", lbl: "BLADE", val: `${slashDmgVal} DMG · ${swingRateVal}/s`, sub: `L${st.bladeLvl || 1} · REACH ${slashReachVal} · CRIT ${st.critPct}%`, pct: Math.min(100, Math.round(slashDmgVal * 1.4)) },
     ];
     for (const pl of pillars) {
       A.invStatsGrid.appendChild(A.el("div", { className: "bb-pillar-card " + pl.cls }, [
@@ -179,7 +179,19 @@
       ]));
     }
 
-    A.invBagHeader.textContent = `BACKPACK (${g.bag.length}/${BAG_SIZE}) — TAP TO COMPARE / EQUIP`;
+    const isTouchInv = Boolean(A.isTouchUiActive && A.isTouchUiActive());
+    const useKbInv = !isTouchInv && !A.padDirectConnected && (A.viewW || 1280) >= 900;
+    if (A.btnInvEquip) A.btnInvEquip.textContent = useKbInv ? "EQUIP [E]" : "EQUIP [A]";
+    if (A.btnInvClose) A.btnInvClose.textContent = useKbInv ? "CLOSE [ESC]" : "CLOSE [B]";
+    A.btnInvSalvage.textContent = action + (useKbInv ? " [X]" : " [X]");
+    A.invBagHeader.textContent = `BACKPACK (${g.bag.length}/${BAG_SIZE}) — ${isTouchInv ? "TAP" : "CLICK"} TO COMPARE / EQUIP`;
+    const invFooterHintEl = (typeof document !== "undefined" && document.getElementById) ? document.getElementById("invFooterHint") : null;
+    if (invFooterHintEl) {
+      const discardTxt = g.merchantOnly ? "X: Discard (sell at Shop)" : "X: Salvage for Gold";
+      invFooterHintEl.textContent = isTouchInv
+        ? `Tap: Select / Equip  |  ${discardTxt}`
+        : (useKbInv ? `Arrows: Select  |  Click / Enter: Equip  |  ${discardTxt}  |  Esc: Close` : `D-Pad / Arrows: Select  |  A / Click: Equip / Swap  |  ${discardTxt}  |  B / Y: Close`);
+    }
     if (A.btnInvTabBag) A.btnInvTabBag.textContent = `BACKPACK (${g.bag.length}/${BAG_SIZE})`;
     const invGridEl = A.inventoryOverlay ? A.inventoryOverlay.querySelector(".bb-inv-grid") : null;
     if (invGridEl) {

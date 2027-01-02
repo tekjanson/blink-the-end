@@ -96,6 +96,12 @@
         return;
       }
 
+      function isGamepad() {
+        return Boolean(A.padDirectConnected) || ((rc.W || 1280) <= 700 && !isTouch());
+      }
+      function moveHint() {
+        return isTouch() ? "DRAG TO MOVE" : (isGamepad() ? "STICK / D-PAD" : "WASD / ARROWS");
+      }
       // Layer 1: Diegetic World-Space Micro-Prompts (Floor 0 Streets of Boston + F1 Start Courtyard)
       if (rm.isPrologue) {
         if (rm.doors & 1 && Math.abs(g.px - 960) < 180 && g.py < 420 && !A.engine.interactPrompt()) {
@@ -109,7 +115,7 @@
           if (A.engine.interactPrompt()) return;
           if (!movedDone) {
             var mp = pt(g.px, g.py, 160);
-            drawKeyPill(ctx, mp[0], mp[1] + bob, isTouch() ? "DRAG TO MOVE" : "WASD / ARROWS", "Walk east to Steward Tower", "#38bdf8", 0.92);
+            drawKeyPill(ctx, mp[0], mp[1] + bob, moveHint(), "Walk east to Steward Tower", "#38bdf8", 0.92);
           } else {
             var ea = pt(Math.min(1760, g.px + 185), 540, 40);
             drawKeyPill(ctx, ea[0], ea[1] + bob * 0.4, "OAK ST →", "", "#fbbf24", 0.76);
@@ -169,7 +175,8 @@
 
       // First-time Floor 1 Courtyard subtle prompt (fades out once player moves & attacks)
       if (g.floorNum === 1 && !movedDone && rm.type === 1) {
-        drawKeyPill(ctx, WX(g.px), WY(g.py - 84) + bob, isTouch() ? "DRAG TO MOVE" : "WASD / ARROWS", "Explore open doorway", "#38bdf8", 0.88);
+        var f1Y = Math.min((rc.wy0 || 0) + (rc.vh || rc.H || 720) - 56, Math.max((rc.wy0 || 0) + 84, WY(g.py - 142)));
+        drawKeyPill(ctx, WX(g.px), f1Y + bob * 0.5, moveHint(), "Explore open doorway", "#38bdf8", 0.88);
       }
     }
 

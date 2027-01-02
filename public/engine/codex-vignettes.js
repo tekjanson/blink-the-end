@@ -115,7 +115,7 @@
         g.flaskCharges = Math.min(maxCh, (g.flaskCharges || 0) + 1);
         if (g.flaskCharges >= maxCh) g.flaskCharge = 0;
         ctx.spawnRing(g.px, g.py, 78, "#10b981", 0.34, g.pz);
-        ctx.spawnText(g.px, g.py - g.pz - 58, "THERMOS READY! [R]", "#6ee7b7");
+        ctx.spawnText(g.px, g.py - g.pz - 58, "FLASK READY! [R]", "#6ee7b7");
         onSfx("xp");
         return true;
       }
@@ -360,7 +360,7 @@
           deferDuringCombat: false,
         });
       }
-      ctx.setBanner(meta.title.toUpperCase() + (isNew ? " (+35% THERMOS · +4G)" : ""), 2.6);
+      ctx.setBanner(meta.title.toUpperCase() + (isNew ? " (+35% FLASK · +4G)" : ""), 2.6);
       onSfx("shrine");
       return true;
     }

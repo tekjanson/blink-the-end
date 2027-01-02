@@ -118,9 +118,10 @@
     if (L.isPortraitPhone) {
       worldScale = (W / 760) * zoomMult;
     } else if (H < 520) {
-      worldScale = Math.min(W / 1080, vh / 560) * zoomMult;
+      worldScale = Math.max(W / 1680, vh / 980) * zoomMult;
     } else {
-      worldScale = Math.max(W / 1200, vh / 675) * zoomMult;
+      const coopZoomOut = (A.abP2pCoop && A.abP2pCoop.getPeerCount && A.abP2pCoop.getPeerCount() > 0) ? 0.90 : 1.0;
+      worldScale = Math.max(W / 1680, vh / 945) * zoomMult * coopZoomOut;
     }
     const sxScale = worldScale, syScale = worldScale;
     const effViewW = W / worldScale, effViewH = vh / worldScale;
