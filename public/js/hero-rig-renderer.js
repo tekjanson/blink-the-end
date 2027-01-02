@@ -13,26 +13,28 @@
       const boots = eq[SLOT_BOOTS] || null;
       const charm = eq[SLOT_CHARM] || null;
       const wpnRar = (wpn && wpn.rarity) || 0;
-      const wpnUpg = (wpn && wpn.upg) || 0;
+      const wpnUpg = (wpn && (wpn.upgradeLvl || wpn.upg)) || 0;
       const armRar = (arm && arm.rarity) || 0;
-      const armUpg = (arm && arm.upg) || 0;
+      const armUpg = (arm && (arm.upgradeLvl || arm.upg)) || 0;
       const bootsRar = (boots && boots.rarity) || 0;
-      const bootsUpg = (boots && boots.upg) || 0;
+      const bootsUpg = (boots && (boots.upgradeLvl || boots.upg)) || 0;
       const charmRar = (charm && charm.rarity) || 0;
-      const charmUpg = (charm && charm.upg) || 0;
+      const charmUpg = (charm && (charm.upgradeLvl || charm.upg)) || 0;
       const armorCol = armRar > 0 ? (RARITY_COLORS[armRar] || baseCol) : baseCol;
-      const weaponCol = wpnRar > 0 ? (RARITY_COLORS[wpnRar] || baseCol) : baseCol;
+      const weaponCol = (wpn && wpn.weaponColor) || (wpnRar > 0 ? (RARITY_COLORS[wpnRar] || baseCol) : baseCol);
+      const bootStyle = (A.classifyBootStyle && boots) ? A.classifyBootStyle(boots) : null;
       return {
         armorColor: armorCol,
         armorAccent: armUpg >= 3 ? "#fef08a" : armorCol,
         armorAlpha: 0.58 + Math.min(0.32, armUpg * 0.06),
         armorWidth: 2.0 + Math.min(1.4, armUpg * 0.25),
         weaponRimColor: weaponCol,
+        bootStyle: bootStyle,
         hasUpgradedArmor: armRar >= 1 || armUpg >= 1,
         hasUpgradedWeapon: wpnRar >= 1 || wpnUpg >= 1,
-        hasUpgradedBoots: bootsRar >= 1 || bootsUpg >= 1,
+        hasUpgradedBoots: bootsRar >= 1 || bootsUpg >= 1 || Boolean(bootStyle && bootStyle.kind !== "leather-runners"),
         hasUpgradedCharm: charmRar >= 1 || charmUpg >= 1,
-        sig: [heroIdx || 0, wpnRar, wpnUpg, armRar, armUpg, bootsRar, bootsUpg, charmRar, charmUpg].join(":"),
+        sig: [heroIdx || 0, wpnRar, wpnUpg, (wpn && wpn.name) || "", armRar, armUpg, (arm && arm.name) || "", bootsRar, bootsUpg, (boots && boots.name) || "", charmRar, charmUpg, (charm && charm.name) || ""].join(":"),
       };
     }
     root.BlinkClient.resolveHeroGearAppearance = resolveHeroGearAppearance;
@@ -85,17 +87,33 @@
     const stompSquash = (!supMotion && !isAirborne && moving && akStyle === "juggernaut") ? (1 - Math.abs(Math.cos(g.walkPhase * ak.strideFreq)) * 0.08) : 1;
     const skateTilt = (!supMotion && !isAirborne && moving && akStyle === "skater") ? Math.sin(g.walkPhase * 0.9) * 5 : 0;
     const spinRot = (g.spinT || 0) > 0 ? ((0.34 - g.spinT) / 0.34) * Math.PI * 2 * dir : 0;
-    const lungeX = useCel ? 1 : (1 + Math.max(-0.18, Math.min(0.28, g.lungeStretch || 0)));
-    const syStretch = supMotion ? 1 : ((g.squashY || 1) * stompSquash);
+    // Row 136: 2D Jump animation polish (takeoff stretch, apex tuck, landing squash recovery)
+    const landSqFrac = (c === A.ctx && (A._heroLandSquashT || 0) > 0) ? Math.sin(((A._heroLandSquashT || 0) / 0.16) * Math.PI) : 0;
+    const pvzVal = g.pvz || 0;
+    let jumpScaleX = 1, jumpScaleY = 1, jumpLean = 0;
+    if (isAirborne && !gliding) {
+      if (pvzVal > 90) {
+        jumpScaleY = 1.11; jumpScaleX = 0.91; jumpLean = 4;
+      } else if (airH > 18 && Math.abs(pvzVal) <= 150) {
+        jumpScaleY = 0.94; jumpScaleX = 1.05; jumpLean = moving ? 9 : 4;
+      } else if (pvzVal < -120) {
+        jumpScaleY = 1.06; jumpScaleX = 0.95; jumpLean = -3;
+      }
+    } else if (landSqFrac > 0.01) {
+      jumpScaleY = 1 - landSqFrac * 0.14;
+      jumpScaleX = 1 + landSqFrac * 0.14;
+    }
+    const lungeX = (useCel ? 1 : (1 + Math.max(-0.18, Math.min(0.28, g.lungeStretch || 0)))) * jumpScaleX;
+    const syStretch = (supMotion ? 1 : ((g.squashY || 1) * stompSquash)) * jumpScaleY;
     const maxL = ak.maxLean != null ? ak.maxLean : 16;
     const rawLean = (g.bodyLean != null ? g.bodyLean : (gliding ? 14 : (aimingBlink ? 10 : (slashing ? 8 : (moving ? 6 : 0))))) + skateTilt;
-    const leanDeg = supMotion ? 0 : Math.max(-maxL, Math.min(maxL, rawLean));
+    const leanDeg = supMotion ? jumpLean : Math.max(-maxL, Math.min(maxL, rawLean + jumpLean));
     const flash = g.pFlash > 0;
     const baseX = pex;
-    const baseY = pey - 2 * sc + idleBob - stepHop - hoverY;
+    const baseY = pey - 2 * sc + idleBob - stepHop - hoverY + landSqFrac * 4.5 * sc;
     const rigSc = sc * 0.78;
     const syGround = shadowY != null ? shadowY : pey + 40 * sc;
-    const altScale = Math.max(0.42, 1 - airH / 220);
+    const altScale = Math.max(0.32, 1 - airH / 200);
 
     const activeRoom = A.engine.curRoom();
     const vMap = activeRoom && activeRoom.visionMap;
@@ -402,8 +420,19 @@
       }
     }
 
-    // Row 118: Zero pasted-on shoulder dots, waist diamond badges, or painted weapon strokes over 512px cel sprites.
-    // Upgraded armor shows solely through the clean subtle rim highlight above, and upgraded boots emit stride sparks below.
+    // Row 129: Sleek painterly gear rim/trim overlay proportionally fitted to cel hero height!
+    const gearDrawH = (useCel && root.BlinkHeightScale && root.BlinkHeightScale.heightMetersToPaintedPx)
+      ? root.BlinkHeightScale.heightMetersToPaintedPx(root.BlinkHeightScale.getSpriteHeightM(celId, "biped"), sc) * vDepthSc
+      : (targetH * 1.04);
+    if (!sbHero && A.drawHeroGearOverlay) {
+      A.drawHeroGearOverlay(c, 0, 30 * sc - gearDrawH * 0.50, gearDrawH * 0.58, gearDrawH, 1, {
+        equipped: g.equipped, heroIdx: g.heroIdx, time: t, walkPhase: g.walkPhase || 0,
+        pvx: g.pvx || 0, pvy: g.pvy || 0, pz: g.pz || 0, groundZ: g.groundZ || 0,
+        gliding: Boolean(gliding), moving: Boolean(moving), airborne: Boolean(isAirborne),
+        slashing: Boolean(slashing), slashT: g.slashT || 0, slashDur: g.slashDur || 0.18,
+        slashDir: g.slashDir || 1, blinkAiming: Boolean(aimingBlink),
+      }, g.walkPhase || 0);
+    }
     c.restore();
     if (Math.abs(fb) < 0.34) {
       c.save();
@@ -418,28 +447,44 @@
 
     // 4. Subtle hand-blade glint on swing (full directional crescent renders in world space)
     if (slashing && !sbHero) {
-      A.drawGlowOn(c, baseX + dir * 20 * sc, baseY - 6 * sc, 16 * sc, heroColor, 0.55);
+      A.drawGlowOn(c, baseX + dir * 20 * sc, baseY - 6 * sc, 16 * sc, sidearmColor || heroColor, 0.55);
       A.drawDiscOn(c, baseX + dir * 22 * sc, baseY - 6 * sc, 4 * sc, "#fef9c3", 0.88);
     }
 
-    // 5. Crisp boot stride arc streaks & sparks when moving with upgraded boots
-    if (moving && !isAirborne && gearLook.hasUpgradedBoots) {
-      const bCol = RARITY_COLORS[vg.bootsRar] || "#38bdf8";
+    // 5. Boot-specific footstep & dash accents synced with equipped boot archetype!
+    if (moving && !isAirborne && (gearLook.hasUpgradedBoots || gearLook.bootStyle)) {
+      const bs = gearLook.bootStyle;
+      const bCol = (bs && bs.glow) || RARITY_COLORS[vg.bootsRar] || "#38bdf8";
       const spX = baseX - dir * (14 + ((Math.floor(t * 14) % 3) * 5)) * sc;
       const spY = syGround - 2 * sc;
-      c.save();
-      c.strokeStyle = bCol;
-      c.globalAlpha = 0.72 * altScale;
-      c.lineWidth = Math.max(1.3, 2.0 * sc);
-      c.lineCap = "round";
-      c.beginPath();
-      c.moveTo(baseX - dir * 8 * sc, syGround - 1.5 * sc);
-      c.lineTo(baseX - dir * 28 * sc, syGround - 4.5 * sc);
-      c.moveTo(baseX - dir * 6 * sc, syGround + 1.5 * sc);
-      c.lineTo(baseX - dir * 22 * sc, syGround + 0.5 * sc);
-      c.stroke();
-      c.restore();
-      A.drawDiscOn(c, spX, spY, 2.4 * sc, bCol, 0.80 * altScale);
+      if (bs && bs.accent === "ember") {
+        A.drawGlowOn(c, spX, spY, 9 * sc, "#f97316", 0.45 * altScale);
+        A.drawDiscOn(c, spX, spY - 2 * sc, 2.6 * sc, "#fde047", 0.86 * altScale);
+      } else if (bs && bs.accent === "frost") {
+        c.save();
+        c.strokeStyle = "#bae6fd";
+        c.globalAlpha = 0.68 * altScale;
+        c.lineWidth = Math.max(1.2, 1.8 * sc);
+        c.beginPath();
+        c.moveTo(spX - 4 * sc, spY); c.lineTo(spX + 4 * sc, spY);
+        c.moveTo(spX, spY - 3 * sc); c.lineTo(spX, spY + 3 * sc);
+        c.stroke();
+        c.restore();
+      } else if (gearLook.hasUpgradedBoots) {
+        c.save();
+        c.strokeStyle = bCol;
+        c.globalAlpha = 0.72 * altScale;
+        c.lineWidth = Math.max(1.3, 2.0 * sc);
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(baseX - dir * 8 * sc, syGround - 1.5 * sc);
+        c.lineTo(baseX - dir * 28 * sc, syGround - 4.5 * sc);
+        c.moveTo(baseX - dir * 6 * sc, syGround + 1.5 * sc);
+        c.lineTo(baseX - dir * 22 * sc, syGround + 0.5 * sc);
+        c.stroke();
+        c.restore();
+        A.drawDiscOn(c, spX, spY, 2.4 * sc, bCol, 0.80 * altScale);
+      }
     }
   }
 
@@ -510,7 +555,93 @@
     A.pCtx.restore();
   }
 
+    // Row 132: Draw hero afterimages STRICTLY BEFORE (behind) the hero sprite inside the hero's
+    // own depth item so Y-sorting can NEVER place a ghost in front of the hero!
+    const GHOST_CEL_MAP = { "hero-glass-phantom": "hero-marcy", "hero-bonk-knight": "hero-arthur", "hero-auto-striker": "hero-lexi", "hero-data-breaker": "hero-miller" };
+    function drawHeroAfterimagesBehind(c, g, rpx, rpy, pex, pey, sc, P3) {
+      if (!g.ghosts || g.ghosts.length === 0) return;
+      const ghostCelId = HEROES[g.heroIdx] ? GHOST_CEL_MAP[HEROES[g.heroIdx].spriteKey] : null;
+      const ordered = g.ghosts.slice().sort(function (a, b) { return (a.life || 0) - (b.life || 0); });
+      const vx = g.pvx || 0, vy = g.pvy || 0, speed = Math.hypot(vx, vy);
+      const ux = speed > 25 ? (vx / speed) : 0, uy = speed > 25 ? (vy / speed) : 0;
+      const total = ordered.length, drawnPts = [];
+      for (let gi = 0; gi < total; gi += 1) {
+        const gh = ordered[gi];
+        if (!gh || (gh.life || 0) <= 0) continue;
+        let wx = gh.x, wy = gh.y;
+        const dxW = wx - rpx, dyW = wy - rpy, distW = Math.hypot(dxW, dyW);
+        if (distW < 6) continue;
+        if (speed > 25 && (dxW * ux + dyW * uy) > -4) {
+          const backDist = Math.max(10, distW);
+          wx = rpx - ux * backDist; wy = rpy - uy * backDist;
+        }
+        const [ghx, ghy] = P3(wx, wy, gh.z || 0);
+        if (Math.hypot(ghx - pex, ghy - pey) < 6) continue;
+        const lifeFrac = Math.max(0, Math.min(1, (gh.life || 0) / 0.28));
+        const rankFrac = total <= 1 ? 1 : (gi + 1) / total;
+        const alpha = Math.min(0.36, Math.max(0.06, 0.36 * Math.pow(lifeFrac * (0.42 + 0.58 * rankFrac), 1.35)));
+        const tintCol = gh.color || (gi % 2 === 0 ? "#6366f1" : "#38bdf8");
+        drawnPts.push({ x: ghx, y: ghy, alpha, col: tintCol });
+        c.save(); c.globalCompositeOperation = "source-over"; c.globalAlpha = alpha; c.translate(ghx, ghy + 12 * sc);
+        let drew = false;
+        if (ghostCelId && A.celPlayer && A.celPlayer.isSheetReady && A.celPlayer.isSheetReady(ghostCelId)) {
+          const gSheet = A.celPlayer.getSheet(ghostCelId);
+          const gClip = (g.blinkFlashT || 0) > 0.02 ? "blink" : (gSheet.meta && gSheet.meta.clips && gSheet.meta.clips.run ? "run" : "blink");
+          const gSampled = A.celPlayer.sampleCelClip(gSheet.meta, gClip, 0.10 + gi * 0.03, { speedScale: 1 });
+          drew = A.celPlayer.drawCelFrame(c, gSheet, gSampled.frame, 0, 30 * sc, 92 * sc * 1.06, { facing: g.pFacing < 0 ? -1 : 1, tintColor: tintCol, tintAlpha: 0.72 });
+        }
+        if (!drew) A.sprites.drawAnimFrame(c, HEROES[g.heroIdx].spriteKey, 3, 82 * sc, false, g.pFacing < 0, 4, tintCol);
+        c.restore();
+      }
+      if (drawnPts.length > 0) {
+        c.save(); c.lineCap = "round";
+        for (let si = 0; si < drawnPts.length; si += 1) {
+          const pA = drawnPts[si], pB = si + 1 < drawnPts.length ? drawnPts[si + 1] : { x: pex, y: pey };
+          c.strokeStyle = pA.col; c.globalAlpha = pA.alpha * 0.62;
+          c.lineWidth = Math.max(1.2, (1.6 + (si / Math.max(1, drawnPts.length)) * 2.8) * sc);
+          c.beginPath(); c.moveTo(pA.x, pA.y - 12 * sc); c.lineTo(pB.x, pB.y - 12 * sc);
+          c.moveTo(pA.x, pA.y + 8 * sc); c.lineTo(pB.x, pB.y + 8 * sc); c.stroke();
+        }
+        c.restore();
+      }
+    }
+
+    // Row 136: Track & render soft 2D jump landing dust puff + squash recovery
+    function stepHeroLandingDust(g, rpx, rpy, heroGz, heroAirH) {
+      if (!Array.isArray(A._landingDust)) A._landingDust = [];
+      const prevAirH = typeof A._prevHeroAirH === "number" ? A._prevHeroAirH : 0;
+      const prevT = typeof A._prevJumpTickT === "number" ? A._prevJumpTickT : (g.time || 0);
+      const dt = Math.max(0, Math.min(0.05, (g.time || 0) - prevT));
+      A._prevJumpTickT = g.time || 0;
+      if (prevAirH > 10 && heroAirH <= 1.2) {
+        A._heroLandSquashT = 0.16;
+        for (let di = 0; di < 6; di += 1) {
+          const side = di % 2 === 0 ? -1 : 1;
+          A._landingDust.push({ x: rpx + side * (6 + di * 2), y: rpy + 6, z: heroGz, vx: side * (46 + di * 14) * (0.45 + (di % 3) * 0.32), vy: di < 3 ? -12 : 10, r: 4.2 + (di % 3) * 1.8, life: 0.28, maxLife: 0.28 });
+        }
+      }
+      A._prevHeroAirH = heroAirH;
+      if ((A._heroLandSquashT || 0) > 0) A._heroLandSquashT = Math.max(0, A._heroLandSquashT - dt);
+      for (let di = A._landingDust.length - 1; di >= 0; di -= 1) {
+        const dp = A._landingDust[di]; dp.life -= dt; dp.x += dp.vx * dt; dp.y += dp.vy * dt; dp.vx *= Math.max(0, 1 - dt * 4.5);
+        if (dp.life <= 0) A._landingDust.splice(di, 1);
+      }
+    }
+    function drawHeroLandingDust(c, sc, P3) {
+      if (!A._landingDust || A._landingDust.length === 0) return;
+      c.save(); c.fillStyle = "#e2d9c5";
+      for (let di = 0; di < A._landingDust.length; di += 1) {
+        const dp = A._landingDust[di], [dxP, dyP] = P3(dp.x, dp.y, dp.z), frac = Math.max(0, dp.life / dp.maxLife);
+        c.globalAlpha = frac * 0.42;
+        c.beginPath(); c.arc(dxP, dyP + 22 * sc, dp.r * (1.45 - frac * 0.5) * sc, 0, Math.PI * 2); c.fill();
+      }
+      c.restore();
+    }
+
     A.resolveHeroGearAppearance = resolveHeroGearAppearance;
+    A.drawHeroAfterimagesBehind = drawHeroAfterimagesBehind;
+    A.stepHeroLandingDust = stepHeroLandingDust;
+    A.drawHeroLandingDust = drawHeroLandingDust;
     A.renderHeroRig = renderHeroRig;
     A.renderInvPreview = renderInvPreview;
   };

@@ -42,9 +42,9 @@
       }
       g.texts.push({ x, y: ty, z: tz, vy: -48, life: 0.9, text: String(text), color: color || "#f8fafc" });
     }
-    function spawnRing(x, y, maxR, color, dur, z) {
+    function spawnRing(x, y, maxR, color, dur, z, cross) {
       if (g.rings.length >= 24) g.rings.shift();
-      g.rings.push({ x, y, z: z || 0, r: 16, maxR, life: dur, maxLife: dur, color: color || "#38bdf8" });
+      g.rings.push({ x, y, z: z || 0, r: 16, maxR, life: dur, maxLife: dur, color: color || "#38bdf8", cross: Boolean(cross) });
     }
     function spawnShockwave(x, y, maxR, speed, dmg, color) {
       if (g.shocks.length >= 12) g.shocks.shift();
@@ -66,9 +66,10 @@
       if (g.pickups.length >= 96) g.pickups.shift();
       g.pickups.push({ x, y, life: 38, kind, val });
     }
-    function spawnCrate(x, y, kind, bossDrop) {
-      if (g.crates.length >= 14) return;
-      g.crates.push({ x: clamp(x, 160, ROOM_W - 160), y: clamp(y, 160, ROOM_H - 160), r: 28, kind, fuseT: 0, hitFlash: 0, bossDrop: Boolean(bossDrop) });
+    function spawnCrate(x, y, kind, bossDrop, crateId) {
+      if (g.crates.length >= 14) return null;
+      const crate = { x: clamp(x, 160, ROOM_W - 160), y: clamp(y, 160, ROOM_H - 160), r: 28, kind, fuseT: 0, hitFlash: 0, bossDrop: Boolean(bossDrop), crateId: crateId ? String(crateId) : "" };
+      g.crates.push(crate); return crate;
     }
 
     function syncBlinkCaps() {
@@ -164,8 +165,14 @@
       g.cutsceneReel = false;
       ctx.setPhase(target);
       if (target === "playing") {
-        const b = content.getBiomeForFloor ? content.getBiomeForFloor(g.floorNum) : (BIOMES[Math.max(0, g.floorNum - 1)] || BIOMES[0]);
-        ctx.setBanner(b.fullName, 2.2);
+        const rmCur = ctx.curRoom ? ctx.curRoom() : null;
+        const inClearedBoss = Boolean(g.bossDefeatedFloor && rmCur && rmCur.type === content.ROOM_BOSS && rmCur.cleared);
+        if (inClearedBoss) {
+          ctx.setBanner("PORTAL OPEN — STEP THROUGH TO NEXT FLOOR [A]", 2.2);
+        } else {
+          const b = content.getBiomeForFloor ? content.getBiomeForFloor(g.floorNum) : (BIOMES[Math.max(0, g.floorNum - 1)] || BIOMES[0]);
+          ctx.setBanner(b.fullName, 2.2);
+        }
       }
     }
 

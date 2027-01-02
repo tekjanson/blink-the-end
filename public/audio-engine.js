@@ -8,6 +8,107 @@
     victory: "./assets/music/bgm-victory.mp3",
   };
 
+  // Row 131: Boston / New England musical palettes layered smoothly with WebAudio
+  // equal-power crossfades & beat-aligned transitions.
+  var BOSTON_THEMES = {
+    "beacon-hill-rain": {
+      id: "beacon-hill-rain",
+      name: "Beacon Hill Rainy Folk",
+      bpm: 86,
+      baseTrack: "adventure",
+      wave: "triangle",
+      padWave: "sine",
+      filterHz: 1180,
+      chords: [
+        [146.83, 220.0, 293.66, 349.23],
+        [130.81, 196.0, 261.63, 329.63],
+        [116.54, 174.61, 220.0, 293.66],
+        [146.83, 220.0, 261.63, 329.63],
+      ],
+      arpPattern: [0, 2, 1, 3, 2, 1, 3, 0],
+    },
+    "charles-river-mist": {
+      id: "charles-river-mist",
+      name: "Charles River Mist Strings",
+      bpm: 76,
+      baseTrack: "mystery",
+      wave: "sine",
+      padWave: "triangle",
+      filterHz: 940,
+      chords: [
+        [164.81, 246.94, 329.63, 392.0],
+        [146.83, 220.0, 293.66, 369.99],
+        [130.81, 196.0, 293.66, 329.63],
+        [123.47, 185.0, 246.94, 329.63],
+      ],
+      arpPattern: [0, 1, 2, 3, 2, 1, 0, 2],
+    },
+    "copley-noir-piano": {
+      id: "copley-noir-piano",
+      name: "Copley Twilight Noir Piano",
+      bpm: 82,
+      baseTrack: "mystery",
+      wave: "triangle",
+      padWave: "sine",
+      filterHz: 1320,
+      chords: [
+        [130.81, 196.0, 246.94, 293.66],
+        [110.0, 164.81, 220.0, 261.63],
+        [146.83, 220.0, 261.63, 329.63],
+        [123.47, 196.0, 246.94, 293.66],
+      ],
+      arpPattern: [0, 3, 1, 2, 3, 1, 2, 0],
+    },
+    "north-end-cobble": {
+      id: "north-end-cobble",
+      name: "North End Warm Cobblestone",
+      bpm: 94,
+      baseTrack: "adventure",
+      wave: "triangle",
+      padWave: "sine",
+      filterHz: 1480,
+      chords: [
+        [196.0, 246.94, 293.66, 392.0],
+        [164.81, 246.94, 293.66, 329.63],
+        [130.81, 196.0, 261.63, 329.63],
+        [146.83, 220.0, 293.66, 369.99],
+      ],
+      arpPattern: [0, 1, 2, 1, 3, 2, 1, 2],
+    },
+    "foundry-tension": {
+      id: "foundry-tension",
+      name: "Foundry Industrial Tension",
+      bpm: 108,
+      baseTrack: "mystery",
+      wave: "sawtooth",
+      padWave: "triangle",
+      filterHz: 680,
+      chords: [
+        [110.0, 164.81, 220.0, 246.94],
+        [116.54, 174.61, 220.0, 261.63],
+        [98.0, 146.83, 196.0, 220.0],
+        [110.0, 164.81, 196.0, 246.94],
+      ],
+      arpPattern: [0, 0, 2, 1, 0, 3, 2, 1],
+    },
+    "steward-boss-brass": {
+      id: "steward-boss-brass",
+      name: "Steward Boss Brass",
+      bpm: 124,
+      baseTrack: "boss",
+      wave: "sawtooth",
+      padWave: "sawtooth",
+      filterHz: 820,
+      chords: [
+        [98.0, 146.83, 196.0, 233.08],
+        [103.83, 155.56, 207.65, 246.94],
+        [87.31, 130.81, 174.61, 207.65],
+        [92.5, 146.83, 185.0, 233.08],
+      ],
+      arpPattern: [0, 2, 3, 2, 0, 1, 3, 2],
+    },
+  };
+
   var MUSIC_LEVEL_GAIN = {
     normal: 0.24,
     soft: 0.12,
@@ -46,6 +147,9 @@
     var ctx = null;
     var masterGain = null;
     var bgmGain = null;
+    var bgmExploreGain = null;
+    var bgmBattleGain = null;
+    var districtGain = null;
     var muted = false;
     var musicEnabled = true;
     var volume = 0.45;
@@ -66,7 +170,14 @@
     var bufferLoading = {};
     var preloadScheduled = false;
     var idleHysteresisTimer = null;
-    // Row 40: dynamic combat playbackRate + subtle eerie tension drone & heartbeat pulse
+    var enterCombatHysteresisTimer = null;
+    var activeThemeId = "beacon-hill-rain";
+    var customThemePinned = false;
+    var motifTimer = null;
+    var motifStep = 0;
+    var beatStartTime = 0;
+
+    // Row 40 + Row 131: smooth combat layer crossfade + warm tension pad & subtle pulse
     var tensionOscA = null;
     var tensionOscB = null;
     var tensionFilter = null;
@@ -84,6 +195,19 @@
     var EQ_FADE_IN_CURVE = makeEqCurve(true);
     var EQ_FADE_OUT_CURVE = makeEqCurve(false);
 
+    function getThemeObj() {
+      return BOSTON_THEMES[activeThemeId] || BOSTON_THEMES["beacon-hill-rain"];
+    }
+
+    function nextBeatDelaySec() {
+      if (!ctx) return 0;
+      var theme = getThemeObj();
+      var beatSec = 60 / Math.max(60, theme.bpm || 86);
+      var elapsed = Math.max(0, ctx.currentTime - beatStartTime);
+      var rem = beatSec - (elapsed % beatSec);
+      return rem > 0.34 ? 0.04 : Math.max(0.02, rem);
+    }
+
     function targetPlaybackRate() {
       if (beatIntensity === "battle") return 1.07;
       if (beatIntensity === "boss") return 1.05;
@@ -94,10 +218,11 @@
       if (!activeSource || !activeSource.playbackRate || !ctx) return;
       var rate = targetPlaybackRate();
       var now = ctx.currentTime;
+      var dur = typeof rampSec === "number" ? rampSec : 1.6;
       try {
         activeSource.playbackRate.cancelScheduledValues(now);
         activeSource.playbackRate.setValueAtTime(activeSource.playbackRate.value, now);
-        activeSource.playbackRate.linearRampToValueAtTime(rate, now + (typeof rampSec === "number" ? rampSec : 1.8));
+        activeSource.playbackRate.linearRampToValueAtTime(rate, now + dur);
       } catch (e) {
         activeSource.playbackRate.value = rate;
       }
@@ -110,12 +235,17 @@
       }
     }
 
+    function stopMotifScheduler() {
+      if (motifTimer) {
+        clearInterval(motifTimer);
+        motifTimer = null;
+      }
+    }
+
     function playHeartbeatThump() {
       if (muted || !musicEnabled || musicLevel === "off" || beatIntensity === "idle") return;
-      if (!ctx || ctx.state !== "running") return;
-      var lvl = typeof MUSIC_LEVEL_GAIN[musicLevel] === "number" ? MUSIC_LEVEL_GAIN[musicLevel] : 0.30;
-      var peak = lvl * (beatIntensity === "boss" ? 0.30 : 0.22) * (musicDucked ? 0.45 : 1.0);
-      if (peak <= 0.002) return;
+      if (!ctx || ctx.state !== "running" || !bgmBattleGain) return;
+      var peak = beatIntensity === "boss" ? 0.24 : 0.16;
       var beat = function (delay, f0, f1, dur, amp) {
         var t0 = ctx.currentTime + delay;
         var osc = ctx.createOscillator();
@@ -124,40 +254,147 @@
         osc.frequency.setValueAtTime(f0, t0);
         osc.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
         g.gain.setValueAtTime(0.0001, t0);
-        g.gain.linearRampToValueAtTime(amp, t0 + 0.018);
+        g.gain.linearRampToValueAtTime(amp, t0 + 0.022);
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
         osc.connect(g);
-        g.connect(ctx.destination);
+        g.connect(bgmBattleGain);
         osc.start(t0);
         osc.stop(t0 + dur + 0.03);
       };
-      beat(0, 62, 36, 0.14, peak);
-      beat(0.18, 54, 34, 0.12, peak * 0.65);
+      beat(0, 60, 38, 0.16, peak);
+      beat(0.20, 52, 35, 0.14, peak * 0.62);
+    }
+
+    function playBostonMotifStep() {
+      if (muted || !musicEnabled || musicLevel === "off") return;
+      if (!ctx || ctx.state !== "running" || !districtGain || !desiredTrack) return;
+      var theme = getThemeObj();
+      var chordIdx = Math.floor(motifStep / 8) % theme.chords.length;
+      var chord = theme.chords[chordIdx];
+      var patIdx = theme.arpPattern[motifStep % theme.arpPattern.length] || 0;
+      var freq = chord[patIdx % chord.length];
+      var isBattle = beatIntensity === "battle" || beatIntensity === "boss";
+      var t0 = ctx.currentTime + 0.02;
+
+      // Soft warm melodic pluck/chord note blended subtly into the district bus
+      var osc = ctx.createOscillator();
+      var flt = ctx.createBiquadFilter();
+      var g = ctx.createGain();
+      osc.type = theme.wave || "triangle";
+      osc.frequency.setValueAtTime(freq * (isBattle ? 1.0 : 1.0), t0);
+      flt.type = "lowpass";
+      flt.frequency.setValueAtTime((theme.filterHz || 1100) * (isBattle ? 1.18 : 0.85), t0);
+      var peak = isBattle ? 0.075 : 0.055;
+      var dur = (60 / Math.max(60, theme.bpm || 86)) * 0.85;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(peak, t0 + 0.035);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(flt);
+      flt.connect(g);
+      g.connect(districtGain);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.04);
+
+      // Gentle bar-downbeat New England harmonic pad swell (root + fifth)
+      if (motifStep % 8 === 0) {
+        var pad = ctx.createOscillator();
+        var padFlt = ctx.createBiquadFilter();
+        var padG = ctx.createGain();
+        pad.type = theme.padWave || "sine";
+        pad.frequency.setValueAtTime(chord[0] * 0.5, t0);
+        padFlt.type = "lowpass";
+        padFlt.frequency.setValueAtTime(420, t0);
+        var padDur = (60 / Math.max(60, theme.bpm || 86)) * 3.6;
+        padG.gain.setValueAtTime(0.0001, t0);
+        padG.gain.linearRampToValueAtTime(0.048, t0 + 0.45);
+        padG.gain.linearRampToValueAtTime(0.0001, t0 + padDur);
+        pad.connect(padFlt);
+        padFlt.connect(padG);
+        padG.connect(districtGain);
+        pad.start(t0);
+        pad.stop(t0 + padDur + 0.06);
+      }
+
+      // Subtle rhythmic pulse accent inside battle layer (crossfaded cleanly via bgmBattleGain!)
+      if (isBattle && bgmBattleGain && (motifStep % 2 === 0)) {
+        var pOsc = ctx.createOscillator();
+        var pG = ctx.createGain();
+        pOsc.type = "triangle";
+        pOsc.frequency.setValueAtTime(chord[0] * (motifStep % 4 === 0 ? 1.0 : 1.5), t0);
+        pG.gain.setValueAtTime(0.0001, t0);
+        pG.gain.linearRampToValueAtTime(beatIntensity === "boss" ? 0.085 : 0.06, t0 + 0.016);
+        pG.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.19);
+        pOsc.connect(pG);
+        pG.connect(bgmBattleGain);
+        pOsc.start(t0);
+        pOsc.stop(t0 + 0.22);
+      }
+      motifStep = (motifStep + 1) % 64;
+    }
+
+    function syncMotifScheduler() {
+      stopMotifScheduler();
+      if (!ctx || muted || !musicEnabled || musicLevel === "off" || !desiredTrack) return;
+      var theme = getThemeObj();
+      var stepMs = Math.max(180, Math.round((60000 / Math.max(60, theme.bpm || 86)) * 0.5));
+      motifTimer = setInterval(playBostonMotifStep, stepMs);
     }
 
     function syncTensionLayer() {
-      applyPlaybackRate(0.85);
+      // Silky 1.5s equal-power crossfade between Exploration and Battle layers!
+      var fadeSec = 1.5;
+      applyPlaybackRate(1.6);
       var wantCombat = !muted && musicEnabled && musicLevel !== "off" && (beatIntensity === "battle" || beatIntensity === "boss");
+      if (ctx && bgmExploreGain && bgmBattleGain) {
+        var now = ctx.currentTime + nextBeatDelaySec();
+        var exploreTarget = wantCombat ? 0.84 : 1.0;
+        var battleTarget = wantCombat ? (beatIntensity === "boss" ? 0.86 : 0.68) : 0.0001;
+        try {
+          bgmExploreGain.gain.cancelScheduledValues(ctx.currentTime);
+          bgmExploreGain.gain.setValueAtTime(bgmExploreGain.gain.value, ctx.currentTime);
+          bgmExploreGain.gain.linearRampToValueAtTime(exploreTarget, now + fadeSec);
+          bgmBattleGain.gain.cancelScheduledValues(ctx.currentTime);
+          bgmBattleGain.gain.setValueAtTime(bgmBattleGain.gain.value, ctx.currentTime);
+          bgmBattleGain.gain.linearRampToValueAtTime(battleTarget, now + fadeSec);
+        } catch (e) {
+          bgmExploreGain.gain.value = exploreTarget;
+          bgmBattleGain.gain.value = battleTarget;
+        }
+      }
       if (!ctx || !wantCombat) {
         stopHeartbeat();
         if (tensionGain && ctx) {
-          try { tensionGain.gain.cancelScheduledValues(ctx.currentTime); tensionGain.gain.setValueAtTime(tensionGain.gain.value, ctx.currentTime); tensionGain.gain.linearRampToValueAtTime(0.0, ctx.currentTime + 0.9); } catch (e) { tensionGain.gain.value = 0; }
+          try {
+            tensionGain.gain.cancelScheduledValues(ctx.currentTime);
+            tensionGain.gain.setValueAtTime(tensionGain.gain.value, ctx.currentTime);
+            tensionGain.gain.linearRampToValueAtTime(0.0, ctx.currentTime + 1.45);
+          } catch (e) { tensionGain.gain.value = 0; }
         }
         return;
       }
-      if (!tensionGain) {
-        tensionFilter = ctx.createBiquadFilter(); tensionFilter.type = "lowpass"; tensionFilter.frequency.value = 175;
+      if (!tensionGain && bgmBattleGain) {
+        tensionFilter = ctx.createBiquadFilter(); tensionFilter.type = "lowpass"; tensionFilter.frequency.value = 145;
         tensionGain = ctx.createGain(); tensionGain.gain.value = 0.0001;
-        tensionFilter.connect(tensionGain); tensionGain.connect(ctx.destination);
+        tensionFilter.connect(tensionGain); tensionGain.connect(bgmBattleGain);
         tensionOscA = ctx.createOscillator(); tensionOscA.type = "sine"; tensionOscA.frequency.value = 55;
-        tensionOscB = ctx.createOscillator(); tensionOscB.type = "triangle"; tensionOscB.frequency.value = 58.27;
+        tensionOscB = ctx.createOscillator(); tensionOscB.type = "triangle"; tensionOscB.frequency.value = 82.41; // Warm fifth instead of harsh buzz
         tensionOscA.connect(tensionFilter); tensionOscB.connect(tensionFilter);
         tensionOscA.start(); tensionOscB.start();
       }
-      var target = targetBgmGain() * (beatIntensity === "boss" ? 0.30 : 0.24);
-      try { tensionGain.gain.cancelScheduledValues(ctx.currentTime); tensionGain.gain.setValueAtTime(tensionGain.gain.value, ctx.currentTime); tensionGain.gain.linearRampToValueAtTime(target, ctx.currentTime + 0.6); } catch (e) { tensionGain.gain.value = target; }
+      if (tensionOscB && ctx) {
+        var harmHz = beatIntensity === "boss" ? 77.78 : 82.41;
+        try { tensionOscB.frequency.linearRampToValueAtTime(harmHz, ctx.currentTime + 1.2); } catch (e) { tensionOscB.frequency.value = harmHz; }
+      }
+      var target = beatIntensity === "boss" ? 0.22 : 0.14;
+      if (tensionGain) {
+        try {
+          tensionGain.gain.cancelScheduledValues(ctx.currentTime);
+          tensionGain.gain.setValueAtTime(tensionGain.gain.value, ctx.currentTime);
+          tensionGain.gain.linearRampToValueAtTime(target, ctx.currentTime + 1.4);
+        } catch (e) { tensionGain.gain.value = target; }
+      }
       stopHeartbeat();
-      heartbeatTimer = setInterval(playHeartbeatThump, beatIntensity === "boss" ? 938 : 1034);
+      heartbeatTimer = setInterval(playHeartbeatThump, beatIntensity === "boss" ? 968 : 1120);
     }
 
     function targetBgmGain() {
@@ -173,7 +410,7 @@
       try {
         bgmGain.gain.cancelScheduledValues(now);
         bgmGain.gain.setValueAtTime(bgmGain.gain.value, now);
-        bgmGain.gain.linearRampToValueAtTime(target, now + (typeof rampSec === "number" ? rampSec : 0.28));
+        bgmGain.gain.linearRampToValueAtTime(target, now + (typeof rampSec === "number" ? rampSec : 0.42));
       } catch (e) {
         bgmGain.gain.value = target;
       }
@@ -186,12 +423,22 @@
       if (!AudioCtx) return null;
       if (!ctx) {
         ctx = new AudioCtx();
+        beatStartTime = ctx.currentTime;
         masterGain = ctx.createGain();
         masterGain.gain.value = volume;
         masterGain.connect(ctx.destination);
         bgmGain = ctx.createGain();
         bgmGain.gain.value = targetBgmGain();
         bgmGain.connect(ctx.destination);
+        bgmExploreGain = ctx.createGain();
+        bgmExploreGain.gain.value = 1.0;
+        bgmExploreGain.connect(bgmGain);
+        bgmBattleGain = ctx.createGain();
+        bgmBattleGain.gain.value = 0.0001;
+        bgmBattleGain.connect(bgmGain);
+        districtGain = ctx.createGain();
+        districtGain.gain.value = 0.72;
+        districtGain.connect(bgmGain);
         var len = Math.max(4096, Math.floor(ctx.sampleRate * 0.5));
         sharedNoiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
         var ch = sharedNoiseBuf.getChannelData(0);
@@ -202,10 +449,11 @@
           var pr = ctx.resume();
           if (pr && typeof pr.then === "function") {
             pr.then(function () {
-              applyBgmGain(0.35);
+              applyBgmGain(0.45);
               if (desiredTrack && activeTrack !== desiredTrack && musicEnabled && musicLevel !== "off" && !muted) {
                 startTrackPlayback(desiredTrack);
               }
+              syncMotifScheduler();
             }).catch(function () {});
           }
         } catch (e) {}
@@ -222,7 +470,7 @@
       }
       var oldSrc = activeSource;
       var oldGain = activeFadeGain;
-      var dur = typeof fadeSec === "number" ? fadeSec : 0.65;
+      var dur = typeof fadeSec === "number" ? fadeSec : 1.2;
       var now = ctx.currentTime;
       activeSource = null;
       activeFadeGain = null;
@@ -231,7 +479,7 @@
         oldGain.gain.cancelScheduledValues(now);
         oldGain.gain.setValueAtTime(oldGain.gain.value, now);
         oldGain.gain.linearRampToValueAtTime(0.0, now + dur);
-        oldSrc.stop(now + dur + 0.04);
+        oldSrc.stop(now + dur + 0.05);
       } catch (e) {
         try { oldSrc.stop(); } catch (e2) {}
       }
@@ -243,39 +491,40 @@
         fadeOutTimer = null;
         try { oldSrc.disconnect(); } catch (e) {}
         try { oldGain.disconnect(); } catch (e) {}
-      }, Math.ceil((dur + 0.12) * 1000));
+      }, Math.ceil((dur + 0.14) * 1000));
     }
 
     function beginSourceFromBuffer(trackKey, audioBuffer, myGen) {
       if (myGen !== trackGen || desiredTrack !== trackKey) return;
       if (muted || !musicEnabled || musicLevel === "off") return;
       var c = ensureContext();
-      if (!c || !bgmGain) return;
-      var fadeSec = 2.0;
-      var now = c.currentTime;
+      if (!c || !bgmExploreGain) return;
+      var fadeSec = 1.6;
+      var now = c.currentTime + nextBeatDelaySec();
 
-      // Row 63: 2.0s equal-power (cos/sin) crossfade so volume never dips or jumps
+      // Row 63 + Row 131: Beat-aligned 1.6s equal-power crossfade so transitions never jar or dip
       if (activeSource && activeFadeGain) {
         var prevSrc = activeSource;
         var prevGain = activeFadeGain;
         try {
-          prevGain.gain.cancelScheduledValues(now);
+          prevGain.gain.cancelScheduledValues(c.currentTime);
           var startVal = Math.max(0.0001, prevGain.gain.value || 1.0);
           var outCurve = new Float32Array(EQ_FADE_OUT_CURVE.length);
           for (var oi = 0; oi < outCurve.length; oi += 1) outCurve[oi] = EQ_FADE_OUT_CURVE[oi] * startVal;
+          prevGain.gain.setValueAtTime(startVal, c.currentTime);
           prevGain.gain.setValueCurveAtTime(outCurve, now, fadeSec);
-          prevSrc.stop(now + fadeSec + 0.08);
+          prevSrc.stop(now + fadeSec + 0.10);
         } catch (e) {
           try {
-            prevGain.gain.setValueAtTime(prevGain.gain.value, now);
+            prevGain.gain.setValueAtTime(prevGain.gain.value, c.currentTime);
             prevGain.gain.linearRampToValueAtTime(0.0, now + fadeSec);
-            prevSrc.stop(now + fadeSec + 0.06);
+            prevSrc.stop(now + fadeSec + 0.08);
           } catch (e2) { try { prevSrc.stop(); } catch (e3) {} }
         }
         setTimeout(function () {
           try { prevSrc.disconnect(); } catch (e) {}
           try { prevGain.disconnect(); } catch (e) {}
-        }, Math.ceil((fadeSec + 0.16) * 1000));
+        }, Math.ceil((fadeSec + 0.45) * 1000));
       }
 
       var src = c.createBufferSource();
@@ -284,14 +533,14 @@
       if (src.playbackRate) src.playbackRate.value = targetPlaybackRate();
       var fg = c.createGain();
       try {
-        fg.gain.setValueAtTime(0.0001, now);
+        fg.gain.setValueAtTime(0.0001, c.currentTime);
         fg.gain.setValueCurveAtTime(EQ_FADE_IN_CURVE, now, fadeSec);
       } catch (e) {
-        fg.gain.setValueAtTime(0.0001, now);
+        fg.gain.setValueAtTime(0.0001, c.currentTime);
         fg.gain.linearRampToValueAtTime(1.0, now + fadeSec);
       }
       src.connect(fg);
-      fg.connect(bgmGain);
+      fg.connect(bgmExploreGain);
       try {
         src.start(now);
       } catch (e) {
@@ -300,8 +549,9 @@
       activeSource = src;
       activeFadeGain = fg;
       activeTrack = trackKey;
-      applyBgmGain(0.45);
+      applyBgmGain(0.5);
       syncTensionLayer();
+      syncMotifScheduler();
     }
 
     function preloadTrackBuffer(trackKey) {
@@ -335,7 +585,8 @@
       if (!trackKey || !MUSIC_TRACKS[trackKey]) return;
       if (muted || !musicEnabled || musicLevel === "off") return;
       if (activeTrack === trackKey && activeSource) {
-        applyBgmGain(0.3);
+        applyBgmGain(0.4);
+        syncMotifScheduler();
         return;
       }
       var c = ensureContext();
@@ -379,13 +630,53 @@
         });
     }
 
+    function setMusicTheme(themeId, pinTheme) {
+      if (!themeId || !BOSTON_THEMES[themeId]) return activeThemeId;
+      var changed = activeThemeId !== themeId;
+      activeThemeId = themeId;
+      if (pinTheme) customThemePinned = true;
+      if (changed && ctx && districtGain) {
+        var now = ctx.currentTime;
+        try {
+          districtGain.gain.cancelScheduledValues(now);
+          districtGain.gain.setValueAtTime(districtGain.gain.value, now);
+          districtGain.gain.linearRampToValueAtTime(0.08, now + 0.55);
+          districtGain.gain.linearRampToValueAtTime(0.72, now + 1.45);
+        } catch (e) {}
+        syncMotifScheduler();
+      }
+      return activeThemeId;
+    }
+
+    function setDistrictForFloor(floorNum, archetype) {
+      if (customThemePinned) return activeThemeId;
+      var arch = String(archetype || "").toLowerCase();
+      var pick = "beacon-hill-rain";
+      if (arch === "charles_bridge" || floorNum === 4 || floorNum === 5) pick = "charles-river-mist";
+      else if (arch === "back_bay" || arch === "south_station" || floorNum === 2 || floorNum === 7) pick = "copley-noir-piano";
+      else if (arch === "boston_common" || arch === "harborwalk" || arch === "seaport_market") pick = "north-end-cobble";
+      else if (floorNum === 3 || floorNum === 6 || floorNum === 8) pick = "foundry-tension";
+      else if (floorNum >= 9) pick = "steward-boss-brass";
+      return setMusicTheme(pick, false);
+    }
+
     function setMusicTrack(trackKey) {
+      if (trackKey && BOSTON_THEMES[trackKey]) {
+        setMusicTheme(trackKey, false);
+        trackKey = BOSTON_THEMES[trackKey].baseTrack;
+      }
       var nextKey = trackKey && MUSIC_TRACKS[trackKey] ? trackKey : null;
       desiredTrack = nextKey;
       if (!nextKey) {
         trackGen += 1;
-        stopActiveSourceSoon(0.38);
+        stopMotifScheduler();
+        stopActiveSourceSoon(0.65);
         return null;
+      }
+      if (!customThemePinned) {
+        if (nextKey === "boss") setMusicTheme("steward-boss-brass", false);
+        else if (nextKey === "mystery" && activeThemeId === "beacon-hill-rain") setMusicTheme("charles-river-mist", false);
+        else if (nextKey === "adventure" && activeThemeId === "steward-boss-brass") setMusicTheme("beacon-hill-rain", false);
       }
       if (ctx && !muted && musicEnabled && musicLevel !== "off") {
         startTrackPlayback(nextKey);
@@ -397,7 +688,7 @@
       var next = Boolean(ducked);
       if (next === musicDucked) return musicDucked;
       musicDucked = next;
-      applyBgmGain(0.35);
+      applyBgmGain(0.45);
       return musicDucked;
     }
 
@@ -407,15 +698,17 @@
       saveMusicLevel(musicLevel);
       musicEnabled = musicLevel !== "off";
       if (musicLevel === "off") {
-        applyBgmGain(0.28);
-        stopActiveSourceSoon(0.32);
+        applyBgmGain(0.35);
+        stopMotifScheduler();
+        stopActiveSourceSoon(0.45);
         syncTensionLayer();
       } else {
-        applyBgmGain(0.28);
+        applyBgmGain(0.35);
         if (desiredTrack && ctx && !muted) {
           startTrackPlayback(desiredTrack);
         }
         syncTensionLayer();
+        syncMotifScheduler();
       }
       return musicLevel;
     }
@@ -431,8 +724,11 @@
       if (c && desiredTrack && activeTrack !== desiredTrack && !muted && musicEnabled && musicLevel !== "off") {
         startTrackPlayback(desiredTrack);
       }
-      if (c) scheduleLazyPreload();
-      applyBgmGain(0.35);
+      if (c) {
+        scheduleLazyPreload();
+        syncMotifScheduler();
+      }
+      applyBgmGain(0.45);
     }
 
     function throttle(name, minMs) {
@@ -514,16 +810,19 @@
 
     function setBeatIntensity(mode, immediate) {
       var norm = mode === "boss" ? "boss" : (mode === "battle" || mode === "wave" ? "battle" : "idle");
+      // Hysteresis debounce when exiting combat in live audio so rooms don't ping-pong
       if (norm === "idle" && beatIntensity !== "idle" && ctx && !immediate) {
+        if (enterCombatHysteresisTimer) { clearTimeout(enterCombatHysteresisTimer); enterCombatHysteresisTimer = null; }
         if (!idleHysteresisTimer && typeof setTimeout === "function") {
           idleHysteresisTimer = setTimeout(function () {
             idleHysteresisTimer = null;
             if (beatIntensity !== "idle") { beatIntensity = "idle"; syncTensionLayer(); }
-          }, 1500);
+          }, 2200);
         }
         return beatIntensity;
       }
       if (idleHysteresisTimer) { clearTimeout(idleHysteresisTimer); idleHysteresisTimer = null; }
+      if (enterCombatHysteresisTimer) { clearTimeout(enterCombatHysteresisTimer); enterCombatHysteresisTimer = null; }
       if (norm === beatIntensity) return beatIntensity;
       beatIntensity = norm;
       syncTensionLayer();
@@ -533,13 +832,15 @@
     function setMuted(val) {
       muted = Boolean(val);
       if (muted) {
-        applyBgmGain(0.18);
-        stopActiveSourceSoon(0.2);
+        applyBgmGain(0.24);
+        stopMotifScheduler();
+        stopActiveSourceSoon(0.32);
       } else {
-        applyBgmGain(0.3);
+        applyBgmGain(0.40);
         if (desiredTrack && musicEnabled && musicLevel !== "off") {
           startTrackPlayback(desiredTrack);
         }
+        syncMotifScheduler();
       }
       syncTensionLayer();
       return muted;
@@ -548,14 +849,16 @@
     function setMusicEnabled(val) {
       musicEnabled = Boolean(val);
       if (!musicEnabled) {
-        applyBgmGain(0.25);
-        stopActiveSourceSoon(0.3);
+        applyBgmGain(0.32);
+        stopMotifScheduler();
+        stopActiveSourceSoon(0.42);
       } else {
         if (musicLevel === "off") musicLevel = "normal";
-        applyBgmGain(0.3);
+        applyBgmGain(0.40);
         if (desiredTrack && ctx && !muted) {
           startTrackPlayback(desiredTrack);
         }
+        syncMotifScheduler();
       }
       return musicEnabled;
     }
@@ -572,6 +875,9 @@
       trackGen += 1;
       stopActiveSourceSoon(0.05);
       stopHeartbeat();
+      stopMotifScheduler();
+      if (idleHysteresisTimer) { clearTimeout(idleHysteresisTimer); idleHysteresisTimer = null; }
+      if (enterCombatHysteresisTimer) { clearTimeout(enterCombatHysteresisTimer); enterCombatHysteresisTimer = null; }
       try { if (tensionOscA) tensionOscA.stop(); } catch (e) {}
       try { if (tensionOscB) tensionOscB.stop(); } catch (e) {}
       tensionOscA = null; tensionOscB = null; tensionFilter = null; tensionGain = null;
@@ -593,6 +899,10 @@
       setMusicTrack: setMusicTrack,
       getMusicTrack: function () { return desiredTrack; },
       getActiveTrack: function () { return activeTrack; },
+      setMusicTheme: setMusicTheme,
+      getMusicTheme: function () { return activeThemeId; },
+      setDistrictForFloor: setDistrictForFloor,
+      listMusicThemes: function () { return Object.keys(BOSTON_THEMES); },
       getAudioContext: function () { return ctx; },
       setMusicDuck: setMusicDuck,
       isMusicDucked: function () { return musicDucked; },
@@ -608,6 +918,7 @@
   root.ArenaForgeAudio = {
     createAudioEngine: createAudioEngine,
     MUSIC_TRACKS: MUSIC_TRACKS,
+    BOSTON_THEMES: BOSTON_THEMES,
     MUSIC_LEVEL_GAIN: MUSIC_LEVEL_GAIN,
     MUSIC_LEVEL_ORDER: MUSIC_LEVEL_ORDER,
     AUDIO_SNR_SPEC: AUDIO_SNR_SPEC,

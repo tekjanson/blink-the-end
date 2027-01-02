@@ -42,15 +42,29 @@
       g.demoMenuSteps = 0;
       g.demoMenuTarget = 0;
       g.demoLastRoomKey = `${g.floorNum}:${g.roomZ}:${g.roomX}:${g.roomY}:${g.roomsCleared}:${g.doorsTraversed}`;
+      g.demoPrevCoordKey = "";
+      g.demoCurCoordKey = `${g.roomZ}:${g.roomX}:${g.roomY}`;
+      g.demoBounceCount = 0;
+      g.demoVisitFloor = g.floorNum;
+      g.demoVisitCounts = {};
+      g.demoVisitCounts[g.demoCurCoordKey] = 1;
       g.demoTicks = 0;
       g.demoClimbStuckT = 0;
       g.demoBestClimbZ = 0;
       g.demoNoteT = 0;
       g.titleIdleT = 0;
       g.phaseLockMs = 600;
+      if (ctx.resetDemoBrainState) ctx.resetDemoBrainState();
+      if (ctx.startProfiling) {
+        if (ctx.isProfiling && ctx.isProfiling()) ctx.stopProfiling();
+        ctx.startProfiling({ source: "demo", inputMode: "demo-ai", label: "Live Demo #" + (idx + 1) });
+      }
     }
 
     function stopDemo() {
+      if (ctx.isProfiling && ctx.isProfiling() && ctx.getProfilerSnapshot && ctx.getProfilerSnapshot().source === "demo") {
+        ctx.stopProfiling();
+      }
       g.demoMode = false;
       g.forceFullComplexity = false;
       g.runBossUnlockLevel = 0;
@@ -237,9 +251,11 @@
 
       // Human-paced readable modal browsing for Shop / Tech Tree / Forge
       if (g.phase === "shop" || g.phase === "upgrade" || g.phase === "forge") {
+        const dp = ctx.getDemoProfile ? ctx.getDemoProfile().params : null;
+        const menuBase = (dp && dp.menuStepSec) ? dp.menuStepSec : 0.95;
         g.moveX = 0; g.moveY = 0; g.blinkHeld = false; g.jumpHeld = false;
         if (g.demoMenuState === 0) {
-          g.demoMenuState = 1; g.demoMenuT = 1.35; g.demoMenuSteps = 0;
+          g.demoMenuState = 1; g.demoMenuT = menuBase * (0.72 + rand() * 0.56); g.demoMenuSteps = 0;
           if (g.phase === "shop") {
             g.menuSel = 0;
             let best = -1;
@@ -266,18 +282,18 @@
             if (g.phase === "shop") g.menuSel = (g.menuSel + 1) % Math.max(1, g.shop.length);
             else if (g.phase === "upgrade") g.techSel = (g.techSel + 4) % TECHS.length;
             else g.forgeSel = (g.forgeSel + 1) % 4;
-            g.demoMenuT = 1.35;
+            g.demoMenuT = menuBase * (0.72 + rand() * 0.56);
           } else {
             if (g.phase === "shop") g.menuSel = g.demoMenuTarget;
             else if (g.phase === "upgrade") g.techSel = g.demoMenuTarget;
             else g.forgeSel = g.demoMenuTarget;
-            g.demoMenuState = 2; g.demoMenuT = 0.85;
+            g.demoMenuState = 2; g.demoMenuT = menuBase * 0.72;
           }
         } else if (g.demoMenuState === 2) {
           if (g.phase === "shop" && g.demoMenuTarget < g.shop.length) ctx.buyShopSlot(g.demoMenuTarget);
           else if (g.phase === "upgrade" && ctx.canUnlockTech(g.demoMenuTarget)) ctx.unlockTech(g.demoMenuTarget);
           else if (g.phase === "forge" && g.gold >= 30) ctx.forgeUpgradeEquipped(g.demoMenuTarget);
-          g.demoMenuState = 3; g.demoMenuT = 1.1;
+          g.demoMenuState = 3; g.demoMenuT = menuBase * 0.9;
         } else {
           g.demoMenuState = 0; g.demoMenuT = 0;
           ctx.setPhase("playing");
@@ -310,7 +326,18 @@
       const rm = ctx.curRoom();
       const rk = `${g.floorNum}:${g.roomZ}:${g.roomX}:${g.roomY}:${g.roomsCleared}:${g.doorsTraversed}`;
       if (rk !== g.demoLastRoomKey) {
+        if (g.demoVisitFloor !== g.floorNum) { g.demoVisitCounts = {}; g.demoVisitFloor = g.floorNum; }
+        g.demoVisitCounts = g.demoVisitCounts || {};
+        const nextCoordKey = `${g.roomZ}:${g.roomX}:${g.roomY}`;
+        if (nextCoordKey === g.demoPrevCoordKey) g.demoBounceCount = (g.demoBounceCount || 0) + 1;
+        else g.demoBounceCount = 0;
+        if (nextCoordKey !== g.demoCurCoordKey) {
+          g.demoVisitCounts[nextCoordKey] = (g.demoVisitCounts[nextCoordKey] || 0) + 1;
+        }
+        g.demoPrevCoordKey = g.demoCurCoordKey || "";
+        g.demoCurCoordKey = nextCoordKey;
         g.demoLastRoomKey = rk; g.demoStuckT = 0; g.demoClimbStuckT = 0; g.demoBestClimbZ = 0;
+        g.demoSmoothX = 0; g.demoSmoothY = 0;
         if ((rm.type === ROOM_COMBAT || rm.type === ROOM_BOSS) && !rm.cleared) g.demoReadT = 1.1;
       } else if (rm.cleared) {
         g.demoStuckT += rawDt;
@@ -318,19 +345,19 @@
       }
 
       g.demoStrafeT -= rawDt;
-      if (g.demoStrafeT <= 0) { g.demoStrafeDir = -g.demoStrafeDir; g.demoStrafeT = 1.8 + rand() * 1.4; }
+      if (g.demoStrafeT <= 0) {
+        const dpS = ctx.getDemoProfile ? ctx.getDemoProfile().params : null;
+        const sMin = (dpS && dpS.strafeFlipMinSec) ? dpS.strafeFlipMinSec : 1.1;
+        const sMax = (dpS && dpS.strafeFlipMaxSec) ? dpS.strafeFlipMaxSec : 2.6;
+        g.demoStrafeDir = -g.demoStrafeDir;
+        g.demoStrafeT = sMin + rand() * Math.max(0.2, sMax - sMin);
+      }
       if (g.demoReadT > 0) g.demoReadT = Math.max(0, g.demoReadT - rawDt);
 
       g.jumpHeld = g.gliding && g.pz > 16;
       g.blinkHeld = false;
-      if (g.qte.active) {
-        if (g.qte.btn === 2 || (g.demoRunIdx % 2 === 0)) ctx.executeBlink(true);
-        else ctx.executeQteCounter();
-      }
-      for (const sw of g.shocks) {
-        if (sw.jumpedOver) continue;
-        const d = Math.hypot(g.px - sw.x, g.py - sw.y);
-        if (d > sw.r - 12 && d < sw.r + 95 && g.pz <= 2) { g.jumpReq = true; g.jumpHeld = true; break; }
+      if (ctx.demoHandleReactions) {
+        ctx.demoHandleReactions(rm, rawDt);
       }
 
       // Readable Shop & Forge visits
@@ -342,104 +369,63 @@
       }
 
       if (rm.type === ROOM_TREASURE && !rm.rewardTaken) {
-        const dx = ROOM_W * 0.5 - g.px, dy = ROOM_H * 0.5 - g.py, dl = Math.hypot(dx, dy);
-        g.moveX = dl > 4 ? dx / dl : 0; g.moveY = dl > 4 ? dy / dl : 0;
-        demoAvoidObstacles(rm, ROOM_W * 0.5, ROOM_H * 0.5, false, 0);
+        const dl = ctx.demoSteerHuman ? ctx.demoSteerHuman(rm, ROOM_W * 0.5, ROOM_H * 0.5, rawDt, { targetZ: 0 }) : demoSteerTo(ROOM_W * 0.5, ROOM_H * 0.5);
         if (dl < 95) ctx.interactRoom();
       } else if (rm.type === ROOM_TREASURE && rm.lorePuzzle && rm.lorePuzzle.active && !rm.lorePuzzle.collected) {
         demoClimbToTarget(rm, rm.lorePuzzle.x, rm.lorePuzzle.y, rm.lorePuzzle.z, "lore", rawDt);
       } else if (rm.type === content.ROOM_HEAL && !rm.rewardTaken && g.hp < g.maxHp * 0.85) {
-        const dl = demoSteerTo(ROOM_W * 0.5, ROOM_H * 0.5);
-        demoAvoidObstacles(rm, ROOM_W * 0.5, ROOM_H * 0.5, false, 0);
+        const dl = ctx.demoSteerHuman ? ctx.demoSteerHuman(rm, ROOM_W * 0.5, ROOM_H * 0.5, rawDt, { targetZ: 0 }) : demoSteerTo(ROOM_W * 0.5, ROOM_H * 0.5);
         if (dl < 110) ctx.interactRoom();
       } else if (rm.type === ROOM_BOSS && rm.cleared && rm.bossDrop && rm.bossDrop.active && !rm.bossDrop.claimed) {
-        const dx = rm.bossDrop.x - g.px, dy = rm.bossDrop.y - g.py, dl = Math.hypot(dx, dy);
-        g.moveX = dl > 4 ? dx / dl : 0; g.moveY = dl > 4 ? dy / dl : 0;
-        demoAvoidObstacles(rm, rm.bossDrop.x, rm.bossDrop.y, false);
+        const dl = ctx.demoSteerHuman ? ctx.demoSteerHuman(rm, rm.bossDrop.x, rm.bossDrop.y, rawDt, { targetZ: 0 }) : demoSteerTo(rm.bossDrop.x, rm.bossDrop.y);
         if (dl < 95) ctx.interactRoom();
       } else if (rm.type === ROOM_BOSS && rm.cleared && rm.portal && rm.portal.active && g.floorNum < MAX_FLOORS) {
-        const dx = rm.portal.x - g.px, dy = rm.portal.y - g.py, dl = Math.hypot(dx, dy);
-        g.moveX = dl > 4 ? dx / dl : 0; g.moveY = dl > 4 ? dy / dl : 0;
-        demoAvoidObstacles(rm, rm.portal.x, rm.portal.y, false);
+        const dl = ctx.demoSteerHuman ? ctx.demoSteerHuman(rm, rm.portal.x, rm.portal.y, rawDt, { targetZ: 0 }) : demoSteerTo(rm.portal.x, rm.portal.y);
         if (dl < 100) ctx.interactRoom();
       } else if (!rm.cleared) {
-        let tgt = null, bd = 9999;
-        for (const e of g.enemies) {
-          if (e.spawnT > 0) continue;
-          if (rm.objType === OBJ_VIP && e.isVip) { tgt = e; bd = Math.hypot(e.x - g.px, e.y - g.py); break; }
-          const d = Math.hypot(e.x - g.px, e.y - g.py);
-          if (d < bd) { bd = d; tgt = e; }
-        }
-        // Tangential human circle-strafing around target or objective
-        let ax = 0, ay = 0;
-        if (rm.objType === OBJ_KOTH && Math.hypot(g.px - rm.kothX, g.py - rm.kothY) > rm.kothR * 0.72) {
-          const dx = rm.kothX - g.px, dy = rm.kothY - g.py, dl = Math.max(1, Math.hypot(dx, dy));
-          ax = dx / dl; ay = dy / dl;
-        } else if (rm.objType === OBJ_BEACONS) {
-          let bidx = -1, bbd = 9999;
-          for (let bi = 0; bi < rm.beacons.length; bi += 1) if (!rm.beacons[bi].active) {
-            const dd = Math.hypot(rm.beacons[bi].x - g.px, rm.beacons[bi].y - g.py);
-            if (dd < bbd) { bbd = dd; bidx = bi; }
-          }
-          if (bidx >= 0) {
-            const bx = rm.beacons[bidx].x, by = rm.beacons[bidx].y;
-            const dx = bx - g.px, dy = by - g.py, dl = Math.max(1, Math.hypot(dx, dy));
-            ax = dx / dl; ay = dy / dl;
-          }
-        } else if (tgt) {
-          const dx = tgt.x - g.px, dy = tgt.y - g.py, dl = Math.max(1, Math.hypot(dx, dy));
-          const radX = dx / dl, radY = dy / dl;
-          const tanX = -radY * g.demoStrafeDir, tanY = radX * g.demoStrafeDir;
-          const pull = dl > 290 ? 0.85 : (dl < 165 ? -0.55 : 0.12);
-          ax = radX * pull + tanX * 0.88;
-          ay = radY * pull + tanY * 0.88;
-        }
-        // Smooth bullet-dodging repulsion from nearby enemy projectiles
-        for (const ep of g.eprojs) {
-          const pdx = g.px - ep.x, pdy = g.py - ep.y, pd = Math.hypot(pdx, pdy);
-          if (pd < 160 && pd > 1) {
-            const w = (160 - pd) / 160;
-            ax += (pdx / pd) * 1.55 * w;
-            ay += (pdy / pd) * 1.55 * w;
-          }
-        }
-        const al = Math.hypot(ax, ay);
-        g.moveX = al > 0.01 ? ax / al : 0; g.moveY = al > 0.01 ? ay / al : 0;
-        if (tgt) demoAvoidObstacles(rm, tgt.x, tgt.y, g.demoReadT <= 0 && (g.demoTicks % 110) < 4);
-
-        // Room-entry read beat: smoothly strafe while viewer reads Duel Draw & Fusion
-        if (g.demoReadT <= 0 && tgt) {
-          const dx = tgt.x - g.px, dy = tgt.y - g.py, dl = Math.hypot(dx, dy);
-          if (g.demoAimT > 0) {
-            g.blinkHeld = true;
-            g.pAngle = Math.atan2(dy, dx);
-            g.aimActive = true; g.aimX = dx; g.aimY = dy;
-            g.demoAimT -= rawDt;
-            if (g.demoAimT <= 0 && g.blinkCharges > 0) { g.blinkHeld = false; ctx.executeBlink(false); }
-          } else if (g.blinkCharges > 0 && dl <= ctx.getBlinkRange() + (tgt.isFlying ? 72 : 28) && (tgt.dashOnly || tgt.exposedT > 0 || g.blinkCharges >= g.blinkMaxCharges || tgt.hp < 140)) {
-            if (g.pz <= 2 && (tgt.isFlying || g.demoRunIdx % 4 === 1) && (g.demoTicks % 70) < 2) { g.jumpReq = true; g.jumpHeld = true; }
-            g.pAngle = Math.atan2(dy, dx);
-            g.demoAimT = tgt.isFlying ? 0.22 : 0.38;
-            g.blinkHeld = true;
-          } else if (!tgt.dashOnly && dl < 120 && g.slashCd <= 0) {
-            g.slashReq = true;
-          }
-        }
+        if (ctx.demoStepCombat) ctx.demoStepCombat(rm, rawDt);
       } else {
+        if (ctx.demoStepPostClear && ctx.demoStepPostClear(rm, rawDt)) return;
         let dir = ctx.navBfsDir(g.hp < g.maxHp * 0.35);
         if (dir < 0) dir = ctx.navBfsDir(true);
+        if (dir >= 0 && dir < 4) {
+          const vc = g.demoVisitCounts || {};
+          const curVisits = vc[g.demoCurCoordKey] || 0;
+          const dx = dir === 1 ? 1 : (dir === 3 ? -1 : 0);
+          const dy = dir === 2 ? 1 : (dir === 0 ? -1 : 0);
+          const destKey = `${g.roomZ}:${g.roomX + dx}:${g.roomY + dy}`;
+          const destVisits = vc[destKey] || 0;
+          if (rm.stairUp && (curVisits >= 2 || destKey === g.demoPrevCoordKey || destVisits >= 2)) {
+            dir = 4;
+          } else if (destKey === g.demoPrevCoordKey || destVisits >= 2) {
+            let bestAlt = -1;
+            let bestKeyScore = -99999;
+            for (let alt = 0; alt < 4; alt += 1) {
+              if (!(rm.doors & (1 << alt))) continue;
+              const ax = g.roomX + (alt === 1 ? 1 : (alt === 3 ? -1 : 0));
+              const ay = g.roomY + (alt === 2 ? 1 : (alt === 0 ? -1 : 0));
+              const altKey = `${g.roomZ}:${ax}:${ay}`;
+              const altRm = g.rooms[ay] && g.rooms[ay][ax];
+              if (!altRm || !altRm.exists) continue;
+              const av = vc[altKey] || 0;
+              const notPrev = altKey === g.demoPrevCoordKey ? -20 : 0;
+              const keyScore = (-av * 100) + notPrev + (altRm.stairUp ? 8 : 0) + (!altRm.visited ? 4 : 0);
+              if (keyScore > bestKeyScore) { bestKeyScore = keyScore; bestAlt = alt; }
+            }
+            if (bestAlt >= 0) dir = bestAlt;
+          }
+        }
         if (dir >= 0) {
           if (dir === 4 && rm.stairUp) {
             demoClimbToTarget(rm, rm.stairUp.x, rm.stairUp.y, rm.stairUp.z, "stairUp", rawDt);
           } else if (dir === 5 && rm.stairDown) {
-            const dl = demoSteerTo(rm.stairDown.x, rm.stairDown.y);
-            demoAvoidObstacles(rm, rm.stairDown.x, rm.stairDown.y, false, 0);
+            const dl = ctx.demoSteerHuman ? ctx.demoSteerHuman(rm, rm.stairDown.x, rm.stairDown.y, rawDt, { targetZ: 0 }) : demoSteerTo(rm.stairDown.x, rm.stairDown.y);
             if (dl < 62 && g.pz < 32 && g.portalCd <= 0) ctx.interactRoom();
           } else {
             const tx = dir === 1 ? ROOM_W - 18 : (dir === 3 ? 18 : ROOM_W * 0.5);
             const ty = dir === 2 ? ROOM_H - 18 : (dir === 0 ? 18 : ROOM_H * 0.5);
-            demoSteerTo(tx, ty);
-            demoAvoidObstacles(rm, tx, ty, false, 0);
+            if (ctx.demoSteerHuman) ctx.demoSteerHuman(rm, tx, ty, rawDt, { targetZ: 0 });
+            else { demoSteerTo(tx, ty); demoAvoidObstacles(rm, tx, ty, false, 0); }
           }
         }
       }

@@ -26,22 +26,20 @@
     }
 
     const state = {
-      open: false,
-      prevPhase: "",
-      listening: false,
-      draftParts: [],
-      interimText: "",
-      starting: false,
-      supported: Boolean(getNativeVoice() || SpeechRec),
-      secure: Boolean(getNativeVoice() || root.isSecureContext),
-      permError: "",
-      permBlocked: false,
-      lastLogged: null,
-      restartTimer: null,
-      restartBackoff: 300,
-      recognition: null,
+      open: false, prevPhase: "", listening: false, draftParts: [], interimText: "", starting: false,
+      supported: Boolean(getNativeVoice() || SpeechRec), secure: Boolean(getNativeVoice() || root.isSecureContext),
+      permError: "", permBlocked: false, lastLogged: null, restartBackoff: 300, recognition: null,
+      restartTimer: null, silenceTimer: null, autoStopTimer: null, maxDurationTimer: null, noSpeechTimer: null, captionClearTimer: null,
+      sessionId: 0, activeSessionId: 0, submittedSessionId: 0, submitting: false, lastSubmittedText: "", lastSubmittedAt: 0,
     };
     A.feedbackState = state;
+
+    function clearAllVoiceTimers() {
+      ["restartTimer", "silenceTimer", "autoStopTimer", "maxDurationTimer", "noSpeechTimer", "captionClearTimer"].forEach((k) => {
+        if (state[k]) { clearTimeout(state[k]); state[k] = null; }
+      });
+    }
+    const normalizeDedupText = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
     const $ = (id) => document.getElementById(id);
     const hud = $("voiceBugHud"), btnVoiceDone = $("btnVoiceDone"), btnVoiceCancel = $("btnVoiceCancel"), btnMic = $("btnVoiceMic"), btnMobBug = $("btnMobBug");
@@ -53,7 +51,7 @@
     const btnSubmit = $("btnFeedbackSubmit"), btnSync = $("btnFeedbackSync"), formMsg = $("feedbackFormMsg"), recentList = $("feedbackRecentList");
     const btnTitleFb = $("btnTitleFeedback"), btnPauseFb = $("btnPauseFeedback");
 
-    function getVersion() { return (A.content && A.content.GAME_VERSION) || root.__BLINK_STATIC_VERSION__ || "3.0.81"; }
+    function getVersion() { return (A.content && A.content.GAME_VERSION) || root.__BLINK_STATIC_VERSION__ || "3.0.82"; }
 
     function captureGameSnapshot() {
       const g = (A.engine && A.engine.state) || {};
@@ -300,12 +298,13 @@
       return res;
     }
 
-    function scheduleRestart() {
-      if (state.restartTimer) clearTimeout(state.restartTimer);
-      if (!state.listening) return;
+    function scheduleRestart(expectedSessionId) {
+      if (state.restartTimer) { clearTimeout(state.restartTimer); state.restartTimer = null; }
+      const sid = expectedSessionId || state.activeSessionId;
+      if (!state.listening || !sid || sid !== state.activeSessionId || state.submittedSessionId === sid) return;
       state.restartTimer = setTimeout(() => {
         state.restartTimer = null;
-        if (state.listening && !document.hidden) startRecognitionInstance();
+        if (state.listening && !document.hidden && state.activeSessionId === sid && state.submittedSessionId !== sid) startRecognitionInstance(sid);
       }, state.restartBackoff);
     }
 
@@ -319,52 +318,62 @@
       else setCaption("", false);
     }
 
-    function commitVoiceDraft() {
+    function detachAndAbortRecognition() {
+      const rec = state.recognition;
+      state.recognition = null;
+      if (!rec) return;
+      ["onresult", "onerror", "onend", "onspeechend", "onnomatch"].forEach((k) => { try { rec[k] = null; } catch {} });
+      try { if (typeof rec.abort === "function") rec.abort(); else if (typeof rec.stop === "function") rec.stop(); }
+      catch { try { if (typeof rec.stop === "function") rec.stop(); } catch {} }
+    }
+
+    function commitVoiceDraft(commitOpts) {
+      const optsObj = commitOpts || {};
+      const sid = optsObj.sessionId != null ? optsObj.sessionId : (state.activeSessionId || state.sessionId);
+      if (state.submitting || (sid && state.submittedSessionId === sid) || (optsObj.sessionId != null && optsObj.sessionId !== state.activeSessionId)) return null;
+      clearAllVoiceTimers();
       const joined = state.draftParts.concat(state.interimText ? [state.interimText] : []).join(" ").trim();
-      const hadListening = state.listening;
-      state.draftParts = [];
-      state.interimText = "";
-      if (hadListening) stopListening(true);
+      state.draftParts = []; state.interimText = "";
+      if (sid) state.submittedSessionId = sid;
+      state.activeSessionId = 0;
+      stopListening(true);
       if (btnVoiceDone) btnVoiceDone.classList.add("hidden");
       if (btnVoiceCancel) btnVoiceCancel.classList.add("hidden");
-      if (!joined) {
-        setCaption("", false);
-        showToast("No speech captured yet.", { kind: "warn", durationMs: 2000 });
-        return null;
-      }
+      if (!joined) { setCaption("", false); showToast("No speech captured yet.", { kind: "warn", durationMs: 2000 }); return null; }
       const parsed = helpers.parseVoiceUtterance(joined, { wakeWordOnly: false });
       const text = (parsed && parsed.text) ? parsed.text : joined;
+      const norm = normalizeDedupText(text), now = Date.now();
+      if (norm && norm === state.lastSubmittedText && (now - state.lastSubmittedAt) < 8000) { setCaption("", false); return null; }
+      state.submitting = true; state.lastSubmittedText = norm; state.lastSubmittedAt = now;
       setCaption(`✓ ${text}`, true);
-      setTimeout(() => { if (!state.listening && state.draftParts.length === 0) setCaption("", false); }, 1800);
-      return submitBug({ text, source: "voice" });
+      state.captionClearTimer = setTimeout(() => { state.captionClearTimer = null; if (!state.listening && state.draftParts.length === 0) setCaption("", false); }, 1800);
+      return Promise.resolve(submitBug({ text, source: "voice" })).finally(() => { state.submitting = false; });
     }
 
     function cancelVoiceDraft() {
-      state.draftParts = [];
-      state.interimText = "";
-      if (state.listening) stopListening(true);
+      clearAllVoiceTimers();
+      if (state.activeSessionId) state.submittedSessionId = state.activeSessionId;
+      state.activeSessionId = 0; state.draftParts = []; state.interimText = "";
+      stopListening(true);
       if (btnVoiceDone) btnVoiceDone.classList.add("hidden");
       if (btnVoiceCancel) btnVoiceCancel.classList.add("hidden");
       setCaption("", false);
       showToast("Cancelled.", { kind: "ok", durationMs: 2000 });
     }
 
-    function handleFinalTranscript(transcript) {
+    function handleFinalTranscript(transcript, fromSessionId) {
+      const sid = fromSessionId != null ? fromSessionId : state.activeSessionId;
+      if (!state.listening || !state.activeSessionId || sid !== state.activeSessionId || state.submittedSessionId === sid || state.submitting) return;
       const raw = String(transcript || "").trim();
       if (!raw) return;
       const parsed = helpers.parseVoiceUtterance(raw, { wakeWordOnly: state.draftParts.length === 0 && prefs.wakeWordOnly });
       if (parsed.action === "undo") {
-        state.draftParts = [];
-        state.interimText = "";
-        setCaption("Undoing last bug…", true);
+        state.draftParts = []; state.interimText = ""; setCaption("Undoing last bug…", true);
         if (state.lastLogged) undoBug(state.lastLogged.id, state.lastLogged.updatedRange);
         else showToast("Nothing to undo yet.", { kind: "warn" });
         return;
       }
-      if (parsed.action === "cancel") {
-        cancelVoiceDraft();
-        return;
-      }
+      if (parsed.action === "cancel") { cancelVoiceDraft(); return; }
       const chunk = parsed.action === "log" ? parsed.text : (state.draftParts.length > 0 ? raw : "");
       if (!chunk) return;
       const doneMatch = /\b(?:send\s+bug|log\s+bug|i'?m\s+done|done\s+reporting)\.?$/i.exec(chunk);
@@ -372,23 +381,18 @@
         const trimmed = chunk.slice(0, doneMatch.index).replace(/[\s,]+$/, "").trim();
         if (trimmed) state.draftParts.push(trimmed);
         state.interimText = "";
-        commitVoiceDraft();
+        commitVoiceDraft({ sessionId: sid });
         return;
       }
-      state.draftParts.push(chunk);
-      state.interimText = "";
-      renderDraftCaption();
+      state.draftParts.push(chunk); state.interimText = ""; renderDraftCaption();
     }
 
     root.__POCKET_VOICE_EVENT__ = function (kind, text) {
-      if (kind === "partial") {
-        state.interimText = String(text || "").trim();
-        renderDraftCaption();
-      } else if (kind === "final") {
-        handleFinalTranscript(String(text || ""));
-      } else {
-        applyNativeEvent(VN ? VN.describeEvent(kind, text) : null);
-      }
+      const blocked = !state.listening || !state.activeSessionId || state.submittedSessionId === state.activeSessionId || state.submitting;
+      if (kind === "partial") { if (!blocked) { state.interimText = String(text || "").trim(); renderDraftCaption(); } }
+      else if (kind === "final") { if (!blocked) handleFinalTranscript(String(text || ""), state.activeSessionId); }
+      else if (kind === "idle" && (!state.listening || state.submittedSessionId === state.sessionId)) return;
+      else applyNativeEvent(VN ? VN.describeEvent(kind, text) : null);
     };
 
     function applyNativeEvent(ev) {
@@ -417,107 +421,75 @@
       }
     }
 
-    function startRecognitionInstance() {
-      if (!SpeechRec || !state.listening) return;
+    function startRecognitionInstance(expectedSessionId) {
+      const sid = expectedSessionId || state.activeSessionId;
+      if (!SpeechRec || !state.listening || !sid || sid !== state.activeSessionId || state.submittedSessionId === sid) return;
+      detachAndAbortRecognition();
       try {
         const rec = new SpeechRec();
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.maxAlternatives = 1;
+        rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
         rec.lang = (root.navigator && root.navigator.language) || "en-US";
         state.recognition = rec;
-
         rec.onresult = (ev) => {
+          if (sid !== state.activeSessionId || !state.listening || state.submittedSessionId === sid || state.submitting) return;
           state.restartBackoff = 300;
           let interim = "";
           for (let i = ev.resultIndex; i < ev.results.length; i += 1) {
-            const r = ev.results[i];
-            const transcript = r && r[0] && r[0].transcript ? String(r[0].transcript) : "";
-            if (r.isFinal) {
-              handleFinalTranscript(transcript);
-            } else {
-              interim += transcript;
-            }
+            if (sid !== state.activeSessionId || !state.listening || state.submittedSessionId === sid || state.submitting) return;
+            const r = ev.results[i], transcript = r && r[0] && r[0].transcript ? String(r[0].transcript) : "";
+            if (r.isFinal) handleFinalTranscript(transcript, sid); else interim += transcript;
           }
-          state.interimText = interim.trim();
-          renderDraftCaption();
+          if (sid !== state.activeSessionId || !state.listening || state.submittedSessionId === sid) return;
+          state.interimText = interim.trim(); renderDraftCaption();
         };
-
         rec.onerror = (ev) => {
+          if (sid !== state.activeSessionId || !state.listening) return;
           const code = ev && ev.error ? String(ev.error) : "";
           if (code === "not-allowed" || code === "service-not-allowed") {
             state.permError = "Microphone permission blocked — allow mic access in browser settings.";
-            state.listening = false;
-            setCaption("", false);
-            syncVoiceUi();
+            state.listening = false; state.activeSessionId = 0; clearAllVoiceTimers(); setCaption("", false); syncVoiceUi();
             showToast(state.permError, { kind: "warn" });
             return;
           }
           if (code === "no-speech" || code === "aborted") return;
           state.restartBackoff = Math.min(2000, state.restartBackoff + 300);
         };
-
         rec.onend = () => {
-          state.recognition = null;
-          if (state.listening && !document.hidden) scheduleRestart();
-          else renderDraftCaption();
+          if (state.recognition === rec) state.recognition = null;
+          if (sid !== state.activeSessionId || state.submittedSessionId === sid) return;
+          if (state.listening && !document.hidden) scheduleRestart(sid); else renderDraftCaption();
         };
-
         rec.start();
       } catch {
         state.restartBackoff = Math.min(2000, state.restartBackoff + 400);
-        if (state.listening) scheduleRestart();
+        if (state.listening && sid === state.activeSessionId && state.submittedSessionId !== sid) scheduleRestart(sid);
       }
     }
 
     function startListening() {
       const nv = getNativeVoice();
-      if (!nv && !state.secure) {
-        openFeedbackModal();
-        showToast("Voice mic requires HTTPS.", { kind: "warn" });
-        return false;
-      }
-      if (!nv && !state.supported) {
-        openFeedbackModal();
-        showToast("Voice recognition not supported here — type your bug!", { kind: "warn" });
-        return false;
-      }
-      state.permError = "";
-      state.listening = true;
-      state.draftParts = [];
-      state.interimText = "";
-      state.restartBackoff = 300;
-      syncVoiceUi();
-      renderDraftCaption();
+      if (!nv && !state.secure) { openFeedbackModal(); showToast("Voice mic requires HTTPS.", { kind: "warn" }); return false; }
+      if (!nv && !state.supported) { openFeedbackModal(); showToast("Voice recognition not supported here — type your bug!", { kind: "warn" }); return false; }
+      clearAllVoiceTimers(); detachAndAbortRecognition();
+      state.sessionId += 1;
+      const sid = state.sessionId;
+      state.activeSessionId = sid; state.permError = ""; state.listening = true; state.draftParts = []; state.interimText = ""; state.restartBackoff = 300;
+      syncVoiceUi(); renderDraftCaption();
       if (nv) {
         if (VN.permissionState(nv) !== "granted") setCaption("Allow microphone access to talk…", false);
-        try {
-          nv.start();
-        } catch {
-          stopListening();
-          showToast("Could not start the microphone — tap MIC to retry.", { kind: "warn", settings: true });
-          return false;
-        }
-      } else {
-        startRecognitionInstance();
-      }
+        try { nv.start(); } catch { stopListening(); showToast("Could not start the microphone — tap MIC to retry.", { kind: "warn", settings: true }); return false; }
+      } else startRecognitionInstance(sid);
       return true;
     }
 
     function stopListening(preserveCaption) {
-      state.listening = false;
-      if (state.restartTimer) {
-        clearTimeout(state.restartTimer);
-        state.restartTimer = null;
-      }
+      state.listening = false; state.activeSessionId = 0; clearAllVoiceTimers();
       const nv = getNativeVoice();
-      if (nv && typeof nv.stop === "function") {
-        try { nv.stop(); } catch { /* ignore */ }
+      if (nv) {
+        try { if (typeof nv.cancel === "function") nv.cancel(); else if (typeof nv.stop === "function") nv.stop(); }
+        catch { try { if (typeof nv.stop === "function") nv.stop(); } catch {} }
       }
-      if (state.recognition) {
-        try { state.recognition.stop(); } catch { /* ignore */ }
-        state.recognition = null;
-      }
+      detachAndAbortRecognition();
       if (!preserveCaption) renderDraftCaption();
       syncVoiceUi();
     }
@@ -556,7 +528,16 @@
     if (btnVoiceDone) btnVoiceDone.addEventListener("click", () => commitVoiceDraft());
     if (btnVoiceCancel) btnVoiceCancel.addEventListener("click", () => cancelVoiceDraft());
     if (btnMic) btnMic.addEventListener("click", () => toggleVoiceBugMic());
-    root.__POCKET_VOICE_TEST__ = { commitVoiceDraft, cancelVoiceDraft, getDraft: () => state.draftParts.slice() };
+    root.__POCKET_VOICE_TEST__ = {
+      commitVoiceDraft, cancelVoiceDraft, startListening, stopListening, clearAllVoiceTimers,
+      getDraft: () => state.draftParts.slice(),
+      getState: () => ({
+        listening: state.listening, sessionId: state.sessionId, activeSessionId: state.activeSessionId,
+        submittedSessionId: state.submittedSessionId, submitting: state.submitting,
+        draftParts: state.draftParts.slice(), interimText: state.interimText, hasRecognition: Boolean(state.recognition),
+        hasTimers: Boolean(state.restartTimer || state.silenceTimer || state.autoStopTimer || state.maxDurationTimer || state.noSpeechTimer),
+      }),
+    };
     if (btnMobBug) btnMobBug.addEventListener("click", () => toggleVoiceBugMic());
     if (btnOpen) btnOpen.addEventListener("click", () => openFeedbackModal());
     if (btnTitleFb) btnTitleFb.addEventListener("click", () => openFeedbackModal());
@@ -570,21 +551,27 @@
       A.waymark.flushQueue().then((res) => { showToast(res.synced > 0 ? `Synced ${res.synced} queued bug(s)!` : "No queued bugs synced.", { kind: res.ok ? "ok" : "warn" }); syncAuthUi(); });
     });
     if (btnSubmit) btnSubmit.addEventListener("click", () => {
+      if (state.submitting) return;
       const txt = input ? input.value.trim() : "";
       if (!txt) { if (formMsg) formMsg.textContent = "Describe the bug or idea first."; return; }
+      state.submitting = true;
+      btnSubmit.disabled = true;
       if (formMsg) formMsg.textContent = "Logging…";
       submitBug({ text: txt, source: "manual", priority: selPriority ? selPriority.value : "auto", category: selCategory ? selCategory.value : "auto" }).then((res) => {
         if (input) input.value = "";
         if (formMsg) formMsg.textContent = res && res.ok ? "Logged to Waymark board!" : "Saved locally — sign in with Google to sync.";
+      }).finally(() => {
+        state.submitting = false;
+        btnSubmit.disabled = false;
       });
     });
 
     document.addEventListener("visibilitychange", () => {
       if (!state.listening) return;
       if (document.hidden && state.recognition) {
-        try { state.recognition.stop(); } catch { /* ignore */ }
-      } else if (!document.hidden && !state.recognition) {
-        scheduleRestart();
+        detachAndAbortRecognition();
+      } else if (!document.hidden && !state.recognition && state.activeSessionId && state.submittedSessionId !== state.activeSessionId) {
+        scheduleRestart(state.activeSessionId);
       }
     });
 

@@ -180,6 +180,7 @@
           }
           return null;
         })() : null);
+      ctx._worldGrammar = WG;
       if (WG && typeof WG.refineFloorTopology === "function") {
         const topo = WG.refineFloorTopology(g.rooms3d, cells, {
           seed: seed || 0, floorNum, gridSz: GRID_SZ, activeLayers, sx, sy,
@@ -226,6 +227,8 @@
         }
       }
 
+      const biomeForFl = (content.BIOMES && content.BIOMES[Math.max(0, Math.min(content.BIOMES.length - 1, (floorNum || 1) - 1))]) || null;
+      const isOutdoorFl = Boolean(biomeForFl && biomeForFl.environment === "outdoor");
       let variant = 0, objSeq = 0;
       for (let z = 0; z < GRID_LAYERS; z += 1) {
         for (let y = 0; y < GRID_SZ; y += 1) {
@@ -234,6 +237,9 @@
             if (!rm.exists) continue;
             rm.layer = z;
             ctx.decorateRoom3d(rm, floorNum, variant++);
+            if (WG && typeof WG.applyBiomeArchitecture === "function" && rm.type === ROOM_COMBAT && !rm.isPrologue) {
+              WG.applyBiomeArchitecture(rm, { roomW: ROOM_W, roomH: ROOM_H, isOutdoor: isOutdoorFl, obstacleStyle: biomeForFl ? biomeForFl.obstacleStyle : "" });
+            }
             if (rm.type === ROOM_COMBAT) {
               if (!ctx.hasMechanic("techForge")) {
                 rm.objType = OBJ_NONE;
@@ -278,6 +284,7 @@
       g.camY = clamp(g.py - VIEW_H * 0.5, 0, ROOM_H - VIEW_H);
       g.enemies = []; g.projs = []; g.eprojs = []; g.shocks = []; g.pickups = []; g.cores = []; g.crates = [];
       g.parts = []; g.rings = []; g.texts = [];
+      g.hitstopT = 0; g.shakeT = 0; g.parryWindowT = 0; g.parryCd = 0;
       g.activeVignetteBark = null;
       g.bloodDrops = []; g.bloodPuddles = [];
       g.groundCampT = 0;
@@ -295,10 +302,14 @@
       const ddmg = DANGER_DMG[g.danger] * Math.pow(ctx.BAL.floorDmgBase, g.floorNum - 1);
       const skyBase = eb.skyStriker || { hp: 70, dmg: 17, cruiseZ: 124 };
       const hawkBase = eb.diveHawk || { hp: 102, dmg: 22, cruiseZ: 148 };
+      const rmSpawn = ctx.curRoom ? ctx.curRoom() : null;
+      const wbSp = rmSpawn && rmSpawn.visionMap && rmSpawn.visionMap.walkBounds;
+      const minSpY = wbSp ? (wbSp.minY + 34) : (WALL_T + 72);
+      const maxSpY = wbSp ? (wbSp.maxY - 30) : (ROOM_H - WALL_T - 72);
       const e = {
         uid: ++g.uidSeq, kind,
         x: clamp(x, WALL_T + 72, ROOM_W - WALL_T - 72),
-        y: clamp(y, WALL_T + 72, ROOM_H - WALL_T - 72),
+        y: clamp(y, minSpY, maxSpY),
         z: 0, vz: 0, cruiseZ: 0,
         isFlying: false, dashOnly: false,
         flyState: "hover", flyT: 0, diveTx: 0, diveTy: 0, diveTz: 0, deflectTxtCd: 0,
@@ -308,7 +319,7 @@
         spawnT: ctx.isBossKind(kind) ? 0 : 0.42, facingAng: PI * 0.5,
         hasShield: false, shieldBrokenT: 0, exposedT: 0, slowT: 0, isVip: false, bossPhase: 0,
         shockStacks: 0, burnStacks: 0, burnT: 0,
-        attackT: 0, shockT: 0, tntDropT: 0, windupT: 0, chargeT: 0, cdx: 0, cdy: 0,
+        attackT: 0, shockT: 0, tntDropT: 0, windupT: 0, chargeT: 0, telegraphT: 0, cdx: 0, cdy: 0,
         hitFlash: 0, stunT: 0, spin: 0,
         bossStunCount: 0, bossStunDecayT: 0, bossPoiseT: 0, poiseTxtCd: 0,
       };
@@ -378,7 +389,7 @@
         } else {
           sx = erf(minX + 120, maxX - 120); sy = erf(minY + 30, maxY - 120);
         }
-        if (Math.hypot(sx - g.px, sy - g.py) < 300) sy = g.py > ROOM_H * 0.5 ? minY + 20 : maxY - 20;
+        if (Math.hypot(sx - g.px, sy - g.py) < 340) sy = g.py > ROOM_H * 0.5 ? minY + 20 : maxY - 20;
         if (!allowPillarSkip && ctx.pointInPillar(rm, sx, sy, 48)) sx = clamp(sx + (sx > ROOM_W * 0.5 ? -180 : 180), minX, maxX);
         return [sx, sy];
       };
@@ -406,7 +417,11 @@
 
     function enterRoom(nx, ny, fromDir, nz) {
       const prevRm = ctx.curRoom();
-      if (prevRm && prevRm.isPrologue && !prevRm.streetState) prevRm.streetState = { enemies: g.enemies, crates: g.crates };
+      const targetZ = (typeof nz === "number" && nz >= 0 && nz < GRID_LAYERS) ? nz : g.roomZ;
+      const nextRm = g.rooms3d && g.rooms3d[targetZ] && g.rooms3d[targetZ][ny] && g.rooms3d[targetZ][ny][nx];
+      if (prevRm && prevRm.isPrologue && prevRm !== nextRm) {
+        prevRm.streetState = { enemies: g.enemies, crates: g.crates };
+      }
       if (prevRm && !prevRm.cleared && prevRm.spawned) { prevRm.spawned = false; prevRm.objProg = 0; if (Array.isArray(prevRm.beacons)) prevRm.beacons.forEach((b) => { b.active = false; }); }
       g.roomX = nx; g.roomY = ny;
       if (typeof nz === "number" && nz >= 0 && nz < GRID_LAYERS) {
@@ -427,21 +442,27 @@
       });
       g.enemies = []; g.projs = []; g.eprojs = []; g.shocks = []; g.pickups = []; g.cores = []; g.crates = [];
       g.parts = []; g.rings = []; g.texts = [];
+      g.hitstopT = 0; g.shakeT = 0; g.parryWindowT = 0; g.parryCd = 0;
       if (rm.isPrologue) g.activeVignetteBark = null;
       g.bloodDrops = []; g.bloodPuddles = [];
       g.groundCampT = 0;
       g.qte = { active: false, btn: 0, timer: 0, srcUid: 0 };
 
-      if (fromDir === 4 && rm.stairDown) {
+      const isReloadSameRoom = Boolean(prevRm && prevRm === rm && !rm.isPrologue);
+      const isUnsafeReload = isReloadSameRoom && !rm.cleared && (rm.type === ROOM_COMBAT || rm.type === ROOM_BOSS);
+      let entryDir = fromDir;
+      if (isUnsafeReload) entryDir = (rm.doors & 4) ? 0 : ((rm.doors & 8) ? 1 : ((rm.doors & 2) ? 3 : ((rm.doors & 1) ? 2 : fromDir)));
+
+      if (entryDir === 4 && rm.stairDown) {
         g.px = rm.stairDown.x + 88; g.py = rm.stairDown.y; g.pz = 0; g.pvz = 0; g.camZ = 0;
         ctx.setBanner("▲ " + (LAYER_NAMES[g.roomZ] || "UPPER") + " — UPPER ROOM!", 2.2);
-      } else if (fromDir === 5 && rm.stairUp) {
+      } else if (entryDir === 5 && rm.stairUp) {
         g.px = rm.stairUp.x - 88; g.py = rm.stairUp.y; g.pz = rm.stairUp.z; g.pvz = 0; g.camZ = Math.max(0, g.pz - 22);
         ctx.setBanner("▼ " + (LAYER_NAMES[g.roomZ] || "LOWER") + "!", 2.0);
-      } else if (fromDir === 0) { g.px = ROOM_W * 0.5; g.py = ROOM_H - 120; g.pz = 0; g.pvz = 0; g.camZ = 0; }
-      else if (fromDir === 1) { g.px = 120; g.py = ROOM_H * 0.5; g.pz = 0; g.pvz = 0; g.camZ = 0; }
-      else if (fromDir === 2) { g.px = ROOM_W * 0.5; g.py = 120; g.pz = 0; g.pvz = 0; g.camZ = 0; }
-      else if (fromDir === 3) { g.px = ROOM_W - 120; g.py = ROOM_H * 0.5; g.pz = 0; g.pvz = 0; g.camZ = 0; }
+      } else if (entryDir === 0) { g.px = ROOM_W * 0.5; g.py = ROOM_H - 120; g.pz = 0; g.pvz = 0; g.camZ = 0; }
+      else if (entryDir === 1) { g.px = 120; g.py = ROOM_H * 0.5; g.pz = 0; g.pvz = 0; g.camZ = 0; }
+      else if (entryDir === 2) { g.px = ROOM_W * 0.5; g.py = 120; g.pz = 0; g.pvz = 0; g.camZ = 0; }
+      else if (entryDir === 3) { g.px = ROOM_W - 120; g.py = ROOM_H * 0.5; g.pz = 0; g.pvz = 0; g.camZ = 0; }
       else { g.pz = 0; g.pvz = 0; g.camZ = 0; }
       g.pvx = 0; g.pvy = 0;
       g.groundZ = ctx.groundZAt(rm, g.px, g.py, g.pz); g.airHeight = Math.max(0, g.pz - g.groundZ); g.onGround = true;
@@ -449,46 +470,39 @@
       g.lastSafeX = g.px; g.lastSafeY = g.py;
       g.camX = clamp(g.px - VIEW_W * 0.5, 0, ROOM_W - VIEW_W);
       g.camY = clamp(g.py - VIEW_H * 0.5, 0, ROOM_H - VIEW_H);
-      g.invuln = 0.55;
+      g.invuln = isUnsafeReload ? 1.4 : 0.55;
 
       // Deterministic per-room crate/barrel placement so Host & Guest in co-op always match 1:1
       const roomSeed = (((g.floorSeed || g.runSeed || 1337) ^ ((g.roomZ || 0) * 73856093) ^ ((g.roomX || 0) * 19349663) ^ ((g.roomY || 0) * 83492791)) >>> 0) || 1;
-      const roomRng = makeRng(roomSeed);
-      const roomRandf = (a, b) => a + roomRng() * (b - a);
+      const roomRng = makeRng(roomSeed), roomRandf = (a, b) => a + roomRng() * (b - a);
       const pickRandomCrateSpot = (targetRm, fallbackX, fallbackY) => {
-        const minX = WALL_T + 150, maxX = ROOM_W - WALL_T - 150;
-        const minY = WALL_T + 170, maxY = ROOM_H - WALL_T - 130;
-        const doorSpots = [
-          [ROOM_W * 0.5, WALL_T + 90], [ROOM_W - WALL_T - 90, ROOM_H * 0.5],
-          [ROOM_W * 0.5, ROOM_H - WALL_T - 90], [WALL_T + 90, ROOM_H * 0.5],
-        ];
+        const doorSpots = [[ROOM_W * 0.5, WALL_T + 90], [ROOM_W - WALL_T - 90, ROOM_H * 0.5], [ROOM_W * 0.5, ROOM_H - WALL_T - 90], [WALL_T + 90, ROOM_H * 0.5]];
         for (let tries = 0; tries < 28; tries += 1) {
-          const cx = roomRandf(minX, maxX);
-          const cy = roomRandf(minY, maxY);
-          if (Math.hypot(cx - g.px, cy - g.py) < 185) continue;
-          if (ctx.pointInPillar(targetRm, cx, cy, 42)) continue;
+          const cx = roomRandf(WALL_T + 150, ROOM_W - WALL_T - 150), cy = roomRandf(WALL_T + 170, ROOM_H - WALL_T - 130);
+          if (Math.hypot(cx - g.px, cy - g.py) < 185 || ctx.pointInPillar(targetRm, cx, cy, 42)) continue;
           if (targetRm.gaps && targetRm.gaps.some((gp) => cx > gp.x - 36 && cx < gp.x + gp.w + 36 && cy > gp.y - 36 && cy < gp.y + gp.h + 36)) continue;
-          if (doorSpots.some(([dx, dy]) => Math.hypot(cx - dx, cy - dy) < 175)) continue;
-          if (g.crates.some((oc) => Math.hypot(cx - oc.x, cy - oc.y) < 140)) continue;
+          if (doorSpots.some(([dx, dy]) => Math.hypot(cx - dx, cy - dy) < 175) || g.crates.some((oc) => Math.hypot(cx - oc.x, cy - oc.y) < 140)) continue;
           return [cx, cy];
         }
         return [fallbackX, fallbackY];
       };
-
       if (rm.isPrologue && typeof ctx.populatePrologueRoom === "function") {
         ctx.populatePrologueRoom(rm);
         if (typeof ctx.onRoomEnter === "function") ctx.onRoomEnter(rm, fromDir, prevRm);
         return;
       }
       if (rm.type === ROOM_COMBAT && !rm.cleared && !rm.spawned) {
-        rm.spawned = true;
-        ctx.drawRoomHand();
+        rm.spawned = true; ctx.drawRoomHand();
         if (g.heroIdx === 0 && ctx.hasHeroTrait()) { g.flowStacks = Math.max(g.flowStacks, 1); g.flowT = Math.max(g.flowT, 5.0); }
         const extra = (ctx.hasEnemyCard(4) ? 1 : 0) + (rm.zone || 0);
-        const [bx, by] = pickRandomCrateSpot(rm, ROOM_W * 0.5, ROOM_H * 0.5);
-        ctx.spawnCrate(bx, by, CRATE_TNT, false);
-        ctx.spawnCrate(ROOM_W * 0.25, ROOM_H * 0.72, CRATE_GOLD, false);
-        ctx.spawnCrate(ROOM_W * 0.75, ROOM_H * 0.28, CRATE_GOLD, false);
+        const WGPlan = ctx._worldGrammar || (typeof globalThis !== "undefined" && globalThis.B2eWorldGrammar);
+        const plannedCrates = (WGPlan && typeof WGPlan.planRoomCrates === "function") ? WGPlan.planRoomCrates(rm, g.px, g.py, roomSeed, { roomW: ROOM_W, roomH: ROOM_H, tntCount: 1, goldCount: 2 }) : null;
+        if (plannedCrates && plannedCrates.length > 0) {
+          plannedCrates.forEach((pc) => ctx.spawnCrate(pc.x, pc.y, pc.isTnt ? CRATE_TNT : CRATE_GOLD, false));
+        } else {
+          const [bx, by] = pickRandomCrateSpot(rm, ROOM_W * 0.5, ROOM_H * 0.5);
+          ctx.spawnCrate(bx, by, CRATE_TNT, false); ctx.spawnCrate(ROOM_W * 0.25, ROOM_H * 0.72, CRATE_GOLD, false); ctx.spawnCrate(ROOM_W * 0.75, ROOM_H * 0.28, CRATE_GOLD, false);
+        }
         if (rm.isEliteRoom) {
           const eg = spawnEnemy(1, ROOM_W * 0.5, ROOM_H * 0.34);
           if (eg) { eg.isElite = true; eg.maxHp *= 1.45; eg.hp = eg.maxHp; eg.gold = ctx.BAL.economy ? ctx.BAL.economy.enemyGold.elite : 5; }
@@ -599,15 +613,7 @@
         if (tn.spd) g.bonusSpd = (g.bonusSpd || 0) + tn.spd;
         if (tn.crit) g.bonusCrit = (g.bonusCrit || 0) + tn.crit;
         ctx.recomputeStats(Boolean(tn.hp));
-        ctx.pushRewardToast({
-          kind: "powerup",
-          title: tn.label.toUpperCase(),
-          subtitle: "MERCHANT TONIC",
-          stats: [tn.sub],
-          rarity: 2,
-          isUpgrade: true,
-          color: "#38bdf8",
-        });
+        ctx.pushRewardToast({ kind: "powerup", title: tn.label.toUpperCase(), subtitle: "MERCHANT TONIC", stats: [tn.sub], rarity: 2, isUpgrade: true, color: "#38bdf8" });
         ctx.setBanner(`APPLIED ${sl.label.toUpperCase()}!`, 2.0);
       } else {
         const it = sl.gear;

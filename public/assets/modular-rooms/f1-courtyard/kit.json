@@ -26,6 +26,9 @@
     "prop-archive-shelf": "prop-archive-shelf.png",
     "prop-pipe-manifold": "prop-pipe-manifold.png",
     "prop-transit-kiosk": "prop-transit-kiosk.png",
-    "decal-crack-rubble": "decal-crack-rubble.png"
+    "decal-crack-rubble": "decal-crack-rubble.png",
+    "prop-portal-pad": "prop-portal-pad.png",
+    "prop-steam-vent": "prop-steam-vent.png",
+    "prop-supply-locker": "prop-supply-locker.png"
   }
 }

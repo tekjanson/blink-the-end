@@ -62,6 +62,10 @@
       for (let ci = g.crates.length - 1; ci >= 0; ci -= 1) {
         const c = g.crates[ci];
         if (!c) continue;
+        if (rm && rm.isPrologue && c.crateId && ctx.isPrologueCrateOpened && ctx.isPrologueCrateOpened(rm, c.crateId)) {
+          g.crates.splice(ci, 1);
+          continue;
+        }
         c.hitFlash = Math.max(0, c.hitFlash - rawDt);
         if (c.armGraceT > 0) c.armGraceT = Math.max(0, c.armGraceT - rawDt);
         if (c.fuseT > 0) { c.fuseT -= dt; if (c.fuseT <= 0) { ctx.detonateTnt(c); continue; } }
@@ -128,8 +132,10 @@
           g.eprojs.splice(ei, 1);
           continue;
         }
-        if (Math.hypot(ep.x - g.px, ep.y - g.py) < 22 && g.pz < 36) {
+        const parryHitR = (ctx.isParryWindowActive && ctx.isParryWindowActive()) ? 38 : 22;
+        if (Math.hypot(ep.x - g.px, ep.y - g.py) < parryHitR && g.pz < 36) {
           g.eprojs.splice(ei, 1);
+          if (ctx.tryParry && ctx.tryParry(null, ep)) continue;
           ctx.hurtPlayer(ep.dmg);
           if (g.phase !== "playing") return;
         }
@@ -155,10 +161,19 @@
       }
 
       const PC = (ctx.BAL && ctx.BAL.pacing) || {};
+      const bossBanterBeat0 = Boolean(g.bossIntroPending || (g.bossBanter && g.bossBanter.idx === 0));
+      const anyBossUndamaged = bossBanterBeat0 && g.enemies.some((en) => en && en.hp > 0 && ctx.isBossKind(en.kind) && en.hp >= en.maxHp * 0.98);
+      if (anyBossUndamaged && g.eprojs.length > 0 && rm && rm.type === content.ROOM_BOSS) {
+        g.eprojs.length = 0;
+      }
+      const wbE = rm && rm.visionMap && rm.visionMap.walkBounds;
+      const safeMinYBase = wbE ? (wbE.minY + 28) : (WALL_T + 28);
+      const safeMaxYBase = wbE ? (wbE.maxY - 22) : (ROOM_H - WALL_T - 22);
       for (const e of g.enemies.slice()) {
         if (!e || e.hp <= 0) continue;
         if (e.spawnT > 0) { e.spawnT = Math.max(0, e.spawnT - dt); continue; }
         e.hitFlash = Math.max(0, e.hitFlash - rawDt);
+        e.telegraphT = Math.max(0, (e.telegraphT || 0) - dt);
         const prevStunT = e.stunT || 0;
         e.stunT = Math.max(0, prevStunT - dt);
         if (ctx.isBossKind(e.kind)) {
@@ -202,7 +217,14 @@
           e.facingAng += clamp(diff, -turn, turn);
         }
 
-        if (e.stunT > 0) { e.vx *= 0.85; e.vy *= 0.85; }
+        const holdThisBoss = Boolean(bossBanterBeat0 && ctx.isBossKind(e.kind) && e.hp >= e.maxHp * 0.98);
+        if (e.stunT > 0) { e.vx *= 0.85; e.vy *= 0.85; e.telegraphT = 0; }
+        else if (holdThisBoss) {
+          e.vx *= 0.8; e.vy *= 0.8;
+          e.attackT = Math.max(e.attackT || 0, 0.85);
+          e.shockT = Math.max(e.shockT || 0, 1.25);
+          e.windupT = 0; e.bossBlinkWindup = 0; e.telegraphT = 0;
+        }
         else if (ctx.stepVariantEnemy && ctx.stepVariantEnemy(e, dt, d, enx, eny)) { /* handled */ }
         else if (ctx.stepBossAi && ctx.stepBossAi(e, dt, d, enx, eny)) { /* handled */ }
         else if (e.kind === 1) {
@@ -280,8 +302,10 @@
             const tzDash = Math.max(24, e.diveTz || 60);
             e.z += (tzDash - (e.z || 0)) * Math.min(1, dt * 8.0);
             if (Math.hypot(e.x - g.px, e.y - g.py) < e.radius + 22 && Math.abs(g.pz - (e.z || 0)) < 58) {
-              ctx.hurtPlayer(e.dmg);
-              if (g.phase !== "playing") return;
+              if (!(ctx.tryParry && ctx.tryParry(e, null))) {
+                ctx.hurtPlayer(e.dmg);
+                if (g.phase !== "playing") return;
+              }
             }
             e.flyT -= dt;
             if (e.flyT <= 0) {
@@ -308,8 +332,10 @@
             else { e.vx = 0; e.vy = 0; }
             e.z = Math.max(0, (e.z || 0) - 520 * dt);
             if ((e.z || 0) < 46 && Math.hypot(e.x - g.px, e.y - g.py) < e.radius + 36 && g.pz < 42) {
-              ctx.hurtPlayer(Math.round(e.dmg * 1.15));
-              if (g.phase !== "playing") return;
+              if (!(ctx.tryParry && ctx.tryParry(e, null))) {
+                ctx.hurtPlayer(Math.round(e.dmg * 1.15));
+                if (g.phase !== "playing") return;
+              }
             }
             e.flyT -= dt;
             if ((e.z || 0) <= 4 || e.flyT <= 0) {
@@ -351,17 +377,52 @@
           }
         } else { e.vx = enx * e.speed; e.vy = eny * e.speed; }
 
+        if (e.stunT <= 0 && !holdThisBoss) {
+          if ((e.windupT || 0) > 0 || (e.bossBlinkWindup || 0) > 0 || e.flyState === "dash_windup" || e.flyState === "dive_windup") {
+            e.telegraphT = Math.max(e.telegraphT || 0, e.windupT || e.bossBlinkWindup || e.flyT || 0.28);
+          } else if (
+            (e.kind === 1 && e.shockT > 0 && e.shockT <= 0.42 && d < 370) ||
+            ((e.kind === 3 || e.kind === 11 || e.kind === 12) && e.attackT > 0 && e.attackT <= 0.34 && d < 620) ||
+            (ctx.isBossKind(e.kind) && ((e.attackT > 0 && e.attackT <= 0.36) || (e.shockT > 0 && e.shockT <= 0.40)))
+          ) {
+            e.telegraphT = Math.max(e.telegraphT || 0, 0.28);
+          }
+        }
         if (e.slowT > 0) { e.vx *= 0.6; e.vy *= 0.6; }
+        // Boid separation steering: prevent ground enemies from stacking or overlapping HP bars
+        if (!e.isFlying) {
+          let sepX = 0, sepY = 0;
+          for (let oi = 0; oi < g.enemies.length; oi += 1) {
+            const o = g.enemies[oi];
+            if (!o || o === e || o.hp <= 0 || o.spawnT > 0 || o.isFlying || o._sbPack) continue;
+            const minSep = (e.radius || 22) + (o.radius || 22) + 18;
+            let sdx = e.x - o.x, sdy = e.y - o.y;
+            let sd = Math.hypot(sdx, sdy);
+            if (sd < minSep) {
+              if (sd < 0.01) {
+                const fa = (((e.uid || 1) - (o.uid || 0)) * 2.39996);
+                sdx = Math.cos(fa); sdy = Math.sin(fa); sd = 1;
+              }
+              const w = (minSep - sd) / minSep;
+              sepX += (sdx / sd) * w * 240;
+              sepY += (sdy / sd) * w * 240;
+            }
+          }
+          e.vx += sepX;
+          e.vy += sepY;
+        }
         // Wall-unstick steering: ground foes blocked head-on by a platform wall sidestep around it instead of idling
         if (!e.isFlying && (e.unstickT || 0) > 0) { e.unstickT -= dt; const od = e.orbitDir || 1; const tvx = -e.vy * od, tvy = e.vx * od; e.vx = tvx; e.vy = tvy; }
         const kbs = Math.hypot(e.kbX, e.kbY);
         e.x += (e.vx + e.kbX) * dt; e.y += (e.vy + e.kbY) * dt;
         const dec = Math.pow(0.06, dt); e.kbX *= dec; e.kbY *= dec;
         let sl = false;
+        const eMinY = Math.max(WALL_T + e.radius, safeMinYBase + (wbE ? 0 : e.radius));
+        const eMaxY = Math.min(ROOM_H - WALL_T - e.radius, safeMaxYBase - (wbE ? 0 : e.radius));
         if (e.x < WALL_T + e.radius) { e.x = WALL_T + e.radius; if (kbs > 180) sl = true; e.kbX = Math.abs(e.kbX) * 0.2; }
         if (e.x > ROOM_W - WALL_T - e.radius) { e.x = ROOM_W - WALL_T - e.radius; if (kbs > 180) sl = true; e.kbX = -Math.abs(e.kbX) * 0.2; }
-        if (e.y < WALL_T + e.radius) { e.y = WALL_T + e.radius; if (kbs > 180) sl = true; e.kbY = Math.abs(e.kbY) * 0.2; }
-        if (e.y > ROOM_H - WALL_T - e.radius) { e.y = ROOM_H - WALL_T - e.radius; if (kbs > 180) sl = true; e.kbY = -Math.abs(e.kbY) * 0.2; }
+        if (e.y < eMinY) { e.y = eMinY; if (kbs > 180) sl = true; e.kbY = Math.abs(e.kbY) * 0.2; }
+        if (e.y > eMaxY) { e.y = eMaxY; if (kbs > 180) sl = true; e.kbY = -Math.abs(e.kbY) * 0.2; }
         const bpx = e.x, bpy = e.y;
         if (!e.isFlying) {
           ctx.resolvePillarPush(rm, e, e.radius);
@@ -403,6 +464,7 @@
         }
         if (e.hp > 0 && e.spawnT <= 0 && Math.hypot(e.x - g.px, e.y - g.py) < 140 && ctx.hasRoomCard(13)) ctx.triggerRoomTrap("near", e);
         if (!e.isFlying && e.hp > 0 && e.spawnT <= 0 && Math.hypot(e.x - g.px, e.y - g.py) < e.radius + 20 && g.pz < 30) {
+          if (ctx.tryParry && ctx.tryParry(e, null)) continue;
           ctx.hurtPlayer(e.dmg);
           if (g.phase !== "playing") return;
         }
@@ -448,7 +510,9 @@
           en.y = ROOM_H * 0.5;
         }
         en.x = clamp(en.x, WALL_T + r, ROOM_W - WALL_T - r);
-        en.y = clamp(en.y, WALL_T + r, ROOM_H - WALL_T - r);
+        const sweepMinY = Math.max(WALL_T + r, safeMinYBase + (wbE ? 0 : r));
+        const sweepMaxY = Math.min(ROOM_H - WALL_T - r, safeMaxYBase - (wbE ? 0 : r));
+        en.y = clamp(en.y, sweepMinY, sweepMaxY);
         if (en.dashOnly && !ctx.hasMechanic("blink")) en.dashOnly = false;
         if (!Number.isFinite(en.hp) || en.hp <= 0) en.hp = 0;
       }

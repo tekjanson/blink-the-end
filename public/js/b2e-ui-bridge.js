@@ -54,6 +54,28 @@
     var suppressAutoResume = false;
     var lastSnapshotNote = "Local cold-storage ready";
     var lastAutoSaveMs = 0;
+    var menuNoticeTimer = null;
+
+    function showMenuBanner(msg, durMs) {
+      var text = String(msg || "").trim();
+      if (!text || !root.document || !root.document.body) return;
+      var el = root.document.getElementById("bbMenuNotice");
+      if (!el) {
+        el = root.document.createElement("div");
+        el.id = "bbMenuNotice";
+        el.className = "bb-menu-notice";
+        el.setAttribute("role", "status");
+        el.setAttribute("aria-live", "polite");
+        root.document.body.appendChild(el);
+      }
+      el.textContent = text;
+      el.classList.remove("hidden");
+      if (menuNoticeTimer) clearTimeout(menuNoticeTimer);
+      menuNoticeTimer = setTimeout(function () {
+        if (el) el.classList.add("hidden");
+      }, Math.max(900, Number(durMs) || 2400));
+    }
+    A.showMenuBanner = showMenuBanner;
 
     function isCoopHost() {
       var st = (A.abP2pCoop && A.abP2pCoop.getStatus) ? A.abP2pCoop.getStatus() : null;
@@ -411,6 +433,7 @@
           if (val === "off" && !hasExt) {
             nextTouch = "auto";
             if (A.engine && A.engine.setBanner) A.engine.setBanner("CONNECT CONTROLLER TO TURN TOUCH OFF", 2.4);
+            showMenuBanner("CONNECT CONTROLLER TO TURN TOUCH OFF", 2400);
           }
           A.touchModePref = nextTouch;
           try { if (storage) storage.setItem("bb.touchPref.v1", nextTouch); } catch (e) {}
@@ -476,8 +499,26 @@
             if (A.syncPhaseOverlays) A.syncPhaseOverlays();
           },
           onReplayTutorial: function () { startInteractiveTutorial(); },
-          onOpenDeck: function () { closeMenuForAction(); if (A.tryOpenDeck) A.tryOpenDeck(); },
-          onOpenTech: function () { closeMenuForAction(); if (A.tryOpenTech) A.tryOpenTech(); },
+          onOpenDeck: function () {
+            if (A.engine && A.engine.state && A.engine.state.phase !== "title" && A.engine.hasMechanic && !A.engine.hasMechanic("deck")) {
+              if (A.engine.setBanner) A.engine.setBanner("LOCKED — BEAT FLOOR 4 BOSS TO UNLOCK YOUR DECK!", 2.4);
+              if (A.audio && A.audio.play) A.audio.play("hurt");
+              showMenuBanner("LOCKED — BEAT FLOOR 4 BOSS TO UNLOCK YOUR DECK!", 2500);
+              return;
+            }
+            closeMenuForAction();
+            if (A.tryOpenDeck) A.tryOpenDeck();
+          },
+          onOpenTech: function () {
+            if (A.engine && A.engine.hasMechanic && !A.engine.hasMechanic("techForge")) {
+              if (A.engine.setBanner) A.engine.setBanner("LOCKED — BEAT FLOOR 5 BOSS TO UNLOCK TECH TREE!", 2.4);
+              if (A.audio && A.audio.play) A.audio.play("hurt");
+              showMenuBanner("LOCKED — BEAT FLOOR 5 BOSS TO UNLOCK TECH TREE!", 2500);
+              return;
+            }
+            closeMenuForAction();
+            if (A.tryOpenTech) A.tryOpenTech();
+          },
           onOpenInv: function () { closeMenuForAction(); if (A.engine) { A.engine.state.invSel = 0; A.engine.setPhase("inventory"); } if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
           onOpenCodex: function () { closeMenuForAction(); if (A.engine) A.engine.setPhase("codex"); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
           onOpenLore: function () { closeMenuForAction(); if (A.engine) A.engine.setPhase("lore"); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
@@ -486,6 +527,7 @@
           onOpenControls: function () { closeMenuForAction(); if (A.engine) A.engine.setPhase("controls"); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
           onBossDuel: function () { closeMenuForAction(); if (A.engine && A.engine.startRun) A.engine.startRun({ instantBoss: true }); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
           onStartDemo: function () { closeMenuForAction(); if (A.engine && A.engine.startDemo) A.engine.startDemo(A.engine.state.demoRunIdx); if (A.syncPhaseOverlays) A.syncPhaseOverlays(); },
+          onOpenProfiler: function () { closeMenuForAction(); if (A.openProfilerModal) A.openProfilerModal(); },
           onOpenCredits: function () {
             closeMenuForAction();
             var cr = root.document && root.document.getElementById ? root.document.getElementById("btnOpenCredits") : null;

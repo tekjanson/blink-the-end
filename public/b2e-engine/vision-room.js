@@ -400,6 +400,18 @@
         patch(8, 0, 355, 109, 340, 0, 205, 109, 140);
         patch(2, 1811, 355, 109, 340, 1811, 205, 109, 140);
       }
+      if (m && m.walkBounds) {
+        var wb = m.walkBounds, dm = (room && typeof room.doors === "number") ? room.doors : 15;
+        var ny = rc.WY(wb.minY), nShH = 18 * rc.syScale, drawNS = function (x0, x1) {
+          if (x1 <= x0) return;
+          var sx0 = rc.WX(x0), sw0 = (x1 - x0) * rc.sxScale;
+          var ng = A.ctx.createLinearGradient(0, ny, 0, ny + nShH);
+          ng.addColorStop(0, "rgba(6,8,14,0.34)"); ng.addColorStop(1, "rgba(6,8,14,0)");
+          A.ctx.fillStyle = ng; A.ctx.fillRect(sx0, ny, sw0, nShH);
+          A.ctx.fillStyle = "rgba(12,10,14,0.44)"; A.ctx.fillRect(sx0, ny - 1, sw0, Math.max(1.5, 2 * rc.syScale));
+        };
+        if (dm & 1) { drawNS(wb.minX, 840); drawNS(1080, wb.maxX); } else drawNS(wb.minX, wb.maxX);
+      }
       if (A.abHd2dLighting && A.abHd2dLighting.isEnabled()) {
         A.abHd2dLighting.drawAtmosphericLightBlooms(A.ctx, m, rc.WX, rc.WY, rc.sc, (rc.g && rc.g.time) || 0);
       }

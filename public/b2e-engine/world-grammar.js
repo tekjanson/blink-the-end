@@ -62,9 +62,66 @@
     return n;
   }
 
+  var BIOME_FAMILIES = [
+    { id: "sunken_atrium", name: "Sunken Atrium", district: "civic", archetype: "transit_plaza", grammar: "colonnade_nave", landmark: "atrium_fountain", palette: { floorTint: "#5b4134", wallTint: "#3f2e28", accent: "#f59e0b", light: "#fbbf24", asphaltBias: 0.60 } },
+    { id: "brick_arcade", name: "Brick Arcade", district: "civic", archetype: "archive_study", grammar: "arched_gallery", landmark: "arcade_kiosk", palette: { floorTint: "#6c3d30", wallTint: "#4a271f", accent: "#ea580c", light: "#fdba74", asphaltBias: 0.64 } },
+    { id: "transit_vault", name: "Transit Vault", district: "transit", archetype: "transit_plaza", grammar: "platform_concourse", landmark: "ticket_spine", palette: { floorTint: "#364152", wallTint: "#1e293b", accent: "#0284c7", light: "#38bdf8", asphaltBias: 0.44 } },
+    { id: "flooded_boiler", name: "Flooded Boiler", district: "industrial", archetype: "fuel_depot", grammar: "boiler_lanes", landmark: "steam_manifold", palette: { floorTint: "#3c332d", wallTint: "#27211d", accent: "#ea580c", light: "#fb923c", asphaltBias: 0.40 } },
+    { id: "overgrown_courtyard", name: "Overgrown Courtyard", district: "shelter", archetype: "archive_study", grammar: "garden_cloister", landmark: "ivy_planter_ring", palette: { floorTint: "#344638", wallTint: "#223127", accent: "#16a34a", light: "#4ade80", asphaltBias: 0.68 } },
+    { id: "security_concourse", name: "Security Concourse", district: "security", archetype: "security_checkpoint", grammar: "checkpoint_bastion", landmark: "turnstile_bunker", palette: { floorTint: "#2f3644", wallTint: "#1b202b", accent: "#dc2626", light: "#f87171", asphaltBias: 0.46 } },
+  ];
+
+  function getBiomeDef(id) {
+    for (var i = 0; i < BIOME_FAMILIES.length; i += 1) {
+      if (BIOME_FAMILIES[i].id === id) return BIOME_FAMILIES[i];
+    }
+    return BIOME_FAMILIES[0];
+  }
+
+  function assignBiomeRegions(rooms3d, cells, seed, floorNum) {
+    if (!cells || !cells.length) return 0;
+    var base = ((seed | 0) ^ Math.imul((floorNum | 0) + 1, 7919)) | 0;
+    var kCount = Math.min(cells.length, Math.min(BIOME_FAMILIES.length, Math.max(3, Math.round(cells.length / 4.2))));
+    var anchors = [cells[Math.abs(base) % cells.length]];
+    var i, j, c, a, d;
+    while (anchors.length < kCount) {
+      var bestCell = null, bestMinD = -1;
+      for (i = 0; i < cells.length; i += 1) {
+        c = cells[i];
+        var minD = 1e9;
+        for (j = 0; j < anchors.length; j += 1) {
+          a = anchors[j];
+          d = Math.hypot(c.x - a.x, c.y - a.y) + Math.abs((c.z || 0) - (a.z || 0)) * 2.2;
+          if (d < minD) minD = d;
+        }
+        var sc = minD + hash2i(base + 31, c.x * 5 + anchors.length, c.y * 7) * 0.12;
+        if (sc > bestMinD) { bestMinD = sc; bestCell = c; }
+      }
+      if (!bestCell) break;
+      anchors.push(bestCell);
+    }
+    var rot = Math.abs((seed | 0) + (floorNum | 0) * 3) % BIOME_FAMILIES.length;
+    var usedBiomes = {};
+    for (i = 0; i < cells.length; i += 1) {
+      var cl = cells[i], rm = rooms3d[cl.z][cl.y][cl.x], bestIdx = 0, bestDist = 1e9;
+      var warp = (sampleNoise2d(base + 431, cl.x, cl.y, 2.4) - 0.5) * 0.65;
+      for (j = 0; j < anchors.length; j += 1) {
+        var an = anchors[j];
+        var score = Math.hypot(cl.x - an.x, cl.y - an.y) + Math.abs((cl.z || 0) - (an.z || 0)) * 2.4 + warp * (j % 2 === 0 ? 1 : -1);
+        if (score < bestDist) { bestDist = score; bestIdx = j; }
+      }
+      var bDef = BIOME_FAMILIES[(rot + bestIdx) % BIOME_FAMILIES.length], pal = bDef.palette;
+      rm.biome = bDef.id; rm.biomeName = bDef.name; rm.biomeGrammar = bDef.grammar; rm.biomeLandmark = bDef.landmark;
+      rm.biomePalette = { floorTint: pal.floorTint, wallTint: pal.wallTint, accent: pal.accent, light: pal.light, asphaltBias: pal.asphaltBias };
+      usedBiomes[bDef.id] = true;
+    }
+    return Object.keys(usedBiomes).length;
+  }
+
   function assignArchetype(rm, T) {
     var n = rm.noise || { security: 0.5, industrial: 0.5, shelter: 0.5 };
-    if (rm.type === T.START) { rm.archetype = "transit_plaza"; rm.district = "civic"; return; }
+    var bDef = rm.biome ? getBiomeDef(rm.biome) : null;
+    if (rm.type === T.START) { rm.archetype = "transit_plaza"; rm.district = bDef ? bDef.district : "civic"; return; }
     if (rm.type === T.BOSS) { rm.archetype = "quarantine_boss"; rm.district = "security"; return; }
     if (rm.type === T.SHOP) { rm.archetype = "salvage_market"; rm.district = "civic"; return; }
     if (rm.type === T.HEAL) { rm.archetype = "triage_bay"; rm.district = "shelter"; return; }
@@ -73,6 +130,7 @@
     if (rm.type === T.SHRINE) { rm.archetype = "shrine_sanctum"; rm.district = "security"; return; }
     if (rm.hasSeal) { rm.archetype = "relay_substation"; rm.district = "security"; return; }
     if (rm.layer >= 1) { rm.archetype = "sniper_overpass"; rm.district = "transit"; return; }
+    if (bDef) { rm.archetype = bDef.archetype; rm.district = bDef.district; return; }
     if (n.industrial >= 0.58) { rm.archetype = "fuel_depot"; rm.district = "industrial"; return; }
     if (n.security >= 0.60 || rm.isEliteRoom) { rm.archetype = "security_checkpoint"; rm.district = "security"; return; }
     if (n.shelter >= 0.62) { rm.archetype = "archive_study"; rm.district = "civic"; return; }
@@ -277,7 +335,8 @@
       }
     }
 
-    // E. Assign semantic archetype & district to every cell
+    // E. Sculpt Voronoi + noise Minecraft-style biome regions, then assign semantic archetype & district
+    var biomeCount = assignBiomeRegions(rooms3d, cells, seed, floorNum);
     for (i = 0; i < cells.length; i += 1) {
       c = cells[i];
       assignArchetype(rooms3d[c.z][c.y][c.x], T);
@@ -287,6 +346,7 @@
       maxFloorDepth: maxFloorDepth,
       loopsAdded: loopsAdded,
       sealsRequired: sealPicked.length,
+      biomeCount: biomeCount,
     };
   }
 
@@ -320,6 +380,73 @@
     var gx = Math.max(0, Math.min(grid.width - 1, Math.floor(x / grid.cellSize)));
     var gy = Math.max(0, Math.min(grid.height - 1, Math.floor(y / grid.cellSize)));
     return field.walkDist[gy * grid.width + gx];
+  }
+
+  function isInDoorSightline(rm, x, y, pad) {
+    var d = (rm && typeof rm.doors === "number") ? rm.doors : 15;
+    var p = pad || 115;
+    if ((d & 1) && Math.abs(x - 960) < p && y < 480) return true;
+    if ((d & 4) && Math.abs(x - 960) < p && y > 600) return true;
+    if ((d & 8) && Math.abs(y - 540) < p && x < 760) return true;
+    if ((d & 2) && Math.abs(y - 540) < p && x > 1160) return true;
+    return false;
+  }
+
+  var GRAMMAR_PILLARS = {
+    colonnade_nave: [[520, 340, 76, 76], [1324, 340, 76, 76], [520, 664, 76, 76], [1324, 664, 76, 76]],
+    arched_gallery: [[420, 265, 86, 68], [1414, 265, 86, 68], [420, 748, 86, 68], [1414, 748, 86, 68]],
+    platform_concourse: [[560, 335, 118, 60], [1242, 335, 118, 60], [560, 685, 118, 60], [1242, 685, 118, 60]],
+    boiler_lanes: [[490, 355, 92, 82], [1338, 643, 92, 82], [650, 675, 86, 72], [1184, 333, 86, 72]],
+    garden_cloister: [[545, 345, 92, 74], [1283, 345, 92, 74], [545, 661, 92, 74], [1283, 661, 92, 74]],
+    checkpoint_bastion: [[555, 360, 112, 64], [1253, 360, 112, 64], [555, 656, 112, 64], [1253, 656, 112, 64]],
+  };
+
+  function applyBiomeArchitecture(rm, opts) {
+    if (!rm || rm.isPrologue) return null;
+    var o = opts || {}, rw = o.roomW || 1920, rh = o.roomH || 1080;
+    var grammar = rm.biomeGrammar || (rm.biome ? getBiomeDef(rm.biome).grammar : "colonnade_nave");
+    var plats = Array.isArray(rm.plats) ? rm.plats : [];
+    var specs = GRAMMAR_PILLARS[grammar] || GRAMMAR_PILLARS.colonnade_nave;
+    var colH = (o.isOutdoor || grammar === "garden_cloister" || grammar === "checkpoint_bastion") ? 66 : 118;
+    var kept = [];
+    for (var i = 0; i < specs.length; i += 1) {
+      var s = specs[i], clash = isInDoorSightline(rm, s[0] + s[2] * 0.5, s[1] + s[3] * 0.5, 125);
+      for (var pi = 0; !clash && pi < plats.length; pi += 1) {
+        var pl = plats[pi];
+        if (pl && !pl.floating && s[0] - 54 < pl.x + pl.w && s[0] + s[2] + 54 > pl.x && s[1] - 54 < pl.y + pl.h && s[1] + s[3] + 54 > pl.y) clash = true;
+      }
+      if (!clash) kept.push({ x: s[0], y: s[1], w: s[2], h: s[3], height: colH, style: o.obstacleStyle || grammar, grammar: grammar, biome: rm.biome || "sunken_atrium" });
+    }
+    if (kept.length >= 2) rm.pillars = kept;
+    rm.biomeLandmarkPos = { x: rw * 0.5, y: rh * 0.5, id: rm.biomeLandmark || "atrium_fountain" };
+    return { grammar: grammar, pillars: rm.pillars.length, landmark: rm.biomeLandmarkPos };
+  }
+
+  function planRoomCrates(rm, px, py, seed, opts) {
+    var o = opts || {}, rw = o.roomW || 1920, rh = o.roomH || 1080;
+    var pillars = (rm && Array.isArray(rm.pillars)) ? rm.pillars : [];
+    var gaps = (rm && Array.isArray(rm.gaps)) ? rm.gaps : [];
+    var alcoves = [[280, 270], [rw - 280, 270], [280, rh - 270], [rw - 280, rh - 270], [350, 240], [rw - 350, 240], [350, rh - 240], [rw - 350, rh - 240]];
+    var flanks = [[660, 420], [rw - 660, 420], [660, rh - 420], [rw - 660, rh - 420], [520, 495], [rw - 520, 495], [760, 320], [rw - 760, rh - 320]];
+    function spotOk(x, y, used) {
+      if (Math.hypot(x - px, y - py) < 180 || isInDoorSightline(rm, x, y, 165)) return false;
+      var k;
+      for (k = 0; k < pillars.length; k += 1) if (x > pillars[k].x - 42 && x < pillars[k].x + pillars[k].w + 42 && y > pillars[k].y - 42 && y < pillars[k].y + pillars[k].h + 42) return false;
+      for (k = 0; k < gaps.length; k += 1) if (x > gaps[k].x - 40 && x < gaps[k].x + gaps[k].w + 40 && y > gaps[k].y - 40 && y < gaps[k].y + gaps[k].h + 40) return false;
+      for (k = 0; k < used.length; k += 1) if (Math.hypot(x - used[k].x, y - used[k].y) < 130) return false;
+      return true;
+    }
+    var used = [], out = [], rot = Math.abs(seed | 0);
+    var tntCount = o.tntCount != null ? o.tntCount : 1, goldCount = o.goldCount != null ? o.goldCount : 2, i, pt;
+    for (i = 0; i < flanks.length && out.length < tntCount; i += 1) {
+      pt = flanks[(rot + i) % flanks.length];
+      if (spotOk(pt[0], pt[1], used)) { used.push({ x: pt[0], y: pt[1] }); out.push({ x: pt[0], y: pt[1], isTnt: true, role: "tactical_flank" }); }
+    }
+    for (i = 0; i < alcoves.length && (out.length - tntCount) < goldCount; i += 1) {
+      pt = alcoves[(rot + i) % alcoves.length];
+      if (spotOk(pt[0], pt[1], used)) { used.push({ x: pt[0], y: pt[1] }); out.push({ x: pt[0], y: pt[1], isTnt: false, role: "alcove_depot" }); }
+    }
+    return out;
   }
 
   function dressRoomWithOntology(rm, grid, wb, payload, opts) {
@@ -381,13 +508,17 @@
       var cres = pickCandidate(groundCands, crR, 16, true, true, 22, function (pt) {
         var sd = nearestSolidDist(field, pt.x, pt.y, grid);
         var sc = 0;
-        // Prefer alcoves near pillars/walls rather than dead center
-        if (sd >= 48 && sd <= 145) sc += 32;
-        else if (sd > 145) sc -= (sd - 145) * 0.12;
-        // TNT prefers chokepoints near center/objective anchors; Gold prefers quiet pillar alcoves
+        // Prefer corner alcoves & wall flanks; penalize blocking door sightlines
+        if (isInDoorSightline(rm, pt.x, pt.y, 145)) sc -= 65;
+        if (sd >= 44 && sd <= 145) sc += 36;
+        else if (sd > 145) sc -= (sd - 145) * 0.14;
+        // TNT prefers chokepoint flanks near cover; Gold prefers quiet corner/wall supply depots
         if (isTnt && anchors.length > 0) {
           var ad = Math.hypot(pt.x - anchors[0].x, pt.y - anchors[0].y);
           sc += ad >= 70 && ad <= 260 ? 22 : 0;
+        } else if (!isTnt) {
+          var edgeDist = Math.min(pt.x - wb.minX, wb.maxX - pt.x, pt.y - wb.minY, wb.maxY - pt.y);
+          if (edgeDist <= 220) sc += 24;
         }
         return sc;
       }, cr.x, cr.y);
@@ -465,6 +596,9 @@
     var edgeSum = 0;
     var missingArch = 0;
     var badNoise = 0;
+    var biomes = {};
+    var adjPairs = 0;
+    var sameBiomePairs = 0;
     for (var z = 0; z < (activeLayers || 1); z += 1) {
       for (var y = 0; y < gridSz; y += 1) {
         for (var x = 0; x < gridSz; x += 1) {
@@ -472,23 +606,40 @@
           if (!rm || !rm.exists) continue;
           roomCount += 1;
           if (!rm.archetype) missingArch += 1;
+          if (rm.biome) biomes[rm.biome] = true;
           if (!rm.noise || !isFinite(rm.noise.security) || !isFinite(rm.noise.industrial) || !isFinite(rm.noise.shelter)) badNoise += 1;
           edgeSum += countDoors(rm.doors);
+          if ((rm.doors & 2) && x + 1 < gridSz && rooms3d[z][y][x + 1] && rooms3d[z][y][x + 1].exists) {
+            adjPairs += 1;
+            if (rm.biome && rm.biome === rooms3d[z][y][x + 1].biome) sameBiomePairs += 1;
+          }
+          if ((rm.doors & 4) && y + 1 < gridSz && rooms3d[z][y + 1][x] && rooms3d[z][y + 1][x].exists) {
+            adjPairs += 1;
+            if (rm.biome && rm.biome === rooms3d[z][y + 1][x].biome) sameBiomePairs += 1;
+          }
         }
       }
     }
     var loops = Math.floor(edgeSum / 2) - (roomCount - 1);
+    var biomeCount = Object.keys(biomes).length;
+    var biomeCoherence = adjPairs > 0 ? Number((sameBiomePairs / adjPairs).toFixed(3)) : 1;
     if (missingArch > 0) issues.push("missing_archetype:" + missingArch);
     if (badNoise > 0) issues.push("invalid_noise_fields:" + badNoise);
     if (opts && opts.requireLoops && roomCount >= 8 && loops < 1) issues.push("no_natural_loops:edges=" + (edgeSum / 2) + ",rooms=" + roomCount);
-    return { ok: issues.length === 0, roomCount: roomCount, loops: loops, issues: issues };
+    return { ok: issues.length === 0, roomCount: roomCount, loops: loops, biomeCount: biomeCount, biomeCoherence: biomeCoherence, issues: issues };
   }
 
   return {
+    BIOME_FAMILIES: BIOME_FAMILIES,
     OBJECT_ONTOLOGY: OBJECT_ONTOLOGY,
+    getBiomeDef: getBiomeDef,
     sampleNoise2d: sampleNoise2d,
     sampleFloorFields: sampleFloorFields,
+    assignBiomeRegions: assignBiomeRegions,
     refineFloorTopology: refineFloorTopology,
+    isInDoorSightline: isInDoorSightline,
+    applyBiomeArchitecture: applyBiomeArchitecture,
+    planRoomCrates: planRoomCrates,
     dressRoomWithOntology: dressRoomWithOntology,
     computeFogOfWar: computeFogOfWar,
     auditFloorAndRoomOntology: auditFloorAndRoomOntology,

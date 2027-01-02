@@ -51,48 +51,49 @@
       const towerPanelW = isExpanded && rectW >= 360 ? 112 : 0;
       const gridRectW = rectW - towerPanelW;
       c.save();
-      drawRoundTile(c, rectX, rectY, rectW, rectH, isExpanded ? 10 : 7);
-      c.fillStyle = isExpanded ? "rgba(8,12,22,0.94)" : "rgba(8,12,22,0.70)";
+      if (!isExpanded) c.globalAlpha = 0.84;
+      drawRoundTile(c, rectX, rectY, rectW, rectH, isExpanded ? 10 : 6);
+      c.fillStyle = isExpanded ? "rgba(8,12,22,0.94)" : "rgba(8,12,22,0.50)";
       c.fill();
-      c.strokeStyle = isExpanded ? "rgba(212,175,115,0.90)" : "rgba(125,211,252,0.85)";
-      c.lineWidth = isExpanded ? 2.5 : 2;
+      c.strokeStyle = isExpanded ? "rgba(212,175,115,0.90)" : "rgba(125,211,252,0.62)";
+      c.lineWidth = isExpanded ? 2.5 : 1.0;
       c.stroke();
       // Hard clip inside rounded frame so local minimap cells can NEVER overrun borders
-      drawRoundTile(c, rectX + 1, rectY + 1, rectW - 2, rectH - 2, isExpanded ? 9 : 6);
+      drawRoundTile(c, rectX + 1, rectY + 1, rectW - 2, rectH - 2, isExpanded ? 9 : 5);
       c.clip();
       // Header bar
       const activeL = st.floorActiveLayers || 1;
-      c.fillStyle = "rgba(15,23,42,0.94)";
-      c.fillRect(rectX + 2, rectY + 2, rectW - 4, hdrH - 2);
+      c.fillStyle = isExpanded ? "rgba(15,23,42,0.94)" : "rgba(15,23,42,0.66)";
+      c.fillRect(rectX + 1, rectY + 1, rectW - 2, hdrH - 1);
       c.textAlign = "left";
-      c.font = `800 ${Math.max(isExpanded ? 12 : 9, Math.round(hdrH * 0.54))}px ui-sans-serif, system-ui, sans-serif`;
+      c.font = `800 ${Math.max(isExpanded ? 12 : 8, Math.round(hdrH * (isExpanded ? 0.54 : 0.62)))}px ui-sans-serif, system-ui, sans-serif`;
       c.fillStyle = st.roomZ >= 2 ? "#fde047" : (st.roomZ === 1 ? "#67e8f9" : "#a7f3d0");
       const hdrLabel = isExpanded
         ? (`FLOOR ${st.floorNum}  •  ${activeL > 1 ? (LAYER_NAMES[st.roomZ] || ("L" + (st.roomZ + 1))) : ((fog ? fog.visitedCount + "/" + fog.totalCount : st.roomCount) + " EXPLORED")}`)
-        : (`F${st.floorNum} · ${fog ? fog.visitedCount + "/" + fog.totalCount + "R" : (activeL > 1 ? ("L" + (st.roomZ + 1)) : (st.roomCount + "R"))}`);
-      c.fillText(hdrLabel, rectX + (isExpanded ? 12 : 7), rectY + hdrH * 0.58);
+        : (rectW < 96 ? (`F${st.floorNum}`) : (`F${st.floorNum} · ${fog ? fog.visitedCount + "/" + fog.totalCount : (st.roomCount + "R")}`));
+      c.fillText(hdrLabel, rectX + (isExpanded ? 12 : 5), rectY + hdrH * 0.56);
       c.textAlign = "right";
-      c.font = `800 ${Math.max(9, Math.round(hdrH * 0.48))}px ui-sans-serif, system-ui, sans-serif`;
+      c.font = `800 ${Math.max(isExpanded ? 9 : 8, Math.round(hdrH * 0.56))}px ui-sans-serif, system-ui, sans-serif`;
       c.fillStyle = isExpanded ? "#fca5a5" : "#bae6fd";
-      c.fillText(isExpanded ? "[×] TAP TO CLOSE" : "[+]", rectX + rectW - (isExpanded ? 12 : 7), rectY + hdrH * 0.58);
+      c.fillText(isExpanded ? "[×] TAP TO CLOSE" : "[+]", rectX + rectW - (isExpanded ? 12 : 5), rectY + hdrH * 0.56);
       if (activeL > 1) {
-        const dotBaseX = rectX + gridRectW - (isExpanded ? 92 : 28);
+        const dotBaseX = rectX + gridRectW - (isExpanded ? 92 : 24);
         for (let lz = 0; lz < activeL; lz += 1) {
-          const dotX = dotBaseX - (activeL - 1 - lz) * (isExpanded ? 12 : 9);
+          const dotX = dotBaseX - (activeL - 1 - lz) * (isExpanded ? 12 : 7);
           const dotY = rectY + hdrH * 0.52;
           c.fillStyle = lz === st.roomZ ? "#facc15" : "#475569";
-          c.beginPath(); c.arc(dotX, dotY, lz === st.roomZ ? (isExpanded ? 4 : 3.2) : (isExpanded ? 2.5 : 2), 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(dotX, dotY, lz === st.roomZ ? (isExpanded ? 4 : 2.6) : (isExpanded ? 2.5 : 1.7), 0, Math.PI * 2); c.fill();
         }
       }
 
-      const pad = isExpanded ? 14 : 8;
-      const gap = isExpanded ? 7 : 6;
+      const pad = isExpanded ? 14 : (rectW < 96 ? 4 : 6);
+      const gap = isExpanded ? 7 : (rectW < 96 ? 3 : 4);
       const availW = Math.max(24, gridRectW - pad * 2);
       const availH = Math.max(24, rectH - hdrH - legendH - pad * 2);
       const cell = Math.max(
-        isExpanded ? 20 : 18,
+        isExpanded ? 20 : 12,
         Math.min(
-          isExpanded ? 48 : 36,
+          isExpanded ? 48 : 26,
           Math.floor(Math.min((availW - gap * (spanX - 1)) / spanX, (availH - gap * (spanY - 1)) / spanY))
         )
       );
@@ -335,48 +336,35 @@
     }
 
     if (g.phase === "playing") {
+      if (A.ctx && A.ctx.setTransform) A.ctx.setTransform(A.dpr || 1, 0, 0, A.dpr || 1, (A._abViewportOffsetX || 0) * (A.dpr || 1), 0);
       const touchActive = A.isTouchUiActive && A.isTouchUiActive() && !g.demoMode;
-      const portraitNarrow = W <= 440 && H > W;
-      const mmMaxW = portraitNarrow ? Math.min(118, Math.round(W * 0.31)) : Math.min(162 * sc, W * 0.145, vh * 0.28);
-      const mmW = Math.round(Math.max(102, mmMaxW));
-      const mmHdr = Math.max(16, Math.round(20 * sc));
-      let mmH = Math.round(Math.max(92, Math.min(vh * 0.29, mmW * 0.84 + mmHdr)));
-      let mmX = W - padR - mmW;
-      const mmY = py + L.hudH + 6;
+      const portraitNarrow = W <= 440 && H > W, shortLandscape = H <= 460 || (W <= 920 && W > H);
+      const mmW = portraitNarrow ? Math.round(Math.max(76, Math.min(86, W * 0.22))) : (shortLandscape ? Math.round(Math.max(76, Math.min(88, W * 0.11))) : Math.round(Math.max(102, Math.min(114, W * 0.090))));
+      const mmHdr = shortLandscape || portraitNarrow ? 13 : 15;
+      let mmH = Math.round(Math.max(64, Math.min(shortLandscape ? 70 : (portraitNarrow ? 70 : 88), mmW * 0.70 + mmHdr)));
+      let mmX = W - Math.max(6, padR) - mmW;
+      const mmY = Math.max(6, py);
       // Row 119: Live Blink button & touch pad collision avoidance at every viewport size
       if (touchActive && typeof document !== "undefined") {
         const cvRect = (A.canvas && A.canvas.getBoundingClientRect) ? A.canvas.getBoundingClientRect() : { left: 0, top: 0 };
-        const padEl = document.getElementById("mobileTouchPad");
-        const blinkEl = document.getElementById("btnTouchBlink");
-        const padVis = Boolean(padEl && !padEl.classList.contains("hidden"));
-        const blinkVis = Boolean(blinkEl && !blinkEl.classList.contains("hidden") && padVis);
+        const padEl = document.getElementById("mobileTouchPad"), blinkEl = document.getElementById("btnTouchBlink");
+        const padVis = Boolean(padEl && !padEl.classList.contains("hidden")), blinkVis = Boolean(blinkEl && !blinkEl.classList.contains("hidden") && padVis);
         let padTopEdge = Infinity, padLeftEdge = Infinity;
-        if (padVis) {
-          const pr = padEl.getBoundingClientRect();
-          if (pr.width > 0 && pr.height > 0) {
-            padTopEdge = Math.min(padTopEdge, pr.top - cvRect.top);
-            padLeftEdge = Math.min(padLeftEdge, pr.left - cvRect.left);
-          }
-        }
+        if (padVis) { const pr = padEl.getBoundingClientRect(); if (pr.width > 0 && pr.height > 0) { padTopEdge = Math.min(padTopEdge, pr.top - cvRect.top); padLeftEdge = Math.min(padLeftEdge, pr.left - cvRect.left); } }
         if (blinkVis) {
           const br = blinkEl.getBoundingClientRect();
           if (br.width > 0 && br.height > 0) {
             const bx = br.left - cvRect.left, by = br.top - cvRect.top;
-            padTopEdge = Math.min(padTopEdge, by);
-            padLeftEdge = Math.min(padLeftEdge, bx);
+            padTopEdge = Math.min(padTopEdge, by); padLeftEdge = Math.min(padLeftEdge, bx);
             if (A.recordHudRect) A.recordHudRect("touchBlink", bx, by, br.width, br.height);
           }
         }
         if (Number.isFinite(padTopEdge)) {
-          const availH = Math.floor(padTopEdge - 12 - mmY);
-          const overlapsX = mmX < padLeftEdge + 12 ? (mmX + mmW > padLeftEdge - 12) : true;
-          if (overlapsX && mmY + mmH > padTopEdge - 12) {
-            if (availH >= 80) {
-              mmH = Math.min(mmH, availH);
-            } else if (Number.isFinite(padLeftEdge)) {
-              mmH = Math.min(mmH, 108);
-              mmX = Math.max(padL, Math.floor(padLeftEdge - mmW - 12));
-            }
+          const availH = Math.floor(padTopEdge - 10 - mmY);
+          const overlapsX = mmX < padLeftEdge + 10 ? (mmX + mmW > padLeftEdge - 10) : true;
+          if (overlapsX && mmY + mmH > padTopEdge - 10) {
+            if (availH >= 58) mmH = Math.min(mmH, availH);
+            else if (Number.isFinite(padLeftEdge)) { mmH = Math.min(mmH, 74); mmX = Math.max(padL, Math.floor(padLeftEdge - mmW - 10)); }
           }
         }
       }
@@ -415,6 +403,7 @@
       topStackY = by + bh + 2 + lblH + 10;
     }
     if (A._lastBanterBottom && g.bossBanter && g.phase === "playing") topStackY = Math.max(topStackY, A._lastBanterBottom + 8);
+    const cleanUnlockCopy = (s) => String(s || "").replace(/GLIDER HARNESSES/gi, "GLIDE HARNESS");
     if (g.recentUnlock && g.phase === "playing") {
       const uw = Math.min(W - px * 2 - 16, Math.max(260, 560 * sc)), uh = Math.max(46, Math.round(62 * sc));
       const ux = (W - uw) * 0.5, uy = topStackY;
@@ -422,15 +411,15 @@
       A.ctx.strokeStyle = "#facc15"; A.ctx.lineWidth = 2.5; A.ctx.strokeRect(ux, uy, uw, uh);
       A.ctx.textAlign = "center"; A.ctx.fillStyle = "#fde047";
       A.ctx.font = `800 ${Math.max(11, Math.round(15 * sc))}px ui-sans-serif, system-ui, sans-serif`;
-      A.ctx.fillText(`★ UNLOCKED: ${g.recentUnlock.name.toUpperCase()}!`, W * 0.5, uy + uh * 0.36);
+      A.ctx.fillText(`★ UNLOCKED: ${cleanUnlockCopy(g.recentUnlock.name).toUpperCase()}!`, W * 0.5, uy + uh * 0.36, uw - 18);
       A.ctx.fillStyle = "#e2e8f0"; A.ctx.font = `600 ${Math.max(9, Math.round(11 * sc))}px ui-sans-serif, system-ui, sans-serif`;
-      A.ctx.fillText(g.recentUnlock.unlockSummary, W * 0.5, uy + uh * 0.72);
+      A.ctx.fillText(cleanUnlockCopy(g.recentUnlock.unlockSummary), W * 0.5, uy + uh * 0.72, uw - 18);
       if (A.recordHudRect) A.recordHudRect("recentUnlock", ux, uy, uw, uh);
       topStackY = uy + uh + 10;
     }
-    if (g.bannerT > 0 && g.phase === "playing" && !(g.bossBanter && bossRef)) {
+    if (g.bannerT > 0 && g.phase === "playing" && !(g.bossBanter && bossRef) && !g.recentUnlock && !g.unlockBanner) {
       const bFontPx = Math.min(L.fMd, Math.max(12, Math.round(W * 0.020)));
-      const dispBanner = A.formatInteractText(g.bannerText), bY = topStackY + (L.isPortraitPhone ? 46 : 4) + Math.round(bFontPx * 0.85);
+      const dispBanner = cleanUnlockCopy(A.formatInteractText(g.bannerText)), bY = topStackY + (L.isPortraitPhone ? 46 : 4) + Math.round(bFontPx * 0.85);
       A.ctx.font = `700 ${bFontPx}px ui-sans-serif, system-ui, sans-serif`;
       const rightLimit = A.lastMinimapRect ? A.lastMinimapRect.x - 10 : W - padR;
       const maxBanW = Math.max(90, Math.min(W - padL - padR, rightLimit - padL));
@@ -443,23 +432,35 @@
       if (dispBanner !== A.lastBanner) { A.lastBanner = dispBanner; A.srBanner.textContent = dispBanner; }
       topStackY = bY + Math.round(bH * 0.7);
     }
-    // PaperDirector cinematic letterbox bars & boss/multi-kill title card
+    // Sync DOM ? help button & mobile bar dimming cleanly with boss intro letterbox / banter
+    const bossLbActive = Boolean(g.phase === "playing" && ((dirSnap && (dirSnap.letterbox || 0) > 0.02) || g.bossBanter));
+    if (typeof document !== "undefined" && document.body && A._lastBossLbActive !== bossLbActive) {
+      A._lastBossLbActive = bossLbActive;
+      document.body.classList.toggle("bb-boss-letterbox-active", bossLbActive);
+    }
+    // PaperDirector cinematic letterbox bars & boss/multi-kill title card (never slice top HUD or crush "DOWN!" text!)
     if (dirSnap && (dirSnap.letterbox || 0) > 0.02) {
       const lbH = Math.round(H * 0.11 * dirSnap.letterbox);
+      const isKillCam = dirSnap.mode === "killCam" || dirSnap.letterbox <= 0.36;
       A.ctx.save();
-      A.ctx.fillStyle = "rgba(4,7,15,0.94)";
-      A.ctx.fillRect(0, 0, W, lbH);
+      A.ctx.fillStyle = "rgba(4,7,15,0.92)";
+      if (!isKillCam) A.ctx.fillRect(0, 0, W, lbH);
       A.ctx.fillRect(0, H - lbH, W, lbH);
       if (dirSnap.titleCard && dirSnap.titleCard.alpha > 0.04) {
         A.ctx.globalAlpha = Math.max(0, Math.min(1, dirSnap.titleCard.alpha));
         A.ctx.textAlign = "center";
+        A.ctx.textBaseline = "middle";
+        const titleY = isKillCam ? Math.min(H - 68, H - Math.max(54, lbH + 22)) : Math.min(H - 44, H - lbH * 0.56);
+        A.ctx.font = `900 ${Math.max(18, Math.round(34 * hudSc))}px ui-sans-serif, system-ui, sans-serif`;
+        A.ctx.lineWidth = Math.max(3, 4.5 * hudSc);
+        A.ctx.strokeStyle = "rgba(4,7,15,0.94)";
+        A.ctx.strokeText(dirSnap.titleCard.title, W * 0.5, titleY);
         A.ctx.fillStyle = dirSnap.titleCard.accent || "#f97316";
-        A.ctx.font = `900 ${Math.max(18, Math.round(36 * hudSc))}px ui-sans-serif, system-ui, sans-serif`;
-        A.ctx.fillText(dirSnap.titleCard.title, W * 0.5, H - lbH * 0.56);
+        A.ctx.fillText(dirSnap.titleCard.title, W * 0.5, titleY);
         if (dirSnap.titleCard.sub) {
           A.ctx.fillStyle = "#f8fafc";
           A.ctx.font = `700 ${Math.max(10, Math.round(14 * hudSc))}px ui-sans-serif, system-ui, sans-serif`;
-          A.ctx.fillText(dirSnap.titleCard.sub, W * 0.5, H - lbH * 0.24);
+          A.ctx.fillText(dirSnap.titleCard.sub, W * 0.5, Math.min(H - 20, titleY + Math.max(20, 26 * hudSc)));
         }
       }
       A.ctx.restore();

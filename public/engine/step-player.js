@@ -12,6 +12,30 @@
     const { ROOM_COMBAT } = content;
     const { randInt, vfxRand, vfxRandf } = ctx;
     function stepPlayer(rawDt, frame) {
+      if ((g.hitstopT || 0) > 0) {
+        g.hitstopT = Math.max(0, Math.min(0.11, g.hitstopT) - rawDt);
+        if (g.hitstopT > 0) {
+          g.shake = Math.max(0, (g.shake || 0) - rawDt * 36);
+          g.shakeT = Math.max(0, (g.shakeT || 0) - rawDt);
+          g.pFlash = Math.max(0, (g.pFlash || 0) - rawDt);
+          for (let i = 0; i < g.enemies.length; i += 1) {
+            if (g.enemies[i] && g.enemies[i].hitFlash > 0) g.enemies[i].hitFlash = Math.max(0, g.enemies[i].hitFlash - rawDt);
+          }
+          for (let i = 0; i < g.parts.length; i += 1) { const p = g.parts[i]; p.life -= rawDt; p.x += p.vx * rawDt; p.y += p.vy * rawDt; }
+          compactInPlace(g.parts, (p) => p.life > 0);
+          for (let i = 0; i < g.rings.length; i += 1) { const r = g.rings[i]; r.life -= rawDt; r.r = r.maxR * (1 - r.life / Math.max(0.001, r.maxLife)); }
+          compactInPlace(g.rings, (r) => r.life > 0);
+          for (let i = 0; i < g.texts.length; i += 1) { const t = g.texts[i]; t.life -= rawDt; t.y += t.vy * rawDt; }
+          compactInPlace(g.texts, (t) => t.life > 0);
+          if (g.bloodDrops) {
+            for (let i = 0; i < g.bloodDrops.length; i += 1) { const bd = g.bloodDrops[i]; bd.life -= rawDt; bd.x += bd.vx * rawDt; bd.y += bd.vy * rawDt; bd.vz -= 290 * rawDt; bd.z = Math.max(0, bd.z + bd.vz * rawDt); }
+            compactInPlace(g.bloodDrops, (bd) => bd.life > 0);
+          }
+          const rmHs = ctx.curRoom();
+          g.gliding = ctx.hasMechanic("glide") && g.pz > ctx.groundZAt(rmHs, g.px, g.py, g.pz) + 6 && g.pvz < 0 && g.jumpHeld;
+          return false;
+        }
+      }
       const dirSnap = frame.dirSnap;
       const dirTimeScale = (dirSnap && typeof dirSnap.timeScale === "number") ? dirSnap.timeScale : 1;
       const timeScale = (g.blinkAiming ? (g.blinkLvl >= 4 ? 0.15 : 0.25) : (g.qte.active ? 0.52 : 1)) * dirTimeScale;
@@ -31,7 +55,9 @@
       g.execStumbleT = Math.max(0, g.execStumbleT - rawDt);
       g.flaskAdrenalineT = Math.max(0, (g.flaskAdrenalineT || 0) - rawDt);
       g.blinkFlashT = Math.max(0, g.blinkFlashT - rawDt); g.portalCd = Math.max(0, g.portalCd - rawDt);
-      g.gunRecoil = Math.max(0, g.gunRecoil - rawDt * 10); g.shake = Math.max(0, g.shake - rawDt * 36);
+      g.gunRecoil = Math.max(0, g.gunRecoil - rawDt * 10); g.shake = Math.max(0, g.shake - rawDt * 36); g.shakeT = Math.max(0, (g.shakeT || 0) - rawDt);
+      g.parryWindowT = Math.max(0, (g.parryWindowT || 0) - rawDt);
+      g.parryCd = Math.max(0, (g.parryCd || 0) - rawDt);
       if (g.comboT > 0) { g.comboT -= rawDt; if (g.comboT <= 0) g.combo = 0; }
       if (g.blinkChainT > 0) { g.blinkChainT -= rawDt; if (g.blinkChainT <= 0) g.blinkChain = 0; }
       if (g.flowT > 0) { g.flowT -= rawDt; if (g.flowT <= 0) g.flowStacks = 0; }
@@ -85,6 +111,26 @@
         g.slashArcChain = [];
         g.slashDir = -(g.slashDir || 1);
         g.slashAng = g.aimActive ? Math.atan2(g.aimY, g.aimX) : g.pAngle;
+        if ((g.parryCd || 0) <= 0) {
+          g.parryWindowT = 0.22;
+          let slashParried = false;
+          for (let epi = g.eprojs.length - 1; epi >= 0; epi -= 1) {
+            const ep = g.eprojs[epi];
+            if (ep && Math.hypot(ep.x - g.px, ep.y - g.py) < 68 && g.pz < 46 && ctx.tryParry && ctx.tryParry(null, ep)) {
+              g.eprojs.splice(epi, 1);
+              slashParried = true;
+              break;
+            }
+          }
+          if (!slashParried) {
+            for (let ei = 0; ei < g.enemies.length; ei += 1) {
+              const ae = g.enemies[ei];
+              if (!ae || ae.hp <= 0 || ae.spawnT > 0) continue;
+              const threatening = (ae.windupT || 0) > 0 || (ae.chargeT || 0) > 0 || (ae.telegraphT || 0) > 0 || ae.flyState === "dashing" || ae.flyState === "diving";
+              if (threatening && Math.hypot(ae.x - g.px, ae.y - g.py) < ae.radius + 64 && ctx.tryParry && ctx.tryParry(ae, null)) break;
+            }
+          }
+        }
         const sfCos = Math.cos(g.slashAng), sfSin = Math.sin(g.slashAng);
         onSfx("bonk");
 

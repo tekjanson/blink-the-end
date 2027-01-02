@@ -155,6 +155,28 @@
       ctx.updateBlinkTarget();
       const rmNowBlink = ctx.curRoom();
       const ox = g.px, oy = g.py, oz = g.pz, tx = g.blinkTx, ty = g.blinkTy;
+      if ((g.parryCd || 0) <= 0) {
+        g.parryWindowT = Math.max(g.parryWindowT || 0, 0.22);
+        let parriedOnBlink = false;
+        for (let pi = g.eprojs.length - 1; pi >= 0; pi -= 1) {
+          const ep = g.eprojs[pi];
+          if (ep && Math.hypot(ep.x - ox, ep.y - oy) < 58 && oz < 48 && ctx.tryParry && ctx.tryParry(null, ep)) {
+            g.eprojs.splice(pi, 1);
+            parriedOnBlink = true;
+            break;
+          }
+        }
+        if (!parriedOnBlink) {
+          for (let ei = 0; ei < g.enemies.length; ei += 1) {
+            const ae = g.enemies[ei];
+            if (!ae || ae.hp <= 0 || ae.spawnT > 0) continue;
+            const threatening = (ae.windupT || 0) > 0 || (ae.chargeT || 0) > 0 || (ae.telegraphT || 0) > 0 || ae.flyState === "dashing" || ae.flyState === "diving" || ae.flyState === "dash_windup" || ae.flyState === "dive_windup";
+            if (threatening && Math.hypot(ae.x - ox, ae.y - oy) < ae.radius + 64 && ctx.tryParry && ctx.tryParry(ae, null)) {
+              break;
+            }
+          }
+        }
+      }
       const startGz = ctx.groundZAt(rmNowBlink, ox, oy, oz);
       if (g.blinkSnapAnchorIdx >= 0 && rmNowBlink.skyAnchors && rmNowBlink.skyAnchors[g.blinkSnapAnchorIdx] && rmNowBlink.skyAnchors[g.blinkSnapAnchorIdx].cooldown <= 0) {
         const anc = rmNowBlink.skyAnchors[g.blinkSnapAnchorIdx];
@@ -267,7 +289,8 @@
           if (ctx.hasHybridCombo(0) && wasPlunge) {
             e.exposedT = Math.max(e.exposedT, 4.0);
           }
-          let wasExposed = e.exposedT > 0;
+          const isLowHpExec = e.hp > 0 && (e.hp / Math.max(1, e.maxHp)) <= 0.30;
+          let wasExposed = e.exposedT > 0 || isLowHpExec;
           if (isAerialClash) {
             hitClash = true;
             wasExposed = true;
@@ -325,7 +348,17 @@
               }
             }
             if (ctx.hasRoomCard(12)) ctx.triggerRoomTrap("execute", e);
-            const execLbl = isAerialClash ? "AERIAL CLASH!" : (skyDrop ? "SKY-DROP!" : (g.flowStacks >= 2 ? `EXEC x${g.flowStacks}!` : "EXECUTE!"));
+            if (isLowHpExec) {
+              const ezFx = e.isFlying ? (e.z || 0) : 0;
+              ctx.spawnRing(e.x, e.y, 152, "#ef4444", 0.38, ezFx, true);
+              ctx.spawnRing(e.x, e.y, 96, "#facc15", 0.30, ezFx);
+              ctx.spawnParts(e.x, e.y, "#facc15", 16, 280, ezFx);
+              ctx.spawnParts(e.x, e.y, "#ef4444", 10, 240, ezFx);
+              if (ctx.triggerHitstop) ctx.triggerHitstop(0.056);
+              g.shake = Math.max(g.shake || 0, 11);
+              g.shakeT = Math.max(g.shakeT || 0, 0.22);
+            }
+            const execLbl = isAerialClash ? "AERIAL CLASH!" : (skyDrop ? "SKY-DROP!" : (isLowHpExec ? "EXECUTE!" : (g.flowStacks >= 2 ? `EXEC x${g.flowStacks}!` : "EXECUTE!")));
             ctx.damageEnemy(e, bDmg * mult, safeBounce ? 360 : 60, Math.atan2(segDy, segDx), execLbl, true, ox, oy, wasPlunge);
           } else {
             e.exposedT = 4.0;
@@ -390,7 +423,7 @@
           }
         }
       }
-      if (hitAny) { g.hitstop = 0.05; g.shake = 9; }
+      if (hitAny) { if (ctx.triggerHitstop) ctx.triggerHitstop(0.040); g.shake = Math.max(g.shake || 0, 9); g.shakeT = Math.max(g.shakeT || 0, 0.16); }
       ctx.spawnRing(tx, ty, 95, "#38bdf8", 0.28, g.pz);
       return true;
     }

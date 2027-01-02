@@ -101,6 +101,7 @@
   BC.attachWaymarkAuth(A);
   if (BC.attachB2eUiBridge) BC.attachB2eUiBridge(A);
   BC.attachVoiceFeedback(A);
+  if (BC.attachUiProfiler) BC.attachUiProfiler(A);
   A.simClock = (window.B2eSimClock && typeof window.B2eSimClock.createFixedClock === "function")
     ? window.B2eSimClock.createFixedClock({ fixedDt: FIXED_DT, maxFrameDt: 0.05, maxSubSteps: 2 })
     : null;
@@ -297,6 +298,7 @@
       }
     }
     A.syncRewardToastsDom();
+    if (A.profiler && A.profiler.onTick) A.profiler.onTick(dt);
     if (A.syncGroundLootUi) A.syncGroundLootUi();
     A.syncTouchHudAndCoach();
     const phDraw = A.engine.state.phase;
@@ -401,6 +403,9 @@
     startRun: (opts) => { A.engine.startRun(opts || {}); A.syncPhaseOverlays(); },
     startDemo: (idx) => { A.engine.startDemo(idx || 0); A.syncPhaseOverlays(); },
     stopDemo: () => { A.engine.stopDemo(); A.syncPhaseOverlays(); },
+    openProfiler: () => { if (A.openProfilerModal) A.openProfilerModal(); },
+    closeProfiler: () => { if (A.closeProfilerModal) A.closeProfilerModal(); },
+    profiler: A.profiler,
     openTestCell: (opts) => (A.abTestCell ? A.abTestCell.open(opts) : false),
     closeTestCell: () => (A.abTestCell ? A.abTestCell.close() : false),
     abTestCell: A.abTestCell,

@@ -91,6 +91,39 @@
               A.drawGlowOn(A.ctx, ex, ey, (e.radius + 22) * sc, e.flyState === "dashing" ? "#fde047" : "#38bdf8", 0.55);
             }
           }
+          const isBossBanterIntro = Boolean(A.engine.isBossKind(e.kind) && (g.bossIntroPending || (g.bossBanter && g.bossBanter.idx === 0 && e.hp >= e.maxHp * 0.98)));
+          const teleActive = !isBossBanterIntro && ((e.telegraphT || 0) > 0 || (e.windupT || 0) > 0 || (e.bossBlinkWindup || 0) > 0);
+          if (teleActive) {
+            const telePulse = 0.5 + 0.5 * Math.sin(g.time * 26 + (e.uid || 0));
+            const isHeavyTele = A.engine.isBossKind(e.kind) || e.kind === 1 || e.kind === 2;
+            const tCol = isHeavyTele ? "#ef4444" : "#f59e0b", tCore = isHeavyTele ? "#fde047" : "#fef08a";
+            const tRad = (e.radius + 14 + (1 - telePulse) * 14) * sc, tAng = e.facingAng || 0;
+            A.ctx.save();
+            A.ctx.strokeStyle = tCol; A.ctx.globalAlpha = 0.75 + telePulse * 0.25;
+            A.ctx.lineWidth = Math.max(2, (isHeavyTele ? 3.8 : 2.8) * sc);
+            A.ctx.beginPath(); A.ctx.ellipse(ex, ey + th * 0.22, tRad, tRad * 0.42, 0, 0, Math.PI * 2); A.ctx.stroke();
+            A.ctx.save(); A.ctx.translate(ex, ey + th * 0.22); A.ctx.scale(1, 0.42);
+            A.ctx.fillStyle = isHeavyTele ? "rgba(239,68,68,0.22)" : "rgba(245,158,11,0.18)";
+            A.ctx.beginPath(); A.ctx.moveTo(0, 0); A.ctx.arc(0, 0, tRad * 1.15, tAng - 0.62, tAng + 0.62); A.ctx.closePath(); A.ctx.fill();
+            A.ctx.strokeStyle = tCore; A.ctx.setLineDash([6 * sc, 5 * sc]); A.ctx.lineWidth = Math.max(1.4, 2.2 * sc);
+            A.ctx.beginPath(); A.ctx.arc(0, 0, tRad * 0.68, 0, Math.PI * 2); A.ctx.stroke(); A.ctx.setLineDash([]);
+            A.ctx.restore();
+            // Overhead 4-point glint + crisp '!' alert for instant Parry / Dodge read
+            const gx = ex, gy = ey - th * 0.68 - 6 * sc, gr = (10 + telePulse * 6) * sc;
+            A.ctx.save(); A.ctx.translate(gx, gy); A.ctx.fillStyle = tCore; A.ctx.strokeStyle = tCol; A.ctx.lineWidth = Math.max(1.2, 1.8 * sc);
+            A.ctx.beginPath();
+            for (let gi = 0; gi < 8; gi += 1) {
+              const ga = (gi * Math.PI) / 4, rad = gi % 2 === 0 ? gr : gr * 0.24;
+              if (gi === 0) A.ctx.moveTo(Math.cos(ga) * rad, Math.sin(ga) * rad); else A.ctx.lineTo(Math.cos(ga) * rad, Math.sin(ga) * rad);
+            }
+            A.ctx.closePath(); A.ctx.fill(); A.ctx.stroke();
+            A.ctx.font = `900 ${Math.max(11, Math.round(14 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+            A.ctx.textAlign = "center"; A.ctx.textBaseline = "middle";
+            A.ctx.strokeStyle = "#450a0a"; A.ctx.lineWidth = Math.max(2.6, 3.6 * sc); A.ctx.strokeText("!", 0, 1);
+            A.ctx.fillStyle = tCore; A.ctx.fillText("!", 0, 1);
+            A.ctx.restore();
+            A.ctx.restore();
+          }
           if (e.kind === 3 && e.windupT > 0) { A.ctx.strokeStyle = "#f43f5e"; A.ctx.lineWidth = 2.5; A.ctx.beginPath(); A.ctx.moveTo(ex, ey); A.ctx.lineTo(WX(e.x + e.cdx * 560), WY(e.y + e.cdy * 560)); A.ctx.stroke(); }
           else if ((e.kind === 2 || (e.kind >= 7 && e.kind <= 9)) && e.windupT > 0) {
             A.ctx.save();
@@ -334,31 +367,38 @@
           if (e.burnStacks > 0) {
             A.drawGlowOn(A.ctx, ex, ey, (e.radius + 14) * sc, "#facc15", 0.22 + e.burnStacks * 0.06);
           }
-          if (e.hasShield && e.shieldBrokenT <= 0) {
-            const sxp = ex + Math.cos(e.facingAng) * (e.radius + 14) * sc, syp = ey + 14 * sc + Math.sin(e.facingAng) * (e.radius * 0.42) * sc;
+          if (e.hasShield && e.shieldBrokenT <= 0 && !(A.engine.isBossKind(e.kind) && (g.bossIntroPending || g.bossBanter))) {
+            const ang = e.facingAng || 0;
             A.ctx.save();
-            A.ctx.strokeStyle = "rgba(56,189,248,0.52)";
+            A.ctx.strokeStyle = "rgba(56,189,248,0.48)";
             A.ctx.lineWidth = Math.max(1.8, 2.2 * sc);
             A.ctx.beginPath(); A.ctx.ellipse(ex, ey + th * 0.22, (e.radius + 14) * sc, (e.radius + 14) * 0.36 * sc, 0, 0, Math.PI * 2); A.ctx.stroke();
+            // Sleek directional shield front-arc (no stray flat cyan dot at boss feet!)
+            A.ctx.strokeStyle = "rgba(103,232,249,0.88)";
+            A.ctx.lineWidth = Math.max(2.6, 3.6 * sc);
+            A.ctx.beginPath();
+            A.ctx.arc(ex, ey - th * 0.06, (e.radius + 12) * sc, ang - 0.65, ang + 0.65);
+            A.ctx.stroke();
             A.ctx.restore();
-            A.drawGlowOn(A.ctx, sxp, syp, 16 * sc, "#38bdf8", 0.38);
-            A.drawDiscOn(A.ctx, sxp, syp, 6 * sc, "#67e8f9", 0.88);
           }
           if (!A.engine.isBossKind(e.kind) && e.hp > 0) {
             const isHeavy = (e.radius || 0) >= 28 || e.kind === 1 || e.kind === 4;
-            const bw = (e.hp < e.maxHp || execReady ? 50 : 40) * sc, bh = Math.max(5, (e.hp < e.maxHp || execReady ? 7 : 6) * sc);
-            const barY = Math.max(wy0 + 12, ey - th * (isHeavy ? 0.96 : 0.72));
-            const bx = ex - bw * 0.5;
             const frac = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
-            A.ctx.fillStyle = "rgba(4,7,15,0.92)";
-            A.ctx.fillRect(bx - 1.5, barY - 1.5, bw + 3, bh + 3);
-            A.ctx.fillStyle = execReady ? "#38bdf8" : (frac < 0.999 ? "#f43f5e" : "#fb7185");
+            const lowHpExec = frac <= 0.30, showExec = execReady || lowHpExec;
+            const bw = (e.hp < e.maxHp || showExec ? 52 : 40) * sc, bh = Math.max(5, (e.hp < e.maxHp || showExec ? 7 : 6) * sc);
+            const barY = Math.max(wy0 + 12, ey - th * (isHeavy ? 0.96 : 0.72)), bx = ex - bw * 0.5;
+            if (showExec) {
+              const ep = 0.5 + 0.5 * Math.sin(g.time * 15);
+              A.ctx.fillStyle = execReady ? `rgba(56,189,248,${(0.28 + ep * 0.34).toFixed(2)})` : `rgba(239,68,68,${(0.32 + ep * 0.36).toFixed(2)})`;
+              A.ctx.fillRect(bx - 4, barY - 4, bw + 8, bh + 8);
+            }
+            A.ctx.fillStyle = "rgba(4,7,15,0.92)"; A.ctx.fillRect(bx - 1.5, barY - 1.5, bw + 3, bh + 3);
+            A.ctx.fillStyle = execReady ? "#38bdf8" : (lowHpExec ? "#ef4444" : (frac < 0.999 ? "#f43f5e" : "#fb7185"));
             A.ctx.fillRect(bx, barY, bw * frac, bh);
-            A.ctx.fillStyle = execReady ? "#fde047" : "rgba(255,255,255,0.90)";
-            A.ctx.fillRect(bx + bw * 0.30 - 1, barY - 1.5, 2, bh + 3);
-            A.ctx.strokeStyle = execReady ? "#38bdf8" : "rgba(255,255,255,0.52)";
-            A.ctx.lineWidth = execReady ? 1.8 : 1;
-            A.ctx.strokeRect(bx - 1.5, barY - 1.5, bw + 3, bh + 3);
+            A.ctx.fillStyle = showExec ? "#fde047" : "rgba(255,255,255,0.90)";
+            A.ctx.fillRect(bx + bw * 0.30 - 1, barY - 2, 2.5, bh + 4);
+            A.ctx.strokeStyle = execReady ? "#38bdf8" : (lowHpExec ? "#fde047" : "rgba(255,255,255,0.52)");
+            A.ctx.lineWidth = showExec ? 2 : 1; A.ctx.strokeRect(bx - 1.5, barY - 1.5, bw + 3, bh + 3);
           }
         },
       });
@@ -377,53 +417,30 @@
       });
     }
 
-    // Blink Ghosts (cel blink afterimages with sprite fallback while decoding)
-    const ghostCelMap = { "hero-glass-phantom": "hero-marcy", "hero-bonk-knight": "hero-arthur", "hero-auto-striker": "hero-lexi", "hero-data-breaker": "hero-miller" };
-    const ghostCelId = HEROES[g.heroIdx] ? ghostCelMap[HEROES[g.heroIdx].spriteKey] : null;
-    for (const gh of g.ghosts) {
-      const [ghx, ghy] = P3(gh.x, gh.y, gh.z);
-      depthItems.push({
-        kind: "entity", y: gh.y, z: gh.z,
-        sxMin: ghx - 42 * sc, sxMax: ghx + 42 * sc, syMin: ghy - 64 * sc, syMax: ghy + 32 * sc, order: orderSeq++,
-        draw: () => {
-          A.ctx.save();
-          A.ctx.globalAlpha = Math.max(0, gh.life / 0.28) * 0.7;
-          A.ctx.translate(ghx, ghy + 12 * sc);
-          let drewGhostCel = false;
-          if (ghostCelId && A.celPlayer && A.celPlayer.isSheetReady && A.celPlayer.isSheetReady(ghostCelId)) {
-            const gSheet = A.celPlayer.getSheet(ghostCelId);
-            const gSampled = A.celPlayer.sampleCelClip(gSheet.meta, "blink", 0.12, { speedScale: 1 });
-            drewGhostCel = A.celPlayer.drawCelFrame(A.ctx, gSheet, gSampled.frame, 0, 30 * sc, 92 * sc * 1.08, {
-              facing: g.pFacing < 0 ? -1 : 1,
-              tintColor: "#38bdf8",
-              tintAlpha: 0.55,
-            });
-          }
-          if (!drewGhostCel) {
-            A.sprites.drawAnimFrame(A.ctx, HEROES[g.heroIdx].spriteKey, 3, 82 * sc, false, g.pFacing < 0, 4);
-          }
-          A.ctx.restore();
-        },
-      });
-    }
+    // Row 136: Update 2D jump landing dust puff & squash-recovery state
+    if (A.stepHeroLandingDust) A.stepHeroLandingDust(g, rpx, rpy, heroGz, heroAirH);
 
     // Articulated 3D PBR Hero Rig (live in combat, occluded properly behind platforms/pillars!)
+    // Row 132: Hero afterimages draw STRICTLY BEFORE A.renderHeroRig inside this depth item!
     depthItems.push({
       kind: "entity", y: g.py, z: g.pz,
       sxMin: pex - 42 * sc, sxMax: pex + 42 * sc, syMin: pey - 68 * sc, syMax: pey + 44 * sc, order: orderSeq++,
       draw: () => {
         if (heroGz > 0.5) {
-          const altScale = Math.max(0.42, 1 - heroAirH / 220);
+          const altScale = Math.max(0.32, 1 - heroAirH / 200);
           A.ctx.fillStyle = `rgba(2,4,10,${(0.50 * altScale).toFixed(2)})`;
           A.ctx.beginPath(); A.ctx.ellipse(shxP, shyP + 26 * sc, 30 * sc * altScale, 8 * sc * altScale, 0, 0, Math.PI * 2); A.ctx.fill();
         }
         if (heroAirH > 12) {
-          A.drawRingOn(A.ctx, shxP, shyP + 26 * sc, 24 * sc, "#fde047", 0.85, Math.max(1.5, 2.2 * sc));
+          const airRingScale = Math.max(0.45, 1 - heroAirH / 240);
+          A.drawRingOn(A.ctx, shxP, shyP + 26 * sc, 24 * sc * airRingScale, "#fde047", 0.72 * airRingScale, Math.max(1.4, 2.0 * sc));
         }
+        if (A.drawHeroLandingDust) A.drawHeroLandingDust(A.ctx, sc, P3);
         if (g.skyChargeT > 0) {
           A.drawGlowOn(A.ctx, pex, pey - 10 * sc, 46 * sc, "#67e8f9", 0.36);
           A.drawRingOn(A.ctx, pex, pey - 6 * sc, (34 + Math.sin(g.time * 12) * 3) * sc, "#fde047", 0.90, Math.max(2, 3 * sc));
         }
+        if (A.drawHeroAfterimagesBehind) A.drawHeroAfterimagesBehind(A.ctx, g, rpx, rpy, pex, pey, sc, P3);
         A.renderHeroRig(A.ctx, g, pex, pey, sc, g.pFacing, g.gunAim, g.gliding, Math.hypot(g.pvx, g.pvy) > 30, false, shyP + 26 * sc, heroAirH);
         if (A.abP2pCoop && A.abP2pCoop.getPeerCount && A.abP2pCoop.getPeerCount() > 0 && A.abP2pCoop.getStatus) {
           const cst = A.abP2pCoop.getStatus();
@@ -541,8 +558,9 @@
       A.ctx.beginPath(); A.ctx.arc(px0 + dx * pr * 0.15, py0 + dy * pr * 0.15, pr * 0.48, 0, Math.PI * 2); A.ctx.fill();
       A.ctx.restore();
     }
+    const suppressIntroEprojs = Boolean(g.bossIntroPending || (g.bossBanter && g.bossBanter.idx === 0));
     const epr = 9 * sc;
-    for (let ei = 0; ei < g.eprojs.length; ei += 1) {
+    for (let ei = 0; !suppressIntroEprojs && ei < g.eprojs.length; ei += 1) {
       const ep = g.eprojs[ei];
       const ex0 = WX(ep.x), ey0 = WY(ep.y);
       const ev = Math.hypot(ep.vx || 0, ep.vy || 0) || 1;

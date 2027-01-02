@@ -2,7 +2,7 @@
   "use strict";
   root.BlinkClient = root.BlinkClient || {};
 
-  // Row 70: Diegetic world-dropped gear renderer + non-blocking inline compare card + tiny clickable Codex pill.
+  // Row 70 & Row 126: Diegetic world-dropped gear renderer (2D + cached 3D overworld standees & overlays) + inline compare card.
   // WebView 74 clean: no optional chaining, nullish coalescing, or roundRect().
   root.BlinkClient.attachWorldGroundLoot = function attachWorldGroundLoot(A) {
     const { RARITY_COLORS, RARITY_NAMES, SLOT_NAMES } = A.content;
@@ -17,6 +17,8 @@
     let activeLootUid = 0;
     let lastLootKey = "";
     let lastCodexId = -1;
+    const standeeCache = {};
+    const pickupCache = {};
 
     if (btnLootEquip) {
       btnLootEquip.addEventListener("click", function (ev) {
@@ -54,22 +56,206 @@
       });
     }
 
+    function getPickupStandeeCanvas(kind) {
+      if (typeof document === "undefined") return null;
+      const k = String(kind || 0);
+      if (pickupCache[k]) return pickupCache[k];
+      const cv = document.createElement("canvas");
+      cv.width = 96; cv.height = 120;
+      const c = cv.getContext("2d");
+      const isGold = kind === 0, isHeal = kind === 1;
+      const mainCol = isGold ? "#facc15" : (isHeal ? "#34d399" : "#38bdf8");
+      const hiCol = isGold ? "#fef9c3" : (isHeal ? "#d1fae5" : "#e0f2fe");
+      const deepCol = isGold ? "#b45309" : (isHeal ? "#047857" : "#0369a1");
+      const bg = c.createLinearGradient(48, 114, 48, 8);
+      bg.addColorStop(0, mainCol); bg.addColorStop(1, "rgba(0,0,0,0)");
+      c.save(); c.globalAlpha = 0.38; c.fillStyle = bg; c.fillRect(34, 10, 28, 104); c.restore();
+      const rg = c.createRadialGradient(48, 72, 4, 48, 72, 38);
+      rg.addColorStop(0, hiCol); rg.addColorStop(0.42, mainCol); rg.addColorStop(1, "rgba(0,0,0,0)");
+      c.save(); c.globalAlpha = 0.80; c.fillStyle = rg; c.beginPath(); c.arc(48, 72, 38, 0, Math.PI * 2); c.fill(); c.restore();
+      c.save();
+      c.strokeStyle = "#141014"; c.lineWidth = 4.5;
+      if (isGold) {
+        c.fillStyle = deepCol; c.beginPath(); c.arc(48, 74, 24, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = mainCol; c.beginPath(); c.arc(48, 70, 22, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.strokeStyle = hiCol; c.lineWidth = 2.5; c.beginPath(); c.arc(48, 70, 15, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = hiCol; c.beginPath(); c.moveTo(48, 56); c.lineTo(54, 70); c.lineTo(48, 84); c.lineTo(42, 70); c.closePath(); c.fill();
+      } else if (isHeal) {
+        c.fillStyle = mainCol; c.beginPath(); c.arc(48, 72, 23, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = hiCol; c.fillRect(43, 58, 10, 28); c.fillRect(34, 67, 28, 10);
+        c.strokeStyle = deepCol; c.lineWidth = 2; c.beginPath(); c.arc(48, 72, 19, 0, Math.PI * 2); c.stroke();
+      } else {
+        c.fillStyle = mainCol; c.beginPath(); c.moveTo(48, 44); c.lineTo(72, 72); c.lineTo(48, 100); c.lineTo(24, 72); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = hiCol; c.beginPath(); c.moveTo(48, 52); c.lineTo(60, 72); c.lineTo(48, 86); c.lineTo(36, 72); c.closePath(); c.fill();
+      }
+      c.fillStyle = mainCol; c.globalAlpha = 0.85;
+      c.beginPath(); c.ellipse(48, 112, 22, 5.5, 0, 0, Math.PI * 2); c.fill();
+      c.restore();
+      pickupCache[k] = cv;
+      return cv;
+    }
+
+    function getGroundLootStandeeCanvas(item) {
+      if (typeof document === "undefined" || !item) return null;
+      const rar = item.rarity || 0;
+      const col = RARITY_COLORS[rar] || "#38bdf8";
+      const stickerKey = A.getGearStickerKey ? A.getGearStickerKey(item) : "";
+      const sImg = (stickerKey && A.sprites) ? A.sprites.get(stickerKey) : null;
+      const hasImg = Boolean(sImg && (sImg.naturalWidth || sImg.width) > 4);
+      const ck = String(rar) + ":" + String(item.slot || 0) + ":" + (hasImg ? stickerKey : "gem");
+      if (standeeCache[ck]) return standeeCache[ck];
+
+      const cv = document.createElement("canvas");
+      cv.width = 128; cv.height = 176;
+      const c = cv.getContext("2d");
+      const beam = c.createLinearGradient(64, 170, 64, 8);
+      beam.addColorStop(0, col); beam.addColorStop(0.55, col); beam.addColorStop(1, "rgba(0,0,0,0)");
+      c.save(); c.globalAlpha = 0.42; c.fillStyle = beam; c.fillRect(46, 12, 36, 158);
+      c.globalAlpha = 0.74; c.fillRect(58, 22, 12, 148); c.restore();
+
+      const halo = c.createRadialGradient(64, 114, 6, 64, 114, 52);
+      halo.addColorStop(0, "#ffffff"); halo.addColorStop(0.38, col); halo.addColorStop(1, "rgba(0,0,0,0)");
+      c.save(); c.globalAlpha = 0.78; c.fillStyle = halo; c.beginPath(); c.arc(64, 114, 52, 0, Math.PI * 2); c.fill(); c.restore();
+
+      if (hasImg) {
+        c.save();
+        c.strokeStyle = "#141014"; c.lineWidth = 5; c.fillStyle = "rgba(10,14,26,0.72)";
+        c.beginPath(); c.arc(64, 114, 42, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.strokeStyle = col; c.lineWidth = 3;
+        c.beginPath(); c.arc(64, 114, 39, 0, Math.PI * 2); c.stroke();
+        c.drawImage(sImg, 22, 72, 84, 84);
+        c.restore();
+      } else {
+        c.save();
+        c.fillStyle = col; c.strokeStyle = "#141014"; c.lineWidth = 5;
+        c.beginPath(); c.moveTo(64, 72); c.lineTo(100, 114); c.lineTo(64, 156); c.lineTo(28, 114); c.closePath(); c.fill(); c.stroke();
+        c.strokeStyle = "#f8fafc"; c.lineWidth = 2.5;
+        c.beginPath(); c.moveTo(64, 82); c.lineTo(90, 114); c.lineTo(64, 146); c.lineTo(38, 114); c.closePath(); c.stroke();
+        c.fillStyle = "rgba(255,255,255,0.65)";
+        c.beginPath(); c.moveTo(64, 84); c.lineTo(78, 112); c.lineTo(64, 108); c.lineTo(50, 112); c.closePath(); c.fill();
+        c.restore();
+      }
+      c.save();
+      c.fillStyle = col; c.globalAlpha = 0.88;
+      c.beginPath(); c.ellipse(64, 166, 30, 8, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = "#f8fafc"; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(64, 166, 22, 5, 0, 0, Math.PI * 2); c.stroke();
+      c.restore();
+      standeeCache[ck] = cv;
+      return cv;
+    }
+
+    function collectLootList(g, rm) {
+      let out = [];
+      if (rm && Array.isArray(rm.groundLoot) && rm.groundLoot.length) out = out.concat(rm.groundLoot);
+      if (g && Array.isArray(g.groundLoot) && g.groundLoot.length) out = out.concat(g.groundLoot);
+      if (g && Array.isArray(g.drops) && g.drops.length) out = out.concat(g.drops);
+      if (rm && Array.isArray(rm.drops) && rm.drops.length) out = out.concat(rm.drops);
+      return out;
+    }
+
+    // Row 126: Push ALL overworld pickups, groundLoot gear drops, drops & chests as gleaming 3D standees
+    function pushOverworldItemStandees(g, rm, compiled3d, specApi, dynStandees) {
+      const t = (g && g.time) || 0;
+      const pickups = (g && g.pickups) || [];
+      for (let i = 0; i < pickups.length; i += 1) {
+        const pk = pickups[i];
+        if (!pk) continue;
+        const pm = specApi.worldToMeters(pk.x, pk.y, 0);
+        const pGy = compiled3d.groundYAt(pm.x, pm.z);
+        const pkCv = getPickupStandeeCanvas(pk.kind);
+        if (!pkCv) continue;
+        dynStandees.push({
+          id: "pickup-" + i, key: "dyn-pickup-" + (pk.kind || 0), image: pkCv, kind: "pickup",
+          label: pk.kind === 0 ? "Gold" : (pk.kind === 1 ? "Health" : "Shard"),
+          x: pm.x, y: pGy + 0.08 + 0.07 * Math.sin(t * 5.2 + i * 1.3), z: pm.z, groundY: pGy,
+          height_m: pk.vacuum ? 0.78 : 0.68, width_m: pk.vacuum ? 0.62 : 0.54, fixedWidth: true, shadowW: 0.55,
+          tint: [1.15, 1.12, 1.05], flash: pk.vacuum ? 0.25 : 0.08,
+        });
+      }
+      const lootList = collectLootList(g, rm);
+      for (let i = 0; i < lootList.length; i += 1) {
+        const dr = lootList[i];
+        if (!dr) continue;
+        const it = dr.item || dr;
+        const lm = specApi.worldToMeters(dr.x, dr.y, 0);
+        const lGy = compiled3d.groundYAt(lm.x, lm.z);
+        const lCv = getGroundLootStandeeCanvas(it) || getPickupStandeeCanvas(2);
+        if (!lCv) continue;
+        dynStandees.push({
+          id: "ground-loot-" + (dr.uid || i), key: "dyn-gloot-" + (it.rarity || 0) + "-" + (it.slot || 0),
+          image: lCv, kind: "loot", label: it.name || "Gear Drop",
+          x: lm.x, y: lGy + 0.10 + 0.09 * Math.sin(t * 4.4 + (dr.uid || i)), z: lm.z, groundY: lGy,
+          height_m: 1.32, width_m: 0.96, fixedWidth: true, shadowW: 0.72,
+          tint: [1.18, 1.18, 1.18], flash: 0.10,
+        });
+      }
+      const chests = (g && Array.isArray(g.chests) ? g.chests : []).concat(rm && Array.isArray(rm.chests) ? rm.chests : []);
+      for (let i = 0; i < chests.length; i += 1) {
+        const ch = chests[i];
+        if (!ch || ch.opened) continue;
+        const cm = specApi.worldToMeters(ch.x, ch.y, 0);
+        const cGy = compiled3d.groundYAt(cm.x, cm.z);
+        dynStandees.push({
+          id: "chest-" + i, key: "prop-salvage-crate", kind: "prop", label: ch.label || "Chest",
+          x: cm.x, y: cGy, z: cm.z, groundY: cGy,
+          height_m: 0.98, width_m: 1.08, tint: [1.28, 1.08, 0.50], flash: 0.14,
+        });
+      }
+    }
+
+    function drawOverworldItemOverlays(ctx2d, rc, g, rm) {
+      const t = (g && g.time) || 0;
+      const pickups = (g && g.pickups) || [];
+      for (let i = 0; i < pickups.length; i += 1) {
+        const pk = pickups[i];
+        if (!pk || !pk.vacuum) continue;
+        const p1 = rc.P3(pk.x, pk.y, 12), p2 = rc.P3(rc.renderPx, rc.renderPy, 22);
+        ctx2d.save();
+        ctx2d.strokeStyle = pk.kind === 0 ? "#facc15" : "#34d399";
+        ctx2d.globalAlpha = 0.65; ctx2d.lineWidth = Math.max(1.6, 2.6 * rc.sc);
+        ctx2d.beginPath(); ctx2d.moveTo(p1[0], p1[1]); ctx2d.lineTo(p2[0], p2[1]); ctx2d.stroke();
+        ctx2d.restore();
+      }
+      const lootList = collectLootList(g, rm);
+      for (let i = 0; i < lootList.length; i += 1) {
+        const dr = lootList[i], it = dr && (dr.item || dr);
+        if (!dr || !it) continue;
+        const top = rc.P3(dr.x, dr.y, 76 + 6 * Math.sin(t * 4.4 + (dr.uid || i)));
+        const col = RARITY_COLORS[it.rarity || 0] || "#38bdf8";
+        ctx2d.save();
+        ctx2d.font = "800 " + Math.max(9, Math.round(10.5 * rc.sc)) + "px ui-sans-serif, system-ui, sans-serif";
+        ctx2d.textAlign = "center"; ctx2d.textBaseline = "middle";
+        const txt = String(it.name || "LOOT").toUpperCase();
+        const tw = ctx2d.measureText(txt).width + 12;
+        ctx2d.fillStyle = "rgba(8,12,22,0.84)"; ctx2d.strokeStyle = col; ctx2d.lineWidth = 1.4;
+        ctx2d.fillRect(top[0] - tw * 0.5, top[1] - 9, tw, 18); ctx2d.strokeRect(top[0] - tw * 0.5, top[1] - 9, tw, 18);
+        ctx2d.fillStyle = col; ctx2d.fillText(txt, top[0], top[1] + 0.5);
+        ctx2d.restore();
+      }
+      if (rm && rm.isPrologue && rm.bostonCache && !rm.bostonCache.claimed) {
+        const bc = rm.bostonCache, bp = rc.P3(bc.x, bc.y, 0), bt = rc.P3(bc.x, bc.y, 74 + 6 * Math.sin(t * 4.2));
+        ctx2d.save();
+        const cg = ctx2d.createLinearGradient(bp[0], bp[1], bt[0], bt[1]);
+        cg.addColorStop(0, "rgba(250,204,21,0.48)"); cg.addColorStop(1, "rgba(250,204,21,0)");
+        ctx2d.strokeStyle = cg; ctx2d.lineWidth = Math.max(3, 5 * rc.sc);
+        ctx2d.beginPath(); ctx2d.moveTo(bp[0], bp[1]); ctx2d.lineTo(bt[0], bt[1]); ctx2d.stroke();
+        ctx2d.fillStyle = "#fde047"; ctx2d.font = "900 " + Math.max(11, Math.round(13 * rc.sc)) + "px ui-sans-serif, system-ui, sans-serif";
+        ctx2d.textAlign = "center"; ctx2d.textBaseline = "middle"; ctx2d.fillText("★", bt[0], bt[1]);
+        ctx2d.restore();
+      }
+    }
+
     function renderGroundLoot(rc) {
       const rm = rc.rm;
       if (!rm || !Array.isArray(rm.groundLoot) || !rm.groundLoot.length) return;
-      const g = rc.g;
-      const P3 = rc.P3;
-      const sc = rc.sc;
-      const ctx = A.ctx;
-      const t = g.time || 0;
+      const g = rc.g, P3 = rc.P3, sc = rc.sc, ctx = A.ctx, t = g.time || 0;
       for (let i = 0; i < rm.groundLoot.length; i += 1) {
         const dr = rm.groundLoot[i];
         if (!dr || !dr.item) continue;
-        const it = dr.item;
-        const col = RARITY_COLORS[it.rarity] || "#38bdf8";
+        const it = dr.item, col = RARITY_COLORS[it.rarity] || "#38bdf8";
         const bob = Math.sin(t * 4.2 + dr.uid) * 5;
-        const pos = P3(dr.x, dr.y, 12 + bob);
-        const gpos = P3(dr.x, dr.y, 0);
+        const pos = P3(dr.x, dr.y, 12 + bob), gpos = P3(dr.x, dr.y, 0);
         const gx = gpos[0], gy = gpos[1], sx = pos[0], sy = pos[1];
         rc.depthItems.push({
           kind: "loot", y: dr.y, z: 4,
@@ -77,34 +263,20 @@
           order: rc.orderSeq++,
           draw: function () {
             ctx.save();
-            // Subtle vertical rarity beacon beam
             const bg = ctx.createLinearGradient(gx, gy, gx, gy - 54 * sc);
-            bg.addColorStop(0, col);
-            bg.addColorStop(1, "rgba(0,0,0,0)");
-            ctx.globalAlpha = 0.28 + 0.1 * Math.sin(t * 5 + dr.uid);
-            ctx.fillStyle = bg;
+            bg.addColorStop(0, col); bg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.globalAlpha = 0.28 + 0.1 * Math.sin(t * 5 + dr.uid); ctx.fillStyle = bg;
             ctx.fillRect(gx - 5 * sc, gy - 54 * sc, 10 * sc, 54 * sc);
-            ctx.globalAlpha = 0.92;
-            ctx.fillStyle = "rgba(8,10,16,0.45)";
+            ctx.globalAlpha = 0.92; ctx.fillStyle = "rgba(8,10,16,0.45)";
             ctx.beginPath(); ctx.ellipse(gx, gy + 3 * sc, 14 * sc, 5 * sc, 0, 0, Math.PI * 2); ctx.fill();
-            // Row 77: Render real high-res paper-cut sticker gear asset in-world!
             const stickerKey = A.getGearStickerKey ? A.getGearStickerKey(it) : "";
             const sImg = (stickerKey && A.sprites) ? A.sprites.get(stickerKey) : null;
             if (sImg) {
               const sSz = 38 * sc;
               ctx.drawImage(sImg, sx - sSz * 0.5, sy - sSz * 0.58, sSz, sSz);
             } else {
-              ctx.fillStyle = col;
-              ctx.strokeStyle = "#f8fafc";
-              ctx.lineWidth = Math.max(1.2, 1.8 * sc);
-              ctx.beginPath();
-              ctx.moveTo(sx, sy - 11 * sc);
-              ctx.lineTo(sx + 10 * sc, sy);
-              ctx.lineTo(sx, sy + 11 * sc);
-              ctx.lineTo(sx - 10 * sc, sy);
-              ctx.closePath();
-              ctx.fill();
-              ctx.stroke();
+              ctx.fillStyle = col; ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = Math.max(1.2, 1.8 * sc);
+              ctx.beginPath(); ctx.moveTo(sx, sy - 11 * sc); ctx.lineTo(sx + 10 * sc, sy); ctx.lineTo(sx, sy + 11 * sc); ctx.lineTo(sx - 10 * sc, sy); ctx.closePath(); ctx.fill(); ctx.stroke();
             }
             ctx.restore();
           },
@@ -112,10 +284,26 @@
       }
     }
 
+    function computeGearPowerScore(item) {
+      if (!item) return 0;
+      const statScore = Math.round(
+        (Number(item.hpBonus) || 0) + (Number(item.armorBonus) || 0) * 12 +
+        (Number(item.dmgPct) || 0) * 3 + (Number(item.critPct) || 0) * 3 +
+        (Number(item.swingSpdPct) || 0) * 2.5 + (Number(item.slashReachBonus) || 0) * 1.4 +
+        (Number(item.blinkRange) || 0) / 3 + (Number(item.blinkCdPct) || 0) * 4 +
+        (Number(item.spdPct) || 0) * 2 + (Number(item.lifesteal) || 0) * 5 +
+        (Number(item.goldPct) || 0) * 1.5 +
+        (item.slot === 0 ? (Number(item.gunId) || 0) * 8 : 0) +
+        (Number(item.upgradeLvl) || 0) * 8
+      );
+      const raw = Number(item.score);
+      if (!Number.isFinite(raw) || raw <= 0) return Math.max(5, statScore);
+      return Math.max(5, Math.max(Math.round(raw), statScore));
+    }
+
     function syncGroundLootUi() {
       const g = A.engine && A.engine.state;
       const inPlay = Boolean(g && g.phase === "playing" && !g.demoMode && !A.mapExpanded);
-
       if (codexPill) {
         const cn = inPlay ? g.codexNotice : null;
         if (cn && cn.life > 0) {
@@ -126,39 +314,26 @@
             codexPill.textContent = "Codex updated · " + cn.name + (cn.tier > 1 ? " (T" + tierRoman + ")" : "");
           }
           codexPill.classList.remove("hidden");
-        } else {
-          lastCodexId = -1;
-          codexPill.classList.add("hidden");
-        }
+        } else { lastCodexId = -1; codexPill.classList.add("hidden"); }
       }
-
       if (!lootCard) return;
       const rm = inPlay && A.engine.curRoom ? A.engine.curRoom() : null;
       const near = (rm && A.engine.getNearestGroundLoot) ? A.engine.getNearestGroundLoot(rm, 86) : null;
-      if (!near || !near.item) {
-        activeLootUid = 0;
-        lastLootKey = "";
-        lootCard.classList.add("hidden");
-        return;
-      }
+      if (!near || !near.item) { activeLootUid = 0; lastLootKey = ""; lootCard.classList.add("hidden"); return; }
       const it = near.item;
       activeLootUid = near.uid;
-      const key = String(near.uid) + ":" + String(g.equipped[it.slot] ? g.equipped[it.slot].score : 0);
+      const rawEq = (Array.isArray(g.equipped) && typeof it.slot === "number") ? g.equipped[it.slot] : null;
+      const eq = (rawEq && rawEq.valid !== false && (typeof rawEq.slot !== "number" || rawEq.slot === it.slot)) ? rawEq : null;
+      const itPwr = computeGearPowerScore(it);
+      const eqPwr = eq ? computeGearPowerScore(eq) : 0;
+      const key = String(near.uid) + ":" + String(itPwr) + ":" + String(eqPwr);
       if (key !== lastLootKey) {
         lastLootKey = key;
-        const eq = g.equipped[it.slot];
-        const delta = it.score - (eq ? eq.score : 0);
-        const rarName = RARITY_NAMES[it.rarity] || "Common";
-        const slotName = SLOT_NAMES[it.slot] || "Gear";
+        const delta = eq ? (itPwr - eqPwr) : itPwr;
+        const rarName = RARITY_NAMES[it.rarity] || "Common", slotName = SLOT_NAMES[it.slot] || "Gear";
         const stats = A.engine.formatGearDiffParts ? A.engine.formatGearDiffParts(it, null) : [];
-        if (lootIcon && A.makeGearStickerEl && A.clearEl) {
-          A.clearEl(lootIcon);
-          lootIcon.appendChild(A.makeGearStickerEl(it, "bb-gs-sm"));
-        }
-        if (lootTitle) {
-          lootTitle.textContent = it.name;
-          lootTitle.dataset.rar = String(it.rarity || 0);
-        }
+        if (lootIcon && A.makeGearStickerEl && A.clearEl) { A.clearEl(lootIcon); lootIcon.appendChild(A.makeGearStickerEl(it, "bb-gs-sm")); }
+        if (lootTitle) { lootTitle.textContent = it.name; lootTitle.dataset.rar = String(it.rarity || 0); }
         if (lootSub) {
           if (A.clearEl && A.makeGearStatPills) {
             A.clearEl(lootSub);
@@ -175,6 +350,12 @@
       lootCard.classList.remove("hidden");
     }
 
+    A.computeGearPowerScore = computeGearPowerScore;
+
+    A.getPickupStandeeCanvas = getPickupStandeeCanvas;
+    A.getGroundLootStandeeCanvas = getGroundLootStandeeCanvas;
+    A.pushOverworldItemStandees = pushOverworldItemStandees;
+    A.drawOverworldItemOverlays = drawOverworldItemOverlays;
     A.renderGroundLoot = renderGroundLoot;
     A.syncGroundLootUi = syncGroundLootUi;
   };

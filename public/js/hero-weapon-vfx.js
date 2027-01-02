@@ -19,7 +19,8 @@
     const charmRar = (charm && charm.rarity) || 0;
     const charmUpg = (charm && charm.upgradeLvl) || 0;
     const gunId = A.engine.currentGunId();
-    const edgeColor = (sidearm && sidearm.weaponColor) || (SIDEARMS[gunId] && SIDEARMS[gunId].color) || heroColor;
+    const rarEdge = sidearmRar > 0 ? RARITY_COLORS[sidearmRar] : "";
+    const edgeColor = (sidearm && sidearm.weaponColor) || rarEdge || (SIDEARMS[gunId] && SIDEARMS[gunId].color) || heroColor;
     const weaponMod = (sidearm && sidearm.weaponMod) || "";
     const baseRange = (hero.attackKit && hero.attackKit.range) || 118;
     const reachScale = Math.max(0.98, Math.min(1.55, A.engine.getSlashReach() / Math.max(1, baseRange)));

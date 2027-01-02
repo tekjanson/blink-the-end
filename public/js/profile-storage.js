@@ -447,6 +447,39 @@
     if (!A.engine || typeof A.engine.serializeRunState !== "function") return false;
     const snap = A.engine.serializeRunState();
     if (!snap) return false;
+    const gs = A.engine.state;
+    if (gs) {
+      snap.bostonOpenedCrates = Array.isArray(gs.bostonOpenedCrates) ? gs.bostonOpenedCrates.slice() : [];
+      snap.bostonEventsDone = Array.isArray(gs.bostonEventsDone) ? gs.bostonEventsDone.slice() : [];
+      snap.bostonLootClaimed = Array.isArray(gs.bostonLootClaimed) ? gs.bostonLootClaimed.slice() : (snap.bostonLootClaimed || []);
+      // Sync overworld claimed caches, broken crates, and completed events directly onto Floor 0 rooms3d
+      const f0 = Array.isArray(snap.rooms3d) && snap.rooms3d[0];
+      if (Array.isArray(f0)) {
+        for (let ry = 0; ry < f0.length; ry += 1) {
+          const row = f0[ry];
+          if (!Array.isArray(row)) continue;
+          for (let rx = 0; rx < row.length; rx += 1) {
+            const rm = row[rx];
+            if (!rm || !rm.exists || !rm.isPrologue || !rm.archetype) continue;
+            if (rm.bostonCache && snap.bostonLootClaimed.indexOf(rm.archetype) >= 0) rm.bostonCache.claimed = true;
+            if (rm.bostonEvent && snap.bostonEventsDone.indexOf(rm.archetype) >= 0) rm.bostonEvent.done = true;
+            const prefix = "boston:" + rm.archetype + ":";
+            const roomCrates = Array.isArray(rm.openedCrates) ? rm.openedCrates.slice() : [];
+            for (let oi = 0; oi < snap.bostonOpenedCrates.length; oi += 1) {
+              const cid = snap.bostonOpenedCrates[oi];
+              if (cid && cid.indexOf(prefix) === 0 && roomCrates.indexOf(cid) < 0) roomCrates.push(cid);
+            }
+            rm.openedCrates = roomCrates;
+            if (rm.streetState && Array.isArray(rm.streetState.crates)) {
+              rm.streetState.crates = rm.streetState.crates.filter((c) => c && roomCrates.indexOf(c.crateId) < 0);
+            }
+          }
+        }
+      }
+      if (snap.streetState && Array.isArray(snap.streetState.crates) && snap.bostonOpenedCrates.length > 0) {
+        snap.streetState.crates = snap.streetState.crates.filter((c) => c && snap.bostonOpenedCrates.indexOf(c.crateId) < 0);
+      }
+    }
     try {
       window.localStorage.setItem(savedRunStorageKey(), JSON.stringify(snap));
       return true;

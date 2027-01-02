@@ -33,6 +33,60 @@
       return true;
     }
 
+    function triggerHitstop(dur) {
+      const d = Number(dur) || 0;
+      if (d <= 0) return;
+      g.hitstopT = Math.min(0.11, Math.max(g.hitstopT || 0, d));
+    }
+
+    function isParryWindowActive() {
+      if (g.phase !== "playing" || (g.parryCd || 0) > 0) return false;
+      if ((g.parryWindowT || 0) > 0) return true;
+      const sDur = g.slashDur || 0.18;
+      return (g.slashT || 0) > 0 && (sDur - g.slashT) <= 0.18;
+    }
+
+    function tryParry(attacker, proj) {
+      if (!isParryWindowActive()) return false;
+      g.parryWindowT = 0;
+      g.parryCd = 0.9;
+      g.parries = (g.parries || 0) + 1;
+      g.invuln = Math.max(g.invuln || 0, 0.45);
+      g.shake = Math.max(g.shake || 0, 10);
+      g.shakeT = Math.max(g.shakeT || 0, 0.22);
+      triggerHitstop(0.062);
+      ctx.spawnRing(g.px, g.py, 150, "#38bdf8", 0.36, g.pz);
+      ctx.spawnRing(g.px, g.py, 92, "#facc15", 0.26, g.pz);
+      ctx.spawnParts(g.px, g.py, "#fde047", 14, 280, g.pz);
+      ctx.spawnParts(g.px, g.py, "#38bdf8", 10, 240, g.pz);
+      ctx.spawnText(g.px, g.py - g.pz - 54, "PARRY!", "#fde047");
+      if (ctx.addFlaskCharge) ctx.addFlaskCharge(20);
+      if (attacker && attacker.hp > 0) {
+        attacker.stunT = Math.max(attacker.stunT || 0, 1.1);
+        attacker.windupT = 0;
+        attacker.chargeT = 0;
+        attacker.telegraphT = 0;
+        attacker.exposedT = Math.max(attacker.exposedT || 0, 4.0);
+        const pushA = Math.atan2(attacker.y - g.py, attacker.x - g.px);
+        const res = ctx.isBossKind(attacker.kind) ? 0.28 : 1.0;
+        attacker.kbX = (attacker.kbX || 0) + Math.cos(pushA) * 280 * res;
+        attacker.kbY = (attacker.kbY || 0) + Math.sin(pushA) * 280 * res;
+      }
+      if (proj && g.projs && g.projs.length < 140) {
+        const sp = Math.max(460, Math.hypot(proj.vx || 0, proj.vy || 0) * 1.45);
+        const revA = Math.atan2(-(proj.vy || 0), -(proj.vx || 1));
+        g.projs.push({
+          x: proj.x, y: proj.y,
+          vx: Math.cos(revA) * sp, vy: Math.sin(revA) * sp,
+          r: 10, life: 1.4,
+          dmg: Math.max(26, Math.round((proj.dmg || 14) * 2.4)),
+          pierce: 1, hitUid: 0, gunId: 2, color: "#fde047",
+        });
+      }
+      onSfx("crit");
+      return true;
+    }
+
     function hurtPlayer(dmg) {
       if (g.invuln > 0 || g.phase !== "playing") return;
       const safeDmg = Number.isFinite(dmg) ? Math.max(0, dmg) : 0;
@@ -164,6 +218,12 @@
 
       if (!Number.isFinite(d)) d = 0;
       e.hp -= d; e.hitFlash = 0.1;
+      if (d > 0 && (isCrit || isPlunge || backstab || (g.slashFinisher && g.slashT > 0))) {
+        triggerHitstop(0.042);
+        g.shake = Math.max(g.shake || 0, isPlunge ? 8 : 5);
+        g.shakeT = Math.max(g.shakeT || 0, 0.14);
+        ctx.spawnParts(e.x, e.y, backstab ? "#facc15" : "#38bdf8", 8, 225, e.isFlying ? (e.z || 0) : 0);
+      }
       if (opts && typeof opts.onEnemyHit === "function" && d > 0) {
         opts.onEnemyHit({ enemyUid: e.uid, enemyIdx: g.enemies.indexOf(e), dmg: d, fromBlink: Boolean(fromBlink), px: g.px, py: g.py });
       }
@@ -174,14 +234,14 @@
       const txt = tag ? ((tag === "TNT!" || tag === "ARMOR RESIST!" || tag === "SHIELD CRACKED!") ? `${tag} ${Math.round(d)}` : tag) : (isCrit ? `${Math.round(d)}!` : `${Math.round(d)}`);
       ctx.spawnText(e.x, e.y - e.radius - 14, txt, backstab ? "#facc15" : (guarded ? "#94a3b8" : ((tag || isCrit) ? "#38bdf8" : "#f8fafc")));
 
-          if (e.kind === 10 && e.hp > 0 && e.bossPhase === 1 && e.hp / e.maxHp <= 0.65) {
-        e.bossPhase = 2; g.shake = 12; g.hitstop = 0.05; g.hitStopT = Math.max(g.hitStopT || 0, 0.065);
+      if (e.kind === 10 && e.hp > 0 && e.bossPhase === 1 && e.hp / e.maxHp <= 0.65) {
+        e.bossPhase = 2; g.shake = 12; g.shakeT = Math.max(g.shakeT || 0, 0.28); triggerHitstop(0.065);
         director.triggerKillCam(e.x, e.y, { label: "PHASE 2 BREAK!", accent: "#f97316", dur: 0.42 });
         g.cores = [0, 1, 2, 3].map((c) => ({ x: e.x, y: e.y, hp: 260 * DANGER_HP[g.danger], maxHp: 260 * DANGER_HP[g.danger], angOff: c * (PI * 0.5), hitFlash: 0 }));
         if (ctx.hasRoomCard(17)) ctx.triggerRoomTrap("boss-p2");
         ctx.setBanner("PHASE 2: SHATTER ALL 4 TACTICAL PYLONS!", 2.8); onSfx("bossPhase");
       } else if (e.kind === 10 && e.hp > 0 && e.bossPhase === 2 && e.hp / e.maxHp <= 0.3) {
-        e.bossPhase = 3; e.speed *= 1.24; g.shake = 16; g.hitStopT = Math.max(g.hitStopT || 0, 0.075);
+        e.bossPhase = 3; e.speed *= 1.24; g.shake = 16; g.shakeT = Math.max(g.shakeT || 0, 0.32); triggerHitstop(0.075);
         director.triggerKillCam(e.x, e.y, { label: "OVERDRIVE!", accent: "#facc15", dur: 0.46 });
         ctx.setBanner("PHASE 3: GRANDMASTER OVERDRIVE!", 2.4); onSfx("bossPhase");
       }
@@ -227,13 +287,25 @@
         g.swingKillCount = (g.swingKillCount || 0) + 1;
         g.swingKillResetT = 0.55;
         if (g.swingKillCount === 2) {
-          g.hitStopT = Math.max(g.hitStopT || 0, 0.048);
+          triggerHitstop(0.048);
           director.triggerKillCam(e.x, e.y, { label: "MULTI-KILL!", accent: "#fde047", dur: 0.34 });
         } else if (ctx.isBossKind(e.kind)) {
-          g.hitStopT = Math.max(g.hitStopT || 0, 0.075);
-          director.triggerKillCam(e.x, e.y, { label: "WARDEN DOWN!", accent: "#38bdf8", dur: 0.48 });
+          triggerHitstop(0.098);
+          g.shake = Math.max(g.shake || 0, 18);
+          g.shakeT = Math.max(g.shakeT || 0, 0.38);
+          ctx.spawnRing(e.x, e.y, 265, "#facc15", 0.62, 0);
+          ctx.spawnRing(e.x, e.y, 195, "#f97316", 0.50, 0);
+          ctx.spawnRing(e.x, e.y, 132, "#38bdf8", 0.40, 0);
+          ctx.spawnParts(e.x, e.y, "#fde047", 36, 360, 12);
+          ctx.spawnParts(e.x, e.y, "#f97316", 24, 290, 8);
+          ctx.spawnParts(e.x, e.y, "#38bdf8", 16, 240, 14);
+          const bossShort = e.name ? String(e.name).replace(/\s+0?\d+$/, "").toUpperCase() : "BOSS";
+          director.triggerKillCam(e.x, e.y, { label: bossShort + " DOWN!", accent: "#38bdf8", dur: 0.48 });
         } else if (fromBlink) {
-          g.hitStopT = Math.max(g.hitStopT || 0, 0.036);
+          triggerHitstop(0.048);
+          ctx.spawnRing(e.x, e.y, 138, "#ef4444", 0.36, e.isFlying ? (e.z || 0) : 0, true);
+          ctx.spawnRing(e.x, e.y, 88, "#facc15", 0.28, e.isFlying ? (e.z || 0) : 0);
+          ctx.spawnParts(e.x, e.y, "#fde047", 12, 260, e.isFlying ? (e.z || 0) : 0);
         }
         if (fromBlink) {
           g.blinkKills += 1;
@@ -318,9 +390,13 @@
             if (ctx.checkStoryHeroUnlocks) ctx.checkStoryHeroUnlocks("boss", g.floorNum);
             ctx.notifyProgression();
           }
+          rmBoss.bossDefeated = true;
           rmBoss.bossDrop = { active: true, claimed: false, x: ROOM_W * 0.38, y: ROOM_H * 0.5, powerupId: (g.floorNum - 1) % FLOOR_POWERUPS.length };
           if (g.floorNum < MAX_FLOORS) {
             rmBoss.portal = { active: true, x: ROOM_W * 0.62, y: ROOM_H * 0.5, targetFloor: g.floorNum + 1 };
+            ctx.spawnRing(rmBoss.portal.x, rmBoss.portal.y, 175, "#38bdf8", 0.60, 0);
+            ctx.spawnRing(rmBoss.portal.x, rmBoss.portal.y, 118, "#facc15", 0.48, 0);
+            ctx.spawnParts(rmBoss.portal.x, rmBoss.portal.y, "#67e8f9", 24, 230, 14);
           }
           ctx.spawnRing(rmBoss.bossDrop.x, rmBoss.bossDrop.y, 130, "#facc15", 0.48);
           if (unlockTxt) {
@@ -407,6 +483,10 @@
       if (!c) return;
       c.hitFlash = 0.12;
       if (c.kind === CRATE_GOLD) {
+        const curRmCrate = ctx.curRoom ? ctx.curRoom() : null;
+        if (ctx.markPrologueCrateOpened && (c.crateId || (curRmCrate && curRmCrate.isPrologue))) {
+          ctx.markPrologueCrateOpened(c, curRmCrate);
+        }
         const idx = g.crates.indexOf(c); if (idx >= 0) g.crates.splice(idx, 1);
         g.cratesSmashed += 1; ctx.spawnParts(c.x, c.y, "#d99b52", 12, 180); const ECc = ctx.BAL.economy || {}; ctx.spawnPickup(c.x, c.y, 0, (ECc.goldCrateMin != null ? ECc.goldCrateMin : 5) + randInt(ECc.goldCrateSpread || 5));
         if (ctx.gainHeroXp) ctx.gainHeroXp(5, "SALVAGE");
@@ -520,6 +600,6 @@
       }
     }
 
-    ctx.triggerPlayerDeath = triggerPlayerDeath; ctx.hurtPlayer = hurtPlayer; ctx.applyEnemyStun = applyEnemyStun; ctx.damageEnemy = damageEnemy; ctx.detonateTnt = detonateTnt; ctx.hitCrate = hitCrate; ctx.updateBlinkTarget = updateBlinkTarget;
+    ctx.triggerHitstop = triggerHitstop; ctx.isParryWindowActive = isParryWindowActive; ctx.tryParry = tryParry; ctx.triggerPlayerDeath = triggerPlayerDeath; ctx.hurtPlayer = hurtPlayer; ctx.applyEnemyStun = applyEnemyStun; ctx.damageEnemy = damageEnemy; ctx.detonateTnt = detonateTnt; ctx.hitCrate = hitCrate; ctx.updateBlinkTarget = updateBlinkTarget;
   };
 });

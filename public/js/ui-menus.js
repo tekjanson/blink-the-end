@@ -10,7 +10,7 @@
   }
 
   function syncVersionBadges() {
-    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.81";
+    const ver = A.liveVersion || (A.content && A.content.GAME_VERSION) || window.__BLINK_STATIC_VERSION__ || "3.0.82";
     const label = "v" + String(ver).replace(/^v/i, "");
     if (A.titleVersionBadge) A.titleVersionBadge.textContent = label;
     if (A.pauseVersionBadge) A.pauseVersionBadge.textContent = label;
@@ -25,11 +25,27 @@
       const dkL = !A.engine.hasMechanic("deck");
       A.btnPauseDeck.textContent = dkL ? "DECK [F4 BOSS]" : "DECK [K]";
       A.btnPauseDeck.classList.toggle("bb-menu-locked", dkL);
+      if (!A.btnPauseDeck.dataset.boundLockBanner) {
+        A.btnPauseDeck.dataset.boundLockBanner = "1";
+        A.btnPauseDeck.addEventListener("click", () => {
+          if (!A.engine.hasMechanic("deck") && A.showMenuBanner) {
+            A.showMenuBanner("LOCKED — BEAT FLOOR 4 BOSS TO UNLOCK YOUR DECK!", 2500);
+          }
+        });
+      }
     }
     if (A.btnPauseTech) {
       const tkL = !A.engine.hasMechanic("techForge");
       A.btnPauseTech.textContent = tkL ? "TECH [F5 BOSS]" : "TECH [T]";
       A.btnPauseTech.classList.toggle("bb-menu-locked", tkL);
+      if (!A.btnPauseTech.dataset.boundLockBanner) {
+        A.btnPauseTech.dataset.boundLockBanner = "1";
+        A.btnPauseTech.addEventListener("click", () => {
+          if (!A.engine.hasMechanic("techForge") && A.showMenuBanner) {
+            A.showMenuBanner("LOCKED — BEAT FLOOR 5 BOSS TO UNLOCK TECH TREE!", 2500);
+          }
+        });
+      }
     }
     if (A.syncOrientationLabels) A.syncOrientationLabels();
     A.syncPauseAdsLabel();

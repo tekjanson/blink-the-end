@@ -374,13 +374,41 @@
   right: max(14px, env(safe-area-inset-right));
   bottom: max(54px, calc(env(safe-area-inset-bottom) + 46px));
   transform: none;
-  z-index: 24;
+  z-index: 980;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 5px;
-  max-width: min(82vw, 340px);
+  max-width: min(88vw, 420px);
   pointer-events: none;
+}
+
+.bb-menu-notice {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 990;
+  max-width: min(92vw, 520px);
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 2px solid #facc15;
+  background: rgba(8, 12, 24, 0.96);
+  color: #fef08a;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+body.bb-boss-letterbox-active #btnMobGuide,
+body.bb-boss-letterbox-active #btnHudHelp,
+body.bb-boss-letterbox-active #coachBanner,
+body.bb-boss-letterbox-active #mobileTopBar {
+  opacity: 0.22;
+  transition: opacity 0.22s ease;
 }
 
 .bb-toast,
@@ -390,11 +418,11 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 5px;
-  max-width: min(76vw, 310px);
-  padding: 5px 11px;
+  max-width: min(86vw, 400px);
+  padding: 5px 12px;
   border-radius: 12px;
   border: 1.5px solid rgba(56, 189, 248, 0.72);
-  background: rgba(8, 13, 28, 0.88);
+  background: rgba(8, 13, 28, 0.90);
   color: #f8fafc;
   white-space: normal;
   word-break: break-word;
@@ -424,9 +452,9 @@
   font-weight: 800;
   letter-spacing: 0.02em;
   color: #f8fafc;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.25;
 }
 
 .bb-toast-stat {
@@ -563,18 +591,48 @@
   text-decoration: none;
 }
 
-/* Row 119: Compact right-thumb touch pad in short landscape so Blink never collides with minimap */
+/* Row 119 + Row 134: Ultra-slim touch controls & mobile topbar in short landscape (725x331 / 852x393) so >=85% is unobstructed gameplay */
 @media (max-height: 500px) and (orientation: landscape) {
-  .bb-touch-pad {
-    right: max(10px, calc(env(safe-area-inset-right, 0px) + 6px));
-    bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) + 6px));
-    grid-template-columns: 74px 86px;
-    grid-template-rows: 74px 84px;
-    column-gap: 14px;
-    row-gap: 12px;
+  .bb-mobile-topbar {
+    top: calc(var(--bb-hud-bottom, 36px) + 4px);
+    left: max(6px, var(--bb-hud-left, 6px));
+    gap: 4px;
   }
-  .bb-touch-pad .bb-tbtn-blink { width: 74px; height: 74px; }
-  .bb-touch-pad .bb-tbtn-hit { width: 82px; height: 82px; }
-  .bb-touch-pad .bb-tbtn-jump { width: 72px; height: 72px; }
+  .bb-mob-pill {
+    min-width: 28px;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 0.78rem;
+    border-width: 1.5px;
+    border-radius: 7px;
+    background: rgba(8, 13, 28, 0.58);
+  }
+  .bb-coach-pill {
+    top: calc(var(--bb-hud-bottom, 36px) + 4px);
+    padding: 2px 6px;
+    font-size: 0.60rem;
+    max-width: min(56vw, 320px);
+  }
+  .bb-touch-pad {
+    right: max(6px, calc(env(safe-area-inset-right, 0px) + 4px));
+    bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) + 4px));
+    grid-template-columns: 54px 62px;
+    grid-template-rows: 54px 62px;
+    column-gap: 10px;
+    row-gap: 8px;
+  }
+  .bb-touch-pad .bb-tbtn {
+    border-width: 2px;
+    background: rgba(8, 13, 28, 0.34);
+  }
+  .bb-touch-pad .bb-tbtn-ico { font-size: 1.18rem; }
+  .bb-touch-pad .bb-tbtn-lbl { font-size: 0.56rem; }
+  .bb-touch-pad .bb-tbtn-blink { width: 54px; height: 54px; }
+  .bb-touch-pad .bb-tbtn-blink .bb-tbtn-ico { font-size: 1.26rem; }
+  .bb-touch-pad .bb-tbtn-blink .bb-tbtn-lbl { font-size: 0.58rem; }
+  .bb-touch-pad .bb-tbtn-hit { width: 60px; height: 60px; }
+  .bb-touch-pad .bb-tbtn-jump { width: 52px; height: 52px; }
+  .bb-touch-pad.bb-touch-no-blink .bb-tbtn-hit { width: 64px; height: 64px; }
+  .bb-touch-pad.bb-touch-no-blink .bb-tbtn-jump { width: 54px; height: 54px; }
 }
 

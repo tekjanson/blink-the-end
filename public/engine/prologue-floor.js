@@ -27,6 +27,24 @@
     seaport_market: { x: 1200, y: 515, label: "DOCKWORKER CRATE", gold: 38, xp: 60, rarity: 1, speaker: "MARCY", title: "Seaport Row", color: "#fb923c", text: "Market stall crate strapped down against the harbor wind. Good salvage for the tower climb." },
   };
 
+  var BOSTON_EVENTS = {
+    oak_home: { x: 1210, y: 475, label: "OAK ST BULLETIN", icon: "!", kind: "notice", speaker: "NEIGHBOR'S NOTE", title: "Oak St Bulletin", color: "#38bdf8", text: "Pinned to the stoop rail in neat blue ink: 'East bridge lights still run on battery. Keep moving before dusk.'", reward: { xp: 30, speedBoost: 8 } },
+    oak_avenue: { x: 740, y: 475, label: "TRANSIT DISPATCH", icon: "⚡", kind: "relay", speaker: "MBTA DISPATCH", title: "Oak Ave Relay", color: "#fbbf24", text: "The avenue relay box hums warm against your palm. Rerouting spare current sharpens your edge for the crossing.", reward: { xp: 35, dmgBoost: 4 } },
+    charles_bridge: { x: 1180, y: 475, label: "BRIDGE TRANSIT KIOSK", icon: "◈", kind: "kiosk", speaker: "MARCY", title: "Charles Footbridge", color: "#7dd3fc", text: "An old commuter timetable under cracked glass: 'Steward Tower — Express Walk, 4 mins.' A clean runner flask sits on the ledge.", reward: { xp: 35, flask: 40, speedBoost: 6 } },
+    tower_gate: { x: 640, y: 505, label: "GATE SECURITY TERMINAL", icon: "▣", kind: "terminal", speaker: "STEWARD LOG", title: "Front Gate Console", color: "#38bdf8", text: "Biometric turnstiles dead, emergency override blinking green: 'Floor 10 Conservatory power nominal — Dr. Miller signed in.'", reward: { xp: 45, dmgBoost: 5, flask: 50 } },
+    beacon_hill: { x: 625, y: 495, label: "LANTERN RELAY", icon: "✦", kind: "lantern", speaker: "MARCY", title: "Beacon Hill Gaslamp", color: "#fde68a", text: "You strike the brass igniter on the hill's corner relay. Warm amber light spills across the cobbles — someone stashed coin in the base.", reward: { gold: 18, xp: 35, flask: 35 } },
+    state_house: { x: 540, y: 505, label: "CIVIC BELL", icon: "♪", kind: "bell", speaker: "MARCY", title: "State House Bell", color: "#facc15", text: "One clear pull sends bronze resonance rolling down Beacon Street. For a second, the whole quiet city answers back.", reward: { xp: 40, hp: 25, dmgBoost: 4 } },
+    esplanade_dock: { x: 575, y: 505, label: "RIVER TELESCOPE", icon: "◎", kind: "telescope", speaker: "MARCY", title: "Esplanade Overlook", color: "#7dd3fc", text: "Through the salt-flecked brass lens, Steward Tower's glass roof catches the last sunset glint. Clear path straight east.", reward: { gold: 20, xp: 40, speedBoost: 8 } },
+    north_end_alley: { x: 785, y: 505, label: "BRICK OVEN BRAZIER", icon: "♨", kind: "brazier", speaker: "MARCY", title: "North End Hearth", color: "#fb923c", text: "Embers still glow inside the bakery's iron brazier behind the arch. Warmth settles into your hands and steadies your grip.", reward: { xp: 40, hp: 30, dmgBoost: 4 } },
+    copley_library: { x: 690, y: 515, label: "ARCHIVE CARD CATALOG", icon: "▤", kind: "archive", speaker: "BPL ARCHIVE", title: "Copley Card Drawer", color: "#bae6fd", text: "Drawer M-O holds a handwritten Steward Tower floor schematic tucked between old library cards and transit tokens.", reward: { gold: 22, xp: 45 } },
+    commonwealth_mall: { x: 685, y: 695, label: "BRONZE PLAQUE", icon: "❖", kind: "plaque", speaker: "MARCY", title: "Commonwealth Memorial", color: "#86efac", text: "Beneath autumn leaves, the bronze inscription reads: 'Through every winter, Boston endures.' Fresh chalk arrows point toward the tower.", reward: { xp: 40, hp: 20, speedBoost: 8 } },
+    back_bay: { x: 690, y: 505, label: "RUNNER RADIO", icon: "◉", kind: "radio", speaker: "STATIC VOICE", title: "Back Bay Band 7", color: "#38bdf8", text: "A shortwave handset crackles on the brownstone rail: '...anyone still on foot, check the tower courtyard...' Battery still good.", reward: { gold: 20, xp: 40, flask: 40 } },
+    boston_common: { x: 1320, y: 620, label: "OLD OAK SHRINE", icon: "❀", kind: "shrine", speaker: "MARCY", title: "Boston Common Oak", color: "#86efac", text: "Ribbons and clean glass vials hang from the great oak's lowest bough. Resting beneath the canopy restores your breath.", reward: { xp: 45, hp: 35, flask: 50 } },
+    harborwalk: { x: 645, y: 515, label: "FOGHORN BELL", icon: "⚓", kind: "foghorn", speaker: "MARCY", title: "Harborwalk Pier", color: "#38bdf8", text: "The brass foghorn lever clicks free with a low harbor boom. A waterproof pouch drops out of the signal housing.", reward: { gold: 24, xp: 45, dmgBoost: 4 } },
+    south_station: { x: 635, y: 505, label: "DEPARTURE CLAPPERBOARD", icon: "▤", kind: "board", speaker: "MARCY", title: "Track 1 Split-Flap", color: "#fde68a", text: "Flipping the manual reset sends the split-flap tiles rattling to life — revealing an emergency runner shortcut map taped inside.", reward: { gold: 22, xp: 40, speedBoost: 8 } },
+    seaport_market: { x: 660, y: 515, label: "SALVAGE CRANE SWITCH", icon: "⚙", kind: "crane", speaker: "MARCY", title: "Seaport Gantry", color: "#fb923c", text: "The winch brake releases with a heavy clank, lowering a sealed dockworker sling packed with coins and whetstones.", reward: { gold: 28, xp: 45, dmgBoost: 4 } },
+  };
+
   return function attach_prologueFloor(ctx) {
     var g = ctx.g;
     var content = ctx.content;
@@ -62,7 +80,10 @@
       g.prologueStationSeen = false;
       g.bostonVisitedArchs = ["oak_home"];
       g.bostonLootClaimed = [];
+      g.bostonOpenedCrates = [];
       g.bostonCachesOpened = 0;
+      g.bostonEventsDone = [];
+      g.bostonEventsTriggered = 0;
       g.bostonDistrictsFound = 0;
       g.coachSlowMo = null;
       if (ctx.initBgMotes) ctx.initBgMotes();
@@ -110,6 +131,16 @@
           label: BOSTON_CACHES[d.arch].label,
           claimed: false,
         } : null;
+        rm.openedCrates = [];
+        rm.bostonEvent = BOSTON_EVENTS[d.arch] ? {
+          x: BOSTON_EVENTS[d.arch].x,
+          y: BOSTON_EVENTS[d.arch].y,
+          label: BOSTON_EVENTS[d.arch].label,
+          icon: BOSTON_EVENTS[d.arch].icon,
+          kind: BOSTON_EVENTS[d.arch].kind,
+          color: BOSTON_EVENTS[d.arch].color,
+          done: false,
+        } : null;
       }
       for (var j = 0; j < defs.length; j += 1) {
         var dr = defs[j];
@@ -146,7 +177,11 @@
 
     function syncCacheFlag(rm) {
       if (!rm || !rm.archetype || !BOSTON_CACHES[rm.archetype]) return;
-      var claimed = Array.isArray(g.bostonLootClaimed) && g.bostonLootClaimed.indexOf(rm.archetype) >= 0;
+      if (!Array.isArray(g.bostonLootClaimed)) g.bostonLootClaimed = [];
+      var claimed = Boolean((rm.bostonCache && rm.bostonCache.claimed) || g.bostonLootClaimed.indexOf(rm.archetype) >= 0);
+      if (claimed && g.bostonLootClaimed.indexOf(rm.archetype) < 0) {
+        g.bostonLootClaimed.push(rm.archetype);
+      }
       rm.bostonCache = {
         x: BOSTON_CACHES[rm.archetype].x,
         y: BOSTON_CACHES[rm.archetype].y,
@@ -155,16 +190,95 @@
       };
     }
 
+    function syncEventFlag(rm) {
+      if (!rm || !rm.archetype || !BOSTON_EVENTS[rm.archetype]) return;
+      var ev = BOSTON_EVENTS[rm.archetype];
+      if (!Array.isArray(g.bostonEventsDone)) g.bostonEventsDone = [];
+      var done = Boolean((rm.bostonEvent && rm.bostonEvent.done) || g.bostonEventsDone.indexOf(rm.archetype) >= 0);
+      if (done && g.bostonEventsDone.indexOf(rm.archetype) < 0) {
+        g.bostonEventsDone.push(rm.archetype);
+      }
+      rm.bostonEvent = {
+        x: ev.x,
+        y: ev.y,
+        label: ev.label,
+        icon: ev.icon,
+        kind: ev.kind,
+        color: ev.color,
+        done: done,
+      };
+    }
+
+    function syncOpenedCratesFlag(rm) {
+      if (!Array.isArray(g.bostonOpenedCrates)) g.bostonOpenedCrates = [];
+      if (!rm) return;
+      if (!Array.isArray(rm.openedCrates)) rm.openedCrates = [];
+      for (var i = 0; i < rm.openedCrates.length; i += 1) {
+        var cid = rm.openedCrates[i];
+        if (cid && g.bostonOpenedCrates.indexOf(cid) < 0) g.bostonOpenedCrates.push(cid);
+      }
+      if (rm.archetype) {
+        var prefix = "boston:" + rm.archetype + ":";
+        for (var j = 0; j < g.bostonOpenedCrates.length; j += 1) {
+          var gcid = g.bostonOpenedCrates[j];
+          if (gcid && gcid.indexOf(prefix) === 0 && rm.openedCrates.indexOf(gcid) < 0) {
+            rm.openedCrates.push(gcid);
+          }
+        }
+      }
+    }
+
+    function isPrologueCrateOpened(rm, crateId) {
+      if (!crateId) return false;
+      if (Array.isArray(g.bostonOpenedCrates) && g.bostonOpenedCrates.indexOf(crateId) >= 0) return true;
+      if (rm && Array.isArray(rm.openedCrates) && rm.openedCrates.indexOf(crateId) >= 0) return true;
+      return false;
+    }
+
+    function markPrologueCrateOpened(crate, rm) {
+      var targetRm = rm || (ctx.curRoom ? ctx.curRoom() : null);
+      if (!crate) return false;
+      var cid = crate.crateId || (targetRm && targetRm.isPrologue && targetRm.archetype
+        ? ("boston:" + targetRm.archetype + ":" + Math.round(crate.x) + "_" + Math.round(crate.y))
+        : "");
+      if (!cid) return false;
+      if (!Array.isArray(g.bostonOpenedCrates)) g.bostonOpenedCrates = [];
+      if (g.bostonOpenedCrates.indexOf(cid) < 0) g.bostonOpenedCrates.push(cid);
+      if (targetRm && targetRm.isPrologue) {
+        if (!Array.isArray(targetRm.openedCrates)) targetRm.openedCrates = [];
+        if (targetRm.openedCrates.indexOf(cid) < 0) targetRm.openedCrates.push(cid);
+        if (targetRm.streetState && Array.isArray(targetRm.streetState.crates)) {
+          targetRm.streetState.crates = targetRm.streetState.crates.filter(function (sc) {
+            return sc && sc.crateId !== cid;
+          });
+        }
+      }
+      return true;
+    }
+
+    function spawnPrologueCrate(rm, slotIdx, x, y) {
+      if (!rm || !rm.archetype) return null;
+      var cid = "boston:" + rm.archetype + ":" + slotIdx;
+      if (isPrologueCrateOpened(rm, cid)) return null;
+      var cr = ctx.spawnCrate(x, y, CRATE_GOLD, false, cid);
+      if (cr) cr.overworldArch = rm.archetype;
+      return cr;
+    }
+
     function populatePrologueRoom(rm) {
       if (!rm || !rm.isPrologue) return;
       g.enemies = [];
       g.crates = [];
       g.coachSlowMo = null;
       syncCacheFlag(rm);
+      syncEventFlag(rm);
+      syncOpenedCratesFlag(rm);
       maybeAwardDiscovery(rm);
       if (rm.streetState) {
-        g.enemies = rm.streetState.enemies;
-        g.crates = rm.streetState.crates;
+        g.enemies = Array.isArray(rm.streetState.enemies) ? rm.streetState.enemies.filter(function (e) { return e && e.hp > 0; }) : [];
+        g.crates = Array.isArray(rm.streetState.crates) ? rm.streetState.crates.filter(function (c) {
+          return c && !isPrologueCrateOpened(rm, c.crateId);
+        }) : [];
         delete rm.streetState;
         ctx.setBanner(rm.prologueLabel, 1.6);
         return;
@@ -181,8 +295,8 @@
         g.py = clamp(g.py || 560, 280, 790);
         ctx.setBanner("OAK STREET — HOME", 2.2);
       } else if (arch === "oak_avenue") {
-        ctx.spawnCrate(820, 500, CRATE_GOLD, false);
-        ctx.spawnCrate(860, 620, CRATE_GOLD, false);
+        spawnPrologueCrate(rm, 0, 820, 500);
+        spawnPrologueCrate(rm, 1, 860, 620);
         var e1 = ctx.spawnEnemy(0, 1280, 540);
         if (e1) { e1.maxHp = 28; e1.hp = 28; e1.dmg = 4; e1.speed = 92; e1.prologueBot = "combo"; }
         ctx.setBanner("OAK STREET PLAZA", 2.2);
@@ -193,50 +307,50 @@
       } else if (arch === "tower_gate") {
         ctx.setBanner("STEWARD TOWER — FRONT GATE", 2.4);
       } else if (arch === "esplanade_dock") {
-        ctx.spawnCrate(780, 520, CRATE_GOLD, false);
-        ctx.spawnCrate(1040, 600, CRATE_GOLD, false);
+        spawnPrologueCrate(rm, 0, 780, 520);
+        spawnPrologueCrate(rm, 1, 1040, 600);
         ctx.setBanner("ESPLANADE TIMBER DOCK", 2.3);
         triggerPrologueBark("MARCY", "Empty dock", "Wind ripples across the Charles. Not a single boat running — just wooden pilings creaking in the fog.", "#7dd3fc", 5.6);
       } else if (arch === "copley_library") {
-        ctx.spawnCrate(760, 540, CRATE_GOLD, false);
-        ctx.spawnCrate(1240, 580, CRATE_GOLD, false);
+        spawnPrologueCrate(rm, 0, 760, 540);
+        spawnPrologueCrate(rm, 1, 1240, 580);
         ctx.setBanner("COPLEY LIBRARY PLAZA", 2.3);
         triggerPrologueBark("MARCY", "Stone quiet", "Six granite pillars standing guard over empty steps. Whatever survived inside might still be waiting.", "#bae6fd", 5.8);
       } else if (arch === "north_end_alley") {
-        ctx.spawnCrate(820, 530, CRATE_GOLD, false);
+        spawnPrologueCrate(rm, 0, 820, 530);
         var eNe = ctx.spawnEnemy(0, 1180, 550);
         if (eNe) { eNe.maxHp = 34; eNe.hp = 34; eNe.dmg = 4; eNe.speed = 90; }
         ctx.setBanner("NORTH END BRICK ALLEY", 2.3);
       } else if (arch === "commonwealth_mall") {
-        ctx.spawnCrate(740, 540, CRATE_GOLD, false);
-        ctx.spawnCrate(1020, 610, CRATE_GOLD, false);
+        spawnPrologueCrate(rm, 0, 740, 540);
+        spawnPrologueCrate(rm, 1, 1020, 610);
         var eMw = ctx.spawnEnemy(0, 1340, 530);
         if (eMw) { eMw.maxHp = 32; eMw.hp = 32; eMw.dmg = 4; eMw.speed = 86; }
         ctx.setBanner("COMMONWEALTH MALL", 2.3);
       } else if (arch === "back_bay") {
-        ctx.spawnCrate(740, 510, CRATE_GOLD, false);
-        ctx.spawnCrate(1180, 610, CRATE_GOLD, false);
+        spawnPrologueCrate(rm, 0, 740, 510);
+        spawnPrologueCrate(rm, 1, 1180, 610);
         var e3 = ctx.spawnEnemy(0, 1340, 540);
         if (e3) { e3.maxHp = 30; e3.hp = 30; e3.dmg = 4; e3.speed = 90; }
         ctx.setBanner("BACK BAY BOULEVARD", 2.2);
       } else if (arch === "boston_common") {
-        ctx.spawnCrate(820, 480, CRATE_GOLD, false);
-        ctx.spawnCrate(1140, 590, CRATE_GOLD, false);
+        spawnPrologueCrate(rm, 0, 820, 480);
+        spawnPrologueCrate(rm, 1, 1140, 590);
         ctx.setBanner("BOSTON COMMON", 2.2);
         if (!g.prologueCommonSeen) {
           g.prologueCommonSeen = true;
           triggerPrologueBark("MARCY", "The quiet park", "Wild grass over the brick paths. Not a single siren—just wind through the oaks.", "#86efac", 5.8);
         }
       } else if (arch === "harborwalk") {
-        ctx.spawnCrate(760, 520, CRATE_GOLD, false);
-        ctx.spawnCrate(1060, 580, CRATE_GOLD, false);
+        spawnPrologueCrate(rm, 0, 760, 520);
+        spawnPrologueCrate(rm, 1, 1060, 580);
         ctx.setBanner("BOSTON HARBORWALK", 2.2);
         if (!g.prologueHarborSeen) {
           g.prologueHarborSeen = true;
           triggerPrologueBark("MARCY", "East to the sea", "Dark ferries rocking on dead moorings. If we're going to find anyone, it's up that tower.", "#7dd3fc", 6.0);
         }
       } else if (arch === "south_station") {
-        ctx.spawnCrate(820, 520, CRATE_GOLD, false);
+        spawnPrologueCrate(rm, 0, 820, 520);
         var e4 = ctx.spawnEnemy(0, 1260, 540);
         if (e4) { e4.maxHp = 32; e4.hp = 32; e4.dmg = 4; e4.speed = 88; }
         ctx.setBanner("SOUTH STATION CONCOURSE", 2.2);
@@ -245,8 +359,8 @@
           triggerPrologueBark("MARCY", "Frozen departures", "Every track board stopped on the same autumn evening. Somebody left the emergency lamps running.", "#fde68a", 6.0);
         }
       } else if (arch === "seaport_market") {
-        ctx.spawnCrate(780, 520, CRATE_GOLD, false);
-        ctx.spawnCrate(1180, 560, CRATE_GOLD, false);
+        spawnPrologueCrate(rm, 0, 780, 520);
+        spawnPrologueCrate(rm, 1, 1180, 560);
         ctx.setBanner("SEAPORT SALVAGE ROW", 2.2);
       }
       rm.cleared = true;
@@ -266,6 +380,9 @@
       }
       if (rm.bostonCache && !rm.bostonCache.claimed && Math.hypot(g.px - rm.bostonCache.x, g.py - rm.bostonCache.y) < 175) {
         return { text: "[A] OPEN " + rm.bostonCache.label, x: rm.bostonCache.x, y: rm.bostonCache.y, z: 28, kind: "bostonCache" };
+      }
+      if (rm.bostonEvent && !rm.bostonEvent.done && Math.hypot(g.px - rm.bostonEvent.x, g.py - rm.bostonEvent.y) < 175) {
+        return { text: "[A] " + rm.bostonEvent.label, x: rm.bostonEvent.x, y: rm.bostonEvent.y, z: 32, kind: "bostonEvent" };
       }
       return null;
     }
@@ -312,6 +429,59 @@
       if (ctx.gainHeroXp) ctx.gainHeroXp(spec.xp, spec.label);
       triggerPrologueBark(spec.speaker, spec.title, spec.text, spec.color, 6.2);
       if (onSfx) onSfx("levelUp");
+      return true;
+    }
+
+    function triggerBostonEvent(rm) {
+      var spec = rm && BOSTON_EVENTS[rm.archetype];
+      if (!spec || !rm.bostonEvent || rm.bostonEvent.done) return false;
+      if (!Array.isArray(g.bostonEventsDone)) g.bostonEventsDone = [];
+      if (g.bostonEventsDone.indexOf(rm.archetype) >= 0) {
+        rm.bostonEvent.done = true;
+        return false;
+      }
+      g.bostonEventsDone.push(rm.archetype);
+      rm.bostonEvent.done = true;
+      g.bostonEventsTriggered = (g.bostonEventsTriggered || 0) + 1;
+      var rw = spec.reward || {};
+      var tags = [];
+      if (rw.gold) {
+        g.gold = (g.gold || 0) + rw.gold;
+        g.totalGoldEarned = (g.totalGoldEarned || 0) + rw.gold;
+        tags.push("+" + rw.gold + "G");
+      }
+      if (rw.hp) {
+        if ((g.hp || 0) >= (g.maxHp || 100)) {
+          g.bonusHp = (g.bonusHp || 0) + 6;
+          if (ctx.recomputeStats) ctx.recomputeStats(true);
+          tags.push("+6 MAX HP");
+        } else {
+          g.hp = Math.min(g.maxHp || 100, (g.hp || 0) + rw.hp);
+          tags.push("+" + rw.hp + " HP");
+        }
+      }
+      if (rw.flask && ctx.addFlaskCharge) {
+        ctx.addFlaskCharge(rw.flask);
+        tags.push("+FLASK");
+      }
+      if (rw.dmgBoost) {
+        g.bonusHeroDmgPct = (g.bonusHeroDmgPct || 0) + rw.dmgBoost;
+        tags.push("+" + rw.dmgBoost + "% DMG");
+      }
+      if (rw.speedBoost) {
+        g.bonusSpd = (g.bonusSpd || 0) + rw.speedBoost;
+        tags.push("+" + rw.speedBoost + " SPD");
+      }
+      if (rw.xp) {
+        tags.push("+" + rw.xp + " XP");
+        if (ctx.gainHeroXp) ctx.gainHeroXp(rw.xp, spec.label);
+      }
+      var col = spec.color || "#38bdf8";
+      if (ctx.spawnRing) ctx.spawnRing(spec.x, spec.y, 145, col, 0.48);
+      if (ctx.spawnParts) ctx.spawnParts(spec.x, spec.y, col, 18, 190);
+      if (ctx.spawnText) ctx.spawnText(spec.x, spec.y - 46, tags.join("  ") || spec.label, col);
+      triggerPrologueBark(spec.speaker, spec.title, spec.text, col, 6.4);
+      if (onSfx) onSfx("shrine");
       return true;
     }
 
@@ -368,6 +538,9 @@
       if (rm.bostonCache && !rm.bostonCache.claimed && Math.hypot(g.px - rm.bostonCache.x, g.py - rm.bostonCache.y) < 175) {
         return claimBostonCache(rm);
       }
+      if (rm.bostonEvent && !rm.bostonEvent.done && Math.hypot(g.px - rm.bostonEvent.x, g.py - rm.bostonEvent.y) < 175) {
+        return triggerBostonEvent(rm);
+      }
       return false;
     }
 
@@ -423,11 +596,17 @@
     }
 
     ctx.BOSTON_CACHES = BOSTON_CACHES;
+    ctx.BOSTON_EVENTS = BOSTON_EVENTS;
     ctx.generatePrologueFloor = generatePrologueFloor;
     ctx.populatePrologueRoom = populatePrologueRoom;
     ctx.getPrologueInteractPrompt = getPrologueInteractPrompt;
     ctx.interactPrologue = interactPrologue;
     ctx.claimBostonCache = claimBostonCache;
+    ctx.syncEventFlag = syncEventFlag;
+    ctx.syncOpenedCratesFlag = syncOpenedCratesFlag;
+    ctx.isPrologueCrateOpened = isPrologueCrateOpened;
+    ctx.markPrologueCrateOpened = markPrologueCrateOpened;
+    ctx.triggerBostonEvent = triggerBostonEvent;
     ctx.stepPrologue = stepPrologue;
     ctx.enterStewardTower = enterStewardTower;
   };

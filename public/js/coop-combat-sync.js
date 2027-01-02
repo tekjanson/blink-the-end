@@ -71,8 +71,17 @@
     if (moved) {
       engine.enterRoom(p.roomX, p.roomY, 0, p.roomZ);
       if (Number.isFinite(p.px) && Number.isFinite(p.py)) {
-        g.px = Math.max(110, Math.min(1810, Math.round(p.px + 54)));
-        g.py = Math.max(130, Math.min(950, Math.round(p.py)));
+        var nearNS = p.py < 240 || p.py > 840;
+        var nearEW = !nearNS && (p.px < 260 || p.px > 1660);
+        var offX = nearEW ? 0 : (p.px > 960 ? -38 : 38);
+        var offY = nearEW ? (p.py > 540 ? -38 : 38) : 0;
+        var wb = rm && rm.visionMap && rm.visionMap.walkBounds;
+        var minX = wb ? (wb.minX + 48) : 110;
+        var maxX = wb ? (wb.maxX - 48) : 1810;
+        var minY = wb ? (wb.minY + 48) : 140;
+        var maxY = wb ? (wb.maxY - 48) : 940;
+        g.px = Math.max(minX, Math.min(maxX, Math.round(p.px + offX)));
+        g.py = Math.max(minY, Math.min(maxY, Math.round(p.py + offY)));
         g.pvx = 0; g.pvy = 0;
       }
       if (A.b2eCampaignVision) A.b2eCampaignVision.sync(g);

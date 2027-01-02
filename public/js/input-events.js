@@ -81,6 +81,18 @@
       }
       return;
     }
+    if (document.getElementById("profilerOverlay") && !document.getElementById("profilerOverlay").classList.contains("hidden")) {
+      if ((k === "escape" || k === "f7") && !e.repeat) {
+        e.preventDefault();
+        if (A.closeProfilerModal) A.closeProfilerModal();
+      }
+      return;
+    }
+    if (k === "f7" && !e.repeat && !A.rebindState.active) {
+      e.preventDefault();
+      if (A.openProfilerModal) A.openProfilerModal();
+      return;
+    }
     if (inTextField) return;
     if (A.b2eMenu && A.b2eMenu.getState && A.b2eMenu.getState().open && A.b2eMenu.handleKeyDown) {
       if (A.b2eMenu.handleKeyDown(e)) return;

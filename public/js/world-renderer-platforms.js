@@ -129,6 +129,27 @@
           sxMin: pdx - pd.r * 1.4 * sc, sxMax: pdx + pd.r * 1.4 * sc,
           syMin: pdy - pd.r * 1.4 * sc, syMax: pdy + pd.r * sc, order: orderSeq++,
           draw: () => {
+            // Grounded recessed floor socket shadow + beveled metallic rim so ground pads sit firmly on pavement (distinct from floating sky-anchors)
+            const gRx = pd.r * 1.12 * sc, gRy = pd.r * 0.48 * sc;
+            A.ctx.save();
+            A.ctx.fillStyle = "rgba(4,7,14,0.68)";
+            A.ctx.beginPath(); A.ctx.ellipse(pdx, pdy + 6 * sc, gRx * 1.10, gRy * 1.12, 0, 0, Math.PI * 2); A.ctx.fill();
+            A.ctx.fillStyle = "#0f172a";
+            A.ctx.strokeStyle = "#64748b";
+            A.ctx.lineWidth = Math.max(1.8, 2.4 * sc);
+            A.ctx.beginPath(); A.ctx.ellipse(pdx, pdy + 3 * sc, gRx, gRy, 0, 0, Math.PI * 2); A.ctx.fill(); A.ctx.stroke();
+            A.ctx.strokeStyle = "rgba(226,232,240,0.45)";
+            A.ctx.lineWidth = Math.max(1.2, 1.6 * sc);
+            A.ctx.beginPath(); A.ctx.ellipse(pdx, pdy + 1.5 * sc, gRx * 0.94, gRy * 0.90, 0, Math.PI * 1.08, Math.PI * 1.92); A.ctx.stroke();
+            // 4 floor anchor bolts around metallic collar
+            A.ctx.fillStyle = "#cbd5e1";
+            for (let bi = 0; bi < 4; bi += 1) {
+              const ba = bi * (Math.PI * 0.5) + Math.PI * 0.25;
+              A.ctx.beginPath();
+              A.ctx.arc(pdx + Math.cos(ba) * gRx * 0.88, pdy + 3 * sc + Math.sin(ba) * gRy * 0.84, Math.max(1.5, 2.1 * sc), 0, Math.PI * 2);
+              A.ctx.fill();
+            }
+            A.ctx.restore();
             if (A.worldBookProps && A.worldBookProps.drawBookSpringPad) {
               A.worldBookProps.drawBookSpringPad(A.ctx, pdx, pdy, pd, g, sc);
               return;
@@ -341,38 +362,84 @@
       });
     }
 
-    // Portal Archway: Left Pillar, Right Pillar, Center Vortex, Overhead Lintel
+    // Prominent Floor Descent Portal Pad (kit prop-portal-pad + rotating cyan/gold rings + vertical light beam motes + NEXT FLOOR beacon)
     if (rm.portal && rm.portal.active) {
       const pt = rm.portal, cxp = WX(pt.x), cyp = WY(pt.y);
-      const pulse = 0.9 + 0.1 * Math.sin(g.time * 5);
-      const lpSb = getBoxScreenBounds(pt.x - 66, pt.y - 26, 28, 52, 0, 118);
+      const pulse = 0.90 + 0.10 * Math.sin(g.time * 5.2);
       depthItems.push({
-        kind: "box", x0: pt.x - 66, y0: pt.y - 26, x1: pt.x - 38, y1: pt.y + 26, z0: 0, z1: 118,
-        sxMin: lpSb.sxMin, sxMax: lpSb.sxMax, syMin: lpSb.syMin, syMax: lpSb.syMax, order: orderSeq++,
-        draw: () => { drawFacetedBox3D(pt.x - 66, pt.y - 26, 28, 52, 118, "#64748b", "#334155", "#1e293b", "#fde047", true, 0); },
-      });
-      const rpSb = getBoxScreenBounds(pt.x + 38, pt.y - 26, 28, 52, 0, 118);
-      depthItems.push({
-        kind: "box", x0: pt.x + 38, y0: pt.y - 26, x1: pt.x + 66, y1: pt.y + 26, z0: 0, z1: 118,
-        sxMin: rpSb.sxMin, sxMax: rpSb.sxMax, syMin: rpSb.syMin, syMax: rpSb.syMax, order: orderSeq++,
-        draw: () => { drawFacetedBox3D(pt.x + 38, pt.y - 26, 28, 52, 118, "#64748b", "#334155", "#1e293b", "#fde047", true, 0); },
-      });
-      depthItems.push({
-        kind: "entity", y: pt.y, z: 42,
-        sxMin: cxp - 46 * sc, sxMax: cxp + 46 * sc, syMin: cyp - 88 * sc, syMax: cyp + 4 * sc, order: orderSeq++,
+        kind: "entity", y: pt.y, z: 4,
+        sxMin: cxp - 96 * sc, sxMax: cxp + 96 * sc, syMin: cyp - 160 * sc, syMax: cyp + 56 * sc, order: orderSeq++,
         draw: () => {
-          A.drawDiscOn(A.ctx, cxp, cyp - 42 * sc, 42 * sc * pulse, "rgba(126,34,206,0.72)", 0.9);
-          A.drawRingOn(A.ctx, cxp, cyp - 42 * sc, 44 * sc * pulse, "#facc15", 0.96, 6 * sc);
-          A.drawRingOn(A.ctx, cxp, cyp - 42 * sc, 28 * sc * (2 - pulse), "#38bdf8", 0.94, 4 * sc);
-        },
-      });
-      const lnSb = getBoxScreenBounds(pt.x - 74, pt.y - 28, 148, 56, 112, 134);
-      depthItems.push({
-        kind: "box", x0: pt.x - 74, y0: pt.y - 28, x1: pt.x + 74, y1: pt.y + 28, z0: 112, z1: 134,
-        sxMin: lnSb.sxMin, sxMax: lnSb.sxMax, syMin: lnSb.syMin, syMax: lnSb.syMax, order: orderSeq++,
-        draw: () => {
-          const info = drawFacetedBox3D(pt.x - 74, pt.y - 28, 148, 56, 134, "#94a3b8", "#475569", "#334155", "#fde047", true, 112);
-          A.ctx.fillStyle = "#fef08a"; A.ctx.fillText(A.formatInteractText(`[A] ASCEND -> FLOOR ${pt.targetFloor}`), info.cx, info.cy - 20 * sc);
+          const ctx = A.ctx;
+          const activeKit = (A._b2eModularRoomActive && A._b2eModularRoomActive.kitId) || "f1-courtyard";
+          const padImg = (root.B2eModularRoom && root.B2eModularRoom.getKitImage)
+            ? (root.B2eModularRoom.getKitImage(activeKit, "prop-portal-pad") || root.B2eModularRoom.getKitImage("f1-courtyard", "prop-portal-pad"))
+            : null;
+          ctx.save();
+          // Ground contact shadow + luminous pool
+          ctx.fillStyle = "rgba(4,8,18,0.62)";
+          ctx.beginPath(); ctx.ellipse(cxp, cyp + 12 * sc, 82 * sc, 34 * sc, 0, 0, Math.PI * 2); ctx.fill();
+          A.drawGlowOn(ctx, cxp, cyp - 4 * sc, 118 * sc * pulse, "#38bdf8", 0.56);
+          A.drawGlowOn(ctx, cxp, cyp - 20 * sc, 72 * sc * pulse, "#facc15", 0.34);
+          if (padImg && padImg.naturalWidth > 0) {
+            const asp = (padImg.naturalHeight || 1) / Math.max(1, padImg.naturalWidth || 1);
+            const dw = 152 * sc, dh = dw * asp;
+            ctx.drawImage(padImg, cxp - dw * 0.5, cyp - dh * 0.62, dw, dh);
+          } else {
+            ctx.fillStyle = "#1e293b";
+            ctx.strokeStyle = "#facc15";
+            ctx.lineWidth = Math.max(2.2, 3.2 * sc);
+            ctx.beginPath(); ctx.ellipse(cxp, cyp, 72 * sc, 30 * sc, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+          // Animated rotating concentric cyan & gold portal rings
+          ctx.save();
+          ctx.translate(cxp, cyp);
+          ctx.scale(1, 0.44);
+          ctx.rotate(g.time * 1.45);
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = Math.max(2.5, 4 * sc);
+          ctx.setLineDash([18 * sc, 10 * sc]);
+          ctx.beginPath(); ctx.arc(0, 0, 62 * sc * pulse, 0, Math.PI * 2); ctx.stroke();
+          ctx.rotate(-g.time * 2.8);
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = Math.max(2, 3.2 * sc);
+          ctx.setLineDash([12 * sc, 8 * sc]);
+          ctx.beginPath(); ctx.arc(0, 0, 44 * sc * (2 - pulse), 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+          // Vertical portal light beam column
+          const beamH = 148 * sc;
+          const bGrad = ctx.createLinearGradient(cxp, cyp, cxp, cyp - beamH);
+          bGrad.addColorStop(0, "rgba(56,189,248,0.44)");
+          bGrad.addColorStop(0.55, "rgba(250,204,21,0.22)");
+          bGrad.addColorStop(1, "rgba(56,189,248,0)");
+          ctx.fillStyle = bGrad;
+          ctx.fillRect(cxp - 34 * sc, cyp - beamH, 68 * sc, beamH);
+          // Rising cyan & gold light motes inside portal column
+          for (let mi = 0; mi < 6; mi += 1) {
+            const prog = (g.time * 0.72 + mi * 0.167) % 1;
+            const mx = cxp + Math.sin(g.time * 3.4 + mi * 1.7) * 24 * sc;
+            const my = cyp - prog * beamH;
+            ctx.globalAlpha = Math.sin(prog * Math.PI) * 0.92;
+            ctx.fillStyle = mi % 2 === 0 ? "#67e8f9" : "#fde047";
+            ctx.beginPath(); ctx.arc(mx, my, (3.2 + (1 - prog) * 2.2) * sc, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          // Clear high-contrast NEXT FLOOR beacon pill
+          const labelTxt = A.formatInteractText("NEXT FLOOR → F" + String(pt.targetFloor) + " [A]");
+          ctx.font = `900 ${Math.max(11, Math.round(13 * sc))}px ui-sans-serif, system-ui, sans-serif`;
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          const bw = Math.max(146 * sc, ctx.measureText(labelTxt).width + 22 * sc);
+          const bh = 26 * sc;
+          const by = cyp - beamH * 0.84;
+          ctx.fillStyle = "rgba(8,14,28,0.92)";
+          ctx.fillRect(cxp - bw * 0.5, by - bh * 0.5, bw, bh);
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = Math.max(1.8, 2.4 * sc);
+          ctx.strokeRect(cxp - bw * 0.5, by - bh * 0.5, bw, bh);
+          ctx.fillStyle = "#fef08a";
+          ctx.fillText(labelTxt, cxp, by + 0.5);
+          ctx.restore();
         },
       });
     }

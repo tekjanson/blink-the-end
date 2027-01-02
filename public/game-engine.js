@@ -37,6 +37,8 @@
     loadMod("runInit", "./engine/run-init"),
     loadMod("combatDamage", "./engine/combat-damage"),
     loadMod("combatBlink", "./engine/combat-blink"),
+    loadMod("gameplayProfiler", "./engine/gameplay-profiler"),
+    loadMod("demoHumanBrain", "./engine/demo-human-brain"),
     loadMod("demoDirector", "./engine/demo-director"),
     loadMod("stepPlayer", "./engine/step-player"),
     loadMod("stepMotion", "./engine/step-motion"),
@@ -133,7 +135,11 @@
         if (m.x < -12) m.x = ROOM_W + 12; if (m.x > ROOM_W + 12) m.x = -12;
         if (m.y < -12) m.y = ROOM_H + 12; if (m.y > ROOM_H + 12) m.y = -12;
       }
-      if (g.phase !== "playing") { g.time += rawDt; return; }
+      if (g.phase !== "playing") {
+        g.time += rawDt;
+        if (ctx.stepProfiler) ctx.stepProfiler(rawDt);
+        return;
+      }
       if (g.bannerT > 0) g.bannerT = Math.max(0, g.bannerT - rawDt);
       if (g.rewardToasts && g.rewardToasts.length) {
         for (let ti = g.rewardToasts.length - 1; ti >= 0; ti -= 1) {
@@ -227,6 +233,7 @@
         g.hp = 0;
         ctx.triggerPlayerDeath();
       }
+      if (ctx.stepProfiler) ctx.stepProfiler(rawDt);
     };
 
     ctx.captureFloorEntrySnapshot = () => {
@@ -265,6 +272,11 @@
         return Boolean(room && room.exists && room.doors === p.doors && room.type === p.type);
       },
       startRun: ctx.startRun, startDemo: ctx.startDemo, stopDemo: ctx.stopDemo, stepDemoAi: ctx.stepDemoAi,
+      startProfiling: ctx.startProfiling, stopProfiling: ctx.stopProfiling,
+      getProfilerSnapshot: ctx.getProfilerSnapshot, isProfiling: ctx.isProfiling,
+      getLastDemoSession: () => ctx.lastDemoProfileSession || null,
+      getLastProfileSession: () => ctx.lastCompletedProfileSession || null,
+      setDemoProfile: ctx.setDemoProfile, getDemoProfile: ctx.getDemoProfile,
       step: ctx.step, generateFloor: ctx.generateFloor, enterRoom: ctx.enterRoom,
       spawnWaveEnemies: ctx.spawnWaveEnemies, waveCountFor: ctx.waveCountFor, shopPriceFor: ctx.shopPriceFor,
       loadScenario: ctx.loadScenario, stepScripted: ctx.stepScripted, seekToTime: ctx.seekToTime,
@@ -375,7 +387,7 @@
             Array.isArray(row) ? row.map((rm) => {
               if (!rm || typeof rm !== "object") return rm;
               if (!rm.exists) return { exists: false, type: 0, doors: 0 };
-              if (!rm.visionMap && !rm.visionGrid && !rm._origGeom && !rm._visionAppliedId && !rm._visionSanitizedKey && !rm._decodedGrid) return rm;
+              if (!rm.visionMap && !rm.visionGrid && !rm._origGeom && !rm._visionAppliedId && !rm._visionSanitizedKey && !rm._decodedGrid && !rm.biomePalette && !rm.biomeGrammar && !rm.biomeLandmark && !rm.noise && !rm.biomeName && !rm.layoutArchetype) return rm;
               const copy = Object.assign({}, rm);
               if (rm._origGeom && typeof rm._origGeom === "object") {
                 const og = rm._origGeom;
@@ -393,6 +405,12 @@
               delete copy._visionAppliedId;
               delete copy._visionSanitizedKey;
               delete copy._decodedGrid;
+              delete copy.biomePalette;
+              delete copy.biomeGrammar;
+              delete copy.biomeLandmark;
+              delete copy.noise;
+              delete copy.biomeName;
+              delete copy.layoutArchetype;
               return copy;
             }) : row
           )) : layer
@@ -430,6 +448,8 @@
           heroLvl: gs.heroLvl || 1, heroXp: gs.heroXp || 0, heroXpNext: gs.heroXpNext || 100,
           bonusHeroDmgPct: gs.bonusHeroDmgPct || 0,
           bostonVisitedArchs: gs.bostonVisitedArchs || [], bostonLootClaimed: gs.bostonLootClaimed || [],
+          bostonOpenedCrates: gs.bostonOpenedCrates || [], bostonEventsDone: gs.bostonEventsDone || [],
+          bostonEventsTriggered: gs.bostonEventsTriggered || 0,
           bostonCachesOpened: gs.bostonCachesOpened || 0, bostonDistrictsFound: gs.bostonDistrictsFound || 0,
           blinkCharges: gs.blinkCharges, blinkMaxCharges: gs.blinkMaxCharges,
           runBossUnlockLevel: gs.runBossUnlockLevel || 0, bossesDefeatedRun: gs.bossesDefeatedRun || 0,
@@ -463,7 +483,7 @@
           "baseArmor", "armor", "roomShieldHp", "gold", "totalGoldEarned", "score", "kills",
           "equipped", "bag", "techs", "evos", "skillPts", "blinkLvl", "blinkXp", "blinkXpNext",
           "bladeLvl", "bladeXp", "bladeXpNext", "heroLvl", "heroXp", "heroXpNext", "bonusHeroDmgPct",
-          "bostonVisitedArchs", "bostonLootClaimed", "bostonCachesOpened", "bostonDistrictsFound",
+          "bostonVisitedArchs", "bostonLootClaimed", "bostonOpenedCrates", "bostonEventsDone", "bostonEventsTriggered", "bostonCachesOpened", "bostonDistrictsFound",
           "blinkCharges", "blinkMaxCharges",
           "runBossUnlockLevel", "bossesDefeatedRun", "floorPowerups", "bonusBlinkCharges",
           "bonusBlinkDmg", "bonusHp", "bonusArmor", "bonusGunDmg", "bonusCrit", "bonusSpd",

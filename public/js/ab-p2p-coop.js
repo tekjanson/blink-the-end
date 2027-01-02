@@ -461,6 +461,11 @@
         var by = pos[1] - drawH * 0.78 - th - 4 * sc;
         var nearBanner = (bannerActive || doorWaitActive) && Math.abs(pos[0] - W * 0.5) < 300 * sc && by < minLabelY + 92;
         if (nearBanner || by < minLabelY + 12) by = Math.min(H - th - 8, pos[1] + 26 * sc);
+        if (bx < 340 && by + th > H - 148) {
+          var aboveY = pos[1] - drawH * 0.84 - th - 6 * sc;
+          if (aboveY >= minLabelY + 12 && !nearBanner) by = aboveY;
+          else bx = Math.min(W - tw - 8, Math.max(bx, 344));
+        }
         var badgeCol = (hostPeerId && rp.peerId === hostPeerId) ? "#facc15" : "#f472b6";
         ctx.fillStyle = "rgba(8, 12, 22, 0.90)"; ctx.strokeStyle = badgeCol; ctx.lineWidth = 1.6;
         ctx.fillRect(bx, by, tw, th); ctx.strokeRect(bx, by, tw, th);
